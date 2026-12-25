@@ -1,0 +1,8 @@
+.dialog-form { display: flex; flex-direction: column; gap: 1rem; }
+.lines-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.lines-header h2 { margin: 0; font-size: 1.1rem; }
+.lines { display: flex; flex-direction: column; gap: 0.75rem; }
+.line { border: 1px solid var(--p-content-border-color); border-radius: 8px; padding: 0.75rem; }
+.line-remove { justify-content: flex-end; align-items: flex-end; }
+.muted { color: var(--p-text-muted-color); }
+label { font-weight: 500; font-size: 0.875rem; }

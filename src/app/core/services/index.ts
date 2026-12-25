@@ -24,3 +24,5 @@ export { EmisorService } from './emisor.service';
 export { ReceptorService } from './receptor.service';
 export { ProductoCacheService, type ProductoRef } from './producto-cache.service';
 export { OrdenCompraService } from './orden-compra.service';
+export { WarehouseCacheService } from './warehouse-cache.service';
+export { ContenedorCacheService, CONTENEDOR_PAGE_SIZE } from './contenedor-cache.service';

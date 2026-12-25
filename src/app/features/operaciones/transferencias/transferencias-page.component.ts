@@ -1,47 +1,73 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { ConfirmationService } from 'primeng/api';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
-import { UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
-import { TransferenciaService } from '@core/services';
+import { TransferenciaService, WarehouseCacheService } from '@core/services';
 import { TransferenciaResponse, PaginaResponse } from '@core/models';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { TransferenciaFormDialogComponent } from './transferencia-form-dialog.component';
+import { TransferenciaReceiveDialogComponent } from './transferencia-receive-dialog.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
-type ActionFeedback = { severity: 'success' | 'error'; text: string };
-type TransferAction = 'confirm' | 'dispatch';
+type TransferAction = 'confirm' | 'dispatch' | 'cancel';
+type Feedback = { severity: 'success' | 'error'; text: string };
 
 type TransferenciaRow = TransferenciaResponse & {
   estadoSeverity: TagSeverity;
+  estadoLabel: string;
+  tipoLabel: string;
+  origenLabel: string;
+  destinoLabel: string;
   lineCount: number;
   canConfirm: boolean;
   canDispatch: boolean;
+  canReceive: boolean;
+  canCancel: boolean;
   confirmLoading: boolean;
   dispatchLoading: boolean;
+  cancelLoading: boolean;
   actionsDisabled: boolean;
+};
+
+const PAGE_SIZE = 20;
+const SEVERITY: Record<string, TagSeverity> = {
+  BORRADOR: 'secondary', CONFIRMADO: 'info', DESPACHADO: 'info', EN_TRANSITO: 'warn',
+  RECIBIDO_PARCIAL: 'warn', RECIBIDO_COMPLETO: 'success', CANCELADO: 'danger', CIERRE_FORZADO: 'danger',
 };
 
 @Component({
   selector: 'app-transferencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TableModule, ButtonModule, TagModule, MessageModule, TooltipModule],
+  imports: [
+    DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
+    ProductoLabelComponent, TransferenciaFormDialogComponent, TransferenciaReceiveDialogComponent,
+  ],
+  providers: [ConfirmationService],
   template: `
     <div class="page-header">
       <div>
-        <h1>Transferencias</h1>
-        <p>Transferencias de inventario entre bodegas</p>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button label="Nueva Transferencia" icon="pi pi-plus" />
+      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
     </div>
 
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
     }
-
+    @if (warehouses.bodegasFailed()) {
+      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+    }
     @if (feedback()) {
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
     }
@@ -50,193 +76,242 @@ type TransferenciaRow = TransferenciaResponse & {
         [value]="rows()"
         [loading]="cargando()"
         [paginator]="true"
-        [rows]="20"
+        [rows]="pageSize"
+        [first]="currentPage() * pageSize"
         [totalRecords]="datos().totalElementos"
         [lazy]="true"
         (onLazyLoad)="onPageChange($event)"
         [showCurrentPageReport]="true"
         currentPageReportTemplate="{first} - {last} de {totalRecords}"
         [rowHover]="true"
+        dataKey="id"
         styleClass="p-datatable-sm"
       >
         <ng-template pTemplate="header">
           <tr>
-            <th>Numero</th>
-            <th>Tipo</th>
-            <th>Origen</th>
-            <th>Destino</th>
-            <th>Estado</th>
-            <th>Lineas</th>
-            <th>Fecha</th>
-            <th></th>
+            <th style="width:3rem"></th>
+            <th>{{ ui.COLUMNS.NUMBER }}</th>
+            <th>{{ ui.COLUMNS.TYPE }}</th>
+            <th>{{ ui.COLUMNS.ORIGIN }}</th>
+            <th>{{ ui.COLUMNS.DESTINATION }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+            <th>{{ ui.COLUMNS.LINES }}</th>
+            <th>{{ ui.COLUMNS.DATE }}</th>
+            <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-t>
+        <ng-template pTemplate="body" let-t let-expanded="expanded">
           <tr>
+            <td>
+              <p-button type="button" [pRowToggler]="t" [text]="true" [rounded]="true" size="small"
+                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.ROW_DETAIL" />
+            </td>
             <td><code>{{ t.numeroTransferencia }}</code></td>
-            <td>{{ t.tipoTransferencia }}</td>
-            <td>{{ t.bodegaOrigenCodigo }}</td>
-            <td>{{ t.bodegaDestinoCodigo }}</td>
-            <td><p-tag [value]="t.estadoCodigo" [severity]="t.estadoSeverity" /></td>
+            <td>{{ t.tipoLabel }}</td>
+            <td>{{ t.origenLabel }}</td>
+            <td>{{ t.destinoLabel }}</td>
+            <td><p-tag [value]="t.estadoLabel" [severity]="t.estadoSeverity" /></td>
             <td>{{ t.lineCount }}</td>
             <td>{{ t.creadoEn | date:'short' }}</td>
-            <td>
+            <td class="actions">
               @if (t.canConfirm) {
-                <p-button
-                  icon="pi pi-check"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="success"
-                  pTooltip="Confirmar"
-                  ariaLabel="Confirmar transferencia"
-                  [loading]="t.confirmLoading"
-                  [disabled]="t.actionsDisabled"
-                  (onClick)="confirmTransfer(t.id)"
-                />
+                <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.CONFIRM" [ariaLabel]="ui.CONFIRM"
+                  [loading]="t.confirmLoading" [disabled]="t.actionsDisabled" (onClick)="confirmTransfer(t.id)" />
               }
               @if (t.canDispatch) {
-                <p-button
-                  icon="pi pi-send"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="info"
-                  pTooltip="Despachar"
-                  ariaLabel="Despachar transferencia"
-                  [loading]="t.dispatchLoading"
-                  [disabled]="t.actionsDisabled"
-                  (onClick)="dispatchTransfer(t.id)"
-                />
+                <p-button icon="pi pi-send" [text]="true" [rounded]="true" severity="info" [pTooltip]="ui.DISPATCH" [ariaLabel]="ui.DISPATCH"
+                  [loading]="t.dispatchLoading" [disabled]="t.actionsDisabled" (onClick)="askDispatch(t.id)" />
+              }
+              @if (t.canReceive) {
+                <p-button icon="pi pi-inbox" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.RECEIVE" [ariaLabel]="ui.RECEIVE"
+                  [disabled]="t.actionsDisabled" (onClick)="openReceive(t)" />
+              }
+              @if (t.canCancel) {
+                <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                  [loading]="t.cancelLoading" [disabled]="t.actionsDisabled" (onClick)="askCancel(t.id)" />
               }
             </td>
           </tr>
         </ng-template>
+        <ng-template pTemplate="expandedrow" let-t>
+          <tr>
+            <td></td>
+            <td colspan="8">
+              <table class="lines-table">
+                <thead>
+                  <tr>
+                    <th>{{ form.PRODUCT }}</th>
+                    <th class="num">{{ ui.LINE_QUANTITIES }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (l of t.lineas; track l.id) {
+                    <tr>
+                      <td><app-producto-label [id]="l.productoId" /></td>
+                      <td class="num">{{ l.cantidadSolicitada }} / {{ l.cantidadDespachada ?? emptyValue }} / {{ l.cantidadRecibida ?? emptyValue }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="empty-msg">No hay transferencias registradas.</td></tr>
+          <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
+
+      <app-transferencia-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
+      <app-transferencia-receive-dialog [(visible)]="receiveVisible" [transferencia]="receiving()" (received)="onReceived($event)" />
+      <p-confirmdialog />
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
+    .actions { white-space: nowrap; }
+    .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .lines-table th, .lines-table td { text-align: left; padding: 0.25rem 0.75rem; }
+    .lines-table .num { text-align: right; }
   `]
 })
 export class TransferenciasPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly transferenciaService = inject(TransferenciaService);
-  private readonly estadoSeverityMap: Record<string, TagSeverity> = {
-    BORRADOR: 'secondary',
-    CONFIRMADO: 'info',
-    DESPACHADO: 'info',
-    EN_TRANSITO: 'warn',
-    RECIBIDO_PARCIAL: 'warn',
-    RECIBIDO_COMPLETO: 'success',
-    CANCELADO: 'danger',
-    CIERRE_FORZADO: 'danger',
-  };
+  private readonly confirmation = inject(ConfirmationService);
+  readonly warehouses = inject(WarehouseCacheService);
 
+  readonly ui = INVENTARIO_UI.TRANSFERENCIAS;
+  readonly form = INVENTARIO_UI.FORM;
+  readonly common = INVENTARIO_UI.COMMON;
+  readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
+  readonly pageSize = PAGE_SIZE;
+  readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
+  private readonly requests = new Subject<number>();
+  readonly formVisible = signal(false);
+  readonly receiveVisible = signal(false);
+  readonly receiving = signal<TransferenciaResponse | null>(null);
   readonly datos = signal<PaginaResponse<TransferenciaResponse>>({
-    contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
+    contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
-  readonly rows = computed<TransferenciaRow[]>(() =>
-    this.datos().contenido.map(item => {
-      const activeAction = this.activeAction();
-      const isConfirming = activeAction?.id === item.id && activeAction.type === 'confirm';
-      const isDispatching = activeAction?.id === item.id && activeAction.type === 'dispatch';
-      const actionsDisabled = this.cargando() || this.activeAction() !== null;
-
-      return {
-        ...item,
-        estadoSeverity: this.estadoSeverityMap[item.estadoCodigo] ?? 'secondary',
-        lineCount: item.lineas?.length ?? 0,
-        canConfirm: item.estadoCodigo === 'BORRADOR',
-        canDispatch: item.estadoCodigo === 'CONFIRMADO',
-        confirmLoading: isConfirming,
-        dispatchLoading: isDispatching,
-        actionsDisabled,
-      };
-    })
-  );
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
-  readonly currentPage = signal<number | null>(null);
-  readonly feedback = signal<ActionFeedback | null>(null);
-  readonly activeAction = signal<{ id: number; type: TransferAction } | null>(null);
+  readonly currentPage = signal(0);
+  readonly feedback = signal<Feedback | null>(null);
+  readonly active = signal<{ id: number; type: TransferAction } | null>(null);
+
+  readonly rows = computed<TransferenciaRow[]>(() => {
+    const active = this.active();
+    const busy = this.cargando() || active !== null;
+    return this.datos().contenido.map(item => {
+      const state = item.estadoCodigo;
+      const is = (type: TransferAction) => active?.id === item.id && active.type === type;
+      return {
+        ...item,
+        estadoSeverity: SEVERITY[state] ?? 'secondary',
+        estadoLabel: this.ui.STATE_LABELS[state] ?? state,
+        tipoLabel: this.ui.TYPE_LABELS[item.tipoTransferencia] ?? item.tipoTransferencia,
+        origenLabel: this.warehouses.bodegaLabel(item.bodegaOrigenId),
+        destinoLabel: this.warehouses.bodegaLabel(item.bodegaDestinoId),
+        lineCount: item.lineas?.length ?? 0,
+        canConfirm: state === 'BORRADOR',
+        canDispatch: state === 'CONFIRMADO',
+        canReceive: state === 'EN_TRANSITO' || state === 'RECIBIDO_PARCIAL',
+        canCancel: state === 'BORRADOR' || state === 'CONFIRMADO',
+        confirmLoading: is('confirm'),
+        dispatchLoading: is('dispatch'),
+        cancelLoading: is('cancel'),
+        actionsDisabled: busy,
+      };
+    });
+  });
+
+  constructor() {
+    this.requests.pipe(
+      tap(page => {
+        this.cargando.set(true);
+        this.error.set(null);
+        this.currentPage.set(page);
+      }),
+      switchMap(pagina => this.transferenciaService.listar(pagina, PAGE_SIZE).pipe(catchError(err => {
+        this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_TRANSFERENCIAS));
+        return of(null);
+      }))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(data => {
+      if (data) this.datos.set(data);
+      this.cargando.set(false);
+    });
+  }
 
   ngOnInit(): void {
+    this.warehouses.loadBodegas();
     this.cargar();
   }
 
   cargar(pagina = 0): void {
-    this.cargando.set(true);
-    this.error.set(null);
-    this.currentPage.set(pagina);
-    this.transferenciaService.listar(pagina).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: data => {
-        this.datos.set(data);
-        this.cargando.set(false);
-      },
-      error: err => {
-        this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_TRANSFERENCIAS));
-        this.cargando.set(false);
-      },
-    });
+    this.requests.next(pagina);
+  }
+
+  onCreated(): void {
+    this.feedback.set({ severity: 'success', text: this.ui.CREATED });
+    this.cargar(0);
+  }
+
+  onReceived(updated: TransferenciaResponse): void {
+    this.replace(updated);
+    this.feedback.set({ severity: 'success', text: this.ui.RECEIVE_SUCCESS });
+  }
+
+  openReceive(transfer: TransferenciaResponse): void {
+    this.receiving.set(transfer);
+    this.receiveVisible.set(true);
   }
 
   confirmTransfer(id: number): void {
-    if (this.activeAction()) {
-      return;
-    }
-
-    this.feedback.set(null);
-    this.activeAction.set({ id, type: 'confirm' });
-
-    this.transferenciaService.confirmar(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: transferencia => {
-        this.updateTransferencia(transferencia);
-        this.feedback.set({ severity: 'success', text: UI_MESSAGES.CONFIRM_TRANSFERENCIA_SUCCESS });
-        this.activeAction.set(null);
-      },
-      error: err => {
-        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(err, UI_MESSAGES.CONFIRM_TRANSFERENCIA_ERROR) });
-        this.activeAction.set(null);
-      },
-    });
+    this.run(id, 'confirm', this.transferenciaService.confirmar(id), this.ui.CONFIRM_SUCCESS, this.ui.CONFIRM_ERROR);
   }
 
-  dispatchTransfer(id: number): void {
-    if (this.activeAction()) {
-      return;
-    }
+  askDispatch(id: number): void {
+    this.confirm(this.ui.DISPATCH_CONFIRM_HEADER, this.ui.DISPATCH_CONFIRM, () =>
+      this.run(id, 'dispatch', this.transferenciaService.despachar(id), this.ui.DISPATCH_SUCCESS, this.ui.DISPATCH_ERROR));
+  }
 
-    this.feedback.set(null);
-    this.activeAction.set({ id, type: 'dispatch' });
-
-    this.transferenciaService.despachar(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: transferencia => {
-        this.updateTransferencia(transferencia);
-        this.feedback.set({ severity: 'success', text: UI_MESSAGES.DISPATCH_TRANSFERENCIA_SUCCESS });
-        this.activeAction.set(null);
-      },
-      error: err => {
-        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(err, UI_MESSAGES.DISPATCH_TRANSFERENCIA_ERROR) });
-        this.activeAction.set(null);
-      },
-    });
+  askCancel(id: number): void {
+    this.confirm(this.ui.CANCEL_CONFIRM_HEADER, this.ui.CANCEL_CONFIRM, () =>
+      this.run(id, 'cancel', this.transferenciaService.cancelar(id), this.ui.CANCEL_SUCCESS, this.ui.CANCEL_ERROR));
   }
 
   onPageChange(event: TableLazyLoadEvent): void {
-    const page = Math.floor((event.first ?? 0) / (event.rows ?? 20));
-    if (this.currentPage() !== page) {
-      this.cargar(page);
-    }
+    const page = Math.floor((event.first ?? 0) / (event.rows ?? PAGE_SIZE));
+    if (page !== this.currentPage()) this.cargar(page);
   }
 
-  private updateTransferencia(updatedTransferencia: TransferenciaResponse): void {
-    this.datos.update(data => ({
-      ...data,
-      contenido: data.contenido.map(item =>
-        item.id === updatedTransferencia.id ? updatedTransferencia : item
-      ),
-    }));
+  private confirm(header: string, message: string, accept: () => void): void {
+    this.confirmation.confirm({
+      header, message, accept, icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.ui.CONFIRM_YES, rejectLabel: this.ui.CONFIRM_NO,
+      acceptButtonProps: { severity: 'danger' }, rejectButtonProps: { severity: 'secondary', text: true },
+    });
+  }
+
+  private run(id: number, type: TransferAction, request: Observable<TransferenciaResponse>, success: string, failure: string): void {
+    if (this.active()) return;
+    this.feedback.set(null);
+    this.active.set({ id, type });
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => {
+        this.replace(updated);
+        this.feedback.set({ severity: 'success', text: success });
+        this.active.set(null);
+      },
+      error: err => {
+        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(err, failure) });
+        this.active.set(null);
+      },
+    });
+  }
+
+  private replace(updated: TransferenciaResponse): void {
+    this.datos.update(data => ({ ...data, contenido: data.contenido.map(item => item.id === updated.id ? updated : item) }));
   }
 }

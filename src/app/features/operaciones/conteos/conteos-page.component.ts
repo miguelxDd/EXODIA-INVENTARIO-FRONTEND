@@ -1,45 +1,64 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { ConfirmationService } from 'primeng/api';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
-import { UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
-import { ConteoFisicoService } from '@core/services';
+import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
 import { ConteoFisicoResponse, PaginaResponse } from '@core/models';
+import { ConteoDetailDialogComponent } from './conteo-detail-dialog.component';
+import { ConteoFormDialogComponent } from './conteo-form-dialog.component';
 
-type ConteoSeverity = 'success' | 'danger' | 'info';
-type ActionFeedback = { severity: 'success' | 'error'; text: string };
+type TagSeverity = 'success' | 'danger' | 'info';
+type ConteoAction = 'apply' | 'cancel';
+type Feedback = { severity: 'success' | 'error'; text: string };
 
 type ConteoRow = ConteoFisicoResponse & {
-  estadoSeverity: ConteoSeverity;
+  estadoSeverity: TagSeverity;
+  estadoLabel: string;
+  bodegaLabel: string;
   lineCount: number;
   ajusteGeneradoLabel: string;
-  canApply: boolean;
+  inProgress: boolean;
   applyLoading: boolean;
-  applyDisabled: boolean;
+  cancelLoading: boolean;
+  actionsDisabled: boolean;
 };
+
+const PAGE_SIZE = 20;
+const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 'danger' };
 
 @Component({
   selector: 'app-conteos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TableModule, ButtonModule, TagModule, MessageModule, TooltipModule],
+  imports: [
+    DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
+    ConteoFormDialogComponent, ConteoDetailDialogComponent,
+  ],
+  providers: [ConfirmationService],
   template: `
     <div class="page-header">
       <div>
-        <h1>Conteos Fisicos</h1>
-        <p>Conteo fisico de inventario con generacion de ajustes</p>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button label="Nuevo Conteo" icon="pi pi-plus" />
+      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
     </div>
 
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
     }
-
+    @if (warehouses.bodegasFailed()) {
+      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+    }
     @if (feedback()) {
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
     }
@@ -48,142 +67,185 @@ type ConteoRow = ConteoFisicoResponse & {
         [value]="rows()"
         [loading]="cargando()"
         [paginator]="true"
-        [rows]="20"
+        [rows]="pageSize"
+        [first]="currentPage() * pageSize"
         [totalRecords]="datos().totalElementos"
         [lazy]="true"
         (onLazyLoad)="onPageChange($event)"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="{first} - {last} de {totalRecords}"
         [rowHover]="true"
         styleClass="p-datatable-sm"
       >
         <ng-template pTemplate="header">
           <tr>
-            <th>Numero</th>
-            <th>Bodega</th>
-            <th>Estado</th>
-            <th>Lineas</th>
-            <th>Ajuste Generado</th>
-            <th>Fecha Conteo</th>
-            <th></th>
+            <th>{{ ui.COLUMNS.NUMBER }}</th>
+            <th>{{ ui.COLUMNS.BODEGA }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+            <th>{{ ui.COLUMNS.LINES }}</th>
+            <th>{{ ui.COLUMNS.ADJUSTMENT }}</th>
+            <th>{{ ui.COLUMNS.DATE }}</th>
+            <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-c>
           <tr>
             <td><code>{{ c.numeroConteo }}</code></td>
-            <td>{{ c.bodegaId }}</td>
-            <td><p-tag [value]="c.estado" [severity]="c.estadoSeverity" /></td>
+            <td>{{ c.bodegaLabel }}</td>
+            <td><p-tag [value]="c.estadoLabel" [severity]="c.estadoSeverity" /></td>
             <td>{{ c.lineCount }}</td>
             <td>{{ c.ajusteGeneradoLabel }}</td>
             <td>{{ c.fechaConteo | date:'short' }}</td>
-            <td>
-              @if (c.canApply) {
-                <p-button
-                  icon="pi pi-check"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="success"
-                  pTooltip="Aplicar"
-                  ariaLabel="Aplicar conteo fisico"
-                  [loading]="c.applyLoading"
-                  [disabled]="c.applyDisabled"
-                  (onClick)="applyCount(c.id)"
-                />
+            <td class="actions">
+              <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
+                [pTooltip]="c.inProgress ? ui.COUNT : ui.VIEW" [ariaLabel]="c.inProgress ? ui.COUNT : ui.VIEW" (onClick)="openDetail(c)" />
+              @if (c.inProgress) {
+                <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.APPLY" [ariaLabel]="ui.APPLY"
+                  [loading]="c.applyLoading" [disabled]="c.actionsDisabled" (onClick)="askApply(c.id)" />
+                <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                  [loading]="c.cancelLoading" [disabled]="c.actionsDisabled" (onClick)="askCancel(c.id)" />
               }
             </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="7" class="empty-msg">No hay conteos fisicos.</td></tr>
+          <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
+
+      <app-conteo-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
+      <app-conteo-detail-dialog [(visible)]="detailVisible" [conteo]="detail()" (updated)="onUpdated($event)" />
+      <p-confirmdialog />
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
+    .actions { white-space: nowrap; }
   `]
 })
 export class ConteosPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly conteoService = inject(ConteoFisicoService);
+  private readonly confirmation = inject(ConfirmationService);
+  readonly warehouses = inject(WarehouseCacheService);
 
-  readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
+  readonly ui = INVENTARIO_UI.CONTEOS;
+  readonly common = INVENTARIO_UI.COMMON;
+  readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
+  readonly pageSize = PAGE_SIZE;
+  private readonly requests = new Subject<number>();
+  readonly formVisible = signal(false);
+  readonly detailVisible = signal(false);
+  readonly detail = signal<ConteoFisicoResponse | null>(null);
   readonly datos = signal<PaginaResponse<ConteoFisicoResponse>>({
-    contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
+    contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
-  readonly rows = computed<ConteoRow[]>(() =>
-    this.datos().contenido.map(item => {
-      const isApplying = this.activeConteoId() === item.id;
-
-      return {
-        ...item,
-        estadoSeverity: item.estado === 'APLICADO' ? 'success' : item.estado === 'CANCELADO' ? 'danger' : 'info',
-        lineCount: item.lineas?.length ?? 0,
-        ajusteGeneradoLabel: item.ajusteGeneradoId ? `#${item.ajusteGeneradoId}` : this.emptyValue,
-        canApply: item.estado === 'EN_PROGRESO',
-        applyLoading: isApplying,
-        applyDisabled: this.cargando() || this.activeConteoId() !== null,
-      };
-    })
-  );
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
-  readonly currentPage = signal<number | null>(null);
-  readonly feedback = signal<ActionFeedback | null>(null);
-  readonly activeConteoId = signal<number | null>(null);
+  readonly currentPage = signal(0);
+  readonly feedback = signal<Feedback | null>(null);
+  readonly active = signal<{ id: number; type: ConteoAction } | null>(null);
+
+  readonly rows = computed<ConteoRow[]>(() => {
+    const active = this.active();
+    return this.datos().contenido.map(item => ({
+      ...item,
+      estadoSeverity: SEVERITY[item.estado] ?? 'info',
+      estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
+      bodegaLabel: this.warehouses.bodegaLabel(item.bodegaId),
+      lineCount: item.lineas?.length ?? 0,
+      ajusteGeneradoLabel: item.ajusteGeneradoId ? `#${item.ajusteGeneradoId}` : UI_MESSAGES.EMPTY_VALUE,
+      inProgress: item.estado === 'EN_PROGRESO',
+      applyLoading: active?.id === item.id && active.type === 'apply',
+      cancelLoading: active?.id === item.id && active.type === 'cancel',
+      actionsDisabled: this.cargando() || active !== null,
+    }));
+  });
+
+  constructor() {
+    this.requests.pipe(
+      tap(page => {
+        this.cargando.set(true);
+        this.error.set(null);
+        this.currentPage.set(page);
+      }),
+      switchMap(pagina => this.conteoService.listar(pagina, PAGE_SIZE).pipe(catchError(err => {
+        this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_CONTEOS));
+        return of(null);
+      }))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(data => {
+      if (data) this.datos.set(data);
+      this.cargando.set(false);
+    });
+  }
 
   ngOnInit(): void {
+    this.warehouses.loadBodegas();
     this.cargar();
   }
 
   cargar(pagina = 0): void {
-    this.cargando.set(true);
-    this.error.set(null);
-    this.currentPage.set(pagina);
-    this.conteoService.listar(pagina).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: data => {
-        this.datos.set(data);
-        this.cargando.set(false);
-      },
-      error: err => {
-        this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_CONTEOS));
-        this.cargando.set(false);
-      },
-    });
+    this.requests.next(pagina);
   }
 
-  applyCount(id: number): void {
-    if (this.activeConteoId() !== null) {
-      return;
-    }
+  onCreated(conteo: ConteoFisicoResponse): void {
+    this.feedback.set({ severity: 'success', text: this.ui.CREATED });
+    this.cargar(0);
+    this.openDetail(conteo);
+  }
 
-    this.feedback.set(null);
-    this.activeConteoId.set(id);
+  onUpdated(conteo: ConteoFisicoResponse): void {
+    this.replace(conteo);
+  }
 
-    this.conteoService.aplicar(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: conteo => {
-        this.updateConteo(conteo);
-        this.feedback.set({ severity: 'success', text: UI_MESSAGES.APPLY_CONTEO_SUCCESS });
-        this.activeConteoId.set(null);
-      },
-      error: err => {
-        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(err, UI_MESSAGES.APPLY_CONTEO_ERROR) });
-        this.activeConteoId.set(null);
-      },
-    });
+  openDetail(conteo: ConteoFisicoResponse): void {
+    this.detail.set(conteo);
+    this.detailVisible.set(true);
+  }
+
+  askApply(id: number): void {
+    this.confirm(this.ui.APPLY_CONFIRM_HEADER, this.ui.APPLY_CONFIRM, () =>
+      this.run(id, 'apply', this.conteoService.aplicar(id), this.ui.APPLY_SUCCESS, this.ui.APPLY_ERROR));
+  }
+
+  askCancel(id: number): void {
+    this.confirm(this.ui.CANCEL_CONFIRM_HEADER, this.ui.CANCEL_CONFIRM, () =>
+      this.run(id, 'cancel', this.conteoService.cancelar(id), this.ui.CANCEL_SUCCESS, this.ui.CANCEL_ERROR));
   }
 
   onPageChange(event: TableLazyLoadEvent): void {
-    const page = Math.floor((event.first ?? 0) / (event.rows ?? 20));
-    if (this.currentPage() !== page) {
-      this.cargar(page);
-    }
+    const page = Math.floor((event.first ?? 0) / (event.rows ?? PAGE_SIZE));
+    if (page !== this.currentPage()) this.cargar(page);
   }
 
-  private updateConteo(updatedConteo: ConteoFisicoResponse): void {
-    this.datos.update(data => ({
-      ...data,
-      contenido: data.contenido.map(item =>
-        item.id === updatedConteo.id ? updatedConteo : item
-      ),
-    }));
+  private confirm(header: string, message: string, accept: () => void): void {
+    this.confirmation.confirm({
+      header, message, accept, icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.ui.CONFIRM_YES, rejectLabel: this.ui.CONFIRM_NO,
+      acceptButtonProps: { severity: 'danger' }, rejectButtonProps: { severity: 'secondary', text: true },
+    });
+  }
+
+  private run(id: number, type: ConteoAction, request: Observable<ConteoFisicoResponse>, success: string, failure: string): void {
+    if (this.active()) return;
+    this.feedback.set(null);
+    this.active.set({ id, type });
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => {
+        this.replace(updated);
+        this.feedback.set({ severity: 'success', text: success });
+        this.active.set(null);
+      },
+      error: err => {
+        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(err, failure) });
+        this.active.set(null);
+      },
+    });
+  }
+
+  private replace(updated: ConteoFisicoResponse): void {
+    this.datos.update(data => ({ ...data, contenido: data.contenido.map(item => item.id === updated.id ? updated : item) }));
+    if (this.detail()?.id === updated.id) this.detail.set(updated);
   }
 }

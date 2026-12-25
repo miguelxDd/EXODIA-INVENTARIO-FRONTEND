@@ -11,7 +11,7 @@ import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
-import { StockService, BodegaService, SessionService } from '@core/services';
+import { StockService, BodegaService, SessionService, WarehouseCacheService } from '@core/services';
 import { ContenedorStockResponse, BodegaResponse, PaginaResponse } from '@core/models';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
@@ -20,6 +20,7 @@ type StockRow = ContenedorStockResponse & {
   estadoSeverity: TagSeverity;
   estadoLabel: string;
   bodegaLabel: string;
+  ubicacionLabel: string;
   numeroLoteLabel: string;
   fechaVencimientoLabel: string;
   cantidadReservadaLabel: number;
@@ -102,7 +103,7 @@ const PAGE_SIZE = 20;
             <td><code>{{ item.codigoBarras }}</code></td>
             <td><app-producto-label [id]="item.productoId" /></td>
             <td>{{ item.bodegaLabel }}</td>
-            <td>{{ item.ubicacionId }}</td>
+            <td>{{ item.ubicacionLabel }}</td>
             <td>{{ item.numeroLoteLabel }}</td>
             <td>{{ item.fechaVencimientoLabel }}</td>
             <td><p-tag [value]="item.estadoLabel" [severity]="item.estadoSeverity" /></td>
@@ -127,6 +128,7 @@ export class StockPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly stockService = inject(StockService);
   private readonly bodegaService = inject(BodegaService);
+  private readonly warehouses = inject(WarehouseCacheService);
   private readonly estadoSeverityMap: Record<string, TagSeverity> = {
     DISPONIBLE: 'success',
     RESERVADO: 'info',
@@ -150,6 +152,7 @@ export class StockPageComponent implements OnInit {
       estadoSeverity: this.estadoSeverityMap[item.estadoCodigo] ?? 'secondary',
       estadoLabel: this.ui.STATE_LABELS[item.estadoCodigo] ?? item.estadoCodigo,
       bodegaLabel: this.bodegaNames().get(item.bodegaId) ?? `#${item.bodegaId}`,
+      ubicacionLabel: this.warehouses.locationLabel(item.ubicacionId),
       numeroLoteLabel: item.numeroLote || this.emptyValue,
       fechaVencimientoLabel: item.fechaVencimiento || this.emptyValue,
       cantidadReservadaLabel: item.cantidadReservada ?? 0,
@@ -185,7 +188,10 @@ export class StockPageComponent implements OnInit {
       }))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(data => {
-      if (data) this.datos.set(data);
+      if (data) {
+        this.datos.set(data);
+        this.warehouses.ensureLocations(data.contenido.map(c => c.bodegaId));
+      }
       this.cargando.set(false);
     });
   }
