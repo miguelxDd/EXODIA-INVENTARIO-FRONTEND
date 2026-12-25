@@ -35,8 +35,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) =>
           case 404:
             userMessage = HTTP_ERROR_MESSAGES.NOT_FOUND;
             break;
+          case 409:
+            userMessage = HTTP_ERROR_MESSAGES.CONFLICT;
+            break;
           case 422:
             userMessage = HTTP_ERROR_MESSAGES.UNPROCESSABLE_ENTITY;
+            break;
+          case 503:
+            userMessage = HTTP_ERROR_MESSAGES.SERVICE_UNAVAILABLE;
             break;
           case 500:
             userMessage = HTTP_ERROR_MESSAGES.SERVER_ERROR;

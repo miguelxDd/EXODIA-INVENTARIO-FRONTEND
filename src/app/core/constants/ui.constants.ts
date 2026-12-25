@@ -5,9 +5,11 @@ export const HTTP_ERROR_MESSAGES = {
   NOT_FOUND: 'El recurso solicitado no fue encontrado.',
   COMPANY_CONTEXT_REQUIRED: 'Debes definir una empresa activa para usar el sistema.',
   COMPANY_CONTEXT_NOT_FOUND: (empresaId: string) =>
-    `La empresa activa (${empresaId}) no existe en este backend de inventario. Cambia el contexto de empresa o sincroniza la empresa desde el servicio maestro.`,
+    `La empresa activa (${empresaId}) no existe en este backend de inventario. Solicita al administrador que revise tu cuenta.`,
   UNPROCESSABLE_ENTITY: 'Los datos enviados no son validos. Revisa el formulario e intenta de nuevo.',
   SERVER_ERROR: 'Ocurrio un error en el servidor. Intenta de nuevo mas tarde.',
+  CONFLICT: 'La operacion entra en conflicto con otra ya registrada. Actualiza los datos antes de repetirla.',
+  SERVICE_UNAVAILABLE: 'Un servicio necesario no esta disponible. Intenta de nuevo en unos minutos.',
   UNEXPECTED: (status: number) => `Error inesperado (${status}). Intenta de nuevo.`,
 } as const;
 
@@ -53,9 +55,13 @@ export const UI_MESSAGES = {
   LOAD_LOTES: 'No se pudieron cargar los lotes. Intenta de nuevo.',
   UPDATE_LOTE_SUCCESS: 'El lote fue actualizado correctamente.',
   UPDATE_LOTE: 'No se pudo actualizar el lote. Intenta de nuevo.',
-  DEV_COMPANY_CONTEXT_HELP: 'Mientras se integra el servicio maestro, puedes cambiar aqui el empresaId que el frontend envia al backend.',
-  DEV_COMPANY_CONTEXT_SAVED: (empresaId: number) => `Usando empresa ${empresaId} para las peticiones del frontend.`,
-  DEV_COMPANY_CONTEXT_RESET: 'Se restauro el empresaId por defecto del ambiente actual.',
-  DEV_COMPANY_CONTEXT_INVALID: 'Ingresa un ID de empresa valido mayor que cero.',
   REQUIRED_FIELD: 'Este campo es obligatorio.',
+} as const;
+
+export const AUTH_MESSAGES = {
+  INVALID: 'Usuario o contraseña incorrectos. Revisa tus datos e intenta de nuevo.',
+  DENIED: 'Tu cuenta no tiene acceso a Inventario. Solicita el permiso al administrador.',
+  UNAVAILABLE: 'No se pudo verificar tu acceso. Vuelve a intentarlo en unos minutos.',
+  EXPIRED: 'Tu sesión venció o se cerró. Inicia sesión de nuevo.',
+  LOGOUT_OFFLINE: 'Saliste de este dispositivo. No pudimos confirmar el cierre en el servidor.',
 } as const;

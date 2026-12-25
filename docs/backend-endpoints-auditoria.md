@@ -28,8 +28,8 @@ Esta auditoria cruza:
 
 ### Headers
 
-- `X-Empresa-Id`: requerido en practicamente todos los endpoints revisados.
-- `Authorization: Bearer <token>`: el frontend lo adjunta si encuentra token en `localStorage`.
+- `X-Empresa-Id` es opcional desde la integración de Accesos y debe coincidir con la sesión.
+- `Authorization: Bearer <token>` es obligatorio. El frontend adjunta la sesión en memoria a las peticiones de Inventario.
 
 ### Respuesta estandar
 

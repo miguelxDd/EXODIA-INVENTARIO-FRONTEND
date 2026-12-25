@@ -1,3 +1,12 @@
+## Acceso a Inventario
+
+Al iniciar la aplicación, entra en `/login` con una cuenta de Accesos que tenga el
+permiso `inventario`. Consulta la [guía de alta y arranque](../../configuracion/accesos/README.md).
+Para desarrollo, Angular usa Inventario en 8080 y Accesos en 8083. El perfil de producción
+usa el mismo origen de API para ambos y requiere enrutar `/api/v1/accesos/**` a Accesos.
+El token se mantiene en memoria. Recargar la pestaña vuelve al login. El menú de
+cuenta permite cerrar la sesión en el servidor.
+
 # ExodiaInvFront
 
 This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.17.

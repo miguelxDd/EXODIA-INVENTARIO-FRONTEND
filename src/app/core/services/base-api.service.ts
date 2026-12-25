@@ -26,6 +26,13 @@ export abstract class BaseApiService {
       .pipe(map(r => r.datos));
   }
 
+  // Al reintentar el mismo envio se reutiliza la clave; una clave nueva crea otro comando.
+  protected postCommand<T>(path: string, body: unknown, idempotencyKey: string): Observable<T> {
+    return this.http
+      .post<ApiResponse<T>>(this.url(path), body, { headers: { 'Idempotency-Key': idempotencyKey } })
+      .pipe(map(r => r.datos));
+  }
+
   protected patch<T>(path: string, body?: unknown): Observable<T> {
     return this.http
       .patch<ApiResponse<T>>(this.url(path), body ?? {})

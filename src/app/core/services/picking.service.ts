@@ -15,8 +15,8 @@ export class PickingService extends BaseApiService {
     return this.get<OrdenPickingResponse>(`${API.PICKING}/${id}`);
   }
 
-  crear(request: CrearOrdenPickingRequest): Observable<OrdenPickingResponse> {
-    return this.post<OrdenPickingResponse>(API.PICKING, request);
+  crear(request: CrearOrdenPickingRequest, idempotencyKey: string = crypto.randomUUID()): Observable<OrdenPickingResponse> {
+    return this.postCommand<OrdenPickingResponse>(API.PICKING, request, idempotencyKey);
   }
 
   ejecutar(id: number): Observable<OrdenPickingResponse> {

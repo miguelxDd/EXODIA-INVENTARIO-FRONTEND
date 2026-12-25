@@ -1,6 +1,7 @@
 import { environment } from '@env/environment';
 
 export const API = {
+  ACCESS: `${environment.accessUrl}/api/v1/accesos`,
   BASE_URL: environment.apiUrl,
   TIMEOUT: 30_000,
 

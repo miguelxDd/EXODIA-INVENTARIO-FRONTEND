@@ -1,0 +1,156 @@
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { API, AUTH_MESSAGES } from '@core/constants';
+import { authGuard } from '@core/guards/auth.guard';
+import { authInterceptor } from '@core/interceptors/auth.interceptor';
+import { SessionService } from './session.service';
+
+describe('Inventory sessions', () => {
+  const token = 'a'.repeat(43);
+  const stock = API.BASE_URL + API.STOCK;
+  let auth: SessionService;
+  let http: HttpClient;
+  let requests: HttpTestingController;
+  let router: jasmine.SpyObj<Router>;
+
+  beforeEach(() => {
+    router = jasmine.createSpyObj('Router', ['navigateByUrl', 'createUrlTree']);
+    router.createUrlTree.and.returnValue(new UrlTree());
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(),
+        { provide: Router, useValue: router },
+      ],
+    });
+    auth = TestBed.inject(SessionService);
+    http = TestBed.inject(HttpClient);
+    requests = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    auth.expire(token);
+    requests.verify();
+  });
+
+  function guard() {
+    return TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+  }
+
+  async function login(modules = ['inventario']): Promise<boolean> {
+    const result = auth.login('usuario', 'prueba');
+    const loginRequest = requests.expectOne(API.ACCESS + '/login');
+    expect(loginRequest.request.headers.has('Authorization')).toBeFalse();
+    expect(loginRequest.request.body).toEqual({ usuario: 'usuario', clave: 'prueba' });
+    loginRequest.flush({ exito: true, datos: { token } });
+    await Promise.resolve();
+    const session = requests.expectOne(API.ACCESS + '/sesion');
+    expect(session.request.headers.get('Authorization')).toBe('Bearer ' + token);
+    session.flush({ exito: true, datos: {
+      usuarioId: '15', empresaId: 7, modulos: modules, expiraEn: new Date(Date.now() + 60000).toISOString(),
+    } });
+    await Promise.resolve();
+    if (!modules.includes('inventario')) requests.expectOne(API.ACCESS + '/logout').flush(null);
+    return result;
+  }
+
+  it('blocks navigation until login and session validation succeed', async () => {
+    expect(guard() instanceof UrlTree).toBeTrue();
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/login']);
+    expect(await login()).toBeTrue();
+    expect(guard()).toBeTrue();
+    const response = firstValueFrom(http.get(stock));
+    const req = requests.expectOne(stock);
+    expect(req.request.headers.get('Authorization')).toBe('Bearer ' + token);
+    expect(req.request.headers.get('X-Empresa-Id')).toBe('7');
+    req.flush({});
+    await response;
+  });
+
+  it('never sends the session to third parties or other paths', async () => {
+    await login();
+    for (const url of [API.BASE_URL + '.example/api/v1/stock', API.BASE_URL + '/api/v1/../../other',
+                       'https://example.test/api/v1/stock', API.BASE_URL + '/image']) {
+      const response = firstValueFrom(http.get(url));
+      const req = requests.expectOne(url);
+      expect(req.request.headers.keys()).toEqual([]);
+      req.flush({});
+      await response;
+    }
+  });
+
+  it('revokes a new session that lacks inventory access', async () => {
+    expect(await login(['facturacion'])).toBeFalse();
+    expect(auth.notice()).toBe(AUTH_MESSAGES.DENIED);
+    expect(auth.active()).toBeNull();
+  });
+
+  it('rejects invalid credentials without a session request', async () => {
+    const result = auth.login('usuario', 'prueba');
+    requests.expectOne(API.ACCESS + '/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(await result).toBeFalse();
+    expect(auth.notice()).toBe(AUTH_MESSAGES.INVALID);
+    expect(auth.active()).toBeNull();
+  });
+
+  it('clears a revoked session and redirects on a protected 401', async () => {
+    await login();
+    const response = firstValueFrom(http.get(stock));
+    requests.expectOne(stock).flush({}, { status: 401, statusText: 'Unauthorized' });
+    await expectAsync(response).toBeRejected();
+    expect(auth.active()).toBeNull();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true });
+  });
+
+  it('keeps the current session during outages and ignores a previous token', async () => {
+    await login();
+    auth.expire('b'.repeat(43));
+    const response = firstValueFrom(http.get(stock));
+    requests.expectOne(stock).flush({}, { status: 503, statusText: 'Unavailable' });
+    await expectAsync(response).toBeRejected();
+    expect(guard()).toBeTrue();
+  });
+
+  it('never enables the guard for an expired session returned at login', async () => {
+    const result = auth.login('usuario', 'prueba');
+    requests.expectOne(API.ACCESS + '/login').flush({ exito: true, datos: { token } });
+    await Promise.resolve();
+    requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: {
+      usuarioId: '15', empresaId: 7, modulos: ['inventario'], expiraEn: '2000-01-01T00:00:00Z',
+    } });
+    await Promise.resolve();
+    requests.expectOne(API.ACCESS + '/logout').flush(null);
+    expect(await result).toBeFalse();
+    expect(guard() instanceof UrlTree).toBeTrue();
+  });
+
+  it('revokes only the current token and leaves no inventory headers after logout', async () => {
+    await login();
+    const result = auth.logout();
+    const logout = requests.expectOne(API.ACCESS + '/logout');
+    expect(logout.request.method).toBe('POST');
+    expect(logout.request.headers.get('Authorization')).toBe('Bearer ' + token);
+    logout.flush(null, { status: 204, statusText: 'No Content' });
+    await result;
+    expect(auth.notice()).toBe('');
+    expect(guard() instanceof UrlTree).toBeTrue();
+    const response = firstValueFrom(http.get(stock));
+    const req = requests.expectOne(stock);
+    expect(req.request.headers.keys()).toEqual([]);
+    req.flush({});
+    await response;
+  });
+
+  it('clears the local session immediately and reports a failed logout', async () => {
+    await login();
+    const result = auth.logout();
+    expect(auth.active()).toBeNull();
+    const logout = requests.expectOne(API.ACCESS + '/logout');
+    expect(logout.request.headers.get('Authorization')).toBe('Bearer ' + token);
+    logout.flush({}, { status: 503, statusText: 'Unavailable' });
+    await result;
+    expect(auth.notice()).toBe(AUTH_MESSAGES.LOGOUT_OFFLINE);
+  });
+});

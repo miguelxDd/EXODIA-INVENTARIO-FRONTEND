@@ -1,27 +1,30 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { APP_CONSTANTS } from '@core/constants';
-import { CompanyContextService } from '@core/services';
 import { inject } from '@angular/core';
+import { tap } from 'rxjs';
+import { API } from '@core/constants';
+import { SessionService } from '@core/services/session.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const companyContext = inject(CompanyContextService);
-  const isBrowser = typeof window !== 'undefined';
-
-  const token = isBrowser
-    ? window.localStorage.getItem(APP_CONSTANTS.TOKEN_KEY)
-    : null;
-
-  const empresaId = companyContext.currentCompanyId();
-
-  let headers = req.headers;
-
-  if (token) {
-    headers = headers.set('Authorization', `Bearer ${token}`);
+  const auth = inject(SessionService);
+  const session = auth.active();
+  if (!session || !req.url.startsWith(`${API.BASE_URL}/api/v1/`)) return next(req);
+  const api = new URL(API.BASE_URL);
+  const url = new URL(req.url, api);
+  if (url.origin !== api.origin
+    || !url.pathname.startsWith('/api/v1/') || url.pathname.startsWith('/api/v1/accesos/')) {
+    return next(req);
   }
 
-  if (empresaId) {
-    headers = headers.set('X-Empresa-Id', String(empresaId));
-  }
-
-  return next(req.clone({ headers }));
+  return next(req.clone({
+    setHeaders: {
+      Authorization: `Bearer ${session.token}`,
+      'X-Empresa-Id': String(session.companyId),
+    },
+    redirect: 'error',
+    transferCache: false,
+  })).pipe(tap({
+    error: (error: { status?: number }) => {
+      if (error.status === 401) auth.expire(session.token);
+    },
+  }));
 };
