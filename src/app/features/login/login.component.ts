@@ -13,7 +13,7 @@ import { SessionService } from '@core/services/session.service';
   template: `
     <main>
       <section aria-labelledby="title">
-        <header><i class="pi pi-box" aria-hidden="true"></i> EXODIA <span>Inventario</span></header>
+        <header><i class="pi pi-box" aria-hidden="true"></i> EXODIA <span>ERP</span></header>
         <h1 id="title">Iniciar sesión</h1>
         <p>Usa la cuenta que te asignó tu empresa.</p>
         <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="loading()">
@@ -77,6 +77,6 @@ export class LoginComponent {
     this.submitted.set(false);
     this.form.markAsUntouched();
     this.loading.set(false);
-    if (success) await this.router.navigateByUrl('/inventario/stock', { replaceUrl: true });
+    if (success) await this.router.navigateByUrl('/inicio', { replaceUrl: true });
   }
 }

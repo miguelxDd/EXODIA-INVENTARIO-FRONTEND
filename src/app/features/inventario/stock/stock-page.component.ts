@@ -1,33 +1,43 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
-import { UI_MESSAGES } from '@core/constants';
-import { StockService, BodegaService } from '@core/services';
+import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { StockService, BodegaService, SessionService } from '@core/services';
 import { ContenedorStockResponse, BodegaResponse, PaginaResponse } from '@core/models';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
 type StockRow = ContenedorStockResponse & {
   estadoSeverity: TagSeverity;
+  estadoLabel: string;
+  bodegaLabel: string;
   numeroLoteLabel: string;
   fechaVencimientoLabel: string;
   cantidadReservadaLabel: number;
   cantidadDisponibleLabel: number;
 };
 
+const PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule],
+  imports: [ProductoPickerComponent, ProductoLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule],
   template: `
     <div class="page-header">
-      <h1>Stock de Inventario</h1>
-      <p>Consulta consolidada de stock por contenedor</p>
+      <div>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
+      </div>
     </div>
 
     <div class="filters">
@@ -36,16 +46,21 @@ type StockRow = ContenedorStockResponse & {
         [formControl]="bodegaControl"
         optionLabel="nombre"
         optionValue="id"
-        placeholder="Filtrar por bodega"
+        [placeholder]="ui.FILTER_BODEGA"
         [showClear]="true"
-        ariaLabel="Filtrar por bodega"
+        [ariaLabel]="ui.FILTER_BODEGA"
         (onChange)="cargar()"
       />
+      @if (catalogReadable) {
+        <div class="filter-product">
+          <app-producto-picker [formControl]="productoControl" />
+        </div>
+      }
       <input
         pInputText
-        placeholder="Buscar por codigo de barras..."
+        [placeholder]="ui.BARCODE_PLACEHOLDER"
         [formControl]="codigoBarrasControl"
-        aria-label="Buscar por codigo de barras"
+        [attr.aria-label]="ui.BARCODE_ARIA"
         (keyup.enter)="cargar()"
       />
     </div>
@@ -58,7 +73,8 @@ type StockRow = ContenedorStockResponse & {
       [value]="rows()"
       [loading]="cargando()"
       [paginator]="true"
-      [rows]="20"
+      [rows]="pageSize"
+      [first]="currentPage() * pageSize"
       [totalRecords]="datos().totalElementos"
       [lazy]="true"
       (onLazyLoad)="onPageChange($event)"
@@ -69,44 +85,42 @@ type StockRow = ContenedorStockResponse & {
     >
         <ng-template pTemplate="header">
           <tr>
-            <th>Codigo Barras</th>
-            <th>Producto</th>
-            <th>Bodega</th>
-            <th>Ubicacion</th>
-            <th>Lote</th>
-            <th>Vencimiento</th>
-            <th>Estado</th>
-            <th style="text-align:right">Stock</th>
-            <th style="text-align:right">Reservado</th>
-            <th style="text-align:right">Disponible</th>
+            <th>{{ ui.COLUMNS.BARCODE }}</th>
+            <th>{{ ui.COLUMNS.PRODUCT }}</th>
+            <th>{{ ui.COLUMNS.BODEGA }}</th>
+            <th>{{ ui.COLUMNS.LOCATION }}</th>
+            <th>{{ ui.COLUMNS.LOT }}</th>
+            <th>{{ ui.COLUMNS.EXPIRY }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+            <th style="text-align:right">{{ ui.COLUMNS.STOCK }}</th>
+            <th style="text-align:right">{{ ui.COLUMNS.RESERVED }}</th>
+            <th style="text-align:right">{{ ui.COLUMNS.AVAILABLE }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-item>
           <tr>
             <td><code>{{ item.codigoBarras }}</code></td>
-            <td>{{ item.productoId }}</td>
-            <td>{{ item.bodegaId }}</td>
+            <td><app-producto-label [id]="item.productoId" /></td>
+            <td>{{ item.bodegaLabel }}</td>
             <td>{{ item.ubicacionId }}</td>
             <td>{{ item.numeroLoteLabel }}</td>
             <td>{{ item.fechaVencimientoLabel }}</td>
-            <td><p-tag [value]="item.estadoCodigo" [severity]="item.estadoSeverity" /></td>
+            <td><p-tag [value]="item.estadoLabel" [severity]="item.estadoSeverity" /></td>
             <td style="text-align:right;font-weight:600">{{ item.stockCantidad }}</td>
             <td style="text-align:right">{{ item.cantidadReservadaLabel }}</td>
             <td style="text-align:right">{{ item.cantidadDisponibleLabel }}</td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="10" class="empty-msg">No hay contenedores con stock.</td></tr>
+          <tr><td colspan="10" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
     </p-table>
   `,
   styles: [`
-    .page-header { margin-bottom: 1.5rem; }
-    .page-header h1 { margin: 0; font-size: 1.6rem; }
-    .page-header p { margin: 0.25rem 0 0; color: var(--p-text-muted-color); }
+    .filter-product { min-width: 16rem; flex: 1 1 16rem; max-width: 24rem; }
     .filters { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-surface-100); padding: 0.15em 0.4em; border-radius: 4px; }
+    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
   `]
 })
 export class StockPageComponent implements OnInit {
@@ -122,8 +136,11 @@ export class StockPageComponent implements OnInit {
     AGOTADO: 'secondary',
   };
 
+  readonly ui = INVENTARIO_UI.STOCK;
+  readonly pageSize = PAGE_SIZE;
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly bodegas = signal<BodegaResponse[]>([]);
+  readonly bodegaNames = computed(() => new Map(this.bodegas().map(b => [b.id, `${b.codigo} · ${b.nombre}`])));
   readonly datos = signal<PaginaResponse<ContenedorStockResponse>>({
     contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
@@ -131,6 +148,8 @@ export class StockPageComponent implements OnInit {
     this.datos().contenido.map(item => ({
       ...item,
       estadoSeverity: this.estadoSeverityMap[item.estadoCodigo] ?? 'secondary',
+      estadoLabel: this.ui.STATE_LABELS[item.estadoCodigo] ?? item.estadoCodigo,
+      bodegaLabel: this.bodegaNames().get(item.bodegaId) ?? `#${item.bodegaId}`,
       numeroLoteLabel: item.numeroLote || this.emptyValue,
       fechaVencimientoLabel: item.fechaVencimiento || this.emptyValue,
       cantidadReservadaLabel: item.cantidadReservada ?? 0,
@@ -139,45 +158,54 @@ export class StockPageComponent implements OnInit {
   );
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
-  readonly currentPage = signal<number | null>(null);
+  readonly currentPage = signal(0);
 
+  readonly catalogReadable = inject(SessionService).canReadCatalog();
+  private readonly requests = new Subject<number>();
+  readonly productoControl = new FormControl<number | null>(null);
   readonly bodegaControl = new FormControl<number | null>(null);
   readonly codigoBarrasControl = new FormControl('', { nonNullable: true });
 
+  constructor() {
+    this.requests.pipe(
+      tap(page => {
+        this.cargando.set(true);
+        this.error.set(null);
+        this.currentPage.set(page);
+      }),
+      switchMap(pagina => this.stockService.stockConsolidado({
+        bodegaId: this.bodegaControl.value ?? undefined,
+        productoId: this.productoControl.value ?? undefined,
+        codigoBarras: this.codigoBarrasControl.value.trim() || undefined,
+        pagina,
+        tamanio: PAGE_SIZE,
+      }).pipe(catchError(err => {
+        this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_STOCK));
+        return of(null);
+      }))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(data => {
+      if (data) this.datos.set(data);
+      this.cargando.set(false);
+    });
+  }
+
   ngOnInit(): void {
+    this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cargar());
     this.bodegaService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: bodegas => this.bodegas.set(bodegas),
-      error: () => this.error.set(UI_MESSAGES.LOAD_BODEGAS),
+      error: err => this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_BODEGAS)),
     });
 
     this.cargar();
   }
 
   cargar(pagina = 0): void {
-    this.cargando.set(true);
-    this.error.set(null);
-    this.currentPage.set(pagina);
-    this.stockService.stockConsolidado({
-      bodegaId: this.bodegaControl.value ?? undefined,
-      codigoBarras: this.codigoBarrasControl.value.trim() || undefined,
-      pagina,
-      tamanio: 20,
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: data => {
-        this.datos.set(data);
-        this.cargando.set(false);
-      },
-      error: () => {
-        this.error.set(UI_MESSAGES.LOAD_STOCK);
-        this.cargando.set(false);
-      },
-    });
+    this.requests.next(pagina);
   }
 
   onPageChange(event: TableLazyLoadEvent): void {
-    const page = Math.floor((event.first ?? 0) / (event.rows ?? 20));
-    if (this.currentPage() !== page) {
-      this.cargar(page);
-    }
+    const page = Math.floor((event.first ?? 0) / (event.rows ?? PAGE_SIZE));
+    if (page !== this.currentPage()) this.cargar(page);
   }
 }

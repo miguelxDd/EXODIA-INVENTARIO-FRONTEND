@@ -1,0 +1,17 @@
+import { Routes } from '@angular/router';
+
+export default [
+  {
+    path: 'productos',
+    title: 'Productos | Exodia',
+    data: { navId: 'catalog-products' },
+    loadComponent: () => import('./productos/productos-page.component').then(m => m.ProductosPageComponent),
+  },
+  {
+    path: 'terceros',
+    title: 'Clientes y proveedores | Exodia',
+    data: { navId: 'catalog-parties' },
+    loadComponent: () => import('./terceros/terceros-page.component').then(m => m.TercerosPageComponent),
+  },
+  { path: '', redirectTo: 'productos', pathMatch: 'full' as const },
+] satisfies Routes;

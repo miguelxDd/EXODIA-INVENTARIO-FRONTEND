@@ -143,21 +143,14 @@ type UnidadRow = UnidadResponse & {
     </p-dialog>
   `,
   styles: [`
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-    .page-header h1 { margin: 0; font-size: 1.6rem; }
-    .page-header p { margin: 0.25rem 0 0; color: var(--p-text-muted-color); }
-    .loading-center { display: grid; place-items: center; padding: 3rem; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-surface-100); padding: 0.15em 0.4em; border-radius: 4px; }
+    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .form-grid { display: grid; gap: 1rem; }
     .field { display: grid; gap: 0.35rem; }
     .field label { font-size: 0.85rem; font-weight: 600; }
     .field input { width: 100%; }
     .field-error { color: var(--p-red-500); font-size: 0.8rem; }
     .action-buttons { display: flex; gap: 0.25rem; justify-content: flex-end; }
-    @media (max-width: 768px) {
-      .page-header { flex-direction: column; gap: 1rem; }
-    }
   `],
 })
 export class UnidadesPageComponent implements OnInit {

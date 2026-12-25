@@ -32,4 +32,17 @@ export const API = {
   ETIQUETAS: '/api/v1/etiquetas',
   REPORTES: '/api/v1/reportes',
   VENTAS_AJUSTE: '/api/v1/ventas-ajustes',
+
+  EMPRESAS: '/api/v1/configuracion/empresas',
+  BRANDING: '/api/v1/configuracion/branding',
+
+  PRODUCTOS: '/api/v1/productos',
+  TERCEROS: '/api/v1/terceros',
+
+  ORDENES_COMPRA: '/api/v1/ordenes-compra',
+
+  DTE: '/api/v1/dte',
+  EMISORES: '/api/v1/emisores',
+  RECEPTORES: '/api/v1/receptores',
+  CONTINGENCIA: '/api/v1/contingencia',
 } as const;

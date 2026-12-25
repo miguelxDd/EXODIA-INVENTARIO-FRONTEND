@@ -1,0 +1,27 @@
+import { Routes } from '@angular/router';
+import { moduleGuard } from '@core/guards/module.guard';
+
+export default [
+  {
+    path: 'empresa',
+    title: 'Empresa | Exodia',
+    canMatch: [moduleGuard('configuracion')],
+    data: { navId: 'admin-company' },
+    loadComponent: () => import('./empresa/empresa-page.component').then(m => m.EmpresaPageComponent),
+  },
+  {
+    path: 'marca',
+    title: 'Marca | Exodia',
+    canMatch: [moduleGuard('configuracion')],
+    data: { navId: 'admin-brand' },
+    loadComponent: () => import('./marca/marca-page.component').then(m => m.MarcaPageComponent),
+  },
+  {
+    path: 'usuarios',
+    title: 'Usuarios | Exodia',
+    canMatch: [moduleGuard('administracion')],
+    data: { navId: 'admin-users' },
+    loadComponent: () => import('./usuarios/usuarios-page.component').then(m => m.UsuariosPageComponent),
+  },
+  { path: '', redirectTo: 'empresa', pathMatch: 'full' as const },
+] satisfies Routes;

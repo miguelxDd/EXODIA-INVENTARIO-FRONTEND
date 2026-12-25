@@ -4,17 +4,19 @@ import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
 import { ApiResponse, PaginaResponse } from '@core/models';
 
+type QueryParams = Record<string, string | number | boolean | undefined>;
+
 export abstract class BaseApiService {
   protected readonly http = inject(HttpClient);
   protected readonly baseUrl = API.BASE_URL;
 
-  protected get<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<T> {
+  protected get<T>(path: string, params?: QueryParams): Observable<T> {
     return this.http
       .get<ApiResponse<T>>(this.url(path), { params: this.buildParams(params) })
       .pipe(map(r => r.datos));
   }
 
-  protected getPaginated<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<PaginaResponse<T>> {
+  protected getPaginated<T>(path: string, params?: QueryParams): Observable<PaginaResponse<T>> {
     return this.http
       .get<ApiResponse<PaginaResponse<T>>>(this.url(path), { params: this.buildParams(params) })
       .pipe(map(r => r.datos));
@@ -26,17 +28,38 @@ export abstract class BaseApiService {
       .pipe(map(r => r.datos));
   }
 
-  // Al reintentar el mismo envio se reutiliza la clave; una clave nueva crea otro comando.
-  protected postCommand<T>(path: string, body: unknown, idempotencyKey: string): Observable<T> {
+  // Reuse the key when retrying the same submission; a new key creates another command.
+  protected postCommand<T>(
+    path: string,
+    body: unknown,
+    idempotencyKey: string,
+    headers: Record<string, string> = {},
+  ): Observable<T> {
     return this.http
-      .post<ApiResponse<T>>(this.url(path), body, { headers: { 'Idempotency-Key': idempotencyKey } })
+      .post<ApiResponse<T>>(this.url(path), body, { headers: { ...headers, 'Idempotency-Key': idempotencyKey } })
       .pipe(map(r => r.datos));
   }
 
-  protected patch<T>(path: string, body?: unknown): Observable<T> {
+  protected postForm<T>(path: string, form: FormData, params?: QueryParams): Observable<T> {
     return this.http
-      .patch<ApiResponse<T>>(this.url(path), body ?? {})
+      .post<ApiResponse<T>>(this.url(path), form, { params: this.buildParams(params) })
       .pipe(map(r => r.datos));
+  }
+
+  protected put<T>(path: string, body: unknown, params?: QueryParams): Observable<T> {
+    return this.http
+      .put<ApiResponse<T>>(this.url(path), body, { params: this.buildParams(params) })
+      .pipe(map(r => r.datos));
+  }
+
+  protected patch<T>(path: string, body?: unknown, params?: QueryParams): Observable<T> {
+    return this.http
+      .patch<ApiResponse<T>>(this.url(path), body ?? {}, { params: this.buildParams(params) })
+      .pipe(map(r => r.datos));
+  }
+
+  protected getBlob(path: string, params?: QueryParams): Observable<Blob> {
+    return this.http.get(this.url(path), { params: this.buildParams(params), responseType: 'blob' });
   }
 
   protected delete(path: string): Observable<void> {
@@ -47,7 +70,7 @@ export abstract class BaseApiService {
     return `${this.baseUrl}${path}`;
   }
 
-  private buildParams(params?: Record<string, string | number | boolean | undefined>): HttpParams {
+  private buildParams(params?: QueryParams): HttpParams {
     let httpParams = new HttpParams();
     if (params) {
       for (const [key, value] of Object.entries(params)) {

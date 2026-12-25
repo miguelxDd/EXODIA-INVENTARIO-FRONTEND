@@ -1,0 +1,164 @@
+import { ChangeDetectionStrategy, Component, inject, model, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
+import { SHELL_UI } from '@core/constants';
+import { SessionService } from '@core/services';
+
+@Component({
+  selector: 'app-change-password-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule],
+  template: `
+    <p-dialog [header]="ui.ACCOUNT_PASSWORD" [visible]="visible()" (visibleChange)="close()" [modal]="true"
+      [draggable]="false" [style]="{ width: 'min(28rem, 94vw)' }">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid account-form">
+        <p class="account-hint">{{ ui.PASSWORD_HINT }}</p>
+        <div class="form-field">
+          <label for="password-current">{{ ui.PASSWORD_CURRENT }}</label>
+          <input pInputText id="password-current" type="password" formControlName="current"
+            autocomplete="current-password" maxlength="256" />
+        </div>
+        <div class="form-field">
+          <label for="password-next">{{ ui.PASSWORD_NEW }}</label>
+          <input pInputText id="password-next" type="password" formControlName="next"
+            autocomplete="new-password" minlength="15" maxlength="256" />
+        </div>
+        <div class="form-field">
+          <label for="password-confirm">{{ ui.PASSWORD_CONFIRM }}</label>
+          <input pInputText id="password-confirm" type="password" formControlName="confirm"
+            autocomplete="new-password" maxlength="256" />
+        </div>
+        @if (error()) {
+          <p-message severity="error" role="alert">{{ error() }}</p-message>
+        }
+        <div class="account-actions">
+          <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="close()" />
+          <p-button type="submit" [label]="ui.PASSWORD_SAVE" [loading]="saving()" [disabled]="form.invalid" />
+        </div>
+      </form>
+    </p-dialog>
+  `,
+  styleUrl: './account-dialogs.scss',
+})
+export class ChangePasswordDialogComponent {
+  private readonly session = inject(SessionService);
+  readonly ui = SHELL_UI;
+  readonly visible = model(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly form = new FormGroup({
+    current: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    next: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(15)] }),
+    confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  async submit(): Promise<void> {
+    const { current, next, confirm } = this.form.getRawValue();
+    if (this.form.invalid || this.saving()) return;
+    if (next !== confirm) {
+      this.error.set(this.ui.PASSWORD_MISMATCH);
+      return;
+    }
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.session.changePassword(current, next);
+      this.close();
+    } catch {
+      this.error.set(this.ui.PASSWORD_REJECTED);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  close(): void {
+    this.form.reset();
+    this.error.set('');
+    this.visible.set(false);
+  }
+}
+
+@Component({
+  selector: 'app-switch-company-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, SelectModule],
+  template: `
+    <p-dialog [header]="ui.ACCOUNT_SWITCH" [visible]="visible()" (visibleChange)="close()" (onShow)="load()"
+      [modal]="true" [draggable]="false" [style]="{ width: 'min(28rem, 94vw)' }">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid account-form">
+        <p class="account-hint">{{ ui.SWITCH_HINT }}</p>
+        <div class="form-field">
+          <label for="switch-company">{{ ui.SWITCH_COMPANY }}</label>
+          <p-select inputId="switch-company" formControlName="company" [options]="options()" optionLabel="label"
+            optionValue="value" [loading]="loading()" appendTo="body" />
+        </div>
+        <div class="form-field">
+          <label for="switch-password">{{ ui.SWITCH_PASSWORD }}</label>
+          <input pInputText id="switch-password" type="password" formControlName="password"
+            autocomplete="current-password" maxlength="256" />
+        </div>
+        @if (error()) {
+          <p-message severity="error" role="alert">{{ error() }}</p-message>
+        }
+        <div class="account-actions">
+          <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="close()" />
+          <p-button type="submit" [label]="ui.SWITCH_SUBMIT" [loading]="saving()" [disabled]="form.invalid" />
+        </div>
+      </form>
+    </p-dialog>
+  `,
+  styleUrl: './account-dialogs.scss',
+})
+export class SwitchCompanyDialogComponent {
+  private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
+  readonly ui = SHELL_UI;
+  readonly visible = model(false);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly options = signal<{ label: string; value: number }[]>([]);
+  readonly form = new FormGroup({
+    company: new FormControl<number | null>(null, { validators: [Validators.required] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  async load(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const current = this.session.companyId();
+      const companies = await this.session.companies();
+      this.options.set(companies.filter(id => id !== current).map(id => ({ label: this.ui.COMPANY_FALLBACK(id), value: id })));
+    } catch {
+      this.error.set(this.ui.SWITCH_LOADING_ERROR);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async submit(): Promise<void> {
+    const { company, password } = this.form.getRawValue();
+    if (this.form.invalid || company === null || this.saving()) return;
+    this.saving.set(true);
+    const success = await this.session.login(this.session.username(), password, company);
+    this.saving.set(false);
+    if (!success) {
+      this.error.set(this.session.notice());
+      return;
+    }
+    this.close();
+    await this.router.navigateByUrl('/inicio', { replaceUrl: true });
+  }
+
+  close(): void {
+    this.form.reset();
+    this.error.set('');
+    this.visible.set(false);
+  }
+}

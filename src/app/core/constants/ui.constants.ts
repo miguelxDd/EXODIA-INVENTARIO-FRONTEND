@@ -60,8 +60,10 @@ export const UI_MESSAGES = {
 
 export const AUTH_MESSAGES = {
   INVALID: 'Usuario o contraseña incorrectos. Revisa tus datos e intenta de nuevo.',
-  DENIED: 'Tu cuenta no tiene acceso a Inventario. Solicita el permiso al administrador.',
+  DENIED: 'Tu cuenta no tiene módulos asignados en esta empresa. Solicita los permisos al administrador.',
   UNAVAILABLE: 'No se pudo verificar tu acceso. Vuelve a intentarlo en unos minutos.',
   EXPIRED: 'Tu sesión venció o se cerró. Inicia sesión de nuevo.',
   LOGOUT_OFFLINE: 'Saliste de este dispositivo. No pudimos confirmar el cierre en el servidor.',
+  MODULE_DENIED: 'Tu cuenta no tiene permiso para esa sección. Pide acceso al módulo a un administrador de la empresa.',
+  PASSWORD_CHANGED: 'Contraseña actualizada. Cerramos tus sesiones abiertas: inicia sesión con la nueva contraseña.',
 } as const;

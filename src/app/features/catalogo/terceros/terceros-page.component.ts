@@ -1,0 +1,431 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
+import { CATALOGO_UI } from '@core/constants';
+import { RolTercero, TerceroRequest, TerceroResponse, TipoDocumentoTercero } from '@core/models';
+import { SessionService, TerceroService } from '@core/services';
+
+const PAGE_SIZE = 20;
+const DOC_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{0,29}$/;
+
+type TerceroForm = FormGroup<{
+  tipoDocumento: FormControl<TipoDocumentoTercero>;
+  numDocumento: FormControl<string>;
+  nombre: FormControl<string>;
+  cliente: FormControl<boolean>;
+  proveedor: FormControl<boolean>;
+  nrc: FormControl<string>;
+  nombreComercial: FormControl<string>;
+  codActividad: FormControl<string>;
+  descActividad: FormControl<string>;
+  departamento: FormControl<string>;
+  municipio: FormControl<string>;
+  complemento: FormControl<string>;
+  telefono: FormControl<string>;
+  correo: FormControl<string>;
+}>;
+
+const atLeastOneRole = (group: AbstractControl): ValidationErrors | null =>
+  group.get('cliente')?.value || group.get('proveedor')?.value ? null : { role: true };
+
+const optional = (max: number) => new FormControl('', { nonNullable: true, validators: [Validators.maxLength(max)] });
+const orNull = (value: string): string | null => value.trim() || null;
+
+@Component({
+  selector: 'app-terceros-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ConfirmationService, MessageService],
+  imports: [
+    ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
+    InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
+  ],
+  template: `
+    <p-toast />
+    <p-confirmDialog />
+
+    <div class="page-header">
+      <div>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
+      </div>
+      @if (canWrite()) {
+        <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openCreate()" />
+      }
+    </div>
+
+    @if (!canWrite()) {
+      <div class="note"><p-message severity="info" [text]="common.READ_ONLY_NOTE" /></div>
+    }
+
+    <div class="page-toolbar">
+      <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER"
+        [attr.aria-label]="common.SEARCH" class="search-input" />
+      <p-select [options]="roleOptions" [formControl]="role" optionLabel="label" optionValue="value"
+        [ariaLabel]="ui.COLUMNS.ROLES" appendTo="body" />
+      <p-selectButton [options]="statusOptions" [formControl]="status" optionLabel="label" optionValue="value"
+        [allowEmpty]="false" [ariaLabel]="ui.COLUMNS.STATUS" />
+    </div>
+
+    @if (loadError()) {
+      <p-message severity="error" [text]="loadError()!" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+    }
+
+    <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+      [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true"
+      styleClass="p-datatable-sm" [scrollable]="true" currentPageReportTemplate="{first} - {last} de {totalRecords}"
+      [showCurrentPageReport]="true">
+      <ng-template #header>
+        <tr>
+          <th>{{ ui.COLUMNS.DOCUMENT }}</th>
+          <th>{{ ui.COLUMNS.NAME }}</th>
+          <th>{{ ui.COLUMNS.ROLES }}</th>
+          <th>{{ ui.COLUMNS.CONTACT }}</th>
+          <th>{{ ui.COLUMNS.STATUS }}</th>
+          @if (canWrite()) { <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th> }
+        </tr>
+      </ng-template>
+      <ng-template #body let-t>
+        <tr>
+          <td><span class="doc-type">{{ t.tipoDocumento }}</span> <code>{{ t.numDocumento }}</code></td>
+          <td>{{ t.nombre }}@if (t.nombreComercial) {<br /><small class="muted">{{ t.nombreComercial }}</small>}</td>
+          <td>
+            @if (t.cliente) { <p-tag [value]="ui.CLIENT" severity="info" /> }
+            @if (t.proveedor) { <p-tag [value]="ui.SUPPLIER" severity="warn" /> }
+          </td>
+          <td>{{ t.correo || t.telefono || '—' }}</td>
+          <td><p-tag [value]="t.activo ? common.ACTIVE : common.INACTIVE" [severity]="t.activo ? 'success' : 'secondary'" /></td>
+          @if (canWrite()) {
+            <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
+              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
+                [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(t)" />
+              <p-button [icon]="t.activo ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [rounded]="true"
+                [severity]="t.activo ? 'danger' : 'success'"
+                [pTooltip]="t.activo ? common.DEACTIVATE : common.REACTIVATE"
+                [ariaLabel]="t.activo ? common.DEACTIVATE : common.REACTIVATE" (onClick)="confirmToggle(t)" />
+            </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="6" class="empty-msg">
+          @if (!loadError()) {
+            <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
+          }
+        </td></tr>
+      </ng-template>
+    </p-table>
+
+    <p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW_TITLE" [visible]="dialogVisible()" (visibleChange)="dialogVisible.set($event)" [modal]="true"
+      [style]="{ width: 'min(760px, 94vw)' }" (onHide)="closeDialog()">
+      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" id="tercero-form">
+        @if (saveError()) {
+          <div class="full-row"><p-message severity="error" [text]="saveError()!" /></div>
+        }
+        <div class="form-field">
+          <label for="ter-tipo">{{ ui.FIELDS.DOC_TYPE }}</label>
+          <p-select inputId="ter-tipo" [options]="docTypes" formControlName="tipoDocumento" optionLabel="label"
+            optionValue="value" appendTo="body" [style]="{ width: '100%' }" />
+        </div>
+        <div class="form-field">
+          <label for="ter-doc">{{ ui.FIELDS.DOC_NUMBER }}</label>
+          <input id="ter-doc" pInputText formControlName="numDocumento" maxlength="30" />
+          @if (invalid('numDocumento')) { <small class="field-error">{{ docError() }}</small> }
+        </div>
+        <div class="form-field wide">
+          <label for="ter-nombre">{{ ui.FIELDS.NAME }}</label>
+          <input id="ter-nombre" pInputText formControlName="nombre" maxlength="250" />
+          @if (invalid('nombre')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        </div>
+        <div class="form-field check-field">
+          <div class="check-row"><p-checkbox inputId="ter-cliente" formControlName="cliente" [binary]="true" /><label for="ter-cliente">{{ ui.FIELDS.CLIENT }}</label></div>
+        </div>
+        <div class="form-field check-field">
+          <div class="check-row"><p-checkbox inputId="ter-proveedor" formControlName="proveedor" [binary]="true" /><label for="ter-proveedor">{{ ui.FIELDS.SUPPLIER }}</label></div>
+        </div>
+        @if (roleMissing()) {
+          <div class="full-row"><small class="field-error" role="alert">{{ ui.ROLE_REQUIRED }}</small></div>
+        }
+        <div class="full-row section-title">{{ ui.SECTION_CONTACT }}</div>
+        <div class="form-field">
+          <label for="ter-nrc">{{ ui.FIELDS.NRC }}</label>
+          <input id="ter-nrc" pInputText formControlName="nrc" maxlength="20" />
+        </div>
+        <div class="form-field">
+          <label for="ter-comercial">{{ ui.FIELDS.TRADE_NAME }}</label>
+          <input id="ter-comercial" pInputText formControlName="nombreComercial" maxlength="250" />
+        </div>
+        <div class="form-field">
+          <label for="ter-cod">{{ ui.FIELDS.ACTIVITY_CODE }}</label>
+          <input id="ter-cod" pInputText formControlName="codActividad" maxlength="10" />
+        </div>
+        <div class="form-field">
+          <label for="ter-desc">{{ ui.FIELDS.ACTIVITY_DESC }}</label>
+          <input id="ter-desc" pInputText formControlName="descActividad" maxlength="250" />
+        </div>
+        <div class="form-field">
+          <label for="ter-depto">{{ ui.FIELDS.DEPARTMENT }}</label>
+          <input id="ter-depto" pInputText formControlName="departamento" maxlength="10" />
+        </div>
+        <div class="form-field">
+          <label for="ter-muni">{{ ui.FIELDS.MUNICIPALITY }}</label>
+          <input id="ter-muni" pInputText formControlName="municipio" maxlength="10" />
+        </div>
+        <div class="form-field wide">
+          <label for="ter-dir">{{ ui.FIELDS.ADDRESS }}</label>
+          <input id="ter-dir" pInputText formControlName="complemento" maxlength="250" />
+        </div>
+        <div class="form-field">
+          <label for="ter-tel">{{ ui.FIELDS.PHONE }}</label>
+          <input id="ter-tel" pInputText type="tel" formControlName="telefono" maxlength="30" />
+        </div>
+        <div class="form-field">
+          <label for="ter-correo">{{ ui.FIELDS.EMAIL }}</label>
+          <input id="ter-correo" pInputText type="email" formControlName="correo" maxlength="100" />
+          @if (invalid('correo')) { <small class="field-error">{{ common.INVALID_EMAIL }}</small> }
+        </div>
+      </form>
+      <ng-template #footer>
+        <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogVisible.set(false)" />
+        <p-button [label]="editing() ? common.SAVE : common.CREATE" icon="pi pi-check" type="submit"
+          form="tercero-form" [loading]="saving()" />
+      </ng-template>
+    </p-dialog>
+  `,
+  styles: `
+    .search-input { width: min(22rem, 100%); }
+    .actions-col { width: 7rem; text-align: right; white-space: nowrap; }
+    .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
+    code { font-size: 0.85em; background: var(--p-content-hover-background); color: var(--p-text-color); padding: 0.15em 0.4em; border-radius: 4px; }
+    .doc-type { color: var(--p-text-muted-color); font-size: 0.8em; }
+    .muted { color: var(--p-text-muted-color); }
+    .check-row { display: flex; align-items: center; gap: 0.5rem; }
+    .check-field { justify-content: flex-end; }
+    .wide, .full-row { grid-column: 1 / -1; }
+    .section-title { font-weight: 600; color: var(--p-text-muted-color); margin-top: 0.5rem; }
+    .note { margin-bottom: 1rem; }
+  `,
+})
+export class TercerosPageComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly terceros = inject(TerceroService);
+  private readonly confirm = inject(ConfirmationService);
+  private readonly toast = inject(MessageService);
+  private readonly session = inject(SessionService);
+
+  readonly ui = CATALOGO_UI.PARTIES;
+  readonly common = CATALOGO_UI.COMMON;
+  readonly pageSize = PAGE_SIZE;
+  readonly docTypes = [...CATALOGO_UI.PARTIES.DOC_TYPES];
+  readonly statusOptions = [
+    { label: CATALOGO_UI.COMMON.STATUS_ACTIVE, value: true },
+    { label: CATALOGO_UI.COMMON.STATUS_INACTIVE, value: false },
+  ];
+  readonly roleOptions: { label: string; value: RolTercero | null }[] = [
+    { label: CATALOGO_UI.PARTIES.ROLE_ALL, value: null },
+    { label: CATALOGO_UI.PARTIES.ROLE_CLIENT, value: 'CLIENTE' },
+    { label: CATALOGO_UI.PARTIES.ROLE_SUPPLIER, value: 'PROVEEDOR' },
+  ];
+
+  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly items = signal<TerceroResponse[]>([]);
+  readonly total = signal(0);
+  readonly first = signal(0);
+  readonly loading = signal(false);
+  readonly loadError = signal<string | null>(null);
+  readonly saving = signal(false);
+  readonly saveError = signal<string | null>(null);
+  readonly editing = signal<TerceroResponse | null>(null);
+  readonly submitted = signal(false);
+  readonly roleMissing = signal(false);
+
+  readonly dialogVisible = signal(false);
+
+  readonly search = new FormControl('', { nonNullable: true });
+  readonly status = new FormControl(true, { nonNullable: true });
+  readonly role = new FormControl<RolTercero | null>(null);
+  readonly form: TerceroForm = new FormGroup({
+    tipoDocumento: new FormControl<TipoDocumentoTercero>('13', { nonNullable: true }),
+    numDocumento: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(DOC_PATTERN)] }),
+    nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(250)] }),
+    cliente: new FormControl(true, { nonNullable: true }),
+    proveedor: new FormControl(false, { nonNullable: true }),
+    nrc: optional(20), nombreComercial: optional(250), codActividad: optional(10), descActividad: optional(250),
+    departamento: optional(10), municipio: optional(10), complemento: optional(250), telefono: optional(30),
+    correo: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100), Validators.email] }),
+  }, { validators: [atLeastOneRole] });
+
+  private idempotencyKey = crypto.randomUUID();
+  private lastSubmitted = '';
+
+  private readonly loadRequests = new Subject<void>();
+
+  constructor() {
+    this.listen();
+    this.search.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reload());
+    this.status.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    this.role.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+  }
+
+  invalid(name: keyof TerceroForm['controls']): boolean {
+    const c = this.form.controls[name];
+    return c.invalid && (c.touched || this.submitted());
+  }
+  docError(): string {
+    return this.form.controls.numDocumento.hasError('required') ? this.common.REQUIRED : this.common.INVALID_FORMAT;
+  }
+
+  onLazy(event: TableLazyLoadEvent): void {
+    this.first.set(event.first ?? 0);
+    this.load();
+  }
+
+  reload(): void {
+    this.first.set(0);
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.loadRequests.next();
+  }
+
+  private listen(): void {
+    this.loadRequests.pipe(
+      switchMap(() => this.terceros.listar({
+      texto: this.search.value.trim(),
+      activo: this.status.value,
+      rol: this.role.value ?? undefined,
+      pagina: Math.floor(this.first() / PAGE_SIZE),
+      tamano: PAGE_SIZE,
+    }).pipe(
+        tap(page => { this.items.set(page.contenido); this.total.set(page.total); this.loading.set(false); }),
+        catchError((err: HttpErrorResponse & { userMessage?: string }) => {
+          this.items.set([]);
+          this.total.set(0);
+          this.loadError.set(err.userMessage ?? this.ui.LOAD_ERROR);
+          this.loading.set(false);
+          return of(null);
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
+  }
+
+  openCreate(): void {
+    this.resetForm();
+    this.editing.set(null);
+    this.idempotencyKey = crypto.randomUUID();
+    this.lastSubmitted = '';
+    this.dialogVisible.set(true);
+  }
+
+  openEdit(t: TerceroResponse): void {
+    this.resetForm();
+    this.editing.set(t);
+    this.form.setValue({
+      tipoDocumento: t.tipoDocumento, numDocumento: t.numDocumento, nombre: t.nombre,
+      cliente: t.cliente, proveedor: t.proveedor,
+      nrc: t.nrc ?? '', nombreComercial: t.nombreComercial ?? '', codActividad: t.codActividad ?? '',
+      descActividad: t.descActividad ?? '', departamento: t.departamento ?? '', municipio: t.municipio ?? '',
+      complemento: t.complemento ?? '', telefono: t.telefono ?? '', correo: t.correo ?? '',
+    });
+    this.dialogVisible.set(true);
+  }
+
+  closeDialog(): void { this.resetForm(); }
+
+  save(): void {
+    this.submitted.set(true);
+    this.saveError.set(null);
+    this.roleMissing.set(this.form.hasError('role'));
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    const v = this.form.getRawValue();
+    const request: TerceroRequest = {
+      tipoDocumento: v.tipoDocumento, numDocumento: v.numDocumento.trim(), nombre: v.nombre.trim(),
+      cliente: v.cliente, proveedor: v.proveedor,
+      nrc: orNull(v.nrc), nombreComercial: orNull(v.nombreComercial), codActividad: orNull(v.codActividad),
+      descActividad: orNull(v.descActividad), departamento: orNull(v.departamento), municipio: orNull(v.municipio),
+      complemento: orNull(v.complemento), telefono: orNull(v.telefono), correo: orNull(v.correo),
+    };
+    const current = this.editing();
+    const serialized = JSON.stringify(request);
+    // Same key only while retrying the same payload; edited data is a different command.
+    if (!current && serialized !== this.lastSubmitted) {
+      this.idempotencyKey = crypto.randomUUID();
+      this.lastSubmitted = serialized;
+    }
+    this.saving.set(true);
+    const call$ = current
+      ? this.terceros.actualizar(current.id, current.version, request)
+      : this.terceros.crear(request, this.idempotencyKey);
+    call$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.dialogVisible.set(false);
+        this.toast.add({ severity: 'success', summary: current ? this.ui.UPDATED : this.ui.CREATED });
+        this.idempotencyKey = crypto.randomUUID();
+        this.lastSubmitted = '';
+        this.load();
+      },
+      error: (err: HttpErrorResponse & { userMessage?: string }) => {
+        this.saving.set(false);
+        this.saveError.set(this.describe(err, this.ui.SAVE_ERROR));
+      },
+    });
+  }
+
+  confirmToggle(t: TerceroResponse): void {
+    this.confirm.confirm({
+      message: t.activo ? this.ui.CONFIRM_DEACTIVATE : this.ui.CONFIRM_REACTIVATE,
+      header: t.numDocumento,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: t.activo ? this.common.DEACTIVATE : this.common.REACTIVATE,
+      rejectLabel: this.common.CANCEL,
+      accept: () => this.toggle(t),
+    });
+  }
+
+  private toggle(t: TerceroResponse): void {
+    this.terceros.cambiarEstado(t.id, !t.activo, t.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.toast.add({ severity: 'success', summary: t.activo ? this.ui.DEACTIVATED : this.ui.REACTIVATED });
+        this.load();
+      },
+      error: (err: HttpErrorResponse & { userMessage?: string }) => {
+        this.toast.add({ severity: 'error', summary: this.ui.STATE_ERROR, detail: this.describe(err, '') });
+        if (err.status === 409) { this.load(); }
+      },
+    });
+  }
+
+  private describe(err: HttpErrorResponse & { userMessage?: string }, fallback: string): string {
+    if (err.status === 409) { return this.common.CONFLICT_HINT; }
+    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    return err.userMessage ?? fallback;
+  }
+
+  private resetForm(): void {
+    this.form.reset({ tipoDocumento: '13', cliente: true, proveedor: false });
+    this.submitted.set(false);
+    this.roleMissing.set(false);
+    this.saveError.set(null);
+  }
+}

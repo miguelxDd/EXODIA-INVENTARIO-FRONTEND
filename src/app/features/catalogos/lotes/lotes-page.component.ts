@@ -204,13 +204,9 @@ const DIAS_ALERTA = 30;
     </p-dialog>
   `,
   styles: [`
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-    .page-header h1 { margin: 0; font-size: 1.6rem; }
-    .page-header p { margin: 0.25rem 0 0; color: var(--p-text-muted-color); }
     .header-actions { display: flex; gap: 0.5rem; align-items: center; }
-    .loading-center { display: grid; place-items: center; padding: 3rem; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-surface-100); padding: 0.15em 0.4em; border-radius: 4px; }
+    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .notes-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--p-text-muted-color); }
     .text-warn { color: var(--p-orange-500); font-weight: 600; }
     :host ::ng-deep .row-alert td { background: var(--p-orange-50) !important; }
@@ -221,8 +217,7 @@ const DIAS_ALERTA = 30;
     .field-value { font-size: 0.95rem; font-weight: 500; }
     .field-error { color: var(--p-red-500); font-size: 0.8rem; }
     @media (max-width: 768px) {
-      .page-header { flex-direction: column; gap: 1rem; }
-      .header-actions { width: 100%; justify-content: flex-end; }
+        .header-actions { width: 100%; justify-content: flex-end; }
     }
   `],
 })

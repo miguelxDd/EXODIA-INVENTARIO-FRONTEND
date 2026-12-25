@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from '@core/guards/auth.guard';
+import { moduleGuard } from '@core/guards/module.guard';
 
 export const routes: Routes = [
   {
@@ -15,18 +16,46 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       {
+        path: 'inicio',
+        title: 'Inicio | Exodia',
+        loadComponent: () => import('./features/inicio/inicio-page.component').then(m => m.InicioPageComponent),
+      },
+      {
         path: 'inventario',
+        canMatch: [moduleGuard('inventario')],
         loadChildren: () => import('./features/inventario/inventario.routes'),
       },
       {
         path: 'operaciones',
+        canMatch: [moduleGuard('inventario')],
         loadChildren: () => import('./features/operaciones/operaciones.routes'),
       },
       {
         path: 'catalogos',
+        canMatch: [moduleGuard('inventario')],
         loadChildren: () => import('./features/catalogos/catalogos.routes'),
       },
-      { path: '', redirectTo: 'inventario/stock', pathMatch: 'full' },
+      {
+        path: 'catalogo',
+        canMatch: [moduleGuard('catalogo')],
+        loadChildren: () => import('./features/catalogo/catalogo.routes'),
+      },
+      {
+        path: 'compras',
+        canMatch: [moduleGuard('compras')],
+        loadChildren: () => import('./features/compras/compras.routes'),
+      },
+      {
+        path: 'facturacion',
+        canMatch: [moduleGuard('facturacion')],
+        loadChildren: () => import('./features/facturacion/facturacion.routes'),
+      },
+      {
+        path: 'administracion',
+        loadChildren: () => import('./features/administracion/administracion.routes'),
+      },
+      { path: '', redirectTo: 'inicio', pathMatch: 'full' },
+      { path: '**', redirectTo: 'inicio' },
     ],
   },
 ];

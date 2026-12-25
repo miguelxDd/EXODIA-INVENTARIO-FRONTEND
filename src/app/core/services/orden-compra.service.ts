@@ -1,0 +1,45 @@
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { API } from '@core/constants';
+import {
+  ComprasPagina, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
+  RecepcionOrden, RecepcionOrdenRequest,
+} from '@core/models';
+import { BaseApiService } from './base-api.service';
+
+@Injectable({ providedIn: 'root' })
+export class OrdenCompraService extends BaseApiService {
+
+  listar(filtros: OrdenesCompraFiltros = {}): Observable<ComprasPagina<OrdenCompraResumen>> {
+    return this.get<ComprasPagina<OrdenCompraResumen>>(API.ORDENES_COMPRA, {
+      estado: filtros.estado ?? undefined,
+      proveedorId: filtros.proveedorId ?? undefined,
+      pagina: filtros.pagina ?? 0,
+      tamano: filtros.tamano ?? 20,
+    });
+  }
+
+  obtener(id: number): Observable<OrdenCompra> {
+    return this.get<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}`);
+  }
+
+  crear(request: OrdenCompraRequest, idempotencyKey: string): Observable<OrdenCompra> {
+    return this.postCommand<OrdenCompra>(API.ORDENES_COMPRA, request, idempotencyKey);
+  }
+
+  actualizar(id: number, version: number, request: OrdenCompraRequest): Observable<OrdenCompra> {
+    return this.put<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}`, request, { version });
+  }
+
+  aprobar(id: number): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/aprobar`, {});
+  }
+
+  cancelar(id: number): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/cancelar`, {});
+  }
+
+  recibir(id: number, request: RecepcionOrdenRequest, idempotencyKey: string): Observable<RecepcionOrden> {
+    return this.postCommand<RecepcionOrden>(`${API.ORDENES_COMPRA}/${id}/recepciones`, request, idempotencyKey);
+  }
+}

@@ -412,12 +412,8 @@ const TIPO_OPERACION_OPCIONES = [
     </p-dialog>
   `,
   styles: [`
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-    .page-header h1 { margin: 0; font-size: 1.6rem; }
-    .page-header p { margin: 0.25rem 0 0; color: var(--p-text-muted-color); }
-    .loading-center { display: grid; place-items: center; padding: 3rem; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-surface-100); padding: 0.15em 0.4em; border-radius: 4px; }
+    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .form-grid { display: grid; gap: 1rem; }
     .field-section { display: grid; gap: 0.2rem; }
     .field-section-title { font-size: 0.92rem; font-weight: 700; }
@@ -443,7 +439,7 @@ const TIPO_OPERACION_OPCIONES = [
     .info-icon { font-size: 0.8rem; color: var(--p-text-muted-color); cursor: help; margin-left: 0.3rem; }
     .action-buttons { display: flex; gap: 0.25rem; justify-content: flex-end; }
     @media (max-width: 768px) {
-      .page-header, .field-row { flex-direction: column; }
+      .field-row { flex-direction: column; }
     }
   `],
 })

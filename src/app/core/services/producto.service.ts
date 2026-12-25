@@ -1,0 +1,34 @@
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { API } from '@core/constants';
+import { CatalogoFiltros, CatalogoPagina, ProductoRequest, ProductoResponse } from '@core/models';
+import { BaseApiService } from './base-api.service';
+
+@Injectable({ providedIn: 'root' })
+export class ProductoService extends BaseApiService {
+
+  listar(filtros: CatalogoFiltros = {}): Observable<CatalogoPagina<ProductoResponse>> {
+    return this.get<CatalogoPagina<ProductoResponse>>(API.PRODUCTOS, {
+      texto: filtros.texto || undefined,
+      activo: filtros.activo ?? true,
+      pagina: filtros.pagina ?? 0,
+      tamano: filtros.tamano ?? 20,
+    });
+  }
+
+  obtenerPorId(id: number): Observable<ProductoResponse> {
+    return this.get<ProductoResponse>(`${API.PRODUCTOS}/${id}`);
+  }
+
+  crear(request: ProductoRequest, idempotencyKey: string): Observable<ProductoResponse> {
+    return this.postCommand<ProductoResponse>(API.PRODUCTOS, request, idempotencyKey);
+  }
+
+  actualizar(id: number, version: number, request: ProductoRequest): Observable<ProductoResponse> {
+    return this.put<ProductoResponse>(`${API.PRODUCTOS}/${id}`, request, { version });
+  }
+
+  cambiarEstado(id: number, activo: boolean, version: number): Observable<ProductoResponse> {
+    return this.patch<ProductoResponse>(`${API.PRODUCTOS}/${id}/estado`, { activo, version });
+  }
+}

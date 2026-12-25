@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AvatarModule } from 'primeng/avatar';
-import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { DividerModule } from 'primeng/divider';
@@ -15,102 +14,32 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { PopoverModule } from 'primeng/popover';
-import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import {
   APP_CONSTANTS,
-  APP_NAVIGATION_ITEMS,
   APP_NAVIGATION_SECTIONS,
   SHELL_UI,
   type AppNavigationItem,
   type AppNavigationSection,
 } from '@core/constants';
 import { SessionService, ThemeService } from '@core/services';
+import { ChangePasswordDialogComponent, SwitchCompanyDialogComponent } from './account-dialogs.component';
 
 // ── View models ──
 
 type NavigationItemViewModel = AppNavigationItem & { readonly active: boolean };
 type NavigationSectionViewModel = AppNavigationSection & { readonly items: readonly NavigationItemViewModel[] };
 
-// ── Mock data types ──
-
-interface MockNotification {
-  readonly id: number;
-  readonly icon: string;
-  readonly severity: 'info' | 'warn' | 'success' | 'error';
-  readonly title: string;
-  readonly message: string;
-  readonly time: string;
-  readonly read: boolean;
-}
-
 interface SearchableRecord {
   readonly id: string;
-  readonly type: 'producto' | 'bodega' | 'operacion' | 'pantalla';
   readonly icon: string;
   readonly title: string;
   readonly subtitle: string;
+  readonly section: string;
   readonly path: string;
-  readonly keywords: string;
 }
-
-// ── Mock notifications ──
-
-const MOCK_NOTIFICATIONS: readonly MockNotification[] = [
-  { id: 1, icon: 'pi pi-download', severity: 'success', title: 'Recepción completada', message: 'La recepción #REC-0042 fue procesada con 150 unidades ingresadas a Bodega Central.', time: 'Hace 5 min', read: false },
-  { id: 2, icon: 'pi pi-exclamation-triangle', severity: 'warn', title: 'Stock bajo', message: 'El producto SKU-1023 tiene 3 unidades disponibles en Bodega Norte. Mínimo configurado: 10.', time: 'Hace 20 min', read: false },
-  { id: 3, icon: 'pi pi-arrows-h', severity: 'info', title: 'Transferencia en tránsito', message: 'La transferencia #TRF-0189 de Bodega Sur a Bodega Central está en camino.', time: 'Hace 1 hora', read: false },
-  { id: 4, icon: 'pi pi-check-circle', severity: 'success', title: 'Conteo finalizado', message: 'El conteo físico #CNT-0015 de Bodega Central fue completado sin diferencias.', time: 'Hace 3 horas', read: true },
-  { id: 5, icon: 'pi pi-shopping-cart', severity: 'info', title: 'Picking asignado', message: 'Se te asignó la orden de picking #PCK-0078 con 12 líneas.', time: 'Ayer', read: true },
-] as const;
-
-// ── Mock searchable content ──
-
-const MOCK_SEARCHABLE_CONTENT: readonly SearchableRecord[] = [
-  // Productos
-  { id: 'p1', type: 'producto', icon: 'pi pi-box', title: 'Cemento Portland 50kg', subtitle: 'SKU-1001 · 1,240 uds · Bodega Central', path: '/inventario/stock', keywords: 'cemento portland saco construccion sku-1001' },
-  { id: 'p2', type: 'producto', icon: 'pi pi-box', title: 'Varilla corrugada 3/8"', subtitle: 'SKU-1002 · 850 uds · Bodega Norte', path: '/inventario/stock', keywords: 'varilla corrugada acero hierro sku-1002' },
-  { id: 'p3', type: 'producto', icon: 'pi pi-box', title: 'Pintura látex blanca 1gal', subtitle: 'SKU-1003 · 320 uds · Bodega Central', path: '/inventario/stock', keywords: 'pintura latex blanca galon sku-1003' },
-  { id: 'p4', type: 'producto', icon: 'pi pi-box', title: 'Tubo PVC 4" x 3m', subtitle: 'SKU-1004 · 95 uds · Bodega Sur', path: '/inventario/stock', keywords: 'tubo pvc plomeria sku-1004' },
-  { id: 'p5', type: 'producto', icon: 'pi pi-box', title: 'Clavo 2½" (caja 50lbs)', subtitle: 'SKU-1005 · 180 uds · Bodega Central', path: '/inventario/stock', keywords: 'clavo caja libras sku-1005' },
-  { id: 'p6', type: 'producto', icon: 'pi pi-box', title: 'Alambre galvanizado Cal. 16', subtitle: 'SKU-1006 · 60 uds · Bodega Norte', path: '/inventario/stock', keywords: 'alambre galvanizado calibre rollo sku-1006' },
-  // Bodegas
-  { id: 'b1', type: 'bodega', icon: 'pi pi-warehouse', title: 'Bodega Central', subtitle: '3 zonas · 48 ubicaciones · Activa', path: '/catalogos/bodegas', keywords: 'bodega central principal almacen' },
-  { id: 'b2', type: 'bodega', icon: 'pi pi-warehouse', title: 'Bodega Norte', subtitle: '2 zonas · 24 ubicaciones · Activa', path: '/catalogos/bodegas', keywords: 'bodega norte sucursal almacen' },
-  { id: 'b3', type: 'bodega', icon: 'pi pi-warehouse', title: 'Bodega Sur', subtitle: '1 zona · 12 ubicaciones · Activa', path: '/catalogos/bodegas', keywords: 'bodega sur sucursal almacen' },
-  // Operaciones recientes
-  { id: 'o1', type: 'operacion', icon: 'pi pi-download', title: 'Recepción #REC-0042', subtitle: '150 uds · Bodega Central · Completada', path: '/operaciones/recepciones', keywords: 'recepcion rec-0042 ingreso entrada' },
-  { id: 'o2', type: 'operacion', icon: 'pi pi-arrows-h', title: 'Transferencia #TRF-0189', subtitle: 'Bodega Sur → Bodega Central · En tránsito', path: '/operaciones/transferencias', keywords: 'transferencia trf-0189 traslado transito' },
-  { id: 'o3', type: 'operacion', icon: 'pi pi-sliders-h', title: 'Ajuste #AJU-0033', subtitle: '+25 uds SKU-1001 · Bodega Central', path: '/operaciones/ajustes', keywords: 'ajuste aju-0033 correccion' },
-  { id: 'o4', type: 'operacion', icon: 'pi pi-shopping-cart', title: 'Picking #PCK-0078', subtitle: '12 líneas · Pendiente', path: '/operaciones/picking', keywords: 'picking pck-0078 despacho salida orden' },
-  { id: 'o5', type: 'operacion', icon: 'pi pi-calculator', title: 'Conteo #CNT-0015', subtitle: 'Bodega Central · Sin diferencias', path: '/operaciones/conteos', keywords: 'conteo cnt-0015 fisico auditoria' },
-  // Pantallas (generadas desde navegación)
-  ...APP_NAVIGATION_ITEMS.map(item => ({
-    id: `nav-${item.id}`,
-    type: 'pantalla' as const,
-    icon: item.icon,
-    title: item.label,
-    subtitle: item.description,
-    path: item.path,
-    keywords: [item.label, item.description, item.featureKey, ...item.keywords].join(' '),
-  })),
-] as const;
-
-const SEARCH_TYPE_LABELS: Record<SearchableRecord['type'], string> = {
-  producto: 'Producto',
-  bodega: 'Bodega',
-  operacion: 'Operación',
-  pantalla: 'Pantalla',
-};
-
-const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' | 'warn' | 'secondary'> = {
-  producto: 'info',
-  bodega: 'success',
-  operacion: 'warn',
-  pantalla: 'secondary',
-};
 
 @Component({
   selector: 'app-layout',
@@ -121,7 +50,6 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
     RouterLink,
     RouterLinkActive,
     AvatarModule,
-    BadgeModule,
     ButtonModule,
     DialogModule,
     DividerModule,
@@ -131,7 +59,8 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
     InputTextModule,
     MessageModule,
     PopoverModule,
-    TagModule,
+    ChangePasswordDialogComponent,
+    SwitchCompanyDialogComponent,
     ToggleSwitchModule,
     ToolbarModule,
     TooltipModule,
@@ -155,8 +84,8 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
 
             <a routerLink="/" class="navbar-brand">
               <p-avatar
-                icon="pi pi-warehouse"
-                [style]="{ 'background-color': 'var(--brand-primary)', color: '#fff' }"
+                icon="pi pi-th-large"
+                [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)' }"
                 shape="circle"
                 size="normal"
               />
@@ -165,7 +94,7 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
 
             <span class="navbar-divider navbar-divider--nav"></span>
 
-            <nav class="navbar-nav" aria-label="Navegación principal">
+            <nav class="navbar-nav" [attr.aria-label]="shellUi.MAIN_NAV_ARIA">
               @for (section of menubarSections(); track section.id) {
                 <div class="navbar-nav-group">
                   <span class="navbar-nav-label">{{ section.label }}</span>
@@ -194,10 +123,10 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
               type="button"
               class="navbar-search-trigger"
               (click)="openSearch()"
-              aria-label="Buscar en todo el sistema"
+              [attr.aria-label]="shellUi.GLOBAL_SEARCH_LABEL"
             >
               <i class="pi pi-search navbar-search-trigger-icon"></i>
-              <span class="navbar-search-trigger-text">Buscar productos, bodegas, operaciones...</span>
+              <span class="navbar-search-trigger-text">{{ shellUi.GLOBAL_SEARCH_PLACEHOLDER }}</span>
               <kbd class="navbar-search-trigger-kbd">Ctrl+K</kbd>
             </button>
 
@@ -207,7 +136,7 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
               [rounded]="true"
               severity="secondary"
               (onClick)="openSearch()"
-              aria-label="Buscar"
+              [ariaLabel]="shellUi.SEARCH_BUTTON"
               styleClass="navbar-search-mobile"
             />
 
@@ -224,29 +153,16 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
               [attr.aria-label]="shellUi.THEME_ARIA_LABEL"
             />
 
-            <p-button
-              icon="pi pi-bell"
-              [text]="true"
-              [rounded]="true"
-              severity="secondary"
-              pTooltip="Notificaciones"
-              tooltipPosition="bottom"
-              aria-label="Notificaciones"
-              [badge]="unreadCount().toString()"
-              badgeSeverity="danger"
-              (onClick)="notificationsPopover.toggle($event)"
-            />
-
             <p-avatar
               [label]="auth.initials()"
               shape="circle"
               size="normal"
-              [style]="{ 'background-color': 'var(--brand-primary)', color: '#fff', cursor: 'pointer', 'font-size': '0.75rem', 'font-weight': '700' }"
-              role="button" tabindex="0" aria-label="Mi cuenta"
+              [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)', cursor: 'pointer', 'font-size': '0.75rem', 'font-weight': '700' }"
+              role="button" tabindex="0" [attr.aria-label]="shellUi.ACCOUNT_ARIA"
               (keydown.enter)="userPopover.toggle($event)"
               (keydown.space)="$event.preventDefault(); userPopover.toggle($event)"
               (click)="userPopover.toggle($event)"
-              pTooltip="Mi cuenta"
+              [pTooltip]="shellUi.ACCOUNT_ARIA"
               tooltipPosition="bottom"
             />
           </div>
@@ -276,7 +192,8 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
               type="text"
               class="search-overlay-field"
               [formControl]="globalSearchControl"
-              placeholder="Buscar productos, bodegas, operaciones, pantallas..."
+              [placeholder]="shellUi.GLOBAL_SEARCH_PLACEHOLDER"
+              [attr.aria-label]="shellUi.GLOBAL_SEARCH_LABEL"
               autocomplete="off"
               (keydown.escape)="closeSearch()"
             />
@@ -288,7 +205,7 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
                 severity="secondary"
                 size="small"
                 (onClick)="globalSearchControl.reset()"
-                aria-label="Limpiar búsqueda"
+                [ariaLabel]="shellUi.SEARCH_CLEAR"
               />
             }
           </div>
@@ -297,7 +214,7 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
             <div class="search-overlay-results">
               @if (globalSearchResults().length) {
                 <small class="search-overlay-count">
-                  {{ globalSearchResults().length }} resultado{{ globalSearchResults().length === 1 ? '' : 's' }}
+                  {{ shellUi.SEARCH_COUNT(globalSearchResults().length) }}
                 </small>
 
                 @for (group of groupedSearchResults(); track group.type) {
@@ -316,7 +233,7 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
                           <span class="search-result-item-title">{{ result.title }}</span>
                           <small class="search-result-item-subtitle">{{ result.subtitle }}</small>
                         </div>
-                        <p-tag [value]="getTypeLabel(result.type)" [severity]="getTypeSeverity(result.type)" [rounded]="true" />
+                        <small class="search-result-item-section">{{ result.section }}</small>
                       </a>
                     }
                   </div>
@@ -324,79 +241,23 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
               } @else {
                 <div class="search-overlay-empty">
                   <i class="pi pi-search search-overlay-empty-icon"></i>
-                  <p>No se encontraron resultados para "<strong>{{ globalSearchValue() }}</strong>"</p>
-                  <small>Intenta con otro término de búsqueda.</small>
+                  <p>{{ shellUi.GLOBAL_SEARCH_EMPTY(globalSearchValue()) }}</p>
+                  <small>{{ shellUi.GLOBAL_SEARCH_EMPTY_HINT }}</small>
                 </div>
               }
             </div>
           } @else {
             <div class="search-overlay-hints">
-              <small class="search-overlay-hints-title">Búsqueda rápida</small>
+              <small class="search-overlay-hints-title">{{ shellUi.GLOBAL_SEARCH_HINTS }}</small>
               <div class="search-overlay-hint-chips">
-                <button class="search-hint-chip" (click)="globalSearchControl.setValue('cemento')">Cemento</button>
-                <button class="search-hint-chip" (click)="globalSearchControl.setValue('bodega')">Bodega</button>
-                <button class="search-hint-chip" (click)="globalSearchControl.setValue('recepción')">Recepción</button>
-                <button class="search-hint-chip" (click)="globalSearchControl.setValue('stock')">Stock</button>
-                <button class="search-hint-chip" (click)="globalSearchControl.setValue('picking')">Picking</button>
-              </div>
-              <div class="search-overlay-shortcut-hints">
-                <small><kbd>↑↓</kbd> Navegar</small>
-                <small><kbd>Enter</kbd> Abrir</small>
-                <small><kbd>Esc</kbd> Cerrar</small>
+                @for (item of quickLinks(); track item.id) {
+                  <a class="search-hint-chip" [routerLink]="item.path" (click)="closeSearch()">{{ item.label }}</a>
+                }
               </div>
             </div>
           }
         </div>
       </p-dialog>
-
-      <!-- ═══ NOTIFICATIONS POPOVER ═══ -->
-      <p-popover #notificationsPopover [style]="{ width: 'min(24rem, 92vw)' }">
-        <div class="notif-panel">
-          <div class="notif-panel-header">
-            <strong>Notificaciones</strong>
-            <p-button
-              label="Marcar todas como leídas"
-              [text]="true"
-              [plain]="true"
-              size="small"
-              (onClick)="markAllRead()"
-              [disabled]="unreadCount() === 0"
-            />
-          </div>
-
-          <div class="notif-panel-list">
-            @for (notif of notifications(); track notif.id) {
-              <div class="notif-item" [class.notif-item--unread]="!notif.read">
-                <span class="notif-item-dot" [class.notif-item-dot--visible]="!notif.read"></span>
-                <span
-                  class="notif-item-icon"
-                  [class.notif-item-icon--success]="notif.severity === 'success'"
-                  [class.notif-item-icon--warn]="notif.severity === 'warn'"
-                  [class.notif-item-icon--error]="notif.severity === 'error'"
-                  [class.notif-item-icon--info]="notif.severity === 'info'"
-                >
-                  <i [class]="notif.icon"></i>
-                </span>
-                <div class="notif-item-body">
-                  <strong class="notif-item-title">{{ notif.title }}</strong>
-                  <p class="notif-item-message">{{ notif.message }}</p>
-                  <small class="notif-item-time">{{ notif.time }}</small>
-                </div>
-              </div>
-            }
-          </div>
-
-          <div class="notif-panel-footer">
-            <p-button
-              label="Ver todas las notificaciones"
-              [text]="true"
-              icon="pi pi-arrow-right"
-              iconPos="right"
-              size="small"
-            />
-          </div>
-        </div>
-      </p-popover>
 
       <!-- ═══ USER MENU POPOVER ═══ -->
       <p-popover #userPopover [style]="{ width: 'min(18rem, 88vw)' }">
@@ -406,30 +267,34 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
               [label]="auth.initials()"
               shape="circle"
               size="large"
-              [style]="{ 'background-color': 'var(--brand-primary)', color: '#fff', 'font-size': '0.9rem', 'font-weight': '700' }"
+              [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)', 'font-size': '0.9rem', 'font-weight': '700' }"
             />
             <div class="user-panel-info">
               <strong>{{ auth.username() }}</strong>
-              <small>Empresa {{ auth.companyId() }}</small>
-              <span class="user-panel-role">Inventario</span>
+              <small>{{ companyLabel() }}</small>
+              <span class="user-panel-role">{{ auth.isAdmin() ? shellUi.ROLE_ADMIN : shellUi.ROLE_USER }}</span>
             </div>
           </div>
 
           <p-divider />
 
           <div class="user-panel-menu">
-            <a class="user-panel-item" href="javascript:void(0)">
-              <i class="pi pi-user"></i>
-              <span>Mi perfil</span>
-            </a>
-            <a class="user-panel-item" href="javascript:void(0)">
-              <i class="pi pi-cog"></i>
-              <span>Configuración</span>
-            </a>
-            <a class="user-panel-item" href="javascript:void(0)">
-              <i class="pi pi-question-circle"></i>
-              <span>Ayuda y soporte</span>
-            </a>
+            @if (auth.can('configuracion')) {
+              <a class="user-panel-item" routerLink="/administracion/empresa" (click)="userPopover.hide()">
+                <i class="pi pi-building"></i>
+                <span>{{ shellUi.ACCOUNT_COMPANY }}</span>
+              </a>
+            }
+            <button class="user-panel-item" type="button" (click)="userPopover.hide(); passwordVisible.set(true)">
+              <i class="pi pi-key"></i>
+              <span>{{ shellUi.ACCOUNT_PASSWORD }}</span>
+            </button>
+            @if (companyCount() > 1) {
+              <button class="user-panel-item" type="button" (click)="userPopover.hide(); switchVisible.set(true)">
+                <i class="pi pi-sync"></i>
+                <span>{{ shellUi.ACCOUNT_SWITCH }}</span>
+              </button>
+            }
           </div>
 
           <p-divider />
@@ -437,18 +302,23 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
           <div class="user-panel-menu">
             <button class="user-panel-item user-panel-item--danger" type="button" (click)="auth.logout()">
               <i class="pi pi-sign-out"></i>
-              <span>Cerrar sesión</span>
+              <span>{{ shellUi.ACCOUNT_LOGOUT }}</span>
             </button>
           </div>
         </div>
       </p-popover>
 
+      <app-change-password-dialog [(visible)]="passwordVisible" />
+      <app-switch-company-dialog [(visible)]="switchVisible" />
+
       <!-- ═══ BREADCRUMB BAR ═══ -->
       <div class="shell-breadcrumb">
         <div class="breadcrumb-inner">
-          <i class="pi pi-home breadcrumb-icon"></i>
-          <span class="breadcrumb-separator">/</span>
-          <span class="breadcrumb-section">{{ activeSectionLabel() }}</span>
+          <a routerLink="/inicio" class="breadcrumb-icon" [attr.aria-label]="shellUi.HOME_LABEL"><i class="pi pi-home"></i></a>
+          @if (activeSectionLabel()) {
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-section">{{ activeSectionLabel() }}</span>
+          }
           <span class="breadcrumb-separator">/</span>
           <strong class="breadcrumb-current">{{ currentPageLabel() }}</strong>
         </div>
@@ -467,8 +337,8 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
           <div class="drawer-header">
             <div class="drawer-header-brand">
               <p-avatar
-                icon="pi pi-warehouse"
-                [style]="{ 'background-color': 'var(--brand-primary)', color: '#fff' }"
+                icon="pi pi-th-large"
+                [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)' }"
                 shape="circle"
                 size="large"
               />
@@ -483,7 +353,7 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
               [rounded]="true"
               severity="secondary"
               (onClick)="closeNavigation()"
-              aria-label="Cerrar menú"
+              [ariaLabel]="shellUi.MENU_CLOSE"
             />
           </div>
         </ng-template>
@@ -561,10 +431,10 @@ const SEARCH_TYPE_SEVERITY: Record<SearchableRecord['type'], 'info' | 'success' 
       <footer class="shell-footer">
         <div class="footer-inner">
           <div class="footer-brand">
-            <i class="pi pi-warehouse footer-brand-icon"></i>
-            <strong>EXODIA</strong>
+            <i class="pi pi-th-large footer-brand-icon"></i>
+            <strong>{{ appName }}</strong>
           </div>
-          <span class="footer-service">{{ activeSectionLabel() }} &mdash; {{ currentPageLabel() }}</span>
+          <span class="footer-service">@if (activeSectionLabel()) {{{ activeSectionLabel() }} &mdash; }{{ currentPageLabel() }}</span>
           <small class="footer-copy">&copy; {{ currentYear }} Exodia. Todos los derechos reservados.</small>
         </div>
       </footer>
@@ -583,7 +453,6 @@ export class LayoutComponent {
   readonly appName = APP_CONSTANTS.APP_NAME;
   readonly navigationDrawerId = 'app-navigation-drawer';
   readonly shellUi = SHELL_UI;
-  readonly totalModuleCount = APP_NAVIGATION_ITEMS.length;
   readonly currentYear = new Date().getFullYear();
 
   // ── Drawer state ──
@@ -596,12 +465,8 @@ export class LayoutComponent {
 
   // ── Theme ──
   readonly isDark = this.theme.isDark;
-  readonly themeLabel = computed(() => (this.isDark() ? 'Modo oscuro' : 'Modo claro'));
+  readonly themeLabel = computed(() => (this.isDark() ? SHELL_UI.THEME_DARK : SHELL_UI.THEME_LIGHT));
   readonly themeControl = new FormControl(this.theme.isDark(), { nonNullable: true });
-
-  // ── Notifications ──
-  readonly notifications = signal<MockNotification[]>([...MOCK_NOTIFICATIONS]);
-  readonly unreadCount = computed(() => this.notifications().filter(n => !n.read).length);
 
   // ── Current URL ──
   readonly currentUrl = toSignal(
@@ -636,36 +501,52 @@ export class LayoutComponent {
   readonly globalSearchResults = computed<readonly SearchableRecord[]>(() => {
     const query = this.globalQuery();
     if (!query) return [];
-    return MOCK_SEARCHABLE_CONTENT.filter(record => {
-      const haystack = [record.title, record.subtitle, record.keywords].join(' ').toLowerCase();
-      return haystack.includes(query);
-    });
+    return this.allowedSections().flatMap(section => section.items
+      .filter(item => this.matchesSearch(item, query))
+      .map(item => ({
+        id: item.id,
+        icon: item.icon,
+        title: item.label,
+        subtitle: item.description,
+        section: section.label,
+        path: item.path,
+      })));
   });
 
   readonly groupedSearchResults = computed(() => {
     const results = this.globalSearchResults();
-    const types: SearchableRecord['type'][] = ['producto', 'bodega', 'operacion', 'pantalla'];
-    return types
-      .map(type => ({
-        type,
-        label: SEARCH_TYPE_LABELS[type] + 's',
-        items: results.filter(r => r.type === type),
-      }))
-      .filter(group => group.items.length > 0);
+    return [...new Set(results.map(r => r.section))].map(section => ({
+      type: section,
+      label: section,
+      items: results.filter(r => r.section === section),
+    }));
   });
 
+  readonly quickLinks = computed(() => this.allowedItems().slice(0, 6));
+  readonly companyLabel = computed(() => this.auth.companyName() || this.shellUi.COMPANY_FALLBACK(this.auth.companyId()));
+  readonly passwordVisible = signal(false);
+  readonly switchVisible = signal(false);
+  readonly companyCount = signal(0);
+
   // ── Active navigation ──
-  readonly activeItem = computed(
-    () => APP_NAVIGATION_ITEMS.find(item => this.isActiveRoute(item.path, this.currentUrl())) ?? APP_NAVIGATION_ITEMS[0],
+  private readonly allowedSections = computed(() =>
+    APP_NAVIGATION_SECTIONS
+      .map(section => ({ ...section, items: section.items.filter(item => this.auth.can(item.module)) }))
+      .filter(section => section.items.length > 0),
   );
-  readonly currentPageLabel = computed(() => this.activeItem().label);
+  private readonly allowedItems = computed(() => this.allowedSections().flatMap(section => section.items));
+  readonly totalModuleCount = computed(() => this.allowedItems().length);
+  readonly activeItem = computed(
+    () => this.allowedItems().find(item => this.isActiveRoute(item.path, this.currentUrl())),
+  );
+  readonly currentPageLabel = computed(() => this.activeItem()?.label ?? this.shellUi.HOME_LABEL);
   readonly activeSectionLabel = computed(() => {
-    const activeId = this.activeItem().id;
-    return APP_NAVIGATION_SECTIONS.find(s => s.items.some(i => i.id === activeId))?.label ?? '';
+    const activeId = this.activeItem()?.id;
+    return this.allowedSections().find(s => s.items.some(i => i.id === activeId))?.label ?? '';
   });
 
   readonly menubarSections = computed(() =>
-    APP_NAVIGATION_SECTIONS.map(section => ({
+    this.allowedSections().map(section => ({
       ...section,
       items: section.items.map(item => ({
         ...item,
@@ -678,7 +559,7 @@ export class LayoutComponent {
     const currentUrl = this.currentUrl();
     const query = this.drawerSearchQuery();
 
-    return APP_NAVIGATION_SECTIONS.map(section => ({
+    return this.allowedSections().map(section => ({
       ...section,
       items: section.items
         .filter(item => !query || this.matchesSearch(item, query))
@@ -695,10 +576,14 @@ export class LayoutComponent {
   readonly drawerSearchStatusLabel = computed(() =>
     this.drawerSearchValue().length > 0
       ? this.shellUi.SEARCH_RESULT_LABEL(this.drawerFilteredCount(), this.drawerSearchValue())
-      : this.shellUi.MODULE_COUNT_LABEL(this.totalModuleCount),
+      : this.shellUi.MODULE_COUNT_LABEL(this.totalModuleCount()),
   );
 
   constructor() {
+    afterNextRender(() => {
+      this.auth.companies().then(list => this.companyCount.set(list.length), () => this.companyCount.set(0));
+    });
+
     effect(() => {
       this.themeControl.setValue(this.theme.isDark(), { emitEvent: false });
     });
@@ -747,18 +632,6 @@ export class LayoutComponent {
 
   onSearchDialogHide(): void {
     this.globalSearchControl.reset();
-  }
-
-  markAllRead(): void {
-    this.notifications.update(list => list.map(n => ({ ...n, read: true })));
-  }
-
-  getTypeLabel(type: SearchableRecord['type']): string {
-    return SEARCH_TYPE_LABELS[type];
-  }
-
-  getTypeSeverity(type: SearchableRecord['type']): 'info' | 'success' | 'warn' | 'secondary' {
-    return SEARCH_TYPE_SEVERITY[type];
   }
 
   isActiveRoute(path: string, currentUrl: string): boolean {

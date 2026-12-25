@@ -2,20 +2,28 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { API, AUTH_MESSAGES } from '@core/constants';
+import { API, AUTH_MESSAGES, type AppModule } from '@core/constants';
 import type { ApiResponse } from '@core/models';
+
+const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'facturacion'];
 
 interface SessionInfo {
   usuarioId: string;
   empresaId: number;
+  administrador: boolean;
   expiraEn: string;
   modulos: string[];
+  codigoEmpresa: string | null;
+  nombreEmpresa: string | null;
 }
 
 interface ActiveSession {
   token: string;
   username: string;
   companyId: number;
+  companyName: string;
+  admin: boolean;
+  modules: readonly string[];
   expiresAt: number;
 }
 
@@ -28,7 +36,11 @@ export class SessionService {
   readonly username = computed(() => this.current()?.username ?? '');
   readonly initials = computed(() => this.username().slice(0, 2).toUpperCase());
   readonly companyId = computed(() => this.current()?.companyId);
+  readonly companyName = computed(() => this.current()?.companyName ?? '');
+  readonly isAdmin = computed(() => this.current()?.admin ?? false);
+  readonly modules = computed(() => this.current()?.modules ?? []);
   readonly notice = signal('');
+  readonly deniedNotice = signal('');
   readonly closing = signal(false);
 
   active(): ActiveSession | null {
@@ -36,12 +48,14 @@ export class SessionService {
     return session && session.expiresAt > Date.now() ? session : null;
   }
 
-  async login(username: string, password: string): Promise<boolean> {
+  async login(username: string, password: string, companyId?: number): Promise<boolean> {
     this.notice.set('');
+    this.deniedNotice.set('');
+    const previous = this.current()?.token;
     let token: string | undefined;
     try {
       const result = await firstValueFrom(this.http.post<ApiResponse<{ token: string }>>(
-        `${API.ACCESS}/login`, { usuario: username.trim(), clave: password },
+        `${API.ACCESS}/login`, { usuario: username.trim(), clave: password, empresaId: companyId },
         { timeout: 15000, redirect: 'error' },
       ));
       if (!result.exito || !/^[\w-]{43}$/.test(result.datos?.token ?? '')) {
@@ -57,14 +71,18 @@ export class SessionService {
         || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || !Array.isArray(info.modulos)) {
         throw new Error();
       }
-      if (!info.modulos.includes('inventario')) {
+      if (!info.administrador && info.modulos.length === 0) {
         this.notice.set(AUTH_MESSAGES.DENIED);
         await this.revoke(token);
         return false;
       }
       this.clear();
-      this.current.set({ username: username.trim(), token, companyId: info.empresaId, expiresAt });
+      this.current.set({
+        username: username.trim(), token, companyId: info.empresaId, expiresAt,
+        companyName: info.nombreEmpresa ?? '', admin: info.administrador === true, modules: [...info.modulos],
+      });
       this.timer = setTimeout(() => this.expire(result.datos.token), expiresAt - Date.now());
+      if (previous && previous !== token) void this.revoke(previous);
       return true;
     } catch (error) {
       if (token) await this.revoke(token);
@@ -72,6 +90,27 @@ export class SessionService {
       this.notice.set(invalid ? AUTH_MESSAGES.INVALID : AUTH_MESSAGES.UNAVAILABLE);
       return false;
     }
+  }
+
+  companies(): Promise<number[]> {
+    return firstValueFrom(this.http.get<ApiResponse<number[]>>(`${API.ACCESS}/empresas`))
+      .then(response => response.datos ?? []);
+  }
+
+  // The API closes every session of the account, so the user signs in again.
+  async changePassword(current: string, next: string): Promise<void> {
+    await firstValueFrom(this.http.put<void>(`${API.ACCESS}/clave`, { actual: current, nueva: next }));
+    this.clear();
+    this.notice.set(AUTH_MESSAGES.PASSWORD_CHANGED);
+    void this.router.navigateByUrl('/login', { replaceUrl: true });
+  }
+
+  can(module: AppModule): boolean {
+    return module === 'administracion' ? this.isAdmin() : this.modules().includes(module);
+  }
+
+  canReadCatalog(): boolean {
+    return CATALOG_READ_MODULES.some(module => this.modules().includes(module));
   }
 
   expire(token: string): void {
@@ -95,6 +134,7 @@ export class SessionService {
 
   private clear(): void {
     clearTimeout(this.timer);
+    this.deniedNotice.set('');
     this.current.set(null);
   }
 

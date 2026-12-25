@@ -1,0 +1,14 @@
+.filter-note { margin: 0 0 1rem; color: var(--p-text-muted-color); font-size: 0.875rem; }
+.filter-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 11rem; }
+.filter-field label { font-size: 0.8125rem; color: var(--p-text-muted-color); }
+.mono { font-family: var(--p-font-family-mono, monospace); font-size: 0.8125rem; word-break: break-all; }
+.num { text-align: right; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.detail-item { display: flex; flex-direction: column; gap: 0.125rem; }
+.detail-item dt { font-size: 0.8125rem; color: var(--p-text-muted-color); }
+.detail-item dd { margin: 0; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.muted { color: var(--p-text-muted-color); }
+.retry { display:inline-block; margin-top: .75rem; } .lines-title { font-size: 1.05rem; margin: 0 0 .5rem; }
+
+.actions-col { width: 4rem; }

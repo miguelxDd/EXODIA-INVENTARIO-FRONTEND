@@ -1,0 +1,180 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+  <div class="header-actions">
+    <p-button [label]="ui.INVITE" icon="pi pi-user-plus" severity="secondary" [outlined]="true" (onClick)="openInvite()" />
+    <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openCreate()" />
+  </div>
+</div>
+
+<div class="page-toolbar">
+  <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH"
+    [value]="search()" (input)="onSearch($event)" />
+</div>
+
+@if (loading()) {
+  <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+} @else if (loadError()) {
+  <p-message severity="error" [text]="loadError()" />
+  <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+} @else {
+  <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" [scrollable]="true">
+    <ng-template #header>
+      <tr>
+        <th>{{ ui.COLUMNS.user }}</th>
+        <th>{{ ui.COLUMNS.role }}</th>
+        <th>{{ ui.COLUMNS.modules }}</th>
+        <th>{{ ui.COLUMNS.status }}</th>
+        <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ ui.COLUMNS.actions }}</span></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-u>
+      <tr>
+        <td>
+          <strong>{{ u.usuario }}</strong>
+          @if (u.self) { <p-tag class="self-tag" [value]="ui.SELF" severity="info" /> }
+        </td>
+        <td>{{ u.administrador ? ui.ADMIN : ui.ROLE_USER }}</td>
+        <td>
+          @if (u.moduleLabels.length) {
+            <span class="chips">
+              @for (label of u.moduleLabels; track label) { <p-tag [value]="label" severity="secondary" /> }
+            </span>
+          } @else {
+            <span class="muted">{{ ui.NO_MODULES }}</span>
+          }
+        </td>
+        <td><p-tag [value]="u.activo ? ui.ACTIVE : ui.SUSPENDED" [severity]="u.activo ? 'success' : 'warn'" /></td>
+        <td pFrozenColumn alignFrozen="right" [frozen]="true" class="actions-col">
+          <div class="row-actions">
+            <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary"
+              [pTooltip]="ui.ACTIONS.PERMISSIONS" [attr.aria-label]="ui.ACTIONS.PERMISSIONS + ': ' + u.usuario"
+              [disabled]="busyId() === u.usuarioId" (onClick)="openPermissions(u)" />
+            <p-button [icon]="u.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
+              [severity]="u.activo ? 'danger' : 'success'"
+              [pTooltip]="u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE"
+              [attr.aria-label]="(u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE) + ': ' + u.usuario"
+              [disabled]="u.self || busyId() === u.usuarioId" [loading]="busyId() === u.usuarioId" (onClick)="confirmToggle(u)" />
+            <p-button icon="pi pi-sign-out" [text]="true" [rounded]="true" severity="danger"
+              [pTooltip]="ui.ACTIONS.SESSIONS" [attr.aria-label]="ui.ACTIONS.SESSIONS + ': ' + u.usuario"
+              [disabled]="u.self || busyId() === u.usuarioId" (onClick)="confirmCloseSessions(u)" />
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="5" class="empty-msg">{{ search() ? ui.EMPTY_FILTER : ui.EMPTY }}</td></tr>
+    </ng-template>
+  </p-table>
+  @if (hasMore()) {
+    <div class="load-more">
+      <p-button [label]="ui.LOAD_MORE" icon="pi pi-angle-down" severity="secondary" [outlined]="true"
+        [loading]="loadingMore()" (onClick)="loadMore()" />
+    </div>
+  }
+}
+
+<p-dialog [header]="ui.CREATE.TITLE" [(visible)]="createVisible" [modal]="true" [style]="{ width: 'min(36rem, 96vw)' }"
+  (onHide)="closeCreate()">
+  <form class="dialog-form" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+    @if (createError()) { <p-message severity="error" [text]="createError()" /> }
+    <div class="form-field">
+      <label for="user-name">{{ ui.CREATE.USERNAME }}</label>
+      <input id="user-name" pInputText formControlName="usuario" maxlength="120" autocomplete="off"
+        aria-describedby="user-name-help" />
+      <small id="user-name-help" class="field-hint">{{ ui.CREATE.USERNAME_HELP }}</small>
+      @if (createInvalid('usuario')) { <small class="field-error">{{ ui.CREATE.USERNAME_INVALID }}</small> }
+    </div>
+    <div class="form-field">
+      <label for="user-password">{{ ui.CREATE.PASSWORD }}</label>
+      <input id="user-password" pInputText type="password" formControlName="clave" [maxlength]="passwordRules.MAX"
+        autocomplete="new-password" aria-describedby="user-password-help" />
+      <small id="user-password-help" class="field-hint">{{ ui.CREATE.PASSWORD_HELP }}</small>
+      @if (createInvalid('clave')) { <small class="field-error">{{ ui.CREATE.PASSWORD_INVALID }}</small> }
+    </div>
+    <div class="check-row">
+      <p-checkbox inputId="user-admin" formControlName="administrador" [binary]="true" />
+      <label for="user-admin">{{ ui.CREATE.ADMIN }}</label>
+    </div>
+    <fieldset class="module-set">
+      <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
+      @for (m of moduleOptions(); track m.value) {
+        <div class="check-row">
+          <p-checkbox [inputId]="'create-' + m.value" formControlName="modulos" [value]="m.value" />
+          <label [for]="'create-' + m.value"><strong>{{ m.label }}</strong> <small class="field-hint">{{ m.description }}</small></label>
+        </div>
+      }
+      @if (createForm.controls.modulos.hasError('altaNeedsConfig')) {
+        <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
+      }
+    </fieldset>
+    <div class="dialog-actions">
+      <p-button type="button" [label]="common.CANCEL" severity="secondary" [outlined]="true" (onClick)="createVisible.set(false)" />
+      <p-button type="submit" [label]="ui.CREATE.SUBMIT" icon="pi pi-check" [loading]="creating()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog [header]="permissionsTarget() ? ui.PERMISSIONS.TITLE(permissionsTarget()!.usuario) : ''" [(visible)]="permissionsVisible"
+  [modal]="true" [style]="{ width: 'min(36rem, 96vw)' }">
+  <form class="dialog-form" [formGroup]="permissionsForm" (ngSubmit)="savePermissions()" novalidate>
+    @if (permissionsError()) { <p-message severity="error" [text]="permissionsError()" /> }
+    <p-message severity="warn" [text]="ui.PERMISSIONS.WARNING" />
+    <div class="check-row">
+      <p-checkbox inputId="perm-admin" formControlName="administrador" [binary]="true" />
+      <label for="perm-admin"><strong>{{ ui.PERMISSIONS.ADMIN }}</strong> <small class="field-hint">{{ ui.PERMISSIONS.ADMIN_HELP }}</small></label>
+    </div>
+    <fieldset class="module-set">
+      <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
+      @for (m of moduleOptions(); track m.value) {
+        <div class="check-row">
+          <p-checkbox [inputId]="'perm-' + m.value" formControlName="modulos" [value]="m.value" />
+          <label [for]="'perm-' + m.value"><strong>{{ m.label }}</strong> <small class="field-hint">{{ m.description }}</small></label>
+        </div>
+      }
+      @if (permissionsForm.controls.modulos.hasError('altaNeedsConfig')) {
+        <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
+      }
+    </fieldset>
+    <div class="dialog-actions">
+      <p-button type="button" [label]="common.CANCEL" severity="secondary" [outlined]="true" (onClick)="permissionsVisible.set(false)" />
+      <p-button type="submit" [label]="ui.PERMISSIONS.SAVE" icon="pi pi-check" [loading]="savingPermissions()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog [header]="ui.INVITE_DIALOG.TITLE" [(visible)]="inviteVisible" [modal]="true" [style]="{ width: 'min(32rem, 96vw)' }"
+  (onHide)="closeInvite()">
+  <div class="dialog-form">
+    @if (invitation(); as inv) {
+      <div class="form-field" role="status">
+        <span class="static-label">{{ ui.INVITE_DIALOG.CODE }}</span>
+        <code class="invite-code">{{ inv.codigo }}</code>
+        <small class="field-hint">{{ inviteExpiry() }}</small>
+      </div>
+      <div class="dialog-actions">
+        <p-button type="button" [label]="ui.INVITE_DIALOG.COPY" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="copyCode()" />
+        <p-button type="button" [label]="ui.INVITE_DIALOG.CLOSE" (onClick)="inviteVisible.set(false)" />
+      </div>
+    } @else {
+      <form class="dialog-form" (ngSubmit)="invite()" novalidate>
+        <p class="field-hint">{{ ui.INVITE_DIALOG.HELP }}</p>
+        @if (inviteError()) { <p-message severity="error" [text]="inviteError()" /> }
+        <div class="form-field">
+          <label for="invite-user">{{ ui.INVITE_DIALOG.USERNAME }}</label>
+          <input id="invite-user" pInputText [formControl]="inviteUser" maxlength="120" autocomplete="off" />
+          @if (inviteUser.invalid && inviteUser.touched) { <small class="field-error">{{ ui.CREATE.USERNAME_INVALID }}</small> }
+        </div>
+        <div class="dialog-actions">
+          <p-button type="button" [label]="common.CANCEL" severity="secondary" [outlined]="true" (onClick)="inviteVisible.set(false)" />
+          <p-button type="submit" [label]="ui.INVITE_DIALOG.SUBMIT" icon="pi pi-send" [loading]="inviting()" />
+        </div>
+      </form>
+    }
+  </div>
+</p-dialog>

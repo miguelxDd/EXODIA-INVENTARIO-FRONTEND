@@ -1,0 +1,155 @@
+<p-toast />
+<p-confirmDialog key="reconcile" />
+
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+  <p-button [label]="ui.REFRESH" icon="pi pi-refresh" severity="secondary" [outlined]="true" (onClick)="refresh()" [disabled]="loading()" />
+</div>
+
+<div class="page-toolbar" role="search">
+  <div class="filter-field">
+    <label for="f-type">{{ ui.FILTER_TYPE }}</label>
+    <p-select inputId="f-type" [options]="typeOptions" optionLabel="label" optionValue="value" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event); applyFilters()" appendTo="body" />
+  </div>
+  <div class="filter-field">
+    <label for="f-status">{{ ui.FILTER_STATUS }}</label>
+    <p-select inputId="f-status" [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); applyFilters()" appendTo="body" />
+  </div>
+  <div class="filter-field">
+    <label for="f-from">{{ ui.FILTER_FROM }}</label>
+    <p-datepicker inputId="f-from" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" [ngModel]="fromFilter()" (ngModelChange)="fromFilter.set($event); applyFilters()" appendTo="body" />
+  </div>
+  <div class="filter-field">
+    <label for="f-to">{{ ui.FILTER_TO }}</label>
+    <p-datepicker inputId="f-to" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" [ngModel]="toFilter()" (ngModelChange)="toFilter.set($event); applyFilters()" appendTo="body" />
+  </div>
+  @if (rangeInvalid()) {
+    <p-message severity="error" role="alert" [text]="ui.DATE_RANGE_ERROR" />
+  }
+  @if (hasFilters()) {
+    <p-button [label]="ui.FILTER_CLEAR" icon="pi pi-filter-slash" [text]="true" (onClick)="clearFilters()" />
+  }
+</div>
+
+@if (error()) {
+  <p-message severity="error" [text]="error()" />
+  <p-button [label]="ui.REFRESH" icon="pi pi-refresh" class="retry" (onClick)="refresh()" />
+} @else {
+  <p-table
+    [value]="rows()"
+    [lazy]="true"
+    [paginator]="true"
+    [rows]="pageSize"
+    [first]="first()"
+    [totalRecords]="total()"
+    [loading]="loading()"
+    [rowHover]="true"
+    (onLazyLoad)="onLazyLoad($event)"
+    styleClass="p-datatable-sm"
+    [tableStyle]="{ 'min-width': '48rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th>{{ ui.COL_TYPE }}</th>
+        <th>{{ ui.COL_NUMBER }}</th>
+        <th>{{ ui.COL_RECEIVER }}</th>
+        <th>{{ ui.COL_DATE }}</th>
+        <th>{{ ui.COL_STATUS }}</th>
+        <th class="num">{{ ui.COL_TOTAL }}</th>
+        <th class="actions-col"><span class="sr-only">{{ ui.ACTIONS }}</span></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-d>
+      <tr>
+        <td>{{ d.typeLabel }}</td>
+        <td class="mono">{{ d.numeroControl || ui.NOT_AVAILABLE }}</td>
+        <td>{{ d.receiverLabel }}</td>
+        <td>{{ d.fechaEmision | date: 'dd/MM/yyyy' }}</td>
+        <td><p-tag [value]="d.statusLabel" [severity]="d.statusSeverity" /></td>
+        <td class="num">{{ d.totalPagar | currency: 'USD' }}</td>
+        <td><p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="ui.VIEW" (onClick)="open(d)" /></td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="7" class="muted">{{ hasFilters() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
+    </ng-template>
+  </p-table>
+}
+
+<p-dialog
+  [header]="ui.DETAIL_TITLE"
+  [visible]="detailVisible()"
+  (visibleChange)="!$event && closeDetail()"
+  [modal]="true"
+  [style]="{ width: 'min(56rem, 96vw)' }"
+>
+  @if (detail(); as d) {
+    @if (detailLoading()) {
+      <div class="loading-center"><p-progressSpinner strokeWidth="3" /></div>
+    } @else {
+      @if (detailError()) {
+        <p-message severity="error" [text]="detailError()" />
+      }
+      <dl class="detail-grid">
+        <div class="detail-item"><dt>{{ ui.COL_TYPE }}</dt><dd>{{ d.typeLabel }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.COL_STATUS }}</dt><dd><p-tag [value]="d.statusLabel" [severity]="d.statusSeverity" /></dd></div>
+        <div class="detail-item"><dt>{{ ui.GENERATION_CODE }}</dt><dd class="mono">{{ d.codigoGeneracion }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.CONTROL_NUMBER }}</dt><dd class="mono">{{ d.numeroControl || ui.NOT_AVAILABLE }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.RECEPTION_SEAL }}</dt><dd class="mono">{{ d.selloRecepcion || ui.NO_SEAL }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.MH_STATE }}</dt><dd>{{ d.estadoMH || ui.NOT_AVAILABLE }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.ENVIRONMENT }}</dt><dd>{{ environment() }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ d.fechaEmision | date: 'dd/MM/yyyy' }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.TOTAL_VAT }}</dt><dd>{{ d.totalIva | currency: 'USD' }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.TOTAL_PAY }}</dt><dd>{{ d.totalPagar | currency: 'USD' }}</dd></div>
+        <div class="detail-item"><dt>{{ ui.RECEIVER }}</dt><dd>{{ d.receiverLabel }}</dd></div>
+        @if (d.observaciones) {
+          <div class="detail-item"><dt>{{ ui.OBSERVATIONS }}</dt><dd>{{ d.observaciones }}</dd></div>
+        }
+      </dl>
+
+      <h2 class="lines-title">{{ ui.LINES }}</h2>
+      <p-table [value]="d.lineas ?? []" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '36rem' }">
+        <ng-template #header>
+          <tr>
+            <th>#</th><th>{{ ui.LINE_DESC }}</th><th class="num">{{ ui.LINE_QTY }}</th><th class="num">{{ ui.LINE_PRICE }}</th>
+            <th class="num">{{ ui.LINE_TAXED }}</th><th class="num">{{ ui.LINE_EXEMPT }}</th><th class="num">{{ ui.LINE_NOT_SUBJECT }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-l>
+          <tr>
+            <td>{{ l.numItem }}</td>
+            <td>{{ l.descripcion }}</td>
+            <td class="num">{{ l.cantidad }}</td>
+            <td class="num">{{ l.precioUnitario | currency: 'USD' }}</td>
+            <td class="num">{{ l.ventaGravada | currency: 'USD' }}</td>
+            <td class="num">{{ l.ventaExenta | currency: 'USD' }}</td>
+            <td class="num">{{ l.ventaNoSuj | currency: 'USD' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="7" class="muted">{{ ui.NO_LINES }}</td></tr>
+        </ng-template>
+      </p-table>
+    }
+  }
+  <ng-template #footer>
+    @if (detail(); as d) {
+      <div class="detail-actions">
+        @if (d.canReconcile) {
+          <p-button [label]="ui.RECONCILE" icon="pi pi-sync" severity="secondary" [loading]="reconciling()" (onClick)="reconcile()" />
+        }
+        @if (d.canInvalidate) {
+          <p-button [label]="ui.INVALIDATE" icon="pi pi-ban" severity="danger" [outlined]="true" (onClick)="invalidateVisible.set(true)" />
+        }
+        <p-button [label]="ui.CLOSE" severity="secondary" [text]="true" (onClick)="closeDetail()" />
+      </div>
+    }
+  </ng-template>
+</p-dialog>
+
+@if (detail(); as d) {
+  <app-invalidar-dialog [document]="d" [visible]="invalidateVisible()" (closed)="invalidateVisible.set(false)" (invalidated)="onInvalidated($event)" />
+}

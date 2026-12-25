@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { UI_MESSAGES } from '@core/constants';
+import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { AjusteService } from '@core/services';
 import { AjusteResponse, PaginaResponse } from '@core/models';
 
@@ -70,11 +71,8 @@ type AjusteRow = AjusteResponse & {
       </p-table>
   `,
   styles: [`
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-    .page-header h1 { margin: 0; font-size: 1.6rem; }
-    .page-header p { margin: 0.25rem 0 0; color: var(--p-text-muted-color); }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-surface-100); padding: 0.15em 0.4em; border-radius: 4px; }
+    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
   `]
 })
 export class AjustesPageComponent implements OnInit {
@@ -109,8 +107,8 @@ export class AjustesPageComponent implements OnInit {
         this.datos.set(data);
         this.cargando.set(false);
       },
-      error: () => {
-        this.error.set(UI_MESSAGES.LOAD_AJUSTES);
+      error: err => {
+        this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_AJUSTES));
         this.cargando.set(false);
       },
     });

@@ -7,6 +7,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { UI_MESSAGES } from '@core/constants';
+import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { PickingService } from '@core/services';
 import { OrdenPickingResponse, PaginaResponse } from '@core/models';
 
@@ -95,11 +96,8 @@ type PickingRow = OrdenPickingResponse & {
       </p-table>
   `,
   styles: [`
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-    .page-header h1 { margin: 0; font-size: 1.6rem; }
-    .page-header p { margin: 0.25rem 0 0; color: var(--p-text-muted-color); }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-surface-100); padding: 0.15em 0.4em; border-radius: 4px; }
+    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
   `]
 })
 export class PickingPageComponent implements OnInit {
@@ -142,8 +140,8 @@ export class PickingPageComponent implements OnInit {
         this.datos.set(data);
         this.cargando.set(false);
       },
-      error: () => {
-        this.error.set(UI_MESSAGES.LOAD_PICKING);
+      error: err => {
+        this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_PICKING));
         this.cargando.set(false);
       },
     });
@@ -163,8 +161,8 @@ export class PickingPageComponent implements OnInit {
         this.feedback.set({ severity: 'success', text: UI_MESSAGES.EXECUTE_PICKING_SUCCESS });
         this.activePickingId.set(null);
       },
-      error: () => {
-        this.feedback.set({ severity: 'error', text: UI_MESSAGES.EXECUTE_PICKING_ERROR });
+      error: err => {
+        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(err, UI_MESSAGES.EXECUTE_PICKING_ERROR) });
         this.activePickingId.set(null);
       },
     });

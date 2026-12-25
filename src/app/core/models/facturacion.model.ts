@@ -1,0 +1,97 @@
+export type DteStatus = 'BORRADOR' | 'FIRMADO' | 'TRANSMITIDO' | 'RECHAZADO' | 'CONTINGENCIA' | 'INVALIDADO';
+
+export interface DteLineaResponse {
+  numItem: number;
+  descripcion: string;
+  cantidad: number;
+  precioUnitario: number;
+  ventaGravada: number;
+  ventaExenta: number | null;
+  ventaNoSuj: number | null;
+  productoId: number | null;
+  sku: string | null;
+  unidadBaseId: number | null;
+  tratamientoIva: string | null;
+}
+
+export interface DteResponse {
+  id: number;
+  codigoGeneracion: string;
+  numeroControl: string | null;
+  tipoDte: string;
+  ambiente: string | null;
+  estado: string;
+  selloRecepcion: string | null;
+  estadoMH: string | null;
+  totalIva: number | null;
+  totalPagar: number | null;
+  observaciones: string | null;
+  fechaEmision: string | null;
+  lineas: DteLineaResponse[] | null;
+  receptorId?: number | null;
+  receptorNombre?: string | null;
+  receptorNumDocumento?: string | null;
+}
+
+export interface ResponsableRequest {
+  nombre: string;
+  tipoDocumento: string;
+  numDocumento: string;
+}
+
+export interface InvalidacionRequest {
+  tipoAnulacion: number;
+  motivoAnulacion: string | null;
+  codigoGeneracionR: string | null;
+  responsable: ResponsableRequest;
+  solicitante: ResponsableRequest;
+}
+
+export interface EmisorRequest {
+  nit: string;
+  nrc: string | null;
+  nombre: string;
+  nombreComercial: string | null;
+  codActividad: string;
+  descActividad: string;
+  tipoEstablecimiento: string | null;
+  departamento: string | null;
+  municipio: string | null;
+  complemento: string | null;
+  telefono: string | null;
+  correo: string | null;
+  codEstableMH: string | null;
+  codEstable: string | null;
+  codPuntoVentaMH: string | null;
+  codPuntoVenta: string | null;
+}
+
+export interface EmisorResponse extends EmisorRequest {
+  id: number;
+}
+
+export interface CredencialMHRequest {
+  ambiente: string;
+  usuarioHacienda: string;
+  passwordHacienda: string;
+  passwordPri: string;
+}
+
+export interface ReceptorRequest {
+  tipoDocumento: string | null;
+  numDocumento: string | null;
+  nrc: string | null;
+  nombre: string;
+  nombreComercial: string | null;
+  codActividad: string | null;
+  descActividad: string | null;
+  departamento: string | null;
+  municipio: string | null;
+  complemento: string | null;
+  telefono: string | null;
+  correo: string | null;
+}
+
+export interface ReceptorResponse extends ReceptorRequest {
+  id: number;
+}

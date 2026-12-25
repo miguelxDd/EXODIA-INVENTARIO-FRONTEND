@@ -1,0 +1,235 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { PasswordModule } from 'primeng/password';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
+import { FACTURACION_UI, MH_ENVIRONMENTS } from '@core/constants';
+import { EmisorRequest, EmisorResponse } from '@core/models';
+import { EmisorService } from '@core/services';
+import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.utils';
+
+type IssuerForm = FormGroup<{
+  nit: FormControl<string>;
+  nrc: FormControl<string>;
+  nombre: FormControl<string>;
+  nombreComercial: FormControl<string>;
+  codActividad: FormControl<string>;
+  descActividad: FormControl<string>;
+  tipoEstablecimiento: FormControl<string>;
+  departamento: FormControl<string>;
+  municipio: FormControl<string>;
+  complemento: FormControl<string>;
+  telefono: FormControl<string>;
+  correo: FormControl<string>;
+  codEstableMH: FormControl<string>;
+  codEstable: FormControl<string>;
+  codPuntoVentaMH: FormControl<string>;
+  codPuntoVenta: FormControl<string>;
+}>;
+
+const required = [Validators.required];
+
+@Component({
+  selector: 'app-emisor-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [MessageService],
+  imports: [
+    FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule,
+    PasswordModule, ProgressSpinnerModule, SelectModule, ToastModule,
+  ],
+  templateUrl: './emisor-page.component.html',
+  styleUrl: './emisor-page.component.scss',
+})
+export class EmisorPageComponent implements OnInit {
+  private readonly service = inject(EmisorService);
+  private readonly messages = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly ui = FACTURACION_UI.ISSUER;
+  protected readonly formUi = FACTURACION_UI.FORM;
+  protected readonly environments = MH_ENVIRONMENTS;
+
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal('');
+  protected readonly issuerId = signal<number | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal('');
+  protected readonly submitted = signal(false);
+  protected readonly issuers = signal<EmisorResponse[]>([]);
+
+  protected readonly credentialsVisible = signal(false);
+  protected readonly sendingCredentials = signal(false);
+  protected readonly credentialsError = signal('');
+  protected readonly credentialsSubmitted = signal(false);
+
+  protected readonly form: IssuerForm = new FormGroup({
+    nit: new FormControl('', { nonNullable: true, validators: required }),
+    nrc: new FormControl('', { nonNullable: true }),
+    nombre: new FormControl('', { nonNullable: true, validators: required }),
+    nombreComercial: new FormControl('', { nonNullable: true }),
+    codActividad: new FormControl('', { nonNullable: true, validators: required }),
+    descActividad: new FormControl('', { nonNullable: true, validators: required }),
+    tipoEstablecimiento: new FormControl('', { nonNullable: true }),
+    departamento: new FormControl('', { nonNullable: true }),
+    municipio: new FormControl('', { nonNullable: true }),
+    complemento: new FormControl('', { nonNullable: true }),
+    telefono: new FormControl('', { nonNullable: true }),
+    correo: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
+    codEstableMH: new FormControl('', { nonNullable: true }),
+    codEstable: new FormControl('', { nonNullable: true }),
+    codPuntoVentaMH: new FormControl('', { nonNullable: true }),
+    codPuntoVenta: new FormControl('', { nonNullable: true }),
+  }, { validators: (group: AbstractControl): ValidationErrors | null =>
+    documentNumberValidator('36', (group as IssuerForm).controls.nit.value) });
+
+  protected readonly credentialsForm = new FormGroup({
+    ambiente: new FormControl('00', { nonNullable: true, validators: required }),
+    usuarioHacienda: new FormControl('', { nonNullable: true, validators: required }),
+    passwordHacienda: new FormControl('', { nonNullable: true, validators: required }),
+    passwordPri: new FormControl('', { nonNullable: true, validators: required }),
+  });
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  protected retry(): void {
+    this.load();
+  }
+
+  protected choose(id: number): void {
+    const issuer = this.issuers().find(i => i.id === id);
+    if (issuer) {
+      this.apply(issuer);
+    }
+  }
+
+  protected save(): void {
+    this.submitted.set(true);
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const v = this.form.getRawValue();
+    const request: EmisorRequest = {
+      nit: v.nit.replace(/[-\s]/g, ''), nrc: nullable(v.nrc), nombre: trimmed(v.nombre),
+      nombreComercial: nullable(v.nombreComercial), codActividad: trimmed(v.codActividad),
+      descActividad: trimmed(v.descActividad), tipoEstablecimiento: nullable(v.tipoEstablecimiento),
+      departamento: nullable(v.departamento), municipio: nullable(v.municipio), complemento: nullable(v.complemento),
+      telefono: nullable(v.telefono), correo: nullable(v.correo), codEstableMH: nullable(v.codEstableMH),
+      codEstable: nullable(v.codEstable), codPuntoVentaMH: nullable(v.codPuntoVentaMH),
+      codPuntoVenta: nullable(v.codPuntoVenta),
+    };
+    const id = this.issuerId();
+    this.saving.set(true);
+    this.saveError.set('');
+    (id ? this.service.update(id, request) : this.service.create(request))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          this.saving.set(false);
+          this.load(result.id);
+          this.messages.add({ severity: 'success', summary: this.ui.TITLE, detail: id ? this.ui.UPDATE_OK : this.ui.CREATE_OK });
+        },
+        error: (err: { userMessage?: string }) => {
+          this.saving.set(false);
+          this.saveError.set(err.userMessage || this.ui.SAVE_ERROR);
+        },
+      });
+  }
+
+  protected openCredentials(): void {
+    this.credentialsError.set('');
+    this.credentialsSubmitted.set(false);
+    this.clearCredentials();
+    this.credentialsVisible.set(true);
+  }
+
+  protected closeCredentials(): void {
+    this.clearCredentials();
+    this.credentialsVisible.set(false);
+  }
+
+  protected sendCredentials(): void {
+    const id = this.issuerId();
+    this.credentialsSubmitted.set(true);
+    if (!id || this.credentialsForm.invalid) {
+      this.credentialsForm.markAllAsTouched();
+      return;
+    }
+    const raw = this.credentialsForm.getRawValue();
+    this.sendingCredentials.set(true);
+    this.credentialsError.set('');
+    this.service.registerCredentials(id, { ...raw, usuarioHacienda: raw.usuarioHacienda.trim() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.sendingCredentials.set(false);
+          this.closeCredentials();
+          this.messages.add({ severity: 'success', summary: this.ui.CREDENTIALS, detail: this.ui.CREDENTIALS_OK });
+        },
+        error: (err: { userMessage?: string }) => {
+          this.sendingCredentials.set(false);
+          this.clearCredentials();
+          this.credentialsError.set(err.userMessage || this.ui.CREDENTIALS_ERROR);
+        },
+      });
+  }
+
+  protected invalid(name: keyof IssuerForm['controls']): boolean {
+    const c = this.form.controls[name];
+    return c.invalid && (c.touched || this.submitted());
+  }
+
+  protected invalidCredential(name: keyof typeof this.credentialsForm.controls): boolean {
+    const c = this.credentialsForm.controls[name];
+    return c.invalid && (c.touched || this.credentialsSubmitted());
+  }
+
+  protected get nitError(): boolean {
+    return !!this.form.errors && (this.form.controls.nit.touched || this.submitted());
+  }
+
+  private clearCredentials(): void {
+    this.credentialsForm.reset({ ambiente: '00', usuarioHacienda: '', passwordHacienda: '', passwordPri: '' });
+  }
+
+  private load(selectId?: number): void {
+    this.loading.set(true);
+    this.loadError.set('');
+    this.service.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.loading.set(false);
+        this.issuers.set(list);
+        const current = list.find(i => i.id === (selectId ?? this.issuerId())) ?? list[0];
+        if (current) {
+          this.apply(current);
+        }
+      },
+      error: (err: { userMessage?: string }) => {
+        this.loading.set(false);
+        this.loadError.set(err.userMessage || this.ui.LOAD_ERROR);
+      },
+    });
+  }
+
+  private apply(e: EmisorResponse): void {
+    this.issuerId.set(e.id);
+    this.submitted.set(false);
+    this.form.reset({
+      nit: e.nit, nrc: e.nrc ?? '', nombre: e.nombre, nombreComercial: e.nombreComercial ?? '',
+      codActividad: e.codActividad, descActividad: e.descActividad, tipoEstablecimiento: e.tipoEstablecimiento ?? '',
+      departamento: e.departamento ?? '', municipio: e.municipio ?? '', complemento: e.complemento ?? '',
+      telefono: e.telefono ?? '', correo: e.correo ?? '', codEstableMH: e.codEstableMH ?? '',
+      codEstable: e.codEstable ?? '', codPuntoVentaMH: e.codPuntoVentaMH ?? '', codPuntoVenta: e.codPuntoVenta ?? '',
+    });
+  }
+}

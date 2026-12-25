@@ -32,3 +32,7 @@ export {
 } from './movimiento.model';
 export { MermaResponse } from './merma.model';
 export { ReservaResponse } from './reserva.model';
+export * from './catalogo.model';
+export * from './compras.model';
+export * from './facturacion.model';
+export * from './administracion.model';

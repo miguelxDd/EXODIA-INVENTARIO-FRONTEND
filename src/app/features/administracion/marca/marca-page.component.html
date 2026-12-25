@@ -1,0 +1,144 @@
+<p-toast />
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+} @else if (loadError()) {
+  <p-message severity="error" [text]="loadError()" />
+  <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+} @else {
+  <div class="brand-layout">
+    <form class="brand-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (saveError()) {
+        <p-message severity="error" [text]="saveError()" />
+      }
+
+      <section class="panel" aria-labelledby="brand-texts">
+        <h2 id="brand-texts">{{ ui.SECTION_TEXTS }}</h2>
+        <div class="form-grid">
+          <div class="form-field wide">
+            <span class="static-label">{{ ui.DOCUMENT_NAME }}</span>
+            <div class="static-value">
+              <strong>{{ documentName() || common.NO_VALUE }}</strong>
+              <a routerLink="/administracion/empresa">{{ ui.EDIT_COMPANY }}</a>
+            </div>
+            <small class="field-hint">{{ ui.DOCUMENT_NAME_HELP }}</small>
+          </div>
+          <div class="form-field wide">
+            <label for="brand-eslogan">{{ labels.eslogan }}</label>
+            <input id="brand-eslogan" pInputText formControlName="eslogan" maxlength="300" autocomplete="off" />
+          </div>
+          <div class="form-field">
+            <label for="brand-web">{{ labels.web }}</label>
+            <input id="brand-web" pInputText formControlName="web" maxlength="200" autocomplete="off" inputmode="url" />
+          </div>
+          <div class="form-field">
+            <label for="brand-telefono">{{ labels.telefono }}</label>
+            <input id="brand-telefono" pInputText formControlName="telefono" maxlength="30" autocomplete="off" inputmode="tel" />
+          </div>
+          <div class="form-field">
+            <label for="brand-correo">{{ labels.correoSoporte }}</label>
+            <input id="brand-correo" pInputText formControlName="correoSoporte" maxlength="150" autocomplete="off" inputmode="email" />
+            @if (showError('correoSoporte')) { <small class="field-error">{{ common.INVALID_EMAIL }}</small> }
+          </div>
+          <div class="form-field wide">
+            <label for="brand-pie">{{ labels.piePaginaDocumentos }}</label>
+            <textarea id="brand-pie" pTextarea formControlName="piePaginaDocumentos" rows="2" maxlength="500"></textarea>
+          </div>
+          <div class="form-field wide">
+            <label for="brand-terminos">{{ labels.terminosCondiciones }}</label>
+            <textarea id="brand-terminos" pTextarea formControlName="terminosCondiciones" rows="4" maxlength="4000"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="brand-colors">
+        <h2 id="brand-colors">{{ ui.SECTION_COLORS }}</h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="brand-primary-text">{{ labels.colorPrimario }}</label>
+            <div class="color-row">
+              <input type="color" class="color-swatch" [value]="colorValue('colorPrimario')" [attr.aria-label]="labels.colorPrimario"
+                (input)="setColor('colorPrimario', $event)" />
+              <input id="brand-primary-text" pInputText formControlName="colorPrimario" maxlength="9" autocomplete="off" />
+            </div>
+            @if (showError('colorPrimario')) { <small class="field-error">{{ common.INVALID_COLOR }}</small> }
+          </div>
+          <div class="form-field">
+            <label for="brand-secondary-text">{{ labels.colorSecundario }}</label>
+            <div class="color-row">
+              <input type="color" class="color-swatch" [value]="colorValue('colorSecundario')" [attr.aria-label]="labels.colorSecundario"
+                (input)="setColor('colorSecundario', $event)" />
+              <input id="brand-secondary-text" pInputText formControlName="colorSecundario" maxlength="9" autocomplete="off" />
+            </div>
+            @if (showError('colorSecundario')) { <small class="field-error">{{ common.INVALID_COLOR }}</small> }
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
+          [disabled]="form.pristine || saving()" (onClick)="reset()" />
+        <p-button type="submit" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />
+      </div>
+    </form>
+
+    <aside class="brand-side">
+      <section class="panel" aria-labelledby="brand-logos">
+        <h2 id="brand-logos">{{ ui.SECTION_LOGOS }}</h2>
+        <p class="field-hint">{{ ui.LOGO_RULES_HINT }}</p>
+        @for (card of logoCards(); track card.type) {
+          <div class="logo-card">
+            <div class="logo-head">
+              <strong>{{ card.label }}</strong>
+              <small class="field-hint">{{ card.help }}</small>
+            </div>
+            <div class="logo-frame" [attr.aria-busy]="card.state.loading || uploading() === card.type">
+              @if (card.state.loading || uploading() === card.type) {
+                <p-progressSpinner strokeWidth="4" styleClass="logo-spinner" />
+              } @else if (card.state.url) {
+                <img [src]="card.state.url" [alt]="card.label" />
+              } @else {
+                <span class="field-hint">{{ ui.LOGO_NONE }}</span>
+              }
+            </div>
+            @if (card.state.error) {
+              <small class="field-error" role="alert">{{ card.state.error }}</small>
+            }
+            <label class="upload-button" [class.disabled]="uploading() !== null">
+              <i class="pi pi-upload" aria-hidden="true"></i>
+              {{ card.state.url ? ui.LOGO_REPLACE : ui.LOGO_CHOOSE }}
+              <input type="file" class="sr-only" [accept]="rules.ACCEPT" [disabled]="uploading() !== null"
+                [attr.aria-label]="card.label + ': ' + ui.LOGO_CHOOSE" (change)="onFileSelected(card.type, $event)" />
+            </label>
+          </div>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="brand-preview">
+        <h2 id="brand-preview">{{ ui.SECTION_PREVIEW }}</h2>
+        <div class="doc-preview">
+          <div class="doc-head" [style.border-bottom-color]="previewPrimary()">
+            @if (logos().principal.url) {
+              <img class="doc-logo" [src]="logos().principal.url" alt="" />
+            }
+            <div>
+              <div class="doc-name" [style.color]="previewPrimary()">{{ documentName() || common.NO_VALUE }}</div>
+              <div class="doc-slogan" [style.color]="previewSecondary()">{{ previewSlogan() }}</div>
+            </div>
+          </div>
+          <div class="doc-lines" aria-hidden="true">
+            <span></span><span></span><span class="short"></span>
+          </div>
+          <div class="doc-total" [style.background-color]="previewPrimary()"></div>
+          <div class="doc-foot" [style.color]="previewSecondary()">{{ previewFooter() }}</div>
+        </div>
+      </section>
+    </aside>
+  </div>
+}

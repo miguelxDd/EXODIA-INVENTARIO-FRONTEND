@@ -6,4 +6,4 @@ export const authGuard: CanActivateFn = () =>
   inject(SessionService).active() ? true : inject(Router).createUrlTree(['/login']);
 
 export const guestGuard: CanActivateFn = () =>
-  inject(SessionService).active() ? inject(Router).createUrlTree(['/inventario/stock']) : true;
+  inject(SessionService).active() ? inject(Router).createUrlTree(['/inicio']) : true;

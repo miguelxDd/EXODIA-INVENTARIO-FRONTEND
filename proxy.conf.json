@@ -1,8 +1,13 @@
 {
-  "/api": {
-    "target": "http://localhost:8080",
-    "secure": false,
-    "changeOrigin": true,
-    "logLevel": "info"
-  }
+  "/api/v1/accesos": { "target": "http://localhost:8083", "secure": false, "changeOrigin": true },
+  "/api/v1/configuracion/": { "target": "http://localhost:8082", "secure": false, "changeOrigin": true },
+  "/api/v1/productos": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
+  "/api/v1/terceros": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
+  "/api/v1/validaciones": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
+  "/api/v1/ordenes-compra": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
+  "/api/v1/dte": { "target": "http://localhost:8081", "secure": false, "changeOrigin": true },
+  "/api/v1/emisores": { "target": "http://localhost:8081", "secure": false, "changeOrigin": true },
+  "/api/v1/receptores": { "target": "http://localhost:8081", "secure": false, "changeOrigin": true },
+  "/api/v1/contingencia": { "target": "http://localhost:8081", "secure": false, "changeOrigin": true },
+  "/api": { "target": "http://localhost:8080", "secure": false, "changeOrigin": true }
 }
