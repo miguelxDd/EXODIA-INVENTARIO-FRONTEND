@@ -1,0 +1,31 @@
+import { Routes } from '@angular/router';
+
+export default [
+  {
+    path: 'ventas',
+    title: 'Ventas | Exodia',
+    data: { navId: 'sales-orders' },
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./ventas/ventas-list-page.component').then(m => m.VentasListPageComponent),
+      },
+      {
+        path: 'nueva',
+        title: 'Nueva venta | Exodia',
+        loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
+      },
+      {
+        path: ':id/editar',
+        title: 'Editar venta | Exodia',
+        loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
+      },
+      {
+        path: ':id',
+        title: 'Venta | Exodia',
+        loadComponent: () => import('./ventas/venta-detail-page.component').then(m => m.VentaDetailPageComponent),
+      },
+    ],
+  },
+  { path: '', redirectTo: 'ventas', pathMatch: 'full' as const },
+] satisfies Routes;

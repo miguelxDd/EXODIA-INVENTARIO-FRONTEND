@@ -2,7 +2,9 @@ export const ADMIN_MODULES = [
   { value: 'inventario', label: 'Inventario', description: 'Stock, kardex y operaciones de bodega' },
   { value: 'catalogo', label: 'Catálogo', description: 'Productos y terceros' },
   { value: 'compras', label: 'Compras', description: 'Órdenes de compra' },
+  { value: 'ventas', label: 'Ventas', description: 'Ventas, despacho y facturación' },
   { value: 'facturacion', label: 'Facturación', description: 'Documentos tributarios electrónicos' },
+  { value: 'importacion', label: 'Importación', description: 'Migrar datos desde archivos CSV, Excel o JSON' },
   { value: 'configuracion', label: 'Configuración', description: 'Datos de la empresa y marca' },
   { value: 'alta_empresas', label: 'Alta de empresas', description: 'Crear empresas nuevas (requiere Configuración)' },
 ] as const;

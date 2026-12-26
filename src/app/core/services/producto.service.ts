@@ -20,6 +20,10 @@ export class ProductoService extends BaseApiService {
     return this.get<ProductoResponse>(`${API.PRODUCTOS}/${id}`);
   }
 
+  porCodigo(codigo: string): Observable<ProductoResponse> {
+    return this.get<ProductoResponse>(`${API.PRODUCTOS}/por-codigo/${encodeURIComponent(codigo)}`);
+  }
+
   crear(request: ProductoRequest, idempotencyKey: string): Observable<ProductoResponse> {
     return this.postCommand<ProductoResponse>(API.PRODUCTOS, request, idempotencyKey);
   }

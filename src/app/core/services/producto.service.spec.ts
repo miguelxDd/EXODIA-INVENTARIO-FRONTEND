@@ -42,4 +42,10 @@ describe('Catalogo services', () => {
     expect(list.request.params.get('activo')).toBe('true');
     list.flush({ exito: true, datos: { contenido: [], pagina: 0, tamano: 20, total: 0 } });
   });
+
+  it('should look a product up by barcode or SKU with the code escaped', () => {
+    TestBed.inject(ProductoService).porCodigo('A/B 1').subscribe();
+    const req = http.expectOne(r => r.method === 'GET' && r.url.endsWith('/api/v1/productos/por-codigo/A%2FB%201'));
+    req.flush({ exito: true, datos: {} });
+  });
 });

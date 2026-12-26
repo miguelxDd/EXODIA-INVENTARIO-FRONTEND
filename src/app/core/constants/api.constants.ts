@@ -32,6 +32,7 @@ export const API = {
   ETIQUETAS: '/api/v1/etiquetas',
   REPORTES: '/api/v1/reportes',
   VENTAS_AJUSTE: '/api/v1/ventas-ajustes',
+  LECTURAS: '/api/v1/lecturas',
 
   EMPRESAS: '/api/v1/configuracion/empresas',
   BRANDING: '/api/v1/configuracion/branding',
@@ -40,6 +41,10 @@ export const API = {
   TERCEROS: '/api/v1/terceros',
 
   ORDENES_COMPRA: '/api/v1/ordenes-compra',
+
+  VENTAS: '/api/v1/ventas',
+
+  IMPORTACIONES: '/api/v1/importaciones',
 
   DTE: '/api/v1/dte',
   EMISORES: '/api/v1/emisores',

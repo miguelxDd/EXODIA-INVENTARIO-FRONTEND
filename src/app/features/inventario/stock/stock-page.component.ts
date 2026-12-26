@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -9,6 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { StockService, BodegaService, SessionService, WarehouseCacheService } from '@core/services';
@@ -32,7 +34,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProductoPickerComponent, ProductoLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule],
+  imports: [ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule],
   template: `
     <div class="page-header">
       <div>
@@ -62,6 +64,8 @@ const PAGE_SIZE = 20;
         [placeholder]="ui.BARCODE_PLACEHOLDER"
         [formControl]="codigoBarrasControl"
         [attr.aria-label]="ui.BARCODE_ARIA"
+        scanInput
+        (scanned)="scanBarcode($event)"
         (keyup.enter)="cargar()"
       />
     </div>
@@ -126,6 +130,7 @@ const PAGE_SIZE = 20;
 })
 export class StockPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly stockService = inject(StockService);
   private readonly bodegaService = inject(BodegaService);
   private readonly warehouses = inject(WarehouseCacheService);
@@ -203,7 +208,22 @@ export class StockPageComponent implements OnInit {
       error: err => this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_BODEGAS)),
     });
 
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.productoControl.setValue(this.numberParam(params.get('productoId')), { emitEvent: false });
+      this.bodegaControl.setValue(this.numberParam(params.get('bodegaId')), { emitEvent: false });
+      this.codigoBarrasControl.setValue(params.get('codigoBarras') ?? '', { emitEvent: false });
+      this.cargar();
+    });
+  }
+
+  scanBarcode(code: string): void {
+    this.codigoBarrasControl.setValue(code.trim());
     this.cargar();
+  }
+
+  private numberParam(value: string | null): number | null {
+    const parsed = Number(value);
+    return value && Number.isInteger(parsed) && parsed > 0 ? parsed : null;
   }
 
   cargar(pagina = 0): void {

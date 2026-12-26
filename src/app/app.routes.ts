@@ -46,9 +46,19 @@ export const routes: Routes = [
         loadChildren: () => import('./features/compras/compras.routes'),
       },
       {
+        path: 'ventas',
+        canMatch: [moduleGuard('ventas')],
+        loadChildren: () => import('./features/ventas/ventas.routes'),
+      },
+      {
         path: 'facturacion',
         canMatch: [moduleGuard('facturacion')],
         loadChildren: () => import('./features/facturacion/facturacion.routes'),
+      },
+      {
+        path: 'importacion',
+        canMatch: [moduleGuard('importacion')],
+        loadChildren: () => import('./features/importacion/importacion.routes'),
       },
       {
         path: 'administracion',

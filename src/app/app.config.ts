@@ -8,6 +8,7 @@ import { provideClientHydration } from '@angular/platform-browser';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { authInterceptor, errorInterceptor } from '@core/interceptors';
+import { provideScanResolvers } from '@core/services';
 import ExodiaPreset from './theme/exodia-preset';
 
 registerLocaleData(localeEsSv);
@@ -41,6 +42,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     { provide: LOCALE_ID, useValue: 'es-SV' },
     provideRouter(routes),
+    ...provideScanResolvers(),
     provideClientHydration(),
     provideAnimationsAsync(),
     provideHttpClient(

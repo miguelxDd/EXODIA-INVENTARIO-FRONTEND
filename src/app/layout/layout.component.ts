@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { MessageService } from 'primeng/api';
 import { AvatarModule } from 'primeng/avatar';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -15,16 +16,20 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { PopoverModule } from 'primeng/popover';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import {
   APP_CONSTANTS,
   APP_NAVIGATION_SECTIONS,
+  SCAN_UI,
   SHELL_UI,
   type AppNavigationItem,
   type AppNavigationSection,
 } from '@core/constants';
-import { SessionService, ThemeService } from '@core/services';
+import { BarcodeScannerService, ScanHandlerService, SessionService, ThemeService } from '@core/services';
+import { ScanOutcome } from '@core/models';
+import { BarcodeCameraDialogComponent } from '@shared/components/barcode-camera-dialog/barcode-camera-dialog.component';
 import { ChangePasswordDialogComponent, SwitchCompanyDialogComponent } from './account-dialogs.component';
 
 // ── View models ──
@@ -44,6 +49,7 @@ interface SearchableRecord {
 @Component({
   selector: 'app-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [MessageService],
   imports: [
     ReactiveFormsModule,
     RouterOutlet,
@@ -62,7 +68,9 @@ interface SearchableRecord {
     ChangePasswordDialogComponent,
     SwitchCompanyDialogComponent,
     ToggleSwitchModule,
+    ToastModule,
     ToolbarModule,
+    BarcodeCameraDialogComponent,
     TooltipModule,
   ],
   template: `
@@ -138,6 +146,18 @@ interface SearchableRecord {
               (onClick)="openSearch()"
               [ariaLabel]="shellUi.SEARCH_BUTTON"
               styleClass="navbar-search-mobile"
+            />
+
+            <p-button
+              icon="pi pi-qrcode"
+              [text]="true"
+              [rounded]="true"
+              severity="secondary"
+              (onClick)="cameraVisible.set(true)"
+              [loading]="scanHandler.resolving()"
+              [pTooltip]="scanUi.OPEN_BUTTON"
+              tooltipPosition="bottom"
+              [ariaLabel]="scanHandler.resolving() ? scanUi.BUSY_BUTTON : scanUi.OPEN_BUTTON"
             />
 
             <span class="navbar-divider navbar-divider--end"></span>
@@ -308,6 +328,9 @@ interface SearchableRecord {
         </div>
       </p-popover>
 
+      <app-barcode-camera-dialog [(visible)]="cameraVisible" (detected)="scanHandler.handle($event)" />
+      <p-toast key="scan" position="bottom-right" />
+
       <app-change-password-dialog [(visible)]="passwordVisible" />
       <app-switch-company-dialog [(visible)]="switchVisible" />
 
@@ -447,6 +470,11 @@ export class LayoutComponent {
   private readonly documentTitle = inject(Title);
   readonly theme = inject(ThemeService);
   readonly auth = inject(SessionService);
+  readonly scanHandler = inject(ScanHandlerService);
+  private readonly scanner = inject(BarcodeScannerService);
+  private readonly messages = inject(MessageService);
+  readonly scanUi = SCAN_UI;
+  readonly cameraVisible = signal(false);
 
   private readonly globalSearchInput = viewChild<ElementRef<HTMLInputElement>>('globalSearchInput');
 
@@ -598,6 +626,9 @@ export class LayoutComponent {
       this.documentTitle.setTitle(`EXODIA | ${this.currentPageLabel()}`);
     });
 
+    this.scanner.reads$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(code => this.scanHandler.handle(code));
+    this.scanHandler.outcomes$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(outcome => this.notifyScan(outcome));
+
     this.themeControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(dark => this.theme.setMode(dark ? 'dark' : 'light'));
@@ -637,6 +668,14 @@ export class LayoutComponent {
   isActiveRoute(path: string, currentUrl: string): boolean {
     const normalizedUrl = currentUrl.split('?')[0];
     return normalizedUrl === path || normalizedUrl.startsWith(`${path}/`);
+  }
+
+  private notifyScan(outcome: ScanOutcome): void {
+    if (outcome.status === 'not-found') {
+      this.messages.add({ key: 'scan', severity: 'info', summary: SCAN_UI.NOT_RECOGNIZED_SUMMARY, detail: SCAN_UI.NOT_RECOGNIZED(outcome.code), life: 5000 });
+    } else if (outcome.status === 'failed') {
+      this.messages.add({ key: 'scan', severity: 'warn', summary: SCAN_UI.FAILED_SUMMARY, detail: SCAN_UI.FAILED(outcome.code), life: 6000 });
+    }
   }
 
   private matchesSearch(item: AppNavigationItem, query: string): boolean {

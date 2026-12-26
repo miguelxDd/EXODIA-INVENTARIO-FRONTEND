@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -70,6 +71,7 @@ export class DocumentosPageComponent {
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly ui = FACTURACION_UI.DOCUMENTS;
   protected readonly pageSize = PAGE_SIZE;
@@ -135,6 +137,7 @@ export class DocumentosPageComponent {
         this.loading.set(false);
       }
     });
+    this.openFromQuery();
   }
 
   protected onLazyLoad(event: TableLazyLoadEvent): void {
@@ -231,6 +234,18 @@ export class DocumentosPageComponent {
     this.detail.set(row);
     this.rows.update(list => list.map(r => (r.codigoGeneracion === row.codigoGeneracion ? row : r)));
     this.messages.add({ severity, summary: row.statusLabel, detail: message });
+  }
+
+  private openFromQuery(): void {
+    const code = this.route.snapshot.queryParamMap.get('codigo');
+    if (!code) return;
+    this.dte.getByCode(code).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.detail.set(toRow(result));
+        this.detailVisible.set(true);
+      },
+      error: () => this.messages.add({ severity: 'warn', summary: this.ui.DETAIL_TITLE, detail: this.ui.DETAIL_ERROR }),
+    });
   }
 
   private fetchDetail(code: string): void {

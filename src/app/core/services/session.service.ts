@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { API, AUTH_MESSAGES, type AppModule } from '@core/constants';
 import type { ApiResponse } from '@core/models';
 
-const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'facturacion'];
+const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'ventas', 'facturacion'];
 
 interface SessionInfo {
   usuarioId: string;
@@ -55,7 +55,8 @@ export class SessionService {
     let token: string | undefined;
     try {
       const result = await firstValueFrom(this.http.post<ApiResponse<{ token: string }>>(
-        `${API.ACCESS}/login`, { usuario: username.trim(), clave: password, empresaId: companyId },
+        `${API.ACCESS}/login`,
+        { usuario: username.trim(), clave: password, ...(companyId === undefined ? {} : { empresaId: companyId }) },
         { timeout: 15000, redirect: 'error' },
       ));
       if (!result.exito || !/^[\w-]{43}$/.test(result.datos?.token ?? '')) {

@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -175,6 +176,7 @@ type ProductoForm = FormGroup<{
 })
 export class ProductosPageComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly productos = inject(ProductoService);
   private readonly unidades = inject(UnidadService);
   private readonly confirm = inject(ConfirmationService);
@@ -223,6 +225,7 @@ export class ProductosPageComponent {
   private readonly loadRequests = new Subject<void>();
 
   constructor() {
+    this.search.setValue(this.route.snapshot.queryParamMap.get('texto') ?? '', { emitEvent: false });
     this.listen();
     this.search.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reload());

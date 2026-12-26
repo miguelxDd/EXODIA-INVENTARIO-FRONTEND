@@ -1,36 +1,32 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { DialogModule } from 'primeng/dialog';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { COMPRAS_UI } from '@core/constants';
-import { OrdenCompra } from '@core/models';
+import { COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
+import { OrdenCompra, RecepcionResponse } from '@core/models';
 import { BodegaService, OrdenCompraService, ProductoCacheService, SessionService, TerceroService } from '@core/services';
+import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
-import { UiError, serverDetail } from './orden-utils';
-
-type ReceiptLine = FormGroup<{ productoId: FormControl<number>; cantidad: FormControl<number | null> }>;
+import { UiError } from './orden-utils';
 
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
   imports: [
-    ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, MessageModule,
+    ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DecimalPipe, IsoDatePipe, OrdenEstadoTagComponent,
-    ProductoLabelComponent,
+    ProductoLabelComponent, RecepcionFormDialogComponent,
   ],
   template: `
     <p-toast />
@@ -64,13 +60,15 @@ type ReceiptLine = FormGroup<{ productoId: FormControl<number>; cantidad: FormCo
             <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()" />
           }
           @if (canReceive()) {
-            <p-button [label]="receipt.TITLE" icon="pi pi-download" (onClick)="openReceipt()" />
+            <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
+              (onClick)="receiptVisible.set(true)" />
           }
           @if (canCancel()) {
             <p-button [label]="ui.CANCEL_ORDER" icon="pi pi-times" severity="danger" [outlined]="true"
               [loading]="acting()" (onClick)="confirmCancel()" />
           }
         </div>
+        @if (receivable() && !session.can('inventario')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
         @if (o.estado === 'BORRADOR' && !session.isAdmin()) {
           <small class="muted">{{ ui.APPROVE_ADMIN_ONLY }}</small>
         }
@@ -116,31 +114,9 @@ type ReceiptLine = FormGroup<{ productoId: FormControl<number>; cantidad: FormCo
         </section>
       </div>
 
-      <p-dialog [header]="receipt.TITLE" [(visible)]="receiptVisible" [modal]="true"
-        [style]="{ width: 'min(640px, 94vw)' }" (onHide)="closeReceipt()">
-        <form [formGroup]="receiptForm" (ngSubmit)="submitReceipt()" id="receipt-form" class="stack">
-          <p class="muted">{{ receipt.HINT }}</p>
-          @if (receiptError()) { <p-message severity="error" [text]="receiptError()!" role="alert" /> }
-          <div formArrayName="lineas" class="receipt-lines">
-            @for (line of receiptLines.controls; track line; let i = $index) {
-              <div class="receipt-line" [formGroupName]="i">
-                <label [for]="'rec-' + i">
-                  <strong><app-producto-label [id]="line.controls.productoId.value" /></strong><br />
-                  <small class="muted">{{ receipt.MAX }} {{ balanceOf(line.controls.productoId.value) | number: '1.0-4' }}</small>
-                </label>
-                <p-inputNumber [inputId]="'rec-' + i" formControlName="cantidad" [min]="0"
-                  [max]="balanceOf(line.controls.productoId.value)" [maxFractionDigits]="4" [useGrouping]="false"
-                  [ariaLabel]="receipt.QUANTITY + ' ' + productName(line.controls.productoId.value)"
-                  [invalid]="receiptSubmitted() && line.invalid" [style]="{ width: '100%' }" [inputStyle]="{ width: '100%' }" />
-              </div>
-            }
-          </div>
-        </form>
-        <ng-template #footer>
-          <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="receiptVisible.set(false)" />
-          <p-button [label]="receipt.CONFIRM" icon="pi pi-check" type="submit" form="receipt-form" [loading]="receiving()" />
-        </ng-template>
-      </p-dialog>
+      @if (receiptVisible()) {
+        <app-recepcion-form-dialog [(visible)]="receiptVisible" [orderId]="orderId" (created)="onReceived($event)" />
+      }
     }
   `,
   styles: `
@@ -154,9 +130,6 @@ type ReceiptLine = FormGroup<{ productoId: FormControl<number>; cantidad: FormCo
     h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
     .num { text-align: right; white-space: nowrap; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
-    .receipt-lines { display: flex; flex-direction: column; gap: 0.75rem; }
-    .receipt-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem); gap: 0.75rem; align-items: center; }
-    @media (max-width: 30rem) { .receipt-line { grid-template-columns: 1fr; } }
   `,
 })
 export class OrdenDetailPageComponent {
@@ -174,30 +147,26 @@ export class OrdenDetailPageComponent {
   readonly receipt = COMPRAS_UI.RECEIPT;
   readonly common = COMPRAS_UI.COMMON;
 
-  private readonly orderId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  readonly orderId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly order = signal<OrdenCompra | null>(null);
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly acting = signal(false);
   readonly actionError = signal<string | null>(null);
-  readonly receiving = signal(false);
-  readonly receiptError = signal<string | null>(null);
-  readonly receiptSubmitted = signal(false);
   readonly supplierName = signal<string>(COMPRAS_UI.COMMON.NO_VALUE);
   readonly warehouseName = signal<string>(COMPRAS_UI.COMMON.NO_VALUE);
 
   readonly receiptVisible = signal(false);
-  readonly receiptForm = new FormGroup({ lineas: new FormArray<ReceiptLine>([]) });
-  get receiptLines(): FormArray<ReceiptLine> { return this.receiptForm.controls.lineas; }
 
   readonly pending = computed(() => (this.order()?.lineas ?? []).reduce((sum, line) => sum + line.saldo, 0));
   readonly hasReceipts = computed(() => (this.order()?.lineas ?? []).some(line => line.cantidadRecibida > 0));
   readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR');
   readonly canApprove = computed(() => this.order()?.estado === 'BORRADOR' && this.session.isAdmin());
-  readonly canReceive = computed(() => {
+  readonly receivable = computed(() => {
     const state = this.order()?.estado;
     return (state === 'APROBADA' || state === 'PARCIAL') && this.pending() > 0;
   });
+  readonly canReceive = computed(() => this.receivable() && this.session.can('inventario'));
   readonly canCancel = computed(() => {
     const state = this.order()?.estado;
     return (state === 'BORRADOR' || state === 'APROBADA') && !this.hasReceipts();
@@ -207,20 +176,9 @@ export class OrdenDetailPageComponent {
     return (state === 'PARCIAL' || (state === 'APROBADA' && this.hasReceipts()));
   });
 
-  private idempotencyKey = crypto.randomUUID();
-  private lastSubmitted = '';
-
   constructor() {
     const notice = (this.router.getCurrentNavigation()?.extras.state ?? history.state)?.['notice'];
     this.load(typeof notice === 'string' ? notice : undefined);
-  }
-
-  productName(id: number): string {
-    const entry = this.productCache.entries().get(id);
-    return entry ? `${entry.sku} · ${entry.nombre}` : `#${id}`;
-  }
-  balanceOf(productId: number): number {
-    return this.order()?.lineas.find(l => l.productoId === productId)?.saldo ?? 0;
   }
 
   back(): void { void this.router.navigate(['/compras/ordenes']); }
@@ -266,55 +224,9 @@ export class OrdenDetailPageComponent {
     });
   }
 
-  openReceipt(): void {
-    const order = this.order();
-    if (!order) { return; }
-    this.receiptLines.clear();
-    for (const line of order.lineas.filter(l => l.saldo > 0)) {
-      this.receiptLines.push(new FormGroup({
-        productoId: new FormControl(line.productoId, { nonNullable: true }),
-        cantidad: new FormControl<number | null>(0, [Validators.min(0), Validators.max(line.saldo)]),
-      }));
-    }
-    this.receiptError.set(null);
-    this.receiptSubmitted.set(false);
-    this.idempotencyKey = crypto.randomUUID();
-    this.lastSubmitted = '';
-    this.receiptVisible.set(true);
-  }
-
-  closeReceipt(): void { this.receiptError.set(null); }
-
-  submitReceipt(): void {
-    this.receiptSubmitted.set(true);
-    this.receiptError.set(null);
-    if (this.receiptForm.invalid) { this.receiptError.set(this.receipt.OVER_BALANCE); return; }
-    const lineas = this.receiptLines.getRawValue()
-      .filter(l => (l.cantidad ?? 0) > 0)
-      .map(l => ({ productoId: l.productoId, cantidad: l.cantidad! }));
-    if (lineas.length === 0) { this.receiptError.set(this.receipt.NOTHING); return; }
-    const serialized = JSON.stringify(lineas);
-    if (serialized !== this.lastSubmitted) {
-      this.idempotencyKey = crypto.randomUUID();
-      this.lastSubmitted = serialized;
-    }
-    this.receiving.set(true);
-    this.ordenes.recibir(this.orderId, { lineas }, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: result => {
-        this.receiving.set(false);
-        this.receiptVisible.set(false);
-        this.toast.add({
-          severity: 'success',
-          summary: result.estadoOrden === 'RECIBIDA' ? this.receipt.SUCCESS_DONE : this.receipt.SUCCESS,
-        });
-        this.refresh();
-      },
-      error: (err: UiError) => {
-        this.receiving.set(false);
-        this.receiptError.set(this.receiptMessage(err));
-        if (err.status === 409) { this.refresh(); }
-      },
-    });
+  onReceived(recepcion: RecepcionResponse): void {
+    this.toast.add({ severity: 'success', summary: INVENTARIO_UI.RECEPCIONES.CREATED_NUMBER(recepcion.numeroRecepcion) });
+    this.refresh();
   }
 
   private run(action$: Observable<OrdenCompra>, successMessage: string): void {
@@ -352,15 +264,6 @@ export class OrdenDetailPageComponent {
     if (err.status === 404) { return this.ui.NOT_FOUND; }
     if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
     return err.userMessage ?? this.ui.LOAD_ERROR;
-  }
-
-  private receiptMessage(err: UiError): string {
-    const detail = serverDetail(err);
-    const suffix = detail ? ` (${detail})` : '';
-    if (err.status === 409) { return this.receipt.CONFLICT_HINT + suffix; }
-    if (err.status === 404) { return this.receipt.NOT_FOUND_HINT + suffix; }
-    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
-    return err.userMessage ?? this.receipt.SAVE_ERROR;
   }
 
   private resolveNames(order: OrdenCompra): void {

@@ -4,7 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
-import { CATALOGO_UI } from '@core/constants';
+import { CATALOGO_UI, SCAN_UI } from '@core/constants';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoResponse } from '@core/models';
 import { ProductoService } from '@core/services';
 
@@ -17,8 +18,9 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
 
 @Component({
   selector: 'app-producto-picker',
+  styles: [`.picker-scan-message { display: block; margin-top: 0.25rem; color: var(--p-text-muted-color); }`],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, AutoCompleteModule],
+  imports: [ReactiveFormsModule, AutoCompleteModule, ScanInputDirective],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ProductoPickerComponent), multi: true }],
   template: `
     <p-autoComplete
@@ -36,10 +38,15 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
       [emptyMessage]="searchFailed() ? ui.SEARCH_ERROR : ui.NO_RESULTS"
       [ariaLabel]="ui.PRODUCT_PLACEHOLDER"
       (onBlur)="onTouched()"
+      scanInput
+      (scanned)="selectByCode($event)"
       styleClass="w-full"
       [style]="{ width: '100%' }"
       [inputStyle]="{ width: '100%' }"
     />
+    @if (scanMessage(); as message) {
+      <small class="picker-scan-message" role="status">{{ message }}</small>
+    }
   `,
 })
 export class ProductoPickerComponent implements ControlValueAccessor {
@@ -55,6 +62,7 @@ export class ProductoPickerComponent implements ControlValueAccessor {
   readonly control = new FormControl<ProductoOption | string | null>(null);
   readonly options = signal<ProductoOption[]>([]);
   readonly searchFailed = signal(false);
+  readonly scanMessage = signal<string | null>(null);
 
   private onChange: (value: number | null) => void = () => {};
   protected onTouched: () => void = () => {};
@@ -70,6 +78,15 @@ export class ProductoPickerComponent implements ControlValueAccessor {
 
     this.control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(value => {
       this.onChange(value !== null && typeof value === 'object' ? value.id : null);
+    });
+  }
+
+  selectByCode(code: string): void {
+    this.scanMessage.set(null);
+    this.productos.porCodigo(code).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: product => this.control.setValue(toOption(product)),
+      error: (err: { status?: number }) => this.scanMessage.set(
+        err.status === 404 || err.status === 400 ? SCAN_UI.PICKER_NOT_FOUND(code) : SCAN_UI.PICKER_FAILED(code)),
     });
   }
 

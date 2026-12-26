@@ -1,4 +1,4 @@
-export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'facturacion' | 'configuracion' | 'administracion';
+export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion';
 
 export interface AppNavigationItem {
   readonly id: string;
@@ -202,6 +202,24 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
     ],
   },
   {
+    id: 'ventas',
+    label: 'Ventas',
+    description: 'Ventas a clientes, despacho y facturación.',
+    icon: 'pi pi-shopping-cart',
+    items: [
+      {
+        id: 'sales-orders',
+        label: 'Ventas',
+        description: 'Ventas con despacho desde bodega y emisión del documento fiscal.',
+        path: '/ventas/ventas',
+        icon: 'pi pi-money-bill',
+        featureKey: 'sales.orders',
+        module: 'ventas',
+        keywords: ['venta', 'cliente', 'factura', 'despacho', 'crédito fiscal', 'vender'],
+      },
+    ],
+  },
+  {
     id: 'facturacion',
     label: 'Facturación',
     description: 'Documentos tributarios electrónicos ante Hacienda.',
@@ -236,6 +254,34 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'billing.issuer',
         module: 'facturacion',
         keywords: ['emisor', 'credenciales', 'hacienda', 'certificado'],
+      },
+    ],
+  },
+  {
+    id: 'herramientas',
+    label: 'Herramientas',
+    description: 'Migración de datos desde otros sistemas.',
+    icon: 'pi pi-wrench',
+    items: [
+      {
+        id: 'import-new',
+        label: 'Importar datos',
+        description: 'Carga productos, terceros, bodegas y saldos desde un archivo CSV, Excel o JSON.',
+        path: '/importacion/nueva',
+        icon: 'pi pi-upload',
+        featureKey: 'import.new',
+        module: 'importacion',
+        keywords: ['importar', 'migracion', 'csv', 'excel', 'xlsx', 'json', 'carga', 'archivo', 'plantilla'],
+      },
+      {
+        id: 'import-history',
+        label: 'Historial de importaciones',
+        description: 'Cargas anteriores con su avance, errores y resultado.',
+        path: '/importacion/historial',
+        icon: 'pi pi-history',
+        featureKey: 'import.history',
+        module: 'importacion',
+        keywords: ['importaciones', 'historial', 'errores', 'migracion'],
       },
     ],
   },

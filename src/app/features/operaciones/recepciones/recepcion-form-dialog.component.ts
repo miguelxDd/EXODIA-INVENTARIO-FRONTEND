@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, model, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -9,11 +9,14 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { EMPTY, Subscription, catchError, filter, forkJoin, switchMap } from 'rxjs';
+import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
 import { INVENTARIO_UI } from '@core/constants';
-import { BodegaResponse, CrearRecepcionRequest, RecepcionLineaRequest, UbicacionResponse, UnidadResponse } from '@core/models';
 import {
-  BodegaService, ProductoService, RecepcionService, SessionService, UbicacionService, UnidadService,
+  BodegaResponse, CrearRecepcionRequest, OrdenCompra, OrdenCompraResumen, RecepcionLineaRequest, RecepcionResponse,
+  UbicacionResponse, UnidadResponse,
+} from '@core/models';
+import {
+  BodegaService, OrdenCompraService, ProductoService, RecepcionService, SessionService, UbicacionService, UnidadService,
 } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
@@ -87,11 +90,32 @@ const toIsoDate = (d: Date): string =>
                 appendTo="body"
               />
             </div>
+            @if (isOrderType()) {
+              <div class="form-field">
+                <label for="rec-orden">{{ ui.ORDER }}</label>
+                <p-select
+                  inputId="rec-orden"
+                  formControlName="ordenId"
+                  [options]="orders()"
+                  optionLabel="label"
+                  optionValue="id"
+                  [placeholder]="loadingOrder() ? ui.ORDER_LOADING : ui.ORDER_PLACEHOLDER"
+                  [loading]="loadingOrders() || loadingOrder()"
+                  [invalid]="invalid('ordenId')"
+                  [filter]="true"
+                  [emptyMessage]="ui.ORDER_EMPTY"
+                  appendTo="body"
+                />
+                @if (invalid('ordenId')) { <small class="field-error">{{ ui.ORDER_REQUIRED }}</small> }
+              </div>
+            }
             <div class="form-field">
               <label for="rec-proveedor">{{ ui.SUPPLIER }}</label>
               <app-tercero-picker inputId="rec-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
             </div>
           </div>
+          @if (orderError()) { <p-message severity="error" [text]="orderError()!" role="alert" /> }
+          @if (order()) { <small class="muted">{{ ui.ORDER_LOCKED }}</small> }
           <div class="form-field">
             <label for="rec-comentarios">{{ ui.COMMENTS }}</label>
             <textarea pTextarea id="rec-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
@@ -99,7 +123,9 @@ const toIsoDate = (d: Date): string =>
 
           <div class="lines-header">
             <h2>{{ ui.LINES }}</h2>
-            <p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
+            @if (!order()) {
+              <p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
+            }
           </div>
           @if (!locationsReady()) {
             <small class="muted">{{ ui.LOCATION_NEEDS_BODEGA }}</small>
@@ -129,7 +155,10 @@ const toIsoDate = (d: Date): string =>
                     <label [for]="'rec-qty-' + i">{{ ui.QUANTITY }}</label>
                     <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4"
                       [invalid]="lineInvalid(line, 'cantidad')" />
-                    @if (lineInvalid(line, 'cantidad')) { <small class="field-error">{{ common.POSITIVE }}</small> }
+                    @if (balanceOf(line); as balance) { <small class="muted">{{ ui.ORDER_LINE_HINT }} {{ balance }}</small> }
+                    @if (lineInvalid(line, 'cantidad')) {
+                      <small class="field-error">{{ balanceOf(line) ? ui.ORDER_QTY_OVER : common.POSITIVE }}</small>
+                    }
                   </div>
                   <div class="form-field">
                     <label [for]="'rec-price-' + i">{{ ui.UNIT_PRICE }}</label>
@@ -181,9 +210,11 @@ export class RecepcionFormDialogComponent {
   private readonly ubicacionService = inject(UbicacionService);
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
+  private readonly ordenService = inject(OrdenCompraService);
 
   readonly visible = model(false);
-  readonly created = output<void>();
+  readonly orderId = input<number | null>(null);
+  readonly created = output<RecepcionResponse>();
 
   readonly ui = UI;
   readonly common = INVENTARIO_UI.COMMON;
@@ -196,12 +227,19 @@ export class RecepcionFormDialogComponent {
   readonly locationsReady = signal(false);
   readonly loadingOptions = signal(false);
   readonly optionsError = signal<string | null>(null);
+  readonly orders = signal<{ id: number; label: string }[]>([]);
+  readonly order = signal<OrdenCompra | null>(null);
+  readonly loadingOrders = signal(false);
+  readonly loadingOrder = signal(false);
+  readonly orderError = signal<string | null>(null);
+  readonly isOrderType = signal(false);
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
 
   readonly form = this.fb.group({
     bodegaId: new FormControl<number | null>(null, Validators.required),
     tipoRecepcion: this.fb.control('MANUAL', Validators.required),
+    ordenId: new FormControl<number | null>(null),
     proveedorId: new FormControl<number | null>(null),
     comentarios: this.fb.control('', Validators.maxLength(2000)),
     lineas: this.fb.array<LineGroup>([]),
@@ -214,9 +252,14 @@ export class RecepcionFormDialogComponent {
 
   constructor() {
     effect(() => {
-      if (this.visible()) this.open();
+      if (this.visible()) untracked(() => this.open());
     });
     this.form.controls.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => this.loadLocations(id));
+    this.form.controls.tipoRecepcion.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(type => this.onTypeChange(type));
+    this.form.controls.ordenId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
+      if (id != null && id !== this.order()?.id) this.loadOrder(id);
+    });
   }
 
   addLine(): void {
@@ -247,7 +290,7 @@ export class RecepcionFormDialogComponent {
     this.lines.clear();
   }
 
-  invalid(name: 'bodegaId'): boolean {
+  invalid(name: 'bodegaId' | 'ordenId'): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || c.dirty);
   }
@@ -257,9 +300,19 @@ export class RecepcionFormDialogComponent {
     return c.invalid && (c.touched || c.dirty);
   }
 
+  balanceOf(line: LineGroup): number | null {
+    const order = this.order();
+    if (!order) return null;
+    return order.lineas.find(l => l.productoId === line.controls.productoId.value)?.saldo ?? null;
+  }
+
   submit(): void {
     if (this.saving()) return;
     this.form.markAllAsTouched();
+    if (this.isOrderType() && (this.form.controls.ordenId.value == null || !this.order())) {
+      this.submitError.set(this.loadingOrder() ? UI.ORDER_LOADING : UI.ORDER_REQUIRED);
+      return;
+    }
     if (this.form.invalid || this.lines.length === 0) {
       this.submitError.set(this.lines.length === 0 ? UI.MIN_LINES : null);
       return;
@@ -274,14 +327,14 @@ export class RecepcionFormDialogComponent {
     this.saving.set(true);
     this.submitError.set(null);
     this.recepciones.crear(body, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: recepcion => {
         this.saving.set(false);
         this.visible.set(false);
-        this.created.emit();
+        this.created.emit(recepcion);
       },
       error: err => {
         this.saving.set(false);
-        this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
+        this.submitError.set(err?.status === 400 && err.userMessage ? err.userMessage : inventarioErrorMessage(err, UI.CREATE_ERROR));
       },
     });
   }
@@ -300,6 +353,7 @@ export class RecepcionFormDialogComponent {
     return {
       bodegaId: v.bodegaId!,
       tipoRecepcion: v.tipoRecepcion,
+      referenciaOrigenId: this.isOrderType() ? v.ordenId ?? undefined : undefined,
       proveedorId: v.proveedorId ?? undefined,
       comentarios: v.comentarios.trim() || undefined,
       lineas,
@@ -307,7 +361,14 @@ export class RecepcionFormDialogComponent {
   }
 
   private open(): void {
-    this.form.reset({ tipoRecepcion: 'MANUAL' });
+    const fixedOrderId = this.orderId();
+    this.form.reset({ tipoRecepcion: fixedOrderId != null ? 'ORDEN_COMPRA' : 'MANUAL' }, { emitEvent: false });
+    this.form.controls.proveedorId.enable({ emitEvent: false });
+    this.form.controls.tipoRecepcion[fixedOrderId != null ? 'disable' : 'enable']({ emitEvent: false });
+    this.order.set(null);
+    this.orders.set([]);
+    this.orderError.set(null);
+    this.isOrderType.set(fixedOrderId != null);
     this.clearLines();
     this.addLine();
     this.locations.set([]);
@@ -317,6 +378,7 @@ export class RecepcionFormDialogComponent {
     this.idempotencyKey = crypto.randomUUID();
     this.lastBody = '';
     if (!this.catalogoAvailable) return;
+    if (fixedOrderId != null) this.loadOrder(fixedOrderId);
     this.loadingOptions.set(true);
     forkJoin({ bodegas: this.bodegaService.listar(), unidades: this.unidadService.listar() })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -330,6 +392,85 @@ export class RecepcionFormDialogComponent {
           this.optionsError.set(inventarioErrorMessage(err, UI.LOAD_OPTIONS_ERROR));
         },
       });
+  }
+
+  private onTypeChange(type: string): void {
+    const isOrder = type === 'ORDEN_COMPRA';
+    this.isOrderType.set(isOrder);
+    this.orderError.set(null);
+    if (isOrder) { this.loadOrders(); return; }
+    this.releaseOrder();
+  }
+
+  private loadOrders(): void {
+    this.loadingOrders.set(true);
+    forkJoin(['APROBADA', 'PARCIAL'].map(estado =>
+      this.ordenService.listar({ estado: estado as 'APROBADA' | 'PARCIAL', tamano: 100 })))
+      .pipe(map(pages => pages.flatMap(page => page.contenido)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: list => {
+          this.orders.set(list.map(o => ({ id: o.id, label: this.orderLabel(o) })));
+          this.loadingOrders.set(false);
+        },
+        error: () => {
+          this.loadingOrders.set(false);
+          this.orderError.set(UI.ORDER_LIST_ERROR);
+        },
+      });
+  }
+
+  private orderLabel(o: OrdenCompraResumen): string {
+    return `${o.numero} · ${UI.ORDER_STATES[o.estado] ?? o.estado} · ${UI.ORDER_BALANCE} ${o.saldoPendiente}`;
+  }
+
+  private loadOrder(id: number): void {
+    this.loadingOrder.set(true);
+    this.orderError.set(null);
+    this.ordenService.obtener(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: order => {
+        this.loadingOrder.set(false);
+        if (order.lineas.every(l => l.saldo <= 0)) {
+          this.orderError.set(UI.ORDER_NOTHING_PENDING);
+          return;
+        }
+        this.applyOrder(order);
+      },
+      error: () => {
+        this.loadingOrder.set(false);
+        this.orderError.set(UI.ORDER_LOAD_ERROR);
+      },
+    });
+  }
+
+  private applyOrder(order: OrdenCompra): void {
+    this.order.set(order);
+    if (!this.orders().some(o => o.id === order.id)) {
+      this.orders.update(list => [...list, { id: order.id, label: order.numero }]);
+    }
+    this.form.controls.ordenId.setValue(order.id, { emitEvent: false });
+    this.form.controls.proveedorId.setValue(order.proveedorId);
+    this.form.controls.proveedorId.disable({ emitEvent: false });
+    this.form.controls.bodegaId.setValue(order.bodegaDestinoId);
+    this.clearLines();
+    for (const line of order.lineas.filter(l => l.saldo > 0)) {
+      this.addLine();
+      const group = this.lines.at(this.lines.length - 1);
+      group.controls.productoId.setValue(line.productoId);
+      group.controls.productoId.disable({ emitEvent: false });
+      group.controls.cantidad.setValue(line.saldo);
+      group.controls.cantidad.addValidators(Validators.max(line.saldo));
+      group.controls.precioUnitario.setValue(line.precioUnitario);
+    }
+  }
+
+  private releaseOrder(): void {
+    if (!this.order() && this.form.controls.ordenId.value == null) return;
+    this.order.set(null);
+    this.form.controls.ordenId.setValue(null, { emitEvent: false });
+    this.form.controls.proveedorId.enable({ emitEvent: false });
+    this.form.controls.proveedorId.setValue(null);
+    this.clearLines();
+    this.addLine();
   }
 
   private loadLocations(bodegaId: number | null): void {

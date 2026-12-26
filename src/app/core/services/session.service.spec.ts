@@ -52,7 +52,7 @@ describe('Inventory sessions', () => {
       usuarioId: '15', empresaId: 7, modulos: modules, expiraEn: new Date(Date.now() + 60000).toISOString(),
     } });
     await Promise.resolve();
-    if (!modules.includes('inventario')) requests.expectOne(API.ACCESS + '/logout').flush(null);
+    if (modules.length === 0) requests.expectOne(API.ACCESS + '/logout').flush(null);
     return result;
   }
 
@@ -81,10 +81,15 @@ describe('Inventory sessions', () => {
     }
   });
 
-  it('revokes a new session that lacks inventory access', async () => {
-    expect(await login(['facturacion'])).toBeFalse();
+  it('revokes a new session without any module', async () => {
+    expect(await login([])).toBeFalse();
     expect(auth.notice()).toBe(AUTH_MESSAGES.DENIED);
     expect(auth.active()).toBeNull();
+  });
+
+  it('accepts a session limited to another ERP module', async () => {
+    expect(await login(['facturacion'])).toBeTrue();
+    expect(auth.active()?.modules).toEqual(['facturacion']);
   });
 
   it('rejects invalid credentials without a session request', async () => {

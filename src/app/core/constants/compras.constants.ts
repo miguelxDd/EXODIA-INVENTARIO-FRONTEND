@@ -34,6 +34,7 @@ export const COMPRAS_UI = {
     TITLE: 'Órdenes de compra',
     SUBTITLE: 'Pedidos a proveedores con su total y el saldo pendiente de recibir.',
     NEW: 'Nueva orden',
+    FILTER_NUMBER: 'Número',
     FILTER_STATE: 'Estado',
     FILTER_STATE_ALL: 'Todos los estados',
     FILTER_SUPPLIER: 'Proveedor',
@@ -129,6 +130,10 @@ export const COMPRAS_UI = {
     ACTION_CONFLICT: 'La orden cambió de estado mientras la veías (por ejemplo, otra persona la aprobó, canceló o recibió). Se recargó el detalle: revisa el estado y repite la acción si aún aplica.',
   },
   RECEIPT: {
+    RECEIVE_IN_WAREHOUSE: 'Recibir en bodega',
+    RECEIVE_ARIA: 'Recibir la mercadería de esta orden en bodega',
+    DIALOG_TITLE: 'Recibir orden en bodega',
+    NEEDS_INVENTORY: 'Para recibir en bodega tu cuenta necesita el módulo de inventario.',
     TITLE: 'Registrar recepción',
     HINT: 'Escribe la cantidad recibida por línea. Deja en cero las líneas que no llegaron; no puedes superar el saldo.',
     QUANTITY: 'Cantidad a recibir',

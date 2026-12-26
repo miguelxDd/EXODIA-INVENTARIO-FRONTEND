@@ -2,15 +2,15 @@ import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subscription, catchError, forkJoin, of } from 'rxjs';
+import { Observable, Subscription, catchError, expand, forkJoin, map, of, reduce } from 'rxjs';
 import { COMPRAS_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
-import { EstadoOrdenCompra, OrdenCompraResumen } from '@core/models';
+import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen } from '@core/models';
 import { OrdenCompraService, SessionService, TerceroService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from './iso-date.pipe';
@@ -18,6 +18,8 @@ import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { UiError } from './orden-utils';
 
 const PAGE_SIZE = 20;
+const SCAN_PAGE_SIZE = 100;
+const SCAN_MAX_PAGES = 10;
 
 @Component({
   selector: 'app-ordenes-list-page',
@@ -45,6 +47,9 @@ const PAGE_SIZE = 20;
       <div class="supplier-filter">
         <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER_PLACEHOLDER" />
       </div>
+      @if (numberFilter()) {
+        <span class="number-filter">{{ ui.FILTER_NUMBER }}: <strong>{{ numberFilter() }}</strong></span>
+      }
       @if (hasFilters()) {
         <p-button [label]="ui.CLEAR_FILTERS" icon="pi pi-filter-slash" severity="secondary" [text]="true"
           (onClick)="clearFilters()" />
@@ -105,6 +110,7 @@ const PAGE_SIZE = 20;
   `,
   styles: `
     .supplier-filter { width: min(22rem, 100%); }
+    .number-filter { align-self: center; }
     .row-link { cursor: pointer; }
     .num { text-align: right; white-space: nowrap; }
     .actions-col { width: 4rem; text-align: right; }
@@ -119,6 +125,7 @@ export class OrdenesListPageComponent {
   private readonly terceros = inject(TerceroService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly ui = COMPRAS_UI.LIST;
   readonly common = COMPRAS_UI.COMMON;
@@ -136,9 +143,12 @@ export class OrdenesListPageComponent {
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
   private readonly supplierNames = signal<Record<number, string>>({});
+  readonly numberFilter = signal(this.route.snapshot.queryParamMap.get('numero')?.trim() ?? '');
   private readonly filters = signal({ state: null as EstadoOrdenCompra | null, supplier: null as number | null });
+  private autoOpen = this.numberFilter() !== '';
 
-  readonly hasFilters = computed(() => this.filters().state !== null || this.filters().supplier !== null);
+  readonly hasFilters = computed(() =>
+    this.filters().state !== null || this.filters().supplier !== null || this.numberFilter() !== '');
   readonly rows = computed(() => this.items().map(order => ({
     ...order,
     proveedor: this.supplierNames()[order.proveedorId] ?? `#${order.proveedorId}`,
@@ -165,6 +175,9 @@ export class OrdenesListPageComponent {
   clearFilters(): void {
     this.state.setValue(null, { emitEvent: false });
     this.supplier.setValue(null, { emitEvent: false });
+    this.numberFilter.set('');
+    this.autoOpen = false;
+    void this.router.navigate([], { queryParams: { numero: null }, queryParamsHandling: 'merge', replaceUrl: true });
     this.reload();
   }
 
@@ -172,17 +185,13 @@ export class OrdenesListPageComponent {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.loadError.set(null);
-    this.request = this.ordenes.listar({
-      estado: this.state.value,
-      proveedorId: this.supplier.value,
-      pagina: Math.floor(this.first() / PAGE_SIZE),
-      tamano: PAGE_SIZE,
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.request = this.fetchPage().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.items.set(page.contenido);
         this.total.set(page.total);
         this.loading.set(false);
         this.enrich(page.contenido);
+        this.openSingleMatch(page.contenido);
       },
       error: (err: UiError) => {
         this.items.set([]);
@@ -191,6 +200,30 @@ export class OrdenesListPageComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  // The API has no number filter, so a scanned number is matched on the client over the filtered pages.
+  private fetchPage(): Observable<ComprasPagina<OrdenCompraResumen>> {
+    const base = { estado: this.state.value, proveedorId: this.supplier.value };
+    const wanted = this.numberFilter().toLowerCase();
+    if (!wanted) {
+      return this.ordenes.listar({ ...base, pagina: Math.floor(this.first() / PAGE_SIZE), tamano: PAGE_SIZE });
+    }
+    return this.ordenes.listar({ ...base, pagina: 0, tamano: SCAN_PAGE_SIZE }).pipe(
+      expand(page => page.pagina + 1 < SCAN_MAX_PAGES && (page.pagina + 1) * SCAN_PAGE_SIZE < page.total
+        ? this.ordenes.listar({ ...base, pagina: page.pagina + 1, tamano: SCAN_PAGE_SIZE })
+        : of()),
+      reduce((all, page) => all.concat(page.contenido), [] as OrdenCompraResumen[]),
+      map(all => all.filter(o => o.numero.toLowerCase().includes(wanted))),
+      map(found => ({ contenido: found, pagina: 0, tamano: found.length, total: found.length })),
+    );
+  }
+
+  private openSingleMatch(found: OrdenCompraResumen[]): void {
+    if (!this.autoOpen) { return; }
+    this.autoOpen = false;
+    const exact = found.filter(o => o.numero.toLowerCase() === this.numberFilter().toLowerCase());
+    if (exact.length === 1) { this.open(exact[0].id); }
   }
 
   create(): void { void this.router.navigate(['/compras/ordenes/nueva']); }

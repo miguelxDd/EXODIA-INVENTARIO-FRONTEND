@@ -1,0 +1,344 @@
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
+import { Venta } from '@core/models';
+import {
+  AccionVenta, BodegaService, ProductoCacheService, SessionService, TerceroService, VentaService,
+} from '@core/services';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
+import { VentaEstadoTagComponent } from './venta-estado-tag.component';
+import { UiError, serverDetail } from './venta-utils';
+
+@Component({
+  selector: 'app-venta-detail-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ConfirmationService, MessageService],
+  imports: [
+    ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
+    CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent,
+  ],
+  template: `
+    <p-toast />
+    <p-confirmDialog />
+
+    <div class="page-header">
+      <div>
+        <h1>
+          {{ ui.TITLE }}@if (sale()) { {{ sale()!.numero }} <app-venta-estado-tag [estado]="sale()!.estado" /> }
+        </h1>
+      </div>
+      <p-button [label]="common.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="back()" />
+    </div>
+
+    @if (loading()) {
+      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+    } @else if (loadError()) {
+      <div role="alert" class="stack">
+        <p-message severity="error" [text]="loadError()!" />
+        <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
+      </div>
+    } @else if (sale(); as s) {
+      <div class="stack">
+        @if (actionError()) { <p-message severity="error" [text]="actionError()!" role="alert" /> }
+        @if (actionNotice()) { <p-message severity="warn" [text]="actionNotice()!" role="status" /> }
+
+        <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
+          @if (s.estado === 'BORRADOR') {
+            <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
+            <p-button [label]="ui.CONFIRM" icon="pi pi-check" [loading]="acting() === 'confirmar'"
+              [disabled]="acting() !== null" (onClick)="ask('confirmar')" />
+          }
+          @if (s.estado === 'CONFIRMADA') {
+            <p-button [label]="ui.DISPATCH" icon="pi pi-truck" [loading]="acting() === 'despachar'"
+              [disabled]="acting() !== null" (onClick)="ask('despachar')" />
+          }
+          @if (s.estado === 'DESPACHADA') {
+            <p-button [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
+              [disabled]="acting() !== null" (onClick)="ask('facturar')" />
+          }
+          @if (canVoid()) {
+            <p-button [label]="ui.VOID" icon="pi pi-times" severity="danger" [outlined]="true"
+              [loading]="acting() === 'anular'" [disabled]="acting() !== null" (onClick)="ask('anular')" />
+          }
+        </div>
+        @if ((s.estado === 'BORRADOR' || s.estado === 'CONFIRMADA') && !session.isAdmin()) {
+          <small class="muted">{{ ui.VOID_ADMIN_ONLY }}</small>
+        }
+
+        <dl class="summary">
+          <div><dt>{{ ui.CUSTOMER }}</dt><dd>{{ customerName() }}</dd></div>
+          <div><dt>{{ ui.WAREHOUSE }}</dt><dd>{{ warehouseName() }}</dd></div>
+          <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ documentLabel() }}</dd></div>
+          <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
+          @if (s.despachadaEn) { <div><dt>{{ ui.DISPATCHED_AT }}</dt><dd>{{ s.despachadaEn | isoDate }}</dd></div> }
+          <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ s.observaciones || common.NO_VALUE }}</dd></div>
+        </dl>
+
+        <section aria-labelledby="ve-det-lines">
+          <h2 id="ve-det-lines">{{ ui.LINES }}</h2>
+          <p-table [value]="s.lineas" styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr>
+                <th>{{ ui.COLUMNS.PRODUCT }}</th>
+                <th class="num">{{ ui.COLUMNS.QUANTITY }}</th>
+                <th class="num">{{ ui.COLUMNS.PRICE }}</th>
+                <th class="num">{{ ui.COLUMNS.DISCOUNT }}</th>
+                <th class="num">{{ ui.COLUMNS.AMOUNT }}</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-line>
+              <tr>
+                <td><app-producto-label [id]="line.productoId" /></td>
+                <td class="num">{{ line.cantidad | number: '1.0-4' }}</td>
+                <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
+                <td class="num">{{ line.descuento ?? 0 | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr><td colspan="5" class="empty-msg">{{ ui.LINES_EMPTY }}</td></tr>
+            </ng-template>
+          </p-table>
+
+          <dl class="totals" [attr.aria-label]="ui.TOTALS">
+            <div><dt>{{ ui.SUBTOTAL }}</dt><dd>{{ s.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            <div><dt>{{ ui.VAT }}</dt><dd>{{ s.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            <div class="grand"><dt>{{ ui.TOTAL }}</dt><dd>{{ s.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="ve-det-fiscal">
+          <h2 id="ve-det-fiscal">{{ ui.FISCAL_TITLE }}</h2>
+          @if (s.codigoGeneracion || s.estadoDte) {
+            <dl class="summary">
+              <div><dt>{{ ui.GENERATION_CODE }}</dt><dd class="mono">{{ s.codigoGeneracion || common.NO_VALUE }}</dd></div>
+              <div><dt>{{ ui.CONTROL_NUMBER }}</dt><dd class="mono">{{ s.numeroControl || common.NO_VALUE }}</dd></div>
+              <div>
+                <dt>{{ ui.DTE_STATE }}</dt>
+                <dd>
+                  @if (s.estadoDte) {
+                    <p-tag [value]="dteLabel()" [severity]="dteSeverity()" />
+                  } @else { {{ common.NO_VALUE }} }
+                </dd>
+              </div>
+              @if (s.facturadaEn) { <div><dt>{{ ui.INVOICED_AT }}</dt><dd>{{ s.facturadaEn | isoDate }}</dd></div> }
+            </dl>
+            @if (s.codigoGeneracion) {
+              <div class="pdf-row">
+                <p-button [label]="ui.VIEW_PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true"
+                  [loading]="pdfLoading()" (onClick)="openPdf(s.codigoGeneracion)" />
+                @if (pdfNotice()) { <small class="muted" role="status">{{ pdfNotice() }}</small> }
+              </div>
+            }
+          } @else {
+            <p class="muted">{{ ui.FISCAL_EMPTY }}</p>
+          }
+        </section>
+      </div>
+    }
+  `,
+  styles: `
+    .stack { display: flex; flex-direction: column; gap: 1.25rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .muted { color: var(--p-text-muted-color); }
+    .mono { font-family: var(--p-font-family-mono, monospace); word-break: break-all; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 0; }
+    .summary dt { font-size: 0.875rem; color: var(--p-text-muted-color); }
+    .summary dd { margin: 0.2rem 0 0; }
+    .summary .wide { grid-column: 1 / -1; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+    .num { text-align: right; white-space: nowrap; }
+    .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
+    .totals { margin: 1rem 0 0 auto; width: min(20rem, 100%); display: flex; flex-direction: column; gap: 0.35rem; }
+    .totals > div { display: flex; justify-content: space-between; gap: 1rem; }
+    .totals dd { margin: 0; }
+    .totals .grand { font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--p-content-border-color); padding-top: 0.5rem; }
+    .pdf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+  `,
+})
+export class VentaDetailPageComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly ventas = inject(VentaService);
+  private readonly terceros = inject(TerceroService);
+  private readonly bodegas = inject(BodegaService);
+  private readonly productCache = inject(ProductoCacheService);
+  private readonly confirm = inject(ConfirmationService);
+  private readonly toast = inject(MessageService);
+  private readonly router = inject(Router);
+  readonly session = inject(SessionService);
+
+  readonly ui = VENTAS_UI.DETAIL;
+  readonly common = VENTAS_UI.COMMON;
+
+  private readonly saleId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  readonly sale = signal<Venta | null>(null);
+  readonly loading = signal(true);
+  readonly loadError = signal<string | null>(null);
+  readonly acting = signal<AccionVenta | null>(null);
+  readonly actionError = signal<string | null>(null);
+  readonly actionNotice = signal<string | null>(null);
+  readonly pdfLoading = signal(false);
+  readonly pdfNotice = signal<string | null>(null);
+  readonly customerName = signal<string>(VENTAS_UI.COMMON.NO_VALUE);
+  readonly warehouseName = signal<string>(VENTAS_UI.COMMON.NO_VALUE);
+
+  readonly canVoid = computed(() => {
+    const state = this.sale()?.estado;
+    return (state === 'BORRADOR' || state === 'CONFIRMADA') && this.session.isAdmin();
+  });
+  readonly documentLabel = computed(() => {
+    const type = this.sale()?.tipoDocumento;
+    return type ? TIPO_DOCUMENTO_LABELS[type] : '';
+  });
+  readonly dteLabel = computed(() => DTE_STATUS_LABELS[this.sale()?.estadoDte ?? ''] ?? this.sale()?.estadoDte ?? '');
+  readonly dteSeverity = computed(() => DTE_STATUS_SEVERITY[this.sale()?.estadoDte ?? ''] ?? 'secondary');
+
+  // One key per action until the sale changes state, so a retry after 503 or 202 reuses it and never duplicates.
+  private keys = new Map<AccionVenta, string>();
+
+  private readonly confirmations: Record<AccionVenta, { message: string; label: string; done: string; danger: boolean }> = {
+    confirmar: { message: this.ui.CONFIRM_CONFIRM, label: this.ui.CONFIRM, done: this.ui.DONE_CONFIRM, danger: false },
+    despachar: { message: this.ui.CONFIRM_DISPATCH, label: this.ui.DISPATCH, done: this.ui.DONE_DISPATCH, danger: false },
+    facturar: { message: this.ui.CONFIRM_INVOICE, label: this.ui.INVOICE, done: this.ui.DONE_INVOICE, danger: false },
+    anular: { message: this.ui.CONFIRM_VOID, label: this.ui.VOID, done: this.ui.DONE_VOID, danger: true },
+  };
+
+  constructor() {
+    const notice = (this.router.getCurrentNavigation()?.extras.state ?? history.state)?.['notice'];
+    this.load(typeof notice === 'string' ? notice : undefined);
+  }
+
+  back(): void { void this.router.navigate(['/ventas/ventas']); }
+  edit(): void { void this.router.navigate(['/ventas/ventas', this.saleId, 'editar']); }
+
+  load(notice?: string): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.ventas.obtener(this.saleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: sale => {
+        this.sale.set(sale);
+        this.loading.set(false);
+        this.resolveNames(sale);
+        if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
+      },
+      error: (err: UiError) => {
+        this.loadError.set(this.loadMessage(err));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  ask(action: AccionVenta): void {
+    const config = this.confirmations[action];
+    this.confirm.confirm({
+      header: this.sale()!.numero,
+      message: config.message,
+      icon: config.danger ? 'pi pi-exclamation-triangle' : 'pi pi-question-circle',
+      acceptLabel: config.label,
+      acceptButtonProps: config.danger ? { severity: 'danger' } : undefined,
+      rejectLabel: config.danger ? this.ui.CONFIRM_KEEP : this.common.CANCEL,
+      accept: () => this.run(action),
+    });
+  }
+
+  openPdf(code: string): void {
+    // Opened synchronously so the browser does not treat the async navigation as a blocked popup.
+    const target = window.open('', '_blank');
+    this.pdfLoading.set(true);
+    this.pdfNotice.set(null);
+    this.ventas.pdf(code).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        this.pdfLoading.set(false);
+        const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+        if (target) { target.location.href = url; } else { window.open(url, '_blank'); }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: (err: UiError) => {
+        target?.close();
+        this.pdfLoading.set(false);
+        this.pdfNotice.set(err.status === 404 ? this.ui.PDF_NOT_FOUND : this.ui.PDF_ERROR);
+      },
+    });
+  }
+
+  private run(action: AccionVenta): void {
+    const key = this.keys.get(action) ?? crypto.randomUUID();
+    this.keys.set(action, key);
+    this.acting.set(action);
+    this.actionError.set(null);
+    this.actionNotice.set(null);
+    this.ventas.ejecutar(this.saleId, action, key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: sale => {
+        this.acting.set(null);
+        this.sale.set(sale);
+        if (action === 'facturar' && sale.estado !== 'FACTURADA') {
+          this.actionNotice.set(this.ui.INVOICE_PENDING);
+          return;
+        }
+        this.keys = new Map();
+        this.toast.add({ severity: 'success', summary: this.confirmations[action].done });
+      },
+      error: (err: UiError) => {
+        this.acting.set(null);
+        this.actionError.set(this.actionMessage(action, err));
+        if (err.status === 409 || err.status === 422) { this.keys = new Map(); this.refresh(); }
+      },
+    });
+  }
+
+  private actionMessage(action: AccionVenta, err: UiError): string {
+    const detail = serverDetail(err);
+    const suffix = detail ? ` (${detail})` : '';
+    if (err.status === 503 || err.status === 504 || err.status === 0) {
+      return action === 'facturar' ? this.ui.INVOICE_UNAVAILABLE : this.ui.ACTION_UNAVAILABLE;
+    }
+    if (err.status === 422 && action === 'facturar') { return this.ui.INVOICE_REJECTED + suffix; }
+    if (err.status === 409) { return this.ui.ACTION_CONFLICT + suffix; }
+    if (err.status === 404) { return this.ui.ACTION_NOT_FOUND + suffix; }
+    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    return err.userMessage ?? this.ui.ACTION_ERROR + suffix;
+  }
+
+  // Reload silently so a 409 or a rejected invoice shows the current state without the page spinner.
+  private refresh(): void {
+    this.ventas.obtener(this.saleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: sale => this.sale.set(sale),
+      error: () => undefined,
+    });
+  }
+
+  private loadMessage(err: UiError): string {
+    if (err.status === 404) { return this.ui.NOT_FOUND; }
+    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    return err.userMessage ?? this.ui.LOAD_ERROR;
+  }
+
+  private resolveNames(sale: Venta): void {
+    this.productCache.ensure(sale.lineas.map(l => l.productoId));
+    this.customerName.set(`#${sale.clienteId}`);
+    this.warehouseName.set(`#${sale.bodegaId}`);
+    if (this.session.canReadCatalog()) {
+      this.terceros.obtenerPorId(sale.clienteId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: t => this.customerName.set(`${t.numDocumento} · ${t.nombre}`),
+        error: () => undefined,
+      });
+    }
+    if (this.session.can('inventario')) {
+      this.bodegas.obtenerPorId(sale.bodegaId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: b => this.warehouseName.set(b.nombre),
+        error: () => undefined,
+      });
+    }
+  }
+}
