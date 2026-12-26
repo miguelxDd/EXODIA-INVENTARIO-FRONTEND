@@ -8,17 +8,25 @@ import { InventoryScanService } from './inventory-scan.service';
 
 type DestinationFactory = (reading: InventoryScanResponse) => ScanDestination;
 
+function documentDestination(section: string, reading: InventoryScanResponse, label: string): ScanDestination {
+  return { commands: ['/operaciones', section], queryParams: { id: reading.id }, label: `${label} ${reading.codigo}` };
+}
+
 const DESTINATIONS: Readonly<Record<InventoryScanType, DestinationFactory>> = {
   CONTENEDOR: reading => ({
     commands: ['/inventario', 'stock'],
     queryParams: { codigoBarras: reading.codigo },
     label: SCAN_UI.DESTINATIONS.CONTENEDOR,
   }),
-  UBICACION: () => ({ commands: ['/catalogos', 'ubicaciones'], label: SCAN_UI.DESTINATIONS.UBICACION }),
-  RECEPCION: () => ({ commands: ['/operaciones', 'recepciones'], label: SCAN_UI.DESTINATIONS.RECEPCION }),
-  TRANSFERENCIA: () => ({ commands: ['/operaciones', 'transferencias'], label: SCAN_UI.DESTINATIONS.TRANSFERENCIA }),
-  PICKING: () => ({ commands: ['/operaciones', 'picking'], label: SCAN_UI.DESTINATIONS.PICKING }),
-  CONTEO: () => ({ commands: ['/operaciones', 'conteos'], label: SCAN_UI.DESTINATIONS.CONTEO }),
+  UBICACION: reading => ({
+    commands: ['/catalogos', 'ubicaciones'],
+    queryParams: reading.bodegaId ? { bodegaId: reading.bodegaId, id: reading.id } : undefined,
+    label: SCAN_UI.DESTINATIONS.UBICACION,
+  }),
+  RECEPCION: reading => documentDestination('recepciones', reading, SCAN_UI.DESTINATIONS.RECEPCION),
+  TRANSFERENCIA: reading => documentDestination('transferencias', reading, SCAN_UI.DESTINATIONS.TRANSFERENCIA),
+  PICKING: reading => documentDestination('picking', reading, SCAN_UI.DESTINATIONS.PICKING),
+  CONTEO: reading => documentDestination('conteos', reading, SCAN_UI.DESTINATIONS.CONTEO),
 };
 
 @Injectable({ providedIn: 'root' })

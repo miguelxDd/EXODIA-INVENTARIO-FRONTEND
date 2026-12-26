@@ -10,6 +10,7 @@ import { INVENTARIO_UI } from '@core/constants';
 import { ConteoFisicoResponse } from '@core/models';
 import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 
 const UI = INVENTARIO_UI.CONTEOS;
 const FORM = INVENTARIO_UI.FORM;
@@ -41,7 +42,7 @@ const FORM = INVENTARIO_UI.FORM;
       }
       <ng-template #footer>
         <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
-        <p-button type="submit" form="conteo-form" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="warehouses.bodegasFailed()" />
+        <p-button type="button" (onClick)="submit()" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="warehouses.bodegasFailed()" />
       </ng-template>
     </p-dialog>
   `,
@@ -51,6 +52,7 @@ export class ConteoFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly conteos = inject(ConteoFisicoService);
+  private readonly submission = new IdempotentSubmission();
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly visible = model(false);
@@ -71,6 +73,7 @@ export class ConteoFormDialogComponent {
     effect(() => {
       if (!this.visible()) return;
       untracked(() => {
+        this.submission.reset();
         this.form.reset();
         this.submitError.set(null);
         this.warehouses.loadBodegas();
@@ -90,7 +93,8 @@ export class ConteoFormDialogComponent {
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.submitError.set(null);
-    this.conteos.crear({ bodegaId: v.bodegaId!, comentarios: v.comentarios.trim() || undefined })
+    const body = { bodegaId: v.bodegaId!, comentarios: v.comentarios.trim() || undefined };
+    this.conteos.crear(body, this.submission.keyFor(body))
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: conteo => {
           this.saving.set(false);

@@ -20,11 +20,13 @@ type PersonGroup = FormGroup<{
   numDocumento: FormControl<string>;
 }>;
 
+import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
+
 @Component({
   selector: 'app-invalidar-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, TextareaModule, MessageModule, ConfirmDialogModule],
+  imports: [ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, TextareaModule, MessageModule, ConfirmDialogModule, CredentialsNoticeComponent],
   template: `
     <p-confirmDialog key="invalidate" />
     <p-dialog
@@ -36,7 +38,9 @@ type PersonGroup = FormGroup<{
     >
       <form [formGroup]="form" (ngSubmit)="confirm()" class="invalidate-form">
         <p-message severity="warn" [text]="ui.INVALIDATE_WARNING" />
-        @if (error()) {
+        @if (credentialsMissing()) {
+          <app-credentials-notice />
+        } @else if (error()) {
           <p-message severity="error" [text]="error()" />
         }
         <div class="form-grid">
@@ -116,6 +120,7 @@ export class InvalidarDialogComponent {
   ] as const;
   protected readonly saving = signal(false);
   protected readonly error = signal('');
+  protected readonly credentialsMissing = signal(false);
   protected readonly submitted = signal(false);
 
   protected readonly form = new FormGroup({
@@ -147,6 +152,7 @@ export class InvalidarDialogComponent {
     this.form.reset({ tipoAnulacion: 2, responsable: { tipoDocumento: '36' }, solicitante: { tipoDocumento: '36' } });
     this.submitted.set(false);
     this.error.set('');
+    this.credentialsMissing.set(false);
   }
 
   protected showError(path: string): boolean {
@@ -161,6 +167,7 @@ export class InvalidarDialogComponent {
   protected confirm(): void {
     this.submitted.set(true);
     this.error.set('');
+    this.credentialsMissing.set(false);
     const value = this.form.getRawValue();
     const missingReplacement = value.tipoAnulacion === 1 && !value.codigoGeneracionR.trim();
     if (this.form.controls.responsable.invalid || this.form.controls.solicitante.invalid || missingReplacement) {
@@ -197,9 +204,10 @@ export class InvalidarDialogComponent {
           this.reset();
           this.invalidated.emit(result);
         },
-        error: (err: { status?: number; userMessage?: string }) => {
+        error: (err: { status?: number; userMessage?: string; codigoError?: string | null }) => {
+          this.credentialsMissing.set(isCredentialsMissing(err));
           this.saving.set(false);
-          this.error.set(err.status === 409 ? this.ui.INVALIDATE_CONFLICT : err.userMessage || this.ui.INVALIDATE_ERROR);
+          this.error.set(err.status === 409 && !isCredentialsMissing(err) ? this.ui.INVALIDATE_CONFLICT : err.userMessage || this.ui.INVALIDATE_ERROR);
         },
       });
   }

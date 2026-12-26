@@ -10,6 +10,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { PickingService, WarehouseCacheService } from '@core/services';
 import { OrdenPickingResponse, PaginaResponse } from '@core/models';
@@ -60,10 +61,18 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
     }
 
+    @if (focus.error()) {
+      <p-message severity="error" [text]="focus.error()!" />
+    }
+    @if (focus.document(); as focused) {
+      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroOrden)" />
+      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+    }
+
     <p-table
         [value]="rows()"
         [loading]="cargando()"
-        [paginator]="true"
+        [paginator]="!focus.document()"
         [rows]="pageSize"
         [first]="currentPage() * pageSize"
         [totalRecords]="datos().totalElementos"
@@ -73,6 +82,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
         currentPageReportTemplate="{first} - {last} de {totalRecords}"
         [rowHover]="true"
         dataKey="id"
+        [expandedRowKeys]="focusedKeys()"
         styleClass="p-datatable-sm"
       >
         <ng-template pTemplate="header">
@@ -88,7 +98,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-p let-expanded="expanded">
-          <tr>
+          <tr [class.focused-row]="focus.id() === p.id">
             <td>
               <p-button type="button" [pRowToggler]="p" [text]="true" [rounded]="true" size="small"
                 [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
@@ -167,6 +177,16 @@ export class PickingPageComponent implements OnInit {
   readonly datos = signal<PaginaResponse<OrdenPickingResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
+  readonly focus = focusedDocument(id => this.pickingService.obtenerPorId(id));
+  readonly focusUi = INVENTARIO_UI.FOCUS;
+  private readonly source = computed(() => {
+    const focused = this.focus.document();
+    return focused ? [focused] : this.datos().contenido;
+  });
+  readonly focusedKeys = computed<Record<string, boolean>>(() => {
+    const focused = this.focus.document();
+    return focused ? { [focused.id]: true } : {};
+  });
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
@@ -175,7 +195,7 @@ export class PickingPageComponent implements OnInit {
 
   readonly rows = computed<PickingRow[]>(() => {
     const active = this.active();
-    return this.datos().contenido.map(item => ({
+    return this.source().map(item => ({
       ...item,
       estadoSeverity: SEVERITY[item.estado] ?? 'info',
       estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
@@ -251,6 +271,7 @@ export class PickingPageComponent implements OnInit {
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: updated => {
         this.datos.update(data => ({ ...data, contenido: data.contenido.map(item => item.id === updated.id ? updated : item) }));
+        this.focus.replace(updated);
         this.feedback.set({ severity: 'success', text: success });
         this.active.set(null);
       },

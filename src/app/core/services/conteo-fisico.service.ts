@@ -20,8 +20,8 @@ export class ConteoFisicoService extends BaseApiService {
     return this.get<ConteoFisicoResponse>(`${API.CONTEOS}/${id}`);
   }
 
-  crear(request: CrearConteoFisicoRequest): Observable<ConteoFisicoResponse> {
-    return this.post<ConteoFisicoResponse>(API.CONTEOS, request);
+  crear(request: CrearConteoFisicoRequest, idempotencyKey: string = crypto.randomUUID()): Observable<ConteoFisicoResponse> {
+    return this.postCommand<ConteoFisicoResponse>(API.CONTEOS, request, idempotencyKey);
   }
 
   registrarLinea(conteoId: number, request: RegistrarConteoLineaRequest): Observable<ConteoFisicoResponse> {

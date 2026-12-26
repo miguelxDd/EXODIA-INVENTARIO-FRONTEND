@@ -71,7 +71,7 @@ type RowGroup = ReturnType<typeof receiveRow>;
       }
       <ng-template #footer>
         <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
-        <p-button type="submit" form="receive-form" [label]="ui.RECEIVE" icon="pi pi-check" [loading]="saving()" [disabled]="rows.length === 0" />
+        <p-button type="button" (onClick)="submit()" [label]="ui.RECEIVE" icon="pi pi-check" [loading]="saving()" [disabled]="rows.length === 0" />
       </ng-template>
     </p-dialog>
   `,

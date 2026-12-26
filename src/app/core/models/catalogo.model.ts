@@ -37,6 +37,7 @@ export interface ProductoRequest {
   manejaLote: boolean;
   manejaVencimiento: boolean;
   tratamientoIva: TratamientoIva;
+  codigoBarras?: string | null;
 }
 
 export interface ProductoResponse extends FichaAuditoria {
@@ -47,6 +48,7 @@ export interface ProductoResponse extends FichaAuditoria {
   manejaLote: boolean;
   manejaVencimiento: boolean;
   tratamientoIva: TratamientoIva;
+  codigoBarras: string | null;
 }
 
 export interface TerceroRequest {

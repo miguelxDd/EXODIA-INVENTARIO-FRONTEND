@@ -186,7 +186,7 @@ const toIsoDate = (d: Date): string =>
       }
       <ng-template #footer>
         <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
-        <p-button type="submit" form="recepcion-form" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()"
+        <p-button type="button" (onClick)="submit()" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()"
           [disabled]="!catalogoAvailable || !!optionsError()" />
       </ng-template>
     </p-dialog>

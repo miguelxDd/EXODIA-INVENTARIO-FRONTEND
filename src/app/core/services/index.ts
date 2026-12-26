@@ -34,3 +34,4 @@ export { ScanHandlerService } from './scan-handler.service';
 export { InventoryScanService } from './scan/inventory-scan.service';
 export { SCAN_RESOLVERS, type ScanResolver } from './scan/scan-resolver';
 export { provideScanResolvers } from './scan/scan-resolvers.provider';
+export { EtiquetaService } from './etiqueta.service';

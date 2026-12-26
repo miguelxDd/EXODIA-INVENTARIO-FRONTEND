@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -14,9 +15,10 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { UbicacionService, BodegaService } from '@core/services';
-import { UI_MESSAGES } from '@core/constants';
-import { UbicacionResponse, BodegaResponse, CrearUbicacionRequest, ActualizarUbicacionRequest } from '@core/models';
+import { UbicacionService, BodegaService, EtiquetaService } from '@core/services';
+import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
+import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { UbicacionResponse, BodegaResponse, LabelSource, CrearUbicacionRequest, ActualizarUbicacionRequest } from '@core/models';
 
 type UbicacionForm = FormGroup<{
   codigo: FormControl<string>;
@@ -65,7 +67,7 @@ type UbicacionRow = UbicacionResponse & {
   imports: [
     ReactiveFormsModule, TableModule, SelectModule, ButtonModule, ConfirmDialogModule,
     DialogModule, InputTextModule, ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
-    InputNumberModule, CheckboxModule,
+    InputNumberModule, CheckboxModule, LabelPreviewDialogComponent,
   ],
   template: `
     <p-toast />
@@ -109,17 +111,27 @@ type UbicacionRow = UbicacionResponse & {
             <th>Nombre</th>
             <th>Código Barras</th>
             <th>Tipo</th>
-            <th style="width: 6rem"></th>
+            <th style="width: 9rem"></th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-u>
-          <tr>
+          <tr [class.focused-row]="u.id === focusedId()">
             <td><code>{{ u.codigo }}</code></td>
             <td>{{ u.nombre }}</td>
             <td>{{ u.codigoBarrasLabel }}</td>
             <td>{{ u.tipoUbicacionLabel }}</td>
             <td>
               <div class="action-buttons">
+                <p-button
+                  icon="pi pi-tag"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  [ariaLabel]="labelUi.ACTION + ' ' + u.codigo"
+                  [pTooltip]="labelUi.ACTION"
+                  tooltipPosition="top"
+                  (onClick)="abrirEtiqueta(u)"
+                />
                 <p-button
                   icon="pi pi-pencil"
                   [text]="true"
@@ -147,6 +159,8 @@ type UbicacionRow = UbicacionResponse & {
         </ng-template>
       </p-table>
     }
+
+    <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
 
     <p-dialog
       [header]="editingId() ? 'Editar Ubicación' : 'Nueva Ubicación'"
@@ -333,6 +347,13 @@ export class UbicacionesPageComponent implements OnInit {
   private readonly bodegaService = inject(BodegaService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
+  private readonly etiquetas = inject(EtiquetaService);
+  readonly labelUi = INVENTARIO_UI.LABELS;
+  private readonly route = inject(ActivatedRoute);
+  readonly focusedId = signal<number | null>(null);
+  readonly labelVisible = signal(false);
+  readonly labelTitle = signal('');
+  readonly labelSource = signal<LabelSource | null>(null);
 
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly selectBodegaMessage = UI_MESSAGES.SELECT_BODEGA;
@@ -353,6 +374,12 @@ export class UbicacionesPageComponent implements OnInit {
   readonly saveError = signal<string | null>(null);
   readonly editingId = signal<number | null>(null);
   readonly bodegaControl = new FormControl<number | null>(null);
+
+  abrirEtiqueta(u: UbicacionResponse): void {
+    this.labelTitle.set(this.labelUi.LOCATION_TITLE(u.codigo));
+    this.labelSource.set(this.etiquetas.ubicacion(u.id, `ubicacion-${u.codigo}`));
+    this.labelVisible.set(true);
+  }
 
   dialogoVisible = false;
 
@@ -397,6 +424,13 @@ export class UbicacionesPageComponent implements OnInit {
           this.cargar(bodegaId);
         }
       });
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const positive = (value: string | null) => { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : null; };
+      this.focusedId.set(positive(params.get('id')));
+      const bodegaId = positive(params.get('bodegaId'));
+      if (bodegaId && bodegaId !== this.bodegaControl.value) this.bodegaControl.setValue(bodegaId);
+    });
   }
 
   cargar(bodegaId: number): void {

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
 import { DteResponse, InvalidacionRequest, PaginaResponse } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -27,5 +27,17 @@ export class DteService extends BaseApiService {
 
   reconcile(generationCode: string): Observable<DteResponse> {
     return this.post<DteResponse>(`${API.DTE}/${encodeURIComponent(generationCode)}/conciliar`, {});
+  }
+
+  pdf(generationCode: string): Observable<Blob> {
+    return this.getBlob(`${API.DTE}/${encodeURIComponent(generationCode)}/pdf`);
+  }
+
+  qr(generationCode: string): Observable<Blob> {
+    return this.getBlob(`${API.DTE}/${encodeURIComponent(generationCode)}/qr`, { formato: 'svg' });
+  }
+
+  publicLink(generationCode: string): Observable<string> {
+    return this.get<{ enlace: string }>(`${API.DTE}/${encodeURIComponent(generationCode)}/consulta`).pipe(map(r => r.enlace));
   }
 }

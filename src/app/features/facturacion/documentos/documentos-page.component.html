@@ -34,6 +34,10 @@
   }
 </div>
 
+@if (credentialsMissing()) {
+  <app-credentials-notice />
+}
+
 @if (error()) {
   <p-message severity="error" [text]="error()" />
   <p-button [label]="ui.REFRESH" icon="pi pi-refresh" class="retry" (onClick)="refresh()" />
@@ -90,6 +94,9 @@
     @if (detailLoading()) {
       <div class="loading-center"><p-progressSpinner strokeWidth="3" /></div>
     } @else {
+      @if (detailCredentialsMissing()) {
+        <app-credentials-notice />
+      }
       @if (detailError()) {
         <p-message severity="error" [text]="detailError()" />
       }
@@ -109,6 +116,8 @@
           <div class="detail-item"><dt>{{ ui.OBSERVATIONS }}</dt><dd>{{ d.observaciones }}</dd></div>
         }
       </dl>
+
+      <app-dte-representation [document]="d" />
 
       <h2 class="lines-title">{{ ui.LINES }}</h2>
       <p-table [value]="d.lineas ?? []" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '36rem' }">

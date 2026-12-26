@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -14,6 +15,7 @@ import { ToastModule } from 'primeng/toast';
 import { FACTURACION_UI, MH_ENVIRONMENTS } from '@core/constants';
 import { EmisorRequest, EmisorResponse } from '@core/models';
 import { EmisorService } from '@core/services';
+import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
 import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.utils';
 
 type IssuerForm = FormGroup<{
@@ -43,7 +45,7 @@ const required = [Validators.required];
   providers: [MessageService],
   imports: [
     FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule,
-    PasswordModule, ProgressSpinnerModule, SelectModule, ToastModule,
+    PasswordModule, ProgressSpinnerModule, SelectModule, ToastModule, CredentialsNoticeComponent,
   ],
   templateUrl: './emisor-page.component.html',
   styleUrl: './emisor-page.component.scss',
@@ -52,6 +54,7 @@ export class EmisorPageComponent implements OnInit {
   private readonly service = inject(EmisorService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly ui = FACTURACION_UI.ISSUER;
   protected readonly formUi = FACTURACION_UI.FORM;
@@ -59,6 +62,7 @@ export class EmisorPageComponent implements OnInit {
 
   protected readonly loading = signal(false);
   protected readonly loadError = signal('');
+  protected readonly credentialsMissing = signal(false);
   protected readonly issuerId = signal<number | null>(null);
   protected readonly saving = signal(false);
   protected readonly saveError = signal('');
@@ -139,8 +143,9 @@ export class EmisorPageComponent implements OnInit {
           this.load(result.id);
           this.messages.add({ severity: 'success', summary: this.ui.TITLE, detail: id ? this.ui.UPDATE_OK : this.ui.CREATE_OK });
         },
-        error: (err: { userMessage?: string }) => {
+        error: (err: { userMessage?: string; codigoError?: string | null }) => {
           this.saving.set(false);
+          this.credentialsMissing.set(isCredentialsMissing(err));
           this.saveError.set(err.userMessage || this.ui.SAVE_ERROR);
         },
       });
@@ -212,13 +217,21 @@ export class EmisorPageComponent implements OnInit {
         const current = list.find(i => i.id === (selectId ?? this.issuerId())) ?? list[0];
         if (current) {
           this.apply(current);
+          this.openCredentialsFromQuery();
         }
       },
-      error: (err: { userMessage?: string }) => {
+      error: (err: { userMessage?: string; codigoError?: string | null }) => {
         this.loading.set(false);
+        this.credentialsMissing.set(isCredentialsMissing(err));
         this.loadError.set(err.userMessage || this.ui.LOAD_ERROR);
       },
     });
+  }
+
+  private openCredentialsFromQuery(): void {
+    if (this.route.snapshot.queryParamMap.has('credenciales') && !this.credentialsVisible()) {
+      this.openCredentials();
+    }
   }
 
   private apply(e: EmisorResponse): void {

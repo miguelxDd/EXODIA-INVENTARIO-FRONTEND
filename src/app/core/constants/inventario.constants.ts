@@ -10,6 +10,17 @@ export const INVENTARIO_UI = {
     REQUIRED: 'Este campo es obligatorio.',
     POSITIVE: 'Escribe un valor mayor que cero.',
   },
+  FOCUS: {
+    SHOWING: (number: string) => `Mostrando solo el documento ${number}.`,
+    SHOW_ALL: 'Ver todos',
+    LOAD_ERROR: 'No se pudo abrir el documento leído. Reintenta o búscalo en la lista.',
+  },
+  LABELS: {
+    ACTION: 'Etiqueta',
+    CONTAINER_TITLE: (code: string) => `Etiqueta del contenedor ${code}`,
+    LOCATION_TITLE: (code: string) => `Etiqueta de la ubicación ${code}`,
+    FORBIDDEN: 'Tu cuenta no tiene permiso de inventario para generar etiquetas.',
+  },
   PRODUCT_LABEL: {
     LOADING: 'Cargando producto',
     NOT_FOUND: 'Producto no encontrado en el catálogo',
@@ -220,7 +231,6 @@ export const INVENTARIO_UI = {
     TYPE_CHANGE_NOTE: 'Al cambiar la bodega se vacían los contenedores elegidos.',
     CREATED: 'El ajuste se registró correctamente.',
     CREATE_ERROR: 'No se pudo registrar el ajuste. Revisa los datos e intenta de nuevo.',
-    NO_IDEMPOTENCY: 'Este documento no admite reintentos seguros: si la respuesta tarda, revisa la lista antes de guardar de nuevo.',
     EXPAND_ROW: 'Ver líneas del ajuste',
     LINE_COLUMNS: { BARCODE: 'Código de barras', BEFORE: 'Cantidad anterior', AFTER: 'Cantidad nueva', DIFF: 'Diferencia', PRICE: 'Precio nuevo' },
   },

@@ -10,6 +10,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TransferenciaService, WarehouseCacheService } from '@core/services';
 import { TransferenciaResponse, PaginaResponse } from '@core/models';
@@ -72,10 +73,18 @@ const SEVERITY: Record<string, TagSeverity> = {
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
     }
 
+    @if (focus.error()) {
+      <p-message severity="error" [text]="focus.error()!" />
+    }
+    @if (focus.document(); as focused) {
+      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroTransferencia)" />
+      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+    }
+
     <p-table
         [value]="rows()"
         [loading]="cargando()"
-        [paginator]="true"
+        [paginator]="!focus.document()"
         [rows]="pageSize"
         [first]="currentPage() * pageSize"
         [totalRecords]="datos().totalElementos"
@@ -85,6 +94,7 @@ const SEVERITY: Record<string, TagSeverity> = {
         currentPageReportTemplate="{first} - {last} de {totalRecords}"
         [rowHover]="true"
         dataKey="id"
+        [expandedRowKeys]="focusedKeys()"
         styleClass="p-datatable-sm"
       >
         <ng-template pTemplate="header">
@@ -101,7 +111,7 @@ const SEVERITY: Record<string, TagSeverity> = {
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-t let-expanded="expanded">
-          <tr>
+          <tr [class.focused-row]="focus.id() === t.id">
             <td>
               <p-button type="button" [pRowToggler]="t" [text]="true" [rounded]="true" size="small"
                 [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.ROW_DETAIL" />
@@ -193,6 +203,16 @@ export class TransferenciasPageComponent implements OnInit {
   readonly datos = signal<PaginaResponse<TransferenciaResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
+  readonly focus = focusedDocument(id => this.transferenciaService.obtenerPorId(id));
+  readonly focusUi = INVENTARIO_UI.FOCUS;
+  private readonly source = computed(() => {
+    const focused = this.focus.document();
+    return focused ? [focused] : this.datos().contenido;
+  });
+  readonly focusedKeys = computed<Record<string, boolean>>(() => {
+    const focused = this.focus.document();
+    return focused ? { [focused.id]: true } : {};
+  });
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
@@ -202,7 +222,7 @@ export class TransferenciasPageComponent implements OnInit {
   readonly rows = computed<TransferenciaRow[]>(() => {
     const active = this.active();
     const busy = this.cargando() || active !== null;
-    return this.datos().contenido.map(item => {
+    return this.source().map(item => {
       const state = item.estadoCodigo;
       const is = (type: TransferAction) => active?.id === item.id && active.type === type;
       return {
@@ -313,5 +333,6 @@ export class TransferenciasPageComponent implements OnInit {
 
   private replace(updated: TransferenciaResponse): void {
     this.datos.update(data => ({ ...data, contenido: data.contenido.map(item => item.id === updated.id ? updated : item) }));
+    this.focus.replace(updated);
   }
 }

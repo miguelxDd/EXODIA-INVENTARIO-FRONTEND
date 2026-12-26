@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { CatalogoFiltros, CatalogoPagina, ProductoRequest, ProductoResponse } from '@core/models';
+import { CatalogoFiltros, CatalogoPagina, LabelSource, ProductoRequest, ProductoResponse } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -34,5 +34,17 @@ export class ProductoService extends BaseApiService {
 
   cambiarEstado(id: number, activo: boolean, version: number): Observable<ProductoResponse> {
     return this.patch<ProductoResponse>(`${API.PRODUCTOS}/${id}/estado`, { activo, version });
+  }
+
+  etiquetaFuente(p: Pick<ProductoResponse, 'id' | 'sku'>): LabelSource {
+    return {
+      fileName: `etiqueta-${p.sku}`,
+      preview: () => this.etiqueta(p.id, 'svg'),
+      png: () => this.etiqueta(p.id, 'png'),
+    };
+  }
+
+  etiqueta(id: number, formato: 'svg' | 'png'): Observable<Blob> {
+    return this.getBlob(`${API.PRODUCTOS}/${id}/etiqueta`, { formato });
   }
 }

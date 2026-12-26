@@ -39,3 +39,4 @@ export * from './importacion.model';
 export * from './facturacion.model';
 export * from './administracion.model';
 export { InventoryScanType, InventoryScanResponse, ScanDestination, ScanSource, ScanOutcome } from './scan.model';
+export { LabelSource } from './label.model';

@@ -11,6 +11,7 @@ import { INVENTARIO_UI } from '@core/constants';
 import { CrearAjusteRequest } from '@core/models';
 import { AjusteService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 
 const UI = INVENTARIO_UI.AJUSTES;
@@ -55,7 +56,6 @@ type LineGroup = ReturnType<typeof ajusteLine>;
             <label for="aj-motivo">{{ ui.REASON }}</label>
             <textarea pTextarea id="aj-motivo" formControlName="motivo" rows="2" maxlength="2000"></textarea>
           </div>
-          <small class="muted">{{ ui.NO_IDEMPOTENCY }}</small>
 
           <div class="lines-header">
             <h2>{{ ui.LINES }}</h2>
@@ -95,7 +95,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
       }
       <ng-template #footer>
         <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
-        <p-button type="submit" form="ajuste-form" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="warehouses.bodegasFailed()" />
+        <p-button type="button" (onClick)="submit()" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="warehouses.bodegasFailed()" />
       </ng-template>
     </p-dialog>
   `,
@@ -105,6 +105,7 @@ export class AjusteFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ajustes = inject(AjusteService);
+  private readonly submission = new IdempotentSubmission();
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly visible = model(false);
@@ -162,7 +163,8 @@ export class AjusteFormDialogComponent {
     if (this.form.invalid) return;
     this.saving.set(true);
     this.submitError.set(null);
-    this.ajustes.crear(this.buildRequest()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const body = this.buildRequest();
+    this.ajustes.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
         this.visible.set(false);
@@ -208,6 +210,7 @@ export class AjusteFormDialogComponent {
   }
 
   private open(): void {
+    this.submission.reset();
     this.form.reset({ tipoAjusteCodigo: 'CANTIDAD' });
     this.lines.clear();
     this.addLine();

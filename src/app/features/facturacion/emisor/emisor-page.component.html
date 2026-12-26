@@ -8,6 +8,10 @@
   <p-button [label]="ui.CREDENTIALS" icon="pi pi-key" severity="secondary" [outlined]="true" [disabled]="!issuerId()" (onClick)="openCredentials()" />
 </div>
 
+@if (credentialsMissing()) {
+  <app-credentials-notice [inPage]="true" (configure)="openCredentials()" />
+}
+
 @if (loading()) {
   <div class="loading-center"><p-progressSpinner strokeWidth="3" /></div>
 } @else {

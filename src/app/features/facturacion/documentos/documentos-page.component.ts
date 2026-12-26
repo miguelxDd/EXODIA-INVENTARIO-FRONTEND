@@ -18,6 +18,8 @@ import { ToastModule } from 'primeng/toast';
 import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, DTE_TYPE_LABELS, FACTURACION_UI } from '@core/constants';
 import { DteResponse } from '@core/models';
 import { DteFilters, DteService } from '@core/services';
+import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
+import { DteRepresentationComponent } from './dte-representation.component';
 import { InvalidarDialogComponent } from './invalidar-dialog.component';
 
 const PAGE_SIZE = 20;
@@ -62,6 +64,7 @@ function dayKey(date: Date): string {
   imports: [
     FormsModule, CurrencyPipe, DatePipe, TableModule, ButtonModule, SelectModule, DatePickerModule, DialogModule,
     TagModule, MessageModule, ProgressSpinnerModule, ToastModule, ConfirmDialogModule, InvalidarDialogComponent,
+    DteRepresentationComponent, CredentialsNoticeComponent,
   ],
   templateUrl: './documentos-page.component.html',
   styleUrl: './documentos-page.component.scss',
@@ -86,6 +89,7 @@ export class DocumentosPageComponent {
 
   protected readonly loading = signal(true);
   protected readonly error = signal('');
+  protected readonly credentialsMissing = signal(false);
   protected readonly rows = signal<DteRow[]>([]);
   protected readonly total = signal(0);
   protected readonly first = signal(0);
@@ -106,6 +110,7 @@ export class DocumentosPageComponent {
   protected readonly detailLoading = signal(false);
   protected readonly detailError = signal('');
   protected readonly detail = signal<DteRow | null>(null);
+  protected readonly detailCredentialsMissing = signal(false);
   protected readonly invalidateVisible = signal(false);
   protected readonly reconciling = signal(false);
   protected readonly environment = computed(() => {
@@ -123,7 +128,8 @@ export class DocumentosPageComponent {
         this.error.set('');
       }),
       switchMap(page => this.dte.list(page, PAGE_SIZE, this.filters()).pipe(
-        catchError((err: { userMessage?: string }) => {
+        catchError((err: { userMessage?: string; codigoError?: string | null }) => {
+          this.credentialsMissing.set(isCredentialsMissing(err));
           this.error.set(err.userMessage || this.ui.LOAD_ERROR);
           this.loading.set(false);
           return of(null);
@@ -132,6 +138,7 @@ export class DocumentosPageComponent {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
       if (result) {
+        this.credentialsMissing.set(false);
         this.rows.set(result.contenido.map(toRow));
         this.total.set(result.totalElementos);
         this.loading.set(false);
@@ -178,6 +185,7 @@ export class DocumentosPageComponent {
   }
 
   protected open(row: DteRow): void {
+    this.detailCredentialsMissing.set(false);
     this.detail.set(row);
     this.detailVisible.set(true);
     this.fetchDetail(row.codigoGeneracion);
@@ -215,8 +223,9 @@ export class DocumentosPageComponent {
             const mh = result.estadoMH ? ` ${this.ui.MH_STATE_PREFIX} ${result.estadoMH}.` : '';
             this.applyResult(result, `${this.ui.RECONCILE_PENDING}${mh}`, 'warn');
           },
-          error: (err: { userMessage?: string }) => {
+          error: (err: { userMessage?: string; codigoError?: string | null }) => {
             this.reconciling.set(false);
+            this.detailCredentialsMissing.set(isCredentialsMissing(err));
             this.messages.add({ severity: 'error', summary: this.ui.RECONCILE, detail: err.userMessage || this.ui.RECONCILE_ERROR });
           },
         });
@@ -244,7 +253,10 @@ export class DocumentosPageComponent {
         this.detail.set(toRow(result));
         this.detailVisible.set(true);
       },
-      error: () => this.messages.add({ severity: 'warn', summary: this.ui.DETAIL_TITLE, detail: this.ui.DETAIL_ERROR }),
+      error: (err: { codigoError?: string | null }) => {
+        this.messages.add({ severity: 'warn', summary: this.ui.DETAIL_TITLE, detail: this.ui.DETAIL_ERROR });
+        this.credentialsMissing.set(isCredentialsMissing(err));
+      },
     });
   }
 
@@ -256,8 +268,9 @@ export class DocumentosPageComponent {
         this.detailLoading.set(false);
         this.detail.set(toRow(result));
       },
-      error: () => {
+      error: (err: { codigoError?: string | null }) => {
         this.detailLoading.set(false);
+        this.detailCredentialsMissing.set(isCredentialsMissing(err));
         this.detailError.set(this.ui.DETAIL_ERROR);
       },
     });

@@ -30,4 +30,26 @@ describe('DteService', () => {
     expect(req.request.method).toBe('POST');
     req.flush({ exito: true, mensaje: '', datos: {}, timestamp: '' });
   });
+
+  it('should fetch the pdf as a blob', () => {
+    service.pdf('abc').subscribe();
+    const req = http.expectOne(`${API.BASE_URL}${API.DTE}/abc/pdf`);
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob());
+  });
+
+  it('should fetch the qr as svg', () => {
+    service.qr('abc').subscribe();
+    const req = http.expectOne(r => r.url === `${API.BASE_URL}${API.DTE}/abc/qr`);
+    expect(req.request.params.get('formato')).toBe('svg');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob());
+  });
+
+  it('should read the public consult link from Facturación', () => {
+    let link = '';
+    service.publicLink('abc').subscribe(value => (link = value));
+    http.expectOne(`${API.BASE_URL}${API.DTE}/abc/consulta`).flush({ exito: true, datos: { enlace: 'https://consulta/x?codGen=abc' } });
+    expect(link).toBe('https://consulta/x?codGen=abc');
+  });
 });

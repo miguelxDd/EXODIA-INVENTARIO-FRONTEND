@@ -20,8 +20,8 @@ export class TransferenciaService extends BaseApiService {
     return this.get<TransferenciaResponse>(`${API.TRANSFERENCIAS}/${id}`);
   }
 
-  crear(request: CrearTransferenciaRequest): Observable<TransferenciaResponse> {
-    return this.post<TransferenciaResponse>(API.TRANSFERENCIAS, request);
+  crear(request: CrearTransferenciaRequest, idempotencyKey: string = crypto.randomUUID()): Observable<TransferenciaResponse> {
+    return this.postCommand<TransferenciaResponse>(API.TRANSFERENCIAS, request, idempotencyKey);
   }
 
   confirmar(id: number): Observable<TransferenciaResponse> {

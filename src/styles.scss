@@ -1149,3 +1149,5 @@ html.app-dark .drawer-theme-toggle:hover {
 .form-field .field-error {
   color: var(--p-red-500);
 }
+
+.focused-row > td { background: var(--p-highlight-background); }

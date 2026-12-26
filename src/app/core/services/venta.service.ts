@@ -1,13 +1,15 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import { Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina } from '@core/models';
 import { BaseApiService } from './base-api.service';
+import { DteService } from './dte.service';
 
 export type AccionVenta = 'confirmar' | 'despachar' | 'facturar' | 'anular';
 
 @Injectable({ providedIn: 'root' })
 export class VentaService extends BaseApiService {
+  private readonly dte = inject(DteService);
 
   listar(filtros: VentasFiltros = {}): Observable<VentasPagina<VentaResumen>> {
     return this.get<VentasPagina<VentaResumen>>(API.VENTAS, {
@@ -38,6 +40,6 @@ export class VentaService extends BaseApiService {
   }
 
   pdf(codigoGeneracion: string): Observable<Blob> {
-    return this.getBlob(`${API.DTE}/${encodeURIComponent(codigoGeneracion)}/pdf`);
+    return this.dte.pdf(codigoGeneracion);
   }
 }

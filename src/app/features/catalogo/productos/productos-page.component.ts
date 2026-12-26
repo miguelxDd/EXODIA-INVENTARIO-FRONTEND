@@ -18,8 +18,11 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { CATALOGO_UI } from '@core/constants';
-import { ProductoRequest, ProductoResponse, TratamientoIva, UnidadResponse } from '@core/models';
+import { LabelSource, ProductoRequest, ProductoResponse, TratamientoIva, UnidadResponse } from '@core/models';
 import { ProductoService, SessionService, UnidadService } from '@core/services';
+import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { barcodeValidator, normalizeBarcode } from './barcode-format';
 
 const PAGE_SIZE = 20;
 const SKU_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,24}$/;
@@ -31,6 +34,7 @@ type ProductoForm = FormGroup<{
   manejaLote: FormControl<boolean>;
   manejaVencimiento: FormControl<boolean>;
   tratamientoIva: FormControl<TratamientoIva>;
+  codigoBarras: FormControl<string>;
 }>;
 
 @Component({
@@ -40,9 +44,11 @@ type ProductoForm = FormGroup<{
   imports: [
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
+    ScanInputDirective, LabelPreviewDialogComponent,
   ],
   template: `
     <p-toast />
+    <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
     <p-confirmDialog />
 
     <div class="page-header">
@@ -79,37 +85,41 @@ type ProductoForm = FormGroup<{
         <tr>
           <th>{{ ui.COLUMNS.SKU }}</th>
           <th>{{ ui.COLUMNS.NAME }}</th>
+          <th>{{ ui.COLUMNS.BARCODE }}</th>
           <th>{{ ui.COLUMNS.UNIT }}</th>
           <th>{{ ui.COLUMNS.LOT }}</th>
           <th>{{ ui.COLUMNS.EXPIRY }}</th>
           <th>{{ ui.COLUMNS.IVA }}</th>
           <th>{{ ui.COLUMNS.STATUS }}</th>
-          @if (canWrite()) { <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th> }
+          <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th>
         </tr>
       </ng-template>
       <ng-template #body let-p>
         <tr>
           <td><code>{{ p.sku }}</code></td>
           <td>{{ p.nombre }}</td>
+          <td>@if (p.codigoBarras) { <code>{{ p.codigoBarras }}</code> } @else { — }</td>
           <td>{{ unitLabel(p.unidadBaseId) }}</td>
           <td>{{ p.manejaLote ? common.YES : common.NO }}</td>
           <td>{{ p.manejaVencimiento ? common.YES : common.NO }}</td>
           <td>{{ ivaLabel(p.tratamientoIva) }}</td>
           <td><p-tag [value]="p.activo ? common.ACTIVE : common.INACTIVE" [severity]="p.activo ? 'success' : 'secondary'" /></td>
-          @if (canWrite()) {
-            <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
+          <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
+            <p-button icon="pi pi-tag" [text]="true" [rounded]="true" severity="secondary"
+              [pTooltip]="ui.LABEL.ACTION" [ariaLabel]="ui.LABEL.ACTION" (onClick)="openLabel(p)" />
+            @if (canWrite()) {
               <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
                 [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(p)" />
               <p-button [icon]="p.activo ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [rounded]="true"
                 [severity]="p.activo ? 'danger' : 'success'"
                 [pTooltip]="p.activo ? common.DEACTIVATE : common.REACTIVATE"
                 [ariaLabel]="p.activo ? common.DEACTIVATE : common.REACTIVATE" (onClick)="confirmToggle(p)" />
-            </td>
-          }
+            }
+          </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="8" class="empty-msg">
+        <tr><td colspan="9" class="empty-msg">
           @if (!loadError()) {
             <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
           }
@@ -138,6 +148,14 @@ type ProductoForm = FormGroup<{
           @if (invalid('nombre')) { <small class="field-error">{{ common.REQUIRED }}</small> }
         </div>
         <div class="form-field">
+          <label for="prod-barcode">{{ ui.FIELDS.BARCODE }}</label>
+          <input id="prod-barcode" pInputText formControlName="codigoBarras" maxlength="48" inputmode="text"
+            autocomplete="off" scanInput (scanned)="form.controls.codigoBarras.setValue($event)"
+            aria-describedby="prod-barcode-hint" />
+          <small id="prod-barcode-hint">{{ ui.BARCODE_HINT }}</small>
+          @if (invalid('codigoBarras')) { <small class="field-error">{{ barcodeError() }}</small> }
+        </div>
+        <div class="form-field">
           <label for="prod-unidad">{{ ui.FIELDS.UNIT }}</label>
           <p-select inputId="prod-unidad" [options]="units()" formControlName="unidadBaseId" optionLabel="label"
             optionValue="id" [filter]="true" appendTo="body" [style]="{ width: '100%' }" />
@@ -158,8 +176,7 @@ type ProductoForm = FormGroup<{
       </form>
       <ng-template #footer>
         <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogVisible.set(false)" />
-        <p-button [label]="editing() ? common.SAVE : common.CREATE" icon="pi pi-check" type="submit"
-          form="producto-form" [loading]="saving()" />
+        <p-button [label]="editing() ? common.SAVE : common.CREATE" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
       </ng-template>
     </p-dialog>
   `,
@@ -207,6 +224,9 @@ export class ProductosPageComponent {
   private readonly unitNames = computed(() => new Map(this.units().map(u => [u.id, u.label])));
 
   readonly dialogVisible = signal(false);
+  readonly labelVisible = signal(false);
+  readonly labelSource = signal<LabelSource | null>(null);
+  readonly labelTitle = signal('');
 
   readonly search = new FormControl('', { nonNullable: true });
   readonly status = new FormControl(true, { nonNullable: true });
@@ -217,6 +237,7 @@ export class ProductosPageComponent {
     manejaLote: new FormControl(false, { nonNullable: true }),
     manejaVencimiento: new FormControl(false, { nonNullable: true }),
     tratamientoIva: new FormControl<TratamientoIva>('GRAVADO', { nonNullable: true }),
+    codigoBarras: new FormControl('', { nonNullable: true, validators: [barcodeValidator] }),
   });
 
   private idempotencyKey = crypto.randomUUID();
@@ -241,6 +262,20 @@ export class ProductosPageComponent {
   }
   skuError(): string {
     return this.form.controls.sku.hasError('required') ? this.common.REQUIRED : this.common.INVALID_FORMAT;
+  }
+
+  barcodeError(): string {
+    const c = this.form.controls.codigoBarras;
+    const e = this.ui.BARCODE_ERRORS;
+    if (c.hasError('barcodeCheckDigit')) return e.CHECK_DIGIT;
+    if (c.hasError('barcodeMaxLength')) return e.MAX_LENGTH;
+    return e.CHARS;
+  }
+
+  openLabel(p: ProductoResponse): void {
+    this.labelTitle.set(`${this.ui.LABEL.TITLE} · ${p.sku}`);
+    this.labelSource.set(this.productos.etiquetaFuente(p));
+    this.labelVisible.set(true);
   }
 
   onLazy(event: TableLazyLoadEvent): void {
@@ -304,6 +339,7 @@ export class ProductosPageComponent {
     this.form.setValue({
       sku: p.sku, nombre: p.nombre, unidadBaseId: p.unidadBaseId,
       manejaLote: p.manejaLote, manejaVencimiento: p.manejaVencimiento, tratamientoIva: p.tratamientoIva,
+      codigoBarras: p.codigoBarras ?? '',
     });
     this.form.controls.unidadBaseId.disable();
     this.dialogVisible.set(true);
@@ -319,6 +355,7 @@ export class ProductosPageComponent {
     const request: ProductoRequest = {
       sku: raw.sku.trim(), nombre: raw.nombre.trim(), unidadBaseId: raw.unidadBaseId!,
       manejaLote: raw.manejaLote, manejaVencimiento: raw.manejaVencimiento, tratamientoIva: raw.tratamientoIva,
+      codigoBarras: normalizeBarcode(raw.codigoBarras),
     };
     const current = this.editing();
     const serialized = JSON.stringify(request);
@@ -372,13 +409,19 @@ export class ProductosPageComponent {
   }
 
   private describe(err: HttpErrorResponse & { userMessage?: string }, fallback: string): string {
-    if (err.status === 409) { return this.common.CONFLICT_HINT; }
+    if (err.status === 409) { return this.barcodeConflict(err) ?? this.common.CONFLICT_HINT; }
     if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
     return err.userMessage ?? fallback;
   }
 
+  // The server names the product that already owns the code; show it as is.
+  private barcodeConflict(err: HttpErrorResponse & { userMessage?: string }): string | null {
+    const message = typeof err.error?.mensaje === 'string' ? err.error.mensaje : null;
+    return message && /c[oó]digo de barras/i.test(message) ? message : null;
+  }
+
   private resetForm(): void {
-    this.form.reset({ sku: '', nombre: '', unidadBaseId: null, manejaLote: false, manejaVencimiento: false, tratamientoIva: 'GRAVADO' });
+    this.form.reset({ sku: '', nombre: '', unidadBaseId: null, manejaLote: false, manejaVencimiento: false, tratamientoIva: 'GRAVADO', codigoBarras: '' });
     this.submitted.set(false);
     this.saveError.set(null);
   }

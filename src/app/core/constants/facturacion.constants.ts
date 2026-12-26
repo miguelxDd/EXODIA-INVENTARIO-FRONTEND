@@ -28,6 +28,8 @@ export const DTE_STATUS_SEVERITY: Record<string, 'success' | 'info' | 'warn' | '
   INVALIDADO: 'secondary',
 };
 
+export const CREDENTIALS_MISSING_CODE = 'FAC-011';
+
 export const FACTURACION_UI = {
   DOCUMENTS: {
     TITLE: 'Documentos tributarios',
@@ -74,6 +76,19 @@ export const FACTURACION_UI = {
     LINE_EXEMPT: 'Exenta',
     LINE_NOT_SUBJECT: 'No sujeta',
     NOT_AVAILABLE: 'No disponible',
+    REPRESENTATION: 'Representación gráfica',
+    VIEW_PDF: 'Ver PDF',
+    DOWNLOAD_PDF: 'Descargar PDF',
+    PDF_NOT_FOUND: 'El PDF no está disponible para este documento.',
+    PDF_ERROR: 'No se pudo generar el PDF. Intenta de nuevo en unos minutos.',
+    PDF_POPUP_BLOCKED: 'El navegador bloqueó la pestaña del PDF. Permite las ventanas emergentes o usa «Descargar PDF».',
+    NO_PDF_REASON: 'El PDF y el QR se generan cuando Hacienda recibe el documento y le asigna sello. Este documento aún no lo tiene; concilia o espera su transmisión.',
+    QR_ALT: 'Código QR de la consulta pública del documento en Hacienda',
+    QR_LOADING: 'Generando el código QR…',
+    QR_ERROR: 'No se pudo generar el código QR.',
+    QR_RETRY: 'Reintentar',
+    PUBLIC_LINK: 'Enlace de consulta pública',
+    PUBLIC_LINK_NOTE: 'Es el enlace que codifica el QR; se abre en el sitio de consulta de Hacienda.',
     CLOSE: 'Cerrar',
     RECONCILE: 'Conciliar',
     RECONCILE_CONFIRM: 'Se consultará a Hacienda el resultado de este documento firmado. ¿Continuar?',
@@ -143,6 +158,11 @@ export const FACTURACION_UI = {
     F_ADDRESS: 'Complemento de dirección',
     F_PHONE: 'Teléfono',
     F_EMAIL: 'Correo (destino del documento)',
+  },
+  CREDENTIALS_MISSING: {
+    TITLE: 'Faltan las credenciales de Hacienda',
+    MESSAGE: 'El emisor no tiene credenciales de Hacienda configuradas para este ambiente, por eso no se puede emitir ni consultar.',
+    ACTION: 'Configurar credenciales',
   },
   ISSUER: {
     TITLE: 'Emisor',

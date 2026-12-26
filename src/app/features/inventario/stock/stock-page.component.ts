@@ -5,16 +5,19 @@ import { ActivatedRoute } from '@angular/router';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
+import { ButtonModule } from 'primeng/button';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
-import { StockService, BodegaService, SessionService, WarehouseCacheService } from '@core/services';
-import { ContenedorStockResponse, BodegaResponse, PaginaResponse } from '@core/models';
+import { StockService, BodegaService, EtiquetaService, SessionService, WarehouseCacheService } from '@core/services';
+import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
+import { ContenedorStockResponse, BodegaResponse, LabelSource, PaginaResponse } from '@core/models';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -34,7 +37,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule],
+  imports: [ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -100,6 +103,7 @@ const PAGE_SIZE = 20;
             <th style="text-align:right">{{ ui.COLUMNS.STOCK }}</th>
             <th style="text-align:right">{{ ui.COLUMNS.RESERVED }}</th>
             <th style="text-align:right">{{ ui.COLUMNS.AVAILABLE }}</th>
+            <th style="width:3.5rem"></th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-item>
@@ -114,12 +118,18 @@ const PAGE_SIZE = 20;
             <td style="text-align:right;font-weight:600">{{ item.stockCantidad }}</td>
             <td style="text-align:right">{{ item.cantidadReservadaLabel }}</td>
             <td style="text-align:right">{{ item.cantidadDisponibleLabel }}</td>
+            <td>
+              <p-button type="button" icon="pi pi-tag" [text]="true" [rounded]="true" severity="secondary" size="small"
+                [ariaLabel]="labelUi.ACTION + ' ' + item.codigoBarras" [pTooltip]="labelUi.ACTION" (onClick)="openLabel(item)" />
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="10" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="11" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
     </p-table>
+
+    <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
   `,
   styles: [`
     .filter-product { min-width: 16rem; flex: 1 1 16rem; max-width: 24rem; }
@@ -143,7 +153,13 @@ export class StockPageComponent implements OnInit {
     AGOTADO: 'secondary',
   };
 
+  private readonly etiquetas = inject(EtiquetaService);
+
   readonly ui = INVENTARIO_UI.STOCK;
+  readonly labelUi = INVENTARIO_UI.LABELS;
+  readonly labelVisible = signal(false);
+  readonly labelTitle = signal('');
+  readonly labelSource = signal<LabelSource | null>(null);
   readonly pageSize = PAGE_SIZE;
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly bodegas = signal<BodegaResponse[]>([]);
@@ -214,6 +230,12 @@ export class StockPageComponent implements OnInit {
       this.codigoBarrasControl.setValue(params.get('codigoBarras') ?? '', { emitEvent: false });
       this.cargar();
     });
+  }
+
+  openLabel(item: ContenedorStockResponse): void {
+    this.labelTitle.set(this.labelUi.CONTAINER_TITLE(item.codigoBarras));
+    this.labelSource.set(this.etiquetas.contenedor(item.contenedorId, `contenedor-${item.codigoBarras}`));
+    this.labelVisible.set(true);
   }
 
   scanBarcode(code: string): void {

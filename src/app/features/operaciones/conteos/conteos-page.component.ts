@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
@@ -10,6 +10,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
 import { ConteoFisicoResponse, PaginaResponse } from '@core/models';
@@ -58,6 +59,9 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
     }
     @if (warehouses.bodegasFailed()) {
       <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+    }
+    @if (focus.error()) {
+      <p-message severity="error" [text]="focus.error()!" />
     }
     @if (feedback()) {
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
@@ -114,7 +118,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
       </p-table>
 
       <app-conteo-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
-      <app-conteo-detail-dialog [(visible)]="detailVisible" [conteo]="detail()" (updated)="onUpdated($event)" />
+      <app-conteo-detail-dialog [visible]="detailVisible()" (visibleChange)="onDetailVisibleChange($event)" [conteo]="detail()" (updated)="onUpdated($event)" />
       <p-confirmdialog />
   `,
   styles: [`
@@ -136,6 +140,7 @@ export class ConteosPageComponent implements OnInit {
   private readonly requests = new Subject<number>();
   readonly formVisible = signal(false);
   readonly detailVisible = signal(false);
+  readonly focus = focusedDocument(id => this.conteoService.obtenerPorId(id));
   readonly detail = signal<ConteoFisicoResponse | null>(null);
   readonly datos = signal<PaginaResponse<ConteoFisicoResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
@@ -163,6 +168,10 @@ export class ConteosPageComponent implements OnInit {
   });
 
   constructor() {
+    effect(() => {
+      const focused = this.focus.document();
+      if (focused) untracked(() => this.openDetail(focused));
+    });
     this.requests.pipe(
       tap(page => {
         this.cargando.set(true);
@@ -197,6 +206,11 @@ export class ConteosPageComponent implements OnInit {
 
   onUpdated(conteo: ConteoFisicoResponse): void {
     this.replace(conteo);
+  }
+
+  onDetailVisibleChange(visible: boolean): void {
+    this.detailVisible.set(visible);
+    if (!visible && this.focus.id() !== null) this.focus.clear();
   }
 
   openDetail(conteo: ConteoFisicoResponse): void {

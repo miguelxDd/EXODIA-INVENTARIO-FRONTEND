@@ -15,7 +15,7 @@ export class AjusteService extends BaseApiService {
     return this.get<AjusteResponse>(`${API.AJUSTES}/${id}`);
   }
 
-  crear(request: CrearAjusteRequest): Observable<AjusteResponse> {
-    return this.post<AjusteResponse>(API.AJUSTES, request);
+  crear(request: CrearAjusteRequest, idempotencyKey: string = crypto.randomUUID()): Observable<AjusteResponse> {
+    return this.postCommand<AjusteResponse>(API.AJUSTES, request, idempotencyKey);
   }
 }

@@ -9,6 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { BodegaService, RecepcionService } from '@core/services';
 import { BodegaResponse, RecepcionResponse, PaginaResponse } from '@core/models';
+import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
@@ -43,10 +44,18 @@ const PAGE_SIZE = 20;
       <p-message severity="warn" [text]="bodegasError()!" />
     }
 
+    @if (focus.error()) {
+      <p-message severity="error" [text]="focus.error()!" />
+    }
+    @if (focus.document(); as focused) {
+      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroRecepcion)" />
+      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+    }
+
     <p-table
         [value]="rows()"
         [loading]="cargando()"
-        [paginator]="true"
+        [paginator]="!focus.document()"
         [rows]="pageSize"
         [first]="currentPage() * pageSize"
         [totalRecords]="datos().totalElementos"
@@ -56,6 +65,7 @@ const PAGE_SIZE = 20;
         currentPageReportTemplate="{first} - {last} de {totalRecords}"
         [rowHover]="true"
         dataKey="id"
+        [expandedRowKeys]="focusedKeys()"
         styleClass="p-datatable-sm"
       >
         <ng-template pTemplate="header">
@@ -70,7 +80,7 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-r let-expanded="expanded">
-          <tr>
+          <tr [class.focused-row]="focus.id() === r.id">
             <td>
               <p-button type="button" [pRowToggler]="r" [text]="true" [rounded]="true" size="small"
                 [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
@@ -143,7 +153,7 @@ export class RecepcionesPageComponent implements OnInit {
     contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
   readonly rows = computed<RecepcionRow[]>(() =>
-    this.datos().contenido.map(item => ({
+    this.source().map(item => ({
       ...item,
       lineCount: item.lineas?.length ?? 0,
       tipoLabel: this.typeLabels.get(item.tipoRecepcion) ?? item.tipoRecepcion,
@@ -151,6 +161,16 @@ export class RecepcionesPageComponent implements OnInit {
       bodegaLabel: this.bodegaNames().get(item.bodegaId) ?? `#${item.bodegaId}`,
     }))
   );
+  readonly focus = focusedDocument(id => this.recepcionService.obtenerPorId(id));
+  readonly focusUi = INVENTARIO_UI.FOCUS;
+  private readonly source = computed(() => {
+    const focused = this.focus.document();
+    return focused ? [focused] : this.datos().contenido;
+  });
+  readonly focusedKeys = computed<Record<string, boolean>>(() => {
+    const focused = this.focus.document();
+    return focused ? { [focused.id]: true } : {};
+  });
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);

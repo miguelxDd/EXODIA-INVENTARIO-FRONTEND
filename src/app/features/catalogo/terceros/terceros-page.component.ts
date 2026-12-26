@@ -202,8 +202,7 @@ const orNull = (value: string): string | null => value.trim() || null;
       </form>
       <ng-template #footer>
         <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogVisible.set(false)" />
-        <p-button [label]="editing() ? common.SAVE : common.CREATE" icon="pi pi-check" type="submit"
-          form="tercero-form" [loading]="saving()" />
+        <p-button [label]="editing() ? common.SAVE : common.CREATE" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
       </ng-template>
     </p-dialog>
   `,

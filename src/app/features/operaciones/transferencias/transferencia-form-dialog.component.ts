@@ -13,6 +13,7 @@ import { ContenedorStockResponse, CrearTransferenciaRequest, UnidadResponse } fr
 import { ProductoService, SessionService, TransferenciaService, UnidadService, WarehouseCacheService } from '@core/services';
 import { bindDefaultUnit } from '@core/utils/default-unit';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 
@@ -123,7 +124,7 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
       }
       <ng-template #footer>
         <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
-        <p-button type="submit" form="transferencia-form" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()"
+        <p-button type="button" (onClick)="submit()" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()"
           [disabled]="!catalogoAvailable || !!optionsError() || warehouses.bodegasFailed()" />
       </ng-template>
     </p-dialog>
@@ -134,6 +135,7 @@ export class TransferenciaFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly transferencias = inject(TransferenciaService);
+  private readonly submission = new IdempotentSubmission();
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
   readonly warehouses = inject(WarehouseCacheService);
@@ -217,7 +219,8 @@ export class TransferenciaFormDialogComponent {
     if (this.form.invalid) return;
     this.saving.set(true);
     this.submitError.set(null);
-    this.transferencias.crear(this.buildRequest()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const body = this.buildRequest();
+    this.transferencias.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
         this.visible.set(false);
@@ -258,6 +261,7 @@ export class TransferenciaFormDialogComponent {
   }
 
   private open(): void {
+    this.submission.reset();
     this.form.reset({ tipoTransferencia: 'POR_PRODUCTO' });
     this.originId.set(null);
     this.byContainer.set(false);
