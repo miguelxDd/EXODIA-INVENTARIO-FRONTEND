@@ -40,4 +40,5 @@ export * from './facturacion.model';
 export * from './administracion.model';
 export { InventoryScanType, InventoryScanResponse, ScanDestination, ScanSource, ScanOutcome, ScanScopeVerdict, ScanFeedback, ScanFeedbackSeverity } from './scan.model';
 export { LabelSource } from './label.model';
+export * from './estructura.model';
 export type { AparienciaRequest, AparienciaResponse, ModoColor, Densidad, Redondeo, NavegacionDisposicion } from './apariencia.model';

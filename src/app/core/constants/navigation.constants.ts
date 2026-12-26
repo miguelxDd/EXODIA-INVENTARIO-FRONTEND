@@ -110,7 +110,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
   {
     id: 'catalogos',
     label: 'Almacenes',
-    description: 'Bodegas, ubicaciones, unidades y lotes del inventario.',
+    description: 'Bodegas, estructura, ubicaciones, unidades y lotes del inventario.',
     icon: 'pi pi-folder-open',
     items: [
       {
@@ -132,6 +132,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'catalogs.locations',
         module: 'inventario',
         keywords: ['rack', 'zona', 'pasillo', 'ubicacion'],
+      },
+      {
+        id: 'catalogs-estructura',
+        label: 'Estructura',
+        description: 'Zonas, pasillos, estantes y niveles con su código y etiqueta.',
+        path: '/catalogos/estructura',
+        icon: 'pi pi-sitemap',
+        featureKey: 'catalogs.structure',
+        module: 'inventario',
+        keywords: ['zona', 'pasillo', 'estante', 'nivel', 'rack', 'etiqueta', 'qr', 'layout'],
       },
       {
         id: 'catalogs-unidades',

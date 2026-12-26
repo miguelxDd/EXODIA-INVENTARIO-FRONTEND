@@ -17,7 +17,8 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { UbicacionService, BodegaService, EtiquetaService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
-import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
+import { ESTRUCTURA_UI, INVENTARIO_UI, UI_MESSAGES, ZONE_TYPE_OPTIONS } from '@core/constants';
 import { UbicacionResponse, BodegaResponse, LabelSource, CrearUbicacionRequest, ActualizarUbicacionRequest } from '@core/models';
 
 type UbicacionForm = FormGroup<{
@@ -41,19 +42,8 @@ type UbicacionForm = FormGroup<{
   permitePicking: FormControl<boolean>;
   permiteReserva: FormControl<boolean>;
   permiteCuarentena: FormControl<boolean>;
+  nodoId: FormControl<number | null>;
 }>;
-
-const TIPO_ZONA_OPCIONES = [
-  { label: 'General', value: 'GENERAL' },
-  { label: 'Picking', value: 'PICKING' },
-  { label: 'Reserva', value: 'RESERVA' },
-  { label: 'Cuarentena', value: 'CUARENTENA' },
-  { label: 'Devoluciones', value: 'DEVOLUCIONES' },
-  { label: 'Recibo', value: 'RECIBO' },
-  { label: 'Despacho', value: 'DESPACHO' },
-  { label: 'Merma', value: 'MERMA' },
-  { label: 'Bulk / A granel', value: 'BULK' },
-] as const;
 
 type UbicacionRow = UbicacionResponse & {
   codigoBarrasLabel: string;
@@ -67,7 +57,7 @@ type UbicacionRow = UbicacionResponse & {
   imports: [
     ReactiveFormsModule, TableModule, SelectModule, ButtonModule, ConfirmDialogModule,
     DialogModule, InputTextModule, ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
-    InputNumberModule, CheckboxModule, LabelPreviewDialogComponent,
+    InputNumberModule, CheckboxModule, LabelPreviewDialogComponent, StructureNodePickerComponent,
   ],
   template: `
     <p-toast />
@@ -111,6 +101,7 @@ type UbicacionRow = UbicacionResponse & {
             <th>Nombre</th>
             <th>Código Barras</th>
             <th>Tipo</th>
+            <th>{{ nodeUi.COLUMN }}</th>
             <th style="width: 9rem"></th>
           </tr>
         </ng-template>
@@ -120,6 +111,7 @@ type UbicacionRow = UbicacionResponse & {
             <td>{{ u.nombre }}</td>
             <td>{{ u.codigoBarrasLabel }}</td>
             <td>{{ u.tipoUbicacionLabel }}</td>
+            <td>{{ u.nodoCodigo || emptyValue }}</td>
             <td>
               <div class="action-buttons">
                 <p-button
@@ -155,7 +147,7 @@ type UbicacionRow = UbicacionResponse & {
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="5" class="empty-msg">No hay ubicaciones en esta bodega.</td></tr>
+          <tr><td colspan="6" class="empty-msg">No hay ubicaciones en esta bodega.</td></tr>
         </ng-template>
       </p-table>
     }
@@ -205,6 +197,12 @@ type UbicacionRow = UbicacionResponse & {
             <label for="ubicacion-tipo">Tipo de Ubicación</label>
             <input id="ubicacion-tipo" pInputText formControlName="tipoUbicacion" placeholder="Ej. GENERAL" />
           </div>
+        </div>
+
+        <div class="field">
+          <label for="ubicacion-nodo">{{ nodeUi.NODE }}</label>
+          <app-structure-node-picker inputId="ubicacion-nodo" formControlName="nodoId" [bodegaId]="bodegaControl.value" />
+          <small class="field-section-copy">{{ nodeUi.HELP }}</small>
         </div>
 
         <div class="field-section">
@@ -382,8 +380,10 @@ export class UbicacionesPageComponent implements OnInit {
   }
 
   dialogoVisible = false;
+  private originalNodeId: number | null = null;
 
-  readonly tipoZonaOpciones = [...TIPO_ZONA_OPCIONES];
+  readonly tipoZonaOpciones = ZONE_TYPE_OPTIONS;
+  readonly nodeUi = ESTRUCTURA_UI.LOCATION_PICKER;
 
   readonly form: UbicacionForm = new FormGroup({
     codigo: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -406,6 +406,7 @@ export class UbicacionesPageComponent implements OnInit {
     permitePicking: new FormControl(true, { nonNullable: true }),
     permiteReserva: new FormControl(true, { nonNullable: true }),
     permiteCuarentena: new FormControl(false, { nonNullable: true }),
+    nodoId: new FormControl<number | null>(null),
   });
 
   ngOnInit(): void {
@@ -479,7 +480,9 @@ export class UbicacionesPageComponent implements OnInit {
       permitePicking: ubicacion.permitePicking ?? true,
       permiteReserva: ubicacion.permiteReserva ?? true,
       permiteCuarentena: ubicacion.permiteCuarentena ?? false,
+      nodoId: ubicacion.nodoId ?? null,
     });
+    this.originalNodeId = ubicacion.nodoId ?? null;
     this.dialogoVisible = true;
   }
 
@@ -543,8 +546,9 @@ export class UbicacionesPageComponent implements OnInit {
       codigo: '', nombre: '', codigoBarras: '', tipoUbicacion: '',
       zona: '', subzona: '', pasillo: '', estante: '', nivel: '', posicion: '', tipoZona: '', ambiente: '',
       anchoCm: null, altoCm: null, profundidadCm: null, volumenMaximoM3: null, pesoMaximoKg: null,
-      permitePicking: true, permiteReserva: true, permiteCuarentena: false,
+      permitePicking: true, permiteReserva: true, permiteCuarentena: false, nodoId: null,
     });
+    this.originalNodeId = null;
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.submitted.set(false);
@@ -595,6 +599,7 @@ export class UbicacionesPageComponent implements OnInit {
       permitePicking: v.permitePicking,
       permiteReserva: v.permiteReserva,
       permiteCuarentena: v.permiteCuarentena,
+      nodoId: v.nodoId ?? undefined,
     };
   }
 
@@ -620,6 +625,7 @@ export class UbicacionesPageComponent implements OnInit {
       permitePicking: v.permitePicking,
       permiteReserva: v.permiteReserva,
       permiteCuarentena: v.permiteCuarentena,
+      nodoId: v.nodoId !== null && v.nodoId !== this.originalNodeId ? v.nodoId : undefined,
     };
   }
 

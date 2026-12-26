@@ -228,7 +228,7 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
     .wide { grid-column: 1 / -1; }
     .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
     .section-head h2 { margin: 0; font-size: 1.15rem; }
-    .lines { display: flex; flex-direction: column; gap: 0.75rem; }
+    .lines { display: flex; flex-direction: column; gap: 0.75rem; container-type: inline-size; }
     .line {
       display: grid; gap: 0.75rem; align-items: start; padding: 0.75rem;
       border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);
@@ -248,8 +248,10 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
     .preview dd { margin: 0; }
     .preview .grand { font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--p-content-border-color); padding-top: 0.5rem; }
     .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
-    @media (min-width: 64rem) {
-      .line { grid-template-columns: minmax(14rem, 3fr) minmax(8rem, 1.2fr) 1fr 1.3fr 1.2fr 1fr auto; }
+    @container (min-width: 60rem) {
+      .line {
+        grid-template-columns: minmax(12rem, 3fr) minmax(7rem, 1.2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+      }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
     }

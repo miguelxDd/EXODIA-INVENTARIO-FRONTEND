@@ -41,3 +41,4 @@ export { ProductScanLookupService, type ProductLookup } from './scan/product-sca
 export { SCAN_RESOLVERS, type ScanResolver } from './scan/scan-resolver';
 export { provideScanResolvers } from './scan/scan-resolvers.provider';
 export { EtiquetaService } from './etiqueta.service';
+export { StructureService } from './structure.service';

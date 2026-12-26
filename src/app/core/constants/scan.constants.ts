@@ -68,6 +68,7 @@ export const SCAN_UI = {
     TRANSFERENCIA: 'Transferencias',
     PICKING: 'Picking',
     CONTEO: 'Conteos',
+    NODE: (type: string, code: string) => `${type} ${code} en la estructura`,
     PRODUCT_STOCK: 'Stock del producto',
     PRODUCT_CARD: 'Ficha del producto',
     PURCHASE_ORDER: (number: string) => `Orden de compra ${number}`,

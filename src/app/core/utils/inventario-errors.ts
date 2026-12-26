@@ -14,3 +14,13 @@ export function inventarioErrorMessage(error: unknown, fallback: string): string
     default: return fallback;
   }
 }
+
+type CodedFailure = HttpFailure & { codigoError?: string | null };
+
+// Maps known API error codes to an actionable text; 403 and 503 keep the shared wording.
+export function codedErrorMessage(error: unknown, fallback: string, byCode: Readonly<Record<string, string>> = {}): string {
+  const failure = (error ?? {}) as CodedFailure;
+  if (failure.codigoError && byCode[failure.codigoError]) return byCode[failure.codigoError];
+  if (failure.status === 403 || failure.status === 503) return inventarioErrorMessage(error, fallback);
+  return failure.userMessage ?? fallback;
+}

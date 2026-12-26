@@ -1,4 +1,5 @@
-export type InventoryScanType = 'CONTENEDOR' | 'UBICACION' | 'RECEPCION' | 'TRANSFERENCIA' | 'PICKING' | 'CONTEO';
+export type InventoryScanType = 'CONTENEDOR' | 'UBICACION' | 'RECEPCION' | 'TRANSFERENCIA' | 'PICKING' | 'CONTEO'
+  | 'ZONA' | 'PASILLO' | 'ESTANTE' | 'NIVEL';
 
 export interface InventoryScanResponse {
   tipo: InventoryScanType;

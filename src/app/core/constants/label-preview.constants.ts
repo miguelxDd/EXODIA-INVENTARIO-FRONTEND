@@ -10,4 +10,5 @@ export const LABEL_PREVIEW_UI = {
   PRINT: 'Imprimir',
   CLOSE: 'Cerrar',
   RETRY: 'Reintentar',
+  SYMBOLOGY_ARIA: 'Tipo de código de la etiqueta',
 } as const;

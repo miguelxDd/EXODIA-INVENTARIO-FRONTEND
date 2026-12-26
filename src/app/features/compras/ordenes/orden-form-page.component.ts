@@ -193,7 +193,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
     .wide { grid-column: 1 / -1; }
     .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
     .section-head h2 { margin: 0; font-size: 1.15rem; }
-    .lines { display: flex; flex-direction: column; gap: 0.75rem; }
+    .lines { display: flex; flex-direction: column; gap: 0.75rem; container-type: inline-size; }
     .line {
       display: grid; gap: 0.75rem; align-items: start; padding: 0.75rem;
       border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);
@@ -205,8 +205,8 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
       display: flex; justify-content: flex-end; gap: 1rem; align-items: baseline; margin-top: 1rem; font-size: 1.1rem;
     }
     .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
-    @media (min-width: 64rem) {
-      .line { grid-template-columns: minmax(16rem, 3fr) 1fr 1.2fr 1fr auto; }
+    @container (min-width: 48rem) {
+      .line { grid-template-columns: minmax(14rem, 3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
     }

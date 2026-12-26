@@ -10,6 +10,10 @@ export default [
     loadComponent: () => import('./ubicaciones/ubicaciones-page.component').then(m => m.UbicacionesPageComponent),
   },
   {
+    path: 'estructura',
+    loadComponent: () => import('./estructura/estructura-page.component').then(m => m.EstructuraPageComponent),
+  },
+  {
     path: 'unidades',
     loadComponent: () => import('./unidades/unidades-page.component').then(m => m.UnidadesPageComponent),
   },

@@ -21,6 +21,8 @@ export interface UbicacionResponse {
   permitePicking?: boolean;
   permiteReserva?: boolean;
   permiteCuarentena?: boolean;
+  nodoId?: number | null;
+  nodoCodigo?: string | null;
 }
 
 export interface CrearUbicacionRequest {
@@ -45,6 +47,7 @@ export interface CrearUbicacionRequest {
   permitePicking?: boolean;
   permiteReserva?: boolean;
   permiteCuarentena?: boolean;
+  nodoId?: number;
 }
 
 export interface ActualizarUbicacionRequest {
@@ -67,4 +70,5 @@ export interface ActualizarUbicacionRequest {
   permitePicking?: boolean;
   permiteReserva?: boolean;
   permiteCuarentena?: boolean;
+  nodoId?: number;
 }
