@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, Injector } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -13,13 +14,15 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { FACTURACION_UI, MH_ENVIRONMENTS } from '@core/constants';
-import { EmisorRequest, EmisorResponse } from '@core/models';
+import { EmisorRequest, EmisorResponse, ModoNumeracion } from '@core/models';
 import { EmisorService } from '@core/services';
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
 import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
+import { svAddressControls } from '@shared/forms/sv-address';
 
 type IssuerForm = FormGroup<{
   nit: FormControl<string>;
@@ -31,6 +34,7 @@ type IssuerForm = FormGroup<{
   tipoEstablecimiento: FormControl<string>;
   departamento: FormControl<string>;
   municipio: FormControl<string>;
+  distrito: FormControl<string>;
   complemento: FormControl<string>;
   telefono: FormControl<string>;
   correo: FormControl<string>;
@@ -38,15 +42,23 @@ type IssuerForm = FormGroup<{
   codEstable: FormControl<string>;
   codPuntoVentaMH: FormControl<string>;
   codPuntoVenta: FormControl<string>;
+  modoNumeracion: FormControl<ModoNumeracion>;
+  resolucionNumeracion: FormControl<string>;
 }>;
 
 const required = [Validators.required];
+const ESTABLISHMENT_CODE = /^[MBSP]\d{3}$/i;
+const POS_CODE = /^P\d{3}$/i;
+const RESOLUTION_MODE: ModoNumeracion = 'POR_PUNTO_VENTA_Y_TIPO';
+
+const resolutionRequired: ValidatorFn = control =>
+  control.parent?.get('modoNumeracion')?.value === RESOLUTION_MODE && !control.value?.trim() ? { required: true } : null;
 
 @Component({
   selector: 'app-emisor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, 
+  imports: [FormFieldComponent, FormSectionComponent, SvAddressComponent,
     FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule,
     PasswordModule, ProgressSpinnerModule, SelectModule, ToastModule, CredentialsNoticeComponent,
   ],
@@ -86,15 +98,15 @@ export class EmisorPageComponent implements OnInit {
     codActividad: new FormControl('', { nonNullable: true, validators: required }),
     descActividad: new FormControl('', { nonNullable: true, validators: required }),
     tipoEstablecimiento: new FormControl('', { nonNullable: true }),
-    departamento: new FormControl('', { nonNullable: true }),
-    municipio: new FormControl('', { nonNullable: true }),
-    complemento: new FormControl('', { nonNullable: true }),
+    ...svAddressControls(),
     telefono: new FormControl('', { nonNullable: true }),
     correo: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
     codEstableMH: new FormControl('', { nonNullable: true }),
-    codEstable: new FormControl('', { nonNullable: true }),
+    codEstable: new FormControl('', { nonNullable: true, validators: [Validators.pattern(ESTABLISHMENT_CODE)] }),
     codPuntoVentaMH: new FormControl('', { nonNullable: true }),
-    codPuntoVenta: new FormControl('', { nonNullable: true }),
+    codPuntoVenta: new FormControl('', { nonNullable: true, validators: [Validators.pattern(POS_CODE)] }),
+    modoNumeracion: new FormControl<ModoNumeracion>('CENTRALIZADA', { nonNullable: true }),
+    resolucionNumeracion: new FormControl('', { nonNullable: true, validators: [resolutionRequired, Validators.maxLength(100)] }),
   }, { validators: (group: AbstractControl): ValidationErrors | null =>
     documentNumberValidator('36', (group as IssuerForm).controls.nit.value) });
 
@@ -105,7 +117,15 @@ export class EmisorPageComponent implements OnInit {
     passwordPri: new FormControl('', { nonNullable: true, validators: required }),
   });
 
+  protected readonly numberingModes = [...FACTURACION_UI.ISSUER.NUMBERING_MODES];
+  protected readonly needsResolution = toSignal(
+    this.form.controls.modoNumeracion.valueChanges.pipe(map(mode => mode === RESOLUTION_MODE)),
+    { initialValue: false },
+  );
+
   ngOnInit(): void {
+    this.form.controls.modoNumeracion.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.form.controls.resolucionNumeracion.updateValueAndValidity());
     this.load();
   }
 
@@ -132,10 +152,12 @@ export class EmisorPageComponent implements OnInit {
       nit: v.nit.replace(/[-\s]/g, ''), nrc: nullable(v.nrc), nombre: trimmed(v.nombre),
       nombreComercial: nullable(v.nombreComercial), codActividad: trimmed(v.codActividad),
       descActividad: trimmed(v.descActividad), tipoEstablecimiento: nullable(v.tipoEstablecimiento),
-      departamento: nullable(v.departamento), municipio: nullable(v.municipio), complemento: nullable(v.complemento),
+      departamento: nullable(v.departamento), municipio: nullable(v.municipio), distrito: nullable(v.distrito),
+      complemento: nullable(v.complemento),
       telefono: nullable(v.telefono), correo: nullable(v.correo), codEstableMH: nullable(v.codEstableMH),
-      codEstable: nullable(v.codEstable), codPuntoVentaMH: nullable(v.codPuntoVentaMH),
-      codPuntoVenta: nullable(v.codPuntoVenta),
+      codEstable: nullable(v.codEstable)?.toUpperCase() ?? null, codPuntoVentaMH: nullable(v.codPuntoVentaMH),
+      codPuntoVenta: nullable(v.codPuntoVenta)?.toUpperCase() ?? null, modoNumeracion: v.modoNumeracion,
+      resolucionNumeracion: v.modoNumeracion === RESOLUTION_MODE ? nullable(v.resolucionNumeracion) : null,
     };
     const id = this.issuerId();
     this.saving.set(true);
@@ -241,9 +263,10 @@ export class EmisorPageComponent implements OnInit {
     this.form.reset({
       nit: e.nit, nrc: e.nrc ?? '', nombre: e.nombre, nombreComercial: e.nombreComercial ?? '',
       codActividad: e.codActividad, descActividad: e.descActividad, tipoEstablecimiento: e.tipoEstablecimiento ?? '',
-      departamento: e.departamento ?? '', municipio: e.municipio ?? '', complemento: e.complemento ?? '',
+      departamento: e.departamento ?? '', municipio: e.municipio ?? '', distrito: e.distrito ?? '', complemento: e.complemento ?? '',
       telefono: e.telefono ?? '', correo: e.correo ?? '', codEstableMH: e.codEstableMH ?? '',
       codEstable: e.codEstable ?? '', codPuntoVentaMH: e.codPuntoVentaMH ?? '', codPuntoVenta: e.codPuntoVenta ?? '',
+      modoNumeracion: e.modoNumeracion ?? 'CENTRALIZADA', resolucionNumeracion: e.resolucionNumeracion ?? '',
     });
   }
 }

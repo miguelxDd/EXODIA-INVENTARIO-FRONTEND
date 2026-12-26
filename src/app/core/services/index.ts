@@ -42,3 +42,4 @@ export { SCAN_RESOLVERS, type ScanResolver } from './scan/scan-resolver';
 export { provideScanResolvers } from './scan/scan-resolvers.provider';
 export { EtiquetaService } from './etiqueta.service';
 export { StructureService } from './structure.service';
+export { UbicacionMhService } from './ubicacion-mh.service';

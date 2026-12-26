@@ -102,7 +102,7 @@ export const CATALOGO_UI = {
       DOC_TYPE: 'Tipo de documento', DOC_NUMBER: 'Número de documento', NAME: 'Nombre o razón social',
       CLIENT: 'Es cliente', SUPPLIER: 'Es proveedor', NRC: 'NRC', TRADE_NAME: 'Nombre comercial',
       ACTIVITY_CODE: 'Código de actividad', ACTIVITY_DESC: 'Descripción de actividad',
-      DEPARTMENT: 'Departamento', MUNICIPALITY: 'Municipio', ADDRESS: 'Dirección', PHONE: 'Teléfono', EMAIL: 'Correo',
+      PHONE: 'Teléfono', EMAIL: 'Correo',
     },
     DOC_TYPES: [
       { label: 'DUI (13)', value: '13' },

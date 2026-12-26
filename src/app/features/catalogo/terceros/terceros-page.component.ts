@@ -22,6 +22,8 @@ import { SessionService, TerceroService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
+import { svAddressControls } from '@shared/forms/sv-address';
 
 const PAGE_SIZE = 20;
 const DOC_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{0,29}$/;
@@ -38,6 +40,7 @@ type TerceroForm = FormGroup<{
   descActividad: FormControl<string>;
   departamento: FormControl<string>;
   municipio: FormControl<string>;
+  distrito: FormControl<string>;
   complemento: FormControl<string>;
   telefono: FormControl<string>;
   correo: FormControl<string>;
@@ -47,13 +50,13 @@ const atLeastOneRole = (group: AbstractControl): ValidationErrors | null =>
   group.get('cliente')?.value || group.get('proveedor')?.value ? null : { role: true };
 
 const optional = (max: number) => new FormControl('', { nonNullable: true, validators: [Validators.maxLength(max)] });
-const orNull = (value: string): string | null => value.trim() || null;
+const orNull = (value: string | null): string | null => value?.trim() || null;
 
 @Component({
   selector: 'app-terceros-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, 
+  imports: [FormFieldComponent, FormSectionComponent, SvAddressComponent,
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
   ],
@@ -179,16 +182,8 @@ const orNull = (value: string): string | null => value.trim() || null;
             <app-form-field [label]="ui.FIELDS.ACTIVITY_DESC" for="ter-desc" [control]="form.controls.descActividad">
               <input id="ter-desc" pInputText formControlName="descActividad" maxlength="250" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.DEPARTMENT" for="ter-depto" [control]="form.controls.departamento" [hint]="ui.CODE_HINT">
-              <input id="ter-depto" pInputText formControlName="departamento" maxlength="10" autocomplete="off" />
-            </app-form-field>
-            <app-form-field [label]="ui.FIELDS.MUNICIPALITY" for="ter-muni" [control]="form.controls.municipio" [hint]="ui.CODE_HINT">
-              <input id="ter-muni" pInputText formControlName="municipio" maxlength="10" autocomplete="off" />
-            </app-form-field>
-            <app-form-field class="span-full" [label]="ui.FIELDS.ADDRESS" for="ter-dir" [control]="form.controls.complemento">
-              <input id="ter-dir" pInputText formControlName="complemento" maxlength="250" autocomplete="off" />
-            </app-form-field>
           </div>
+          <app-sv-address [form]="form" idPrefix="ter" />
         </app-form-section>
         <app-form-section [heading]="ui.SECTIONS.CONTACT">
           <div class="form-grid">
@@ -263,7 +258,7 @@ export class TercerosPageComponent {
     cliente: new FormControl(true, { nonNullable: true }),
     proveedor: new FormControl(false, { nonNullable: true }),
     nrc: optional(20), nombreComercial: optional(250), codActividad: optional(10), descActividad: optional(250),
-    departamento: optional(10), municipio: optional(10), complemento: optional(250), telefono: optional(30),
+    ...svAddressControls(), telefono: optional(30),
     correo: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100), Validators.email] }),
   }, { validators: [atLeastOneRole] });
 
@@ -337,7 +332,7 @@ export class TercerosPageComponent {
       tipoDocumento: t.tipoDocumento, numDocumento: t.numDocumento, nombre: t.nombre,
       cliente: t.cliente, proveedor: t.proveedor,
       nrc: t.nrc ?? '', nombreComercial: t.nombreComercial ?? '', codActividad: t.codActividad ?? '',
-      descActividad: t.descActividad ?? '', departamento: t.departamento ?? '', municipio: t.municipio ?? '',
+      descActividad: t.descActividad ?? '', departamento: t.departamento ?? '', municipio: t.municipio ?? '', distrito: t.distrito ?? '',
       complemento: t.complemento ?? '', telefono: t.telefono ?? '', correo: t.correo ?? '',
     });
     this.dialogVisible.set(true);
@@ -355,7 +350,7 @@ export class TercerosPageComponent {
       tipoDocumento: v.tipoDocumento, numDocumento: v.numDocumento.trim(), nombre: v.nombre.trim(),
       cliente: v.cliente, proveedor: v.proveedor,
       nrc: orNull(v.nrc), nombreComercial: orNull(v.nombreComercial), codActividad: orNull(v.codActividad),
-      descActividad: orNull(v.descActividad), departamento: orNull(v.departamento), municipio: orNull(v.municipio),
+      descActividad: orNull(v.descActividad), departamento: orNull(v.departamento), municipio: orNull(v.municipio), distrito: orNull(v.distrito),
       complemento: orNull(v.complemento), telefono: orNull(v.telefono), correo: orNull(v.correo),
     };
     const current = this.editing();

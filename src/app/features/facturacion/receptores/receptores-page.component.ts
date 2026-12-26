@@ -18,6 +18,8 @@ import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
+import { svAddressControls } from '@shared/forms/sv-address';
 
 type ReceptorForm = FormGroup<{
   tipoDocumento: FormControl<string>;
@@ -29,6 +31,7 @@ type ReceptorForm = FormGroup<{
   descActividad: FormControl<string>;
   departamento: FormControl<string>;
   municipio: FormControl<string>;
+  distrito: FormControl<string>;
   complemento: FormControl<string>;
   telefono: FormControl<string>;
   correo: FormControl<string>;
@@ -40,7 +43,7 @@ const PAGE_SIZE = 20;
   selector: 'app-receptores-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, 
+  imports: [FormFieldComponent, FormSectionComponent, SvAddressComponent,
     ReactiveFormsModule, TableModule, ButtonModule, DialogModule, InputTextModule, SelectModule,
     MessageModule, ToastModule, ConfirmDialogModule,
   ],
@@ -81,9 +84,7 @@ export class ReceptoresPageComponent {
     nombreComercial: new FormControl('', { nonNullable: true }),
     codActividad: new FormControl('', { nonNullable: true }),
     descActividad: new FormControl('', { nonNullable: true }),
-    departamento: new FormControl('', { nonNullable: true }),
-    municipio: new FormControl('', { nonNullable: true }),
-    complemento: new FormControl('', { nonNullable: true }),
+    ...svAddressControls(),
     telefono: new FormControl('', { nonNullable: true }),
     correo: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
   }, { validators: (group: AbstractControl): ValidationErrors | null => {
@@ -152,7 +153,7 @@ export class ReceptoresPageComponent {
     this.form.reset({
       tipoDocumento: row.tipoDocumento ?? '36', numDocumento: row.numDocumento ?? '', nrc: row.nrc ?? '',
       nombre: row.nombre, nombreComercial: row.nombreComercial ?? '', codActividad: row.codActividad ?? '',
-      descActividad: row.descActividad ?? '', departamento: row.departamento ?? '', municipio: row.municipio ?? '',
+      descActividad: row.descActividad ?? '', departamento: row.departamento ?? '', municipio: row.municipio ?? '', distrito: row.distrito ?? '',
       complemento: row.complemento ?? '', telefono: row.telefono ?? '', correo: row.correo ?? '',
     });
     this.openDialog();
@@ -175,7 +176,8 @@ export class ReceptoresPageComponent {
       numDocumento: v.numDocumento.replace(/[-\s]/g, '') || null,
       nrc: nullable(v.nrc), nombre: trimmed(v.nombre), nombreComercial: nullable(v.nombreComercial),
       codActividad: nullable(v.codActividad), descActividad: nullable(v.descActividad),
-      departamento: nullable(v.departamento), municipio: nullable(v.municipio), complemento: nullable(v.complemento),
+      departamento: nullable(v.departamento), municipio: nullable(v.municipio), distrito: nullable(v.distrito),
+      complemento: nullable(v.complemento),
       telefono: nullable(v.telefono), correo: nullable(v.correo),
     };
     const id = this.editingId();

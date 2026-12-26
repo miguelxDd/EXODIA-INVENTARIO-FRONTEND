@@ -63,6 +63,7 @@ export interface TerceroRequest {
   descActividad?: string | null;
   departamento?: string | null;
   municipio?: string | null;
+  distrito?: string | null;
   complemento?: string | null;
   telefono?: string | null;
   correo?: string | null;
@@ -81,6 +82,7 @@ export interface TerceroResponse extends FichaAuditoria {
   descActividad?: string | null;
   departamento?: string | null;
   municipio?: string | null;
+  distrito?: string | null;
   complemento?: string | null;
   telefono?: string | null;
   correo?: string | null;

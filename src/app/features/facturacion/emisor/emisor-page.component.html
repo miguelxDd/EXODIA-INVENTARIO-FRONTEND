@@ -57,16 +57,8 @@
         <app-form-field [label]="ui.F_ESTABLISHMENT_TYPE" for="i-est-type" [control]="form.controls.tipoEstablecimiento">
           <input id="i-est-type" pInputText formControlName="tipoEstablecimiento" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_DEPARTMENT" for="i-dept" [control]="form.controls.departamento">
-          <input id="i-dept" pInputText formControlName="departamento" autocomplete="off" />
-        </app-form-field>
-        <app-form-field [label]="ui.F_MUNICIPALITY" for="i-muni" [control]="form.controls.municipio">
-          <input id="i-muni" pInputText formControlName="municipio" autocomplete="off" />
-        </app-form-field>
-        <app-form-field class="span-full" [label]="ui.F_ADDRESS" for="i-address" [control]="form.controls.complemento">
-          <input id="i-address" pInputText formControlName="complemento" autocomplete="off" />
-        </app-form-field>
       </div>
+      <app-sv-address [form]="form" idPrefix="i" />
     </app-form-section>
     <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.CONTACT">
       <div class="form-grid">
@@ -83,15 +75,27 @@
         <app-form-field [label]="ui.F_MH_ESTABLISHMENT" for="i-mh-est" [control]="form.controls.codEstableMH">
           <input id="i-mh-est" pInputText formControlName="codEstableMH" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_ESTABLISHMENT" for="i-est" [control]="form.controls.codEstable">
-          <input id="i-est" pInputText formControlName="codEstable" autocomplete="off" />
+        <app-form-field [label]="ui.F_ESTABLISHMENT" for="i-est" [control]="form.controls.codEstable"
+          [hint]="ui.ESTABLISHMENT_HINT" [messages]="{ pattern: ui.ESTABLISHMENT_FORMAT }">
+          <input id="i-est" pInputText formControlName="codEstable" maxlength="4" autocomplete="off" />
         </app-form-field>
         <app-form-field [label]="ui.F_MH_POS" for="i-mh-pos" [control]="form.controls.codPuntoVentaMH">
           <input id="i-mh-pos" pInputText formControlName="codPuntoVentaMH" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_POS" for="i-pos" [control]="form.controls.codPuntoVenta">
-          <input id="i-pos" pInputText formControlName="codPuntoVenta" autocomplete="off" />
+        <app-form-field [label]="ui.F_POS" for="i-pos" [control]="form.controls.codPuntoVenta"
+          [hint]="ui.POS_HINT" [messages]="{ pattern: ui.POS_FORMAT }">
+          <input id="i-pos" pInputText formControlName="codPuntoVenta" maxlength="4" autocomplete="off" />
         </app-form-field>
+        <app-form-field [label]="ui.F_NUMBERING_MODE" for="i-numbering" [control]="form.controls.modoNumeracion">
+          <p-select inputId="i-numbering" formControlName="modoNumeracion" [options]="numberingModes" optionLabel="label"
+            optionValue="value" appendTo="body" />
+        </app-form-field>
+        @if (needsResolution()) {
+          <app-form-field [label]="ui.F_RESOLUTION" for="i-resolution" [control]="form.controls.resolucionNumeracion"
+            [required]="true">
+            <input id="i-resolution" pInputText formControlName="resolucionNumeracion" maxlength="100" autocomplete="off" />
+          </app-form-field>
+        }
       </div>
     </app-form-section>
     <div class="form-actions form-actions--sticky">

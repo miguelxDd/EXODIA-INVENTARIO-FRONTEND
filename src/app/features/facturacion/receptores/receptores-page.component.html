@@ -95,16 +95,8 @@
         <app-form-field [label]="ui.F_ACTIVITY_DESC" for="r-activity-desc" [control]="form.controls.descActividad">
           <input id="r-activity-desc" pInputText formControlName="descActividad" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_DEPARTMENT" for="r-dept" [control]="form.controls.departamento">
-          <input id="r-dept" pInputText formControlName="departamento" autocomplete="off" />
-        </app-form-field>
-        <app-form-field [label]="ui.F_MUNICIPALITY" for="r-muni" [control]="form.controls.municipio">
-          <input id="r-muni" pInputText formControlName="municipio" autocomplete="off" />
-        </app-form-field>
-        <app-form-field class="span-full" [label]="ui.F_ADDRESS" for="r-address" [control]="form.controls.complemento">
-          <input id="r-address" pInputText formControlName="complemento" autocomplete="off" />
-        </app-form-field>
       </div>
+      <app-sv-address [form]="form" idPrefix="r" />
     </app-form-section>
     <app-form-section [heading]="ui.SECTIONS.CONTACT">
       <div class="form-grid">

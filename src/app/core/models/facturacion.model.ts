@@ -47,6 +47,8 @@ export interface InvalidacionRequest {
   solicitante: ResponsableRequest;
 }
 
+export type ModoNumeracion = 'CENTRALIZADA' | 'POR_ESTABLECIMIENTO' | 'POR_PUNTO_VENTA_Y_TIPO';
+
 export interface EmisorRequest {
   nit: string;
   nrc: string | null;
@@ -57,6 +59,7 @@ export interface EmisorRequest {
   tipoEstablecimiento: string | null;
   departamento: string | null;
   municipio: string | null;
+  distrito: string | null;
   complemento: string | null;
   telefono: string | null;
   correo: string | null;
@@ -64,6 +67,8 @@ export interface EmisorRequest {
   codEstable: string | null;
   codPuntoVentaMH: string | null;
   codPuntoVenta: string | null;
+  modoNumeracion: ModoNumeracion;
+  resolucionNumeracion: string | null;
 }
 
 export interface EmisorResponse extends EmisorRequest {
@@ -87,6 +92,7 @@ export interface ReceptorRequest {
   descActividad: string | null;
   departamento: string | null;
   municipio: string | null;
+  distrito: string | null;
   complemento: string | null;
   telefono: string | null;
   correo: string | null;

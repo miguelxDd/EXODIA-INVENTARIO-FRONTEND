@@ -42,3 +42,4 @@ export { InventoryScanType, InventoryScanResponse, ScanDestination, ScanSource, 
 export { LabelSource } from './label.model';
 export * from './estructura.model';
 export type { AparienciaRequest, AparienciaResponse, ModoColor, Densidad, Redondeo, NavegacionDisposicion } from './apariencia.model';
+export { DepartamentoMh, DivisionMh, UbicacionesMh } from './ubicacion-mh.model';
