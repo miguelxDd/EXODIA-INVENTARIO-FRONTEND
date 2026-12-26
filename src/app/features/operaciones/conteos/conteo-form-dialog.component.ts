@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -11,6 +11,8 @@ import { ConteoFisicoResponse } from '@core/models';
 import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.CONTEOS;
 const FORM = INVENTARIO_UI.FORM;
@@ -18,26 +20,25 @@ const FORM = INVENTARIO_UI.FORM;
 @Component({
   selector: 'app-conteo-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, TextareaModule],
+  imports: [FormFieldComponent, ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, TextareaModule],
   template: `
     <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
-      [style]="{ width: '34rem', maxWidth: '96vw' }">
+      styleClass="dialog-sm">
       @if (warehouses.bodegasFailed()) {
         <p-message severity="error" [text]="form_.LOAD_OPTIONS_ERROR" />
         <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="warehouses.loadBodegas(true)" />
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" id="conteo-form" class="dialog-form">
-          <div class="form-field">
-            <label for="ct-bodega">{{ form_.BODEGA }}</label>
-            <p-select inputId="ct-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
-              [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [invalid]="invalid()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
-            @if (invalid()) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        <form [formGroup]="form" (ngSubmit)="submit()" id="conteo-form" class="form" novalidate>
+          @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
+          <div class="form-grid form-grid--1">
+            <app-form-field [label]="form_.BODEGA" for="ct-bodega" [control]="form.controls.bodegaId">
+              <p-select inputId="ct-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="form_.COMMENTS" for="ct-comentarios" [control]="form.controls.comentarios">
+              <textarea pTextarea id="ct-comentarios" formControlName="comentarios" rows="3" maxlength="2000"></textarea>
+            </app-form-field>
           </div>
-          <div class="form-field">
-            <label for="ct-comentarios">{{ form_.COMMENTS }}</label>
-            <textarea pTextarea id="ct-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
-          </div>
-          @if (submitError()) { <p-message severity="error" [text]="submitError()!" /> }
         </form>
       }
       <ng-template #footer>
@@ -46,11 +47,11 @@ const FORM = INVENTARIO_UI.FORM;
       </ng-template>
     </p-dialog>
   `,
-  styleUrl: '../operacion-dialog.scss',
 })
 export class ConteoFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly conteos = inject(ConteoFisicoService);
   private readonly submission = new IdempotentSubmission();
   readonly warehouses = inject(WarehouseCacheService);
@@ -81,15 +82,13 @@ export class ConteoFormDialogComponent {
     });
   }
 
-  invalid(): boolean {
-    const c = this.form.controls.bodegaId;
-    return c.invalid && (c.touched || c.dirty);
-  }
-
   submit(): void {
     if (this.saving()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      focusFirstError(this.injector);
+      return;
+    }
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.submitError.set(null);

@@ -24,3 +24,5 @@ export { ESTRUCTURA_UI, STRUCTURE_ROUTE, STRUCTURE_TYPE_LABELS, STRUCTURE_TYPE_S
 export { SCAN_UI, SCAN_BURST } from './scan.constants';
 export { LABEL_PREVIEW_UI } from './label-preview.constants';
 export { APPEARANCE_DEFAULTS, APPEARANCE_RADIUS, APPEARANCE_DENSITY } from './appearance.constants';
+export { FORM_UI } from './form.constants';
+export * from './almacenes.constants';

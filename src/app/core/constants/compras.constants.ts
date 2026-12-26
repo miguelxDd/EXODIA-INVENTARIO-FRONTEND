@@ -61,7 +61,7 @@ export const COMPRAS_UI = {
     NEW_TITLE: 'Nueva orden de compra',
     EDIT_TITLE: 'Editar orden',
     SUBTITLE: 'Completa la cabecera y las líneas. La orden se crea en borrador y un administrador debe aprobarla.',
-    SECTION_HEADER: 'Cabecera',
+    SECTION_HEADER: 'Datos de la orden',
     SECTION_LINES: 'Líneas',
     SUPPLIER: 'Proveedor',
     WAREHOUSE: 'Bodega de destino',

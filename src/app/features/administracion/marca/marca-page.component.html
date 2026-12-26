@@ -13,75 +13,62 @@
   <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
 } @else {
   <div class="brand-layout">
-    <form class="brand-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <form class="form brand-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @if (saveError()) {
-        <p-message severity="error" [text]="saveError()" />
+        <p-message class="form-alert" severity="error" [text]="saveError()" />
       }
 
-      <section class="panel" aria-labelledby="brand-texts">
-        <h2 id="brand-texts">{{ ui.SECTION_TEXTS }}</h2>
+      <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_TEXTS">
         <div class="form-grid">
-          <div class="form-field wide">
-            <span class="static-label">{{ ui.DOCUMENT_NAME }}</span>
-            <div class="static-value">
+          <div class="form-field span-full">
+            <span class="field-label">{{ ui.DOCUMENT_NAME }}</span>
+            <div class="form-static">
               <strong>{{ documentName() || common.NO_VALUE }}</strong>
               <a routerLink="/administracion/empresa">{{ ui.EDIT_COMPANY }}</a>
             </div>
             <small class="field-hint">{{ ui.DOCUMENT_NAME_HELP }}</small>
           </div>
-          <div class="form-field wide">
-            <label for="brand-eslogan">{{ labels.eslogan }}</label>
+          <app-form-field class="span-full" [label]="labels.eslogan" for="brand-eslogan" [control]="form.controls.eslogan">
             <input id="brand-eslogan" pInputText formControlName="eslogan" maxlength="300" autocomplete="off" />
-          </div>
-          <div class="form-field">
-            <label for="brand-web">{{ labels.web }}</label>
+          </app-form-field>
+          <app-form-field [label]="labels.web" for="brand-web" [control]="form.controls.web">
             <input id="brand-web" pInputText formControlName="web" maxlength="200" autocomplete="off" inputmode="url" />
-          </div>
-          <div class="form-field">
-            <label for="brand-telefono">{{ labels.telefono }}</label>
+          </app-form-field>
+          <app-form-field [label]="labels.telefono" for="brand-telefono" [control]="form.controls.telefono">
             <input id="brand-telefono" pInputText formControlName="telefono" maxlength="30" autocomplete="off" inputmode="tel" />
-          </div>
-          <div class="form-field">
-            <label for="brand-correo">{{ labels.correoSoporte }}</label>
+          </app-form-field>
+          <app-form-field class="span-full" [label]="labels.correoSoporte" for="brand-correo" [control]="form.controls.correoSoporte">
             <input id="brand-correo" pInputText formControlName="correoSoporte" maxlength="150" autocomplete="off" inputmode="email" />
-            @if (showError('correoSoporte')) { <small class="field-error">{{ common.INVALID_EMAIL }}</small> }
-          </div>
-          <div class="form-field wide">
-            <label for="brand-pie">{{ labels.piePaginaDocumentos }}</label>
+          </app-form-field>
+          <app-form-field class="span-full" [label]="labels.piePaginaDocumentos" for="brand-pie" [control]="form.controls.piePaginaDocumentos">
             <textarea id="brand-pie" pTextarea formControlName="piePaginaDocumentos" rows="2" maxlength="500"></textarea>
-          </div>
-          <div class="form-field wide">
-            <label for="brand-terminos">{{ labels.terminosCondiciones }}</label>
+          </app-form-field>
+          <app-form-field class="span-full" [label]="labels.terminosCondiciones" for="brand-terminos" [control]="form.controls.terminosCondiciones">
             <textarea id="brand-terminos" pTextarea formControlName="terminosCondiciones" rows="4" maxlength="4000"></textarea>
-          </div>
+          </app-form-field>
         </div>
-      </section>
+      </app-form-section>
 
-      <section class="panel" aria-labelledby="brand-colors">
-        <h2 id="brand-colors">{{ ui.SECTION_COLORS }}</h2>
+      <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_COLORS">
         <div class="form-grid">
-          <div class="form-field">
-            <label for="brand-primary-text">{{ labels.colorPrimario }}</label>
+          <app-form-field [label]="labels.colorPrimario" for="brand-primary-text" [control]="form.controls.colorPrimario" [messages]="{ pattern: common.INVALID_COLOR }">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="colorValue('colorPrimario')" [attr.aria-label]="labels.colorPrimario"
                 (input)="setColor('colorPrimario', $event)" />
               <input id="brand-primary-text" pInputText formControlName="colorPrimario" maxlength="9" autocomplete="off" />
             </div>
-            @if (showError('colorPrimario')) { <small class="field-error">{{ common.INVALID_COLOR }}</small> }
-          </div>
-          <div class="form-field">
-            <label for="brand-secondary-text">{{ labels.colorSecundario }}</label>
+          </app-form-field>
+          <app-form-field [label]="labels.colorSecundario" for="brand-secondary-text" [control]="form.controls.colorSecundario" [messages]="{ pattern: common.INVALID_COLOR }">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="colorValue('colorSecundario')" [attr.aria-label]="labels.colorSecundario"
                 (input)="setColor('colorSecundario', $event)" />
               <input id="brand-secondary-text" pInputText formControlName="colorSecundario" maxlength="9" autocomplete="off" />
             </div>
-            @if (showError('colorSecundario')) { <small class="field-error">{{ common.INVALID_COLOR }}</small> }
-          </div>
+          </app-form-field>
         </div>
-      </section>
+      </app-form-section>
 
-      <div class="form-actions">
+      <div class="form-actions form-actions--sticky">
         <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
           [disabled]="form.pristine || saving()" (onClick)="reset()" />
         <p-button type="submit" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />

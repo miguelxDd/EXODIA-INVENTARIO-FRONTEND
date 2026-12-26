@@ -52,6 +52,8 @@ export const ADMINISTRACION_UI = {
       telefono: 'Teléfono',
       correo: 'Correo',
     },
+    SECTIONS: { IDENTITY: 'Identificación', FISCAL: 'Datos fiscales', CONTACT: 'Dirección y contacto' },
+    TRADE_NAME_HELP: 'Es el nombre que aparece en los documentos; si está vacío se usa la razón social.',
     CODE_HELP: 'Identifica a la empresa en el ERP. Cambiarlo puede afectar a otros servicios.',
   },
   BRAND: {

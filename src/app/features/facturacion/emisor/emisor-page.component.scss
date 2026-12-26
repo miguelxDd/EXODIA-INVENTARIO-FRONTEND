@@ -1,8 +1,5 @@
 .api-note { margin: 0 0 1rem; color: var(--p-text-muted-color); font-size: 0.875rem; }
-.issuer-form { display: flex; flex-direction: column; gap: 1.25rem; max-width: 60rem; }
-.form-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .lookup { display: flex; gap: 0.5rem; align-items: flex-end; margin: 1rem 0; }
 .lookup .form-field { min-width: 12rem; }
-.credentials-note { margin: 0 0 1rem; color: var(--p-text-muted-color); }
-.stack { display: flex; flex-direction: column; gap: 1rem; }
+.credentials-note { margin: 0; color: var(--p-text-muted-color); }
 .chooser { max-width: 24rem; margin-bottom: 1rem; }

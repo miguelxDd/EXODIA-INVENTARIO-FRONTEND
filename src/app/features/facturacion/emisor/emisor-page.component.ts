@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +17,9 @@ import { EmisorRequest, EmisorResponse } from '@core/models';
 import { EmisorService } from '@core/services';
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
 import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.utils';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type IssuerForm = FormGroup<{
   nit: FormControl<string>;
@@ -43,7 +46,7 @@ const required = [Validators.required];
   selector: 'app-emisor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule,
     PasswordModule, ProgressSpinnerModule, SelectModule, ToastModule, CredentialsNoticeComponent,
   ],
@@ -51,6 +54,7 @@ const required = [Validators.required];
   styleUrl: './emisor-page.component.scss',
 })
 export class EmisorPageComponent implements OnInit {
+  private readonly injector = inject(Injector);
   private readonly service = inject(EmisorService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -120,6 +124,7 @@ export class EmisorPageComponent implements OnInit {
     this.submitted.set(true);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const v = this.form.getRawValue();
@@ -168,6 +173,7 @@ export class EmisorPageComponent implements OnInit {
     this.credentialsSubmitted.set(true);
     if (!id || this.credentialsForm.invalid) {
       this.credentialsForm.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const raw = this.credentialsForm.getRawValue();
@@ -192,11 +198,6 @@ export class EmisorPageComponent implements OnInit {
   protected invalid(name: keyof IssuerForm['controls']): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || this.submitted());
-  }
-
-  protected invalidCredential(name: keyof typeof this.credentialsForm.controls): boolean {
-    const c = this.credentialsForm.controls[name];
-    return c.invalid && (c.touched || this.credentialsSubmitted());
   }
 
   protected get nitError(): boolean {

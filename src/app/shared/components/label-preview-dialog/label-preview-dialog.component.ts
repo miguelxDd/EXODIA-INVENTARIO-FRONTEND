@@ -17,7 +17,7 @@ import { LabelSource, LabelSymbology } from '@core/models';
   imports: [FormsModule, DialogModule, ButtonModule, MessageModule, ProgressSpinnerModule, SelectButtonModule],
   template: `
     <p-dialog [header]="title()" [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true" [draggable]="false"
-      [style]="{ width: 'min(38rem, 96vw)' }">
+      styleClass="dialog-md">
       @if (symbologyOptions().length > 1) {
         <p-selectbutton class="symbology" [options]="symbologyOptions()" optionLabel="label" optionValue="value"
           [ngModel]="symbology()" (ngModelChange)="symbology.set($event)" [allowEmpty]="false" [ariaLabel]="ui.SYMBOLOGY_ARIA" />

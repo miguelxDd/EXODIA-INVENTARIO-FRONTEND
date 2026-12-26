@@ -16,6 +16,8 @@ import {
 import { ImportacionService } from '@core/services';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { UiError, downloadBlob, formatBytes } from './importacion-utils';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const EXTENSIONS = ['.csv', '.txt', '.xlsx', '.json'];
@@ -25,7 +27,7 @@ type MappingRow = FormGroup<{ encabezado: FormControl<string>; campo: FormContro
 @Component({
   selector: 'app-importacion-nueva-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule,
     TableModule, TagModule,
   ],
@@ -48,14 +50,12 @@ type MappingRow = FormGroup<{ encabezado: FormControl<string>; campo: FormContro
     } @else if (types().length === 0) {
       <p-message severity="info" [text]="ui.TYPES_EMPTY" />
     } @else {
-      <form [formGroup]="form" (ngSubmit)="submit()" class="wizard">
-        <section class="block" aria-labelledby="step-type">
-          <h2 id="step-type">{{ ui.STEP_TYPE }}</h2>
-          <div class="form-field type-field">
-            <label for="tipo">{{ ui.TYPE_LABEL }}</label>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form wizard">
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.STEP_TYPE">
+          <app-form-field class="type-field" [label]="ui.TYPE_LABEL" for="tipo" [control]="form.controls.tipo">
             <p-select inputId="tipo" formControlName="tipo" [options]="typeOptions()" optionLabel="label" optionValue="value"
               [placeholder]="ui.TYPE_PLACEHOLDER" appendTo="body" />
-          </div>
+          </app-form-field>
 
           @if (selected(); as info) {
             <p class="muted">{{ info.descripcion }}</p>
@@ -98,10 +98,9 @@ type MappingRow = FormGroup<{ encabezado: FormControl<string>; campo: FormContro
             </div>
             @if (templateError()) { <p-message severity="error" [text]="templateError()!" /> }
           }
-        </section>
+        </app-form-section>
 
-        <section class="block" aria-labelledby="step-file">
-          <h2 id="step-file">{{ ui.STEP_FILE }}</h2>
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.STEP_FILE">
           <div class="file-row">
             <input #picker type="file" class="sr-only" accept=".csv,.txt,.xlsx,.json" [attr.aria-label]="ui.FILE_ARIA"
               (change)="onFile($event)" />
@@ -115,22 +114,19 @@ type MappingRow = FormGroup<{ encabezado: FormControl<string>; campo: FormContro
           @if (fileError()) { <p-message severity="error" [text]="fileError()!" /> }
 
           <h3>{{ ui.OPTIONS_TITLE }}</h3>
-          <p class="muted">{{ ui.OPTIONS_HINT }}</p>
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="separador">{{ ui.SEPARATOR }}</label>
+          <p class="field-hint">{{ ui.OPTIONS_HINT }}</p>
+          <div class="form-grid form-grid--3">
+            <app-form-field [label]="ui.SEPARATOR" for="separador">
               <p-select inputId="separador" formControlName="separador" [options]="separators" optionLabel="label"
                 optionValue="value" appendTo="body" />
-            </div>
-            <div class="form-field">
-              <label for="hoja">{{ ui.SHEET }}</label>
+            </app-form-field>
+            <app-form-field [label]="ui.SHEET" for="hoja">
               <input id="hoja" pInputText formControlName="hoja" [placeholder]="ui.SHEET_PLACEHOLDER" maxlength="100" />
-            </div>
-            <div class="form-field">
-              <label for="formato">{{ ui.FORMAT }}</label>
+            </app-form-field>
+            <app-form-field [label]="ui.FORMAT" for="formato">
               <p-select inputId="formato" formControlName="formato" [options]="formats" optionLabel="label"
                 optionValue="value" appendTo="body" />
-            </div>
+            </app-form-field>
           </div>
 
           <h3>{{ ui.MAPPING_TITLE }}</h3>
@@ -157,14 +153,12 @@ type MappingRow = FormGroup<{ encabezado: FormControl<string>; campo: FormContro
             <p-button type="submit" [label]="submitting() ? ui.SUBMITTING : ui.SUBMIT" icon="pi pi-check-circle"
               [loading]="submitting()" [disabled]="!form.value.tipo || !file()" />
           </div>
-        </section>
+        </app-form-section>
       </form>
     }
   `,
   styles: `
-    .wizard { display: flex; flex-direction: column; gap: 1.5rem; max-width: 64rem; }
-    .block { display: flex; flex-direction: column; gap: 0.75rem; padding: 1.25rem; border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); background: var(--p-content-background); }
-    h2 { margin: 0; font-size: 1.15rem; }
+    .wizard { max-width: 64rem; }
     h3 { margin: 0.5rem 0 0; font-size: 1rem; }
     p { margin: 0; }
     .muted { color: var(--p-text-muted-color); }

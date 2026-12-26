@@ -17,6 +17,7 @@ import { StructureNodePickerComponent } from '@shared/components/structure-node-
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { MAX_GENERATION_LEVELS, allowedChildTypes, defaultChildType, isAllowedChild } from '@core/utils/structure-hierarchy';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 const UI = ESTRUCTURA_UI.GENERATOR;
 
@@ -43,23 +44,22 @@ function newLevel(tipo: NodeType): LevelForm {
 @Component({
   selector: 'app-structure-generator-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormFieldComponent, 
     ReactiveFormsModule, DialogModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, MessageModule,
     ProgressSpinnerModule, SelectModule, TableModule, StructureNodePickerComponent,
   ],
   template: `
     <p-dialog [header]="ui.TITLE" [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true" [draggable]="false"
-      [style]="{ width: 'min(60rem, 96vw)' }">
-      <form class="generator" [formGroup]="form" (ngSubmit)="simulate()">
-        <p class="hint">{{ ui.INTRO }}</p>
+      styleClass="dialog-lg">
+      <form class="form" [formGroup]="form" (ngSubmit)="simulate()">
+        <p class="field-hint">{{ ui.INTRO }}</p>
 
-        <div class="form-field">
-          <label for="gen-parent">{{ ui.PARENT }}</label>
+        <app-form-field [label]="ui.PARENT" for="gen-parent">
           <app-structure-node-picker inputId="gen-parent" formControlName="padreId" [bodegaId]="bodegaId()" [onlyWithChildren]="true"
             [placeholder]="ui.PARENT_ROOT" (picked)="onParentPicked($event)" />
-        </div>
+        </app-form-field>
 
-        <h3>{{ ui.LEVELS }}</h3>
+        <h3 class="group-title">{{ ui.LEVELS }}</h3>
         <div formArrayName="niveles" class="levels">
           @for (level of levels.controls; track level; let i = $index) {
             <div class="level" [formGroupName]="i" role="group" [attr.aria-label]="ui.LEVEL(i + 1)">
@@ -68,28 +68,23 @@ function newLevel(tipo: NodeType): LevelForm {
                 <p-button type="button" icon="pi pi-times" severity="secondary" [text]="true" [rounded]="true"
                   [ariaLabel]="ui.REMOVE_LEVEL(i + 1)" [disabled]="levels.length === 1" (onClick)="removeLevel(i)" />
               </div>
-              <div class="form-grid">
-                <div class="form-field">
-                  <label [for]="'gen-type-' + i">{{ ui.TYPE }}</label>
+              <div class="form-grid form-grid--3">
+                <app-form-field [label]="ui.TYPE" [for]="'gen-type-' + i" [control]="level.controls.tipo">
                   <p-select [inputId]="'gen-type-' + i" formControlName="tipo" [options]="levelOptions()[i]" optionLabel="label"
-                    optionValue="value" appendTo="body" [style]="{ width: '100%' }" />
-                </div>
-                <div class="form-field">
-                  <label [for]="'gen-count-' + i">{{ ui.COUNT }}</label>
+                    optionValue="value" appendTo="body" />
+                </app-form-field>
+                <app-form-field [label]="ui.COUNT" [for]="'gen-count-' + i" [control]="level.controls.cantidad">
                   <p-inputnumber [inputId]="'gen-count-' + i" formControlName="cantidad" [useGrouping]="false" [min]="1" [max]="1000" />
-                </div>
-                <div class="form-field">
-                  <label [for]="'gen-prefix-' + i">{{ ui.PREFIX }}</label>
+                </app-form-field>
+                <app-form-field [label]="ui.PREFIX" [for]="'gen-prefix-' + i" [control]="level.controls.prefijo">
                   <input [id]="'gen-prefix-' + i" pInputText formControlName="prefijo" maxlength="10" [placeholder]="ui.PREFIX_PLACEHOLDER" />
-                </div>
-                <div class="form-field">
-                  <label [for]="'gen-from-' + i">{{ ui.FROM }}</label>
+                </app-form-field>
+                <app-form-field [label]="ui.FROM" [for]="'gen-from-' + i">
                   <p-inputnumber [inputId]="'gen-from-' + i" formControlName="desde" [useGrouping]="false" [min]="0" placeholder="1" />
-                </div>
-                <div class="form-field">
-                  <label [for]="'gen-digits-' + i">{{ ui.DIGITS }}</label>
+                </app-form-field>
+                <app-form-field [label]="ui.DIGITS" [for]="'gen-digits-' + i">
                   <p-inputnumber [inputId]="'gen-digits-' + i" formControlName="digitos" [useGrouping]="false" [min]="1" [max]="6" placeholder="2" />
-                </div>
+                </app-form-field>
               </div>
             </div>
           }
@@ -97,47 +92,40 @@ function newLevel(tipo: NodeType): LevelForm {
         @if (canAddLevel()) {
           <p-button type="button" [label]="ui.ADD_LEVEL" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="addLevel()" />
         } @else if (levels.length >= maxLevels) {
-          <small class="hint">{{ ui.MAX_LEVELS }}</small>
+          <small class="field-hint">{{ ui.MAX_LEVELS }}</small>
         }
 
-        <div class="checkbox-row">
+        <div class="form-check">
           <p-checkbox inputId="gen-locations-toggle" formControlName="withLocations" [binary]="true" />
           <label for="gen-locations-toggle">{{ ui.LOCATIONS_TOGGLE }}</label>
         </div>
         @if (withLocations()) {
           <div class="level" formGroupName="ubicaciones">
             <strong>{{ ui.LOCATIONS }}</strong>
-            <div class="form-grid">
-              <div class="form-field">
-                <label for="gen-loc-count">{{ ui.LOCATIONS_COUNT }}</label>
+            <div class="form-grid form-grid--3">
+              <app-form-field [label]="ui.LOCATIONS_COUNT" for="gen-loc-count" [control]="form.controls.ubicaciones.controls.cantidad">
                 <p-inputnumber inputId="gen-loc-count" formControlName="cantidad" [useGrouping]="false" [min]="1" [max]="1000" />
-              </div>
-              <div class="form-field">
-                <label for="gen-loc-prefix">{{ ui.PREFIX }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.PREFIX" for="gen-loc-prefix" [control]="form.controls.ubicaciones.controls.prefijo">
                 <input id="gen-loc-prefix" pInputText formControlName="prefijo" maxlength="10" [placeholder]="ui.PREFIX_PLACEHOLDER" />
-              </div>
-              <div class="form-field">
-                <label for="gen-loc-from">{{ ui.FROM }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.FROM" for="gen-loc-from">
                 <p-inputnumber inputId="gen-loc-from" formControlName="desde" [useGrouping]="false" [min]="0" placeholder="1" />
-              </div>
-              <div class="form-field">
-                <label for="gen-loc-digits">{{ ui.DIGITS }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.DIGITS" for="gen-loc-digits">
                 <p-inputnumber inputId="gen-loc-digits" formControlName="digitos" [useGrouping]="false" [min]="1" [max]="6" placeholder="2" />
-              </div>
-              <div class="form-field">
-                <label for="gen-loc-type">{{ ui.LOCATION_TYPE }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.LOCATION_TYPE" for="gen-loc-type">
                 <p-select inputId="gen-loc-type" formControlName="tipoUbicacion" [options]="locationTypes" optionLabel="label" optionValue="value"
-                  [showClear]="true" appendTo="body" [style]="{ width: '100%' }" />
-              </div>
-              <div class="form-field">
-                <label for="gen-loc-zone">{{ ui.ZONE_TYPE }}</label>
+                  [showClear]="true" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.ZONE_TYPE" for="gen-loc-zone">
                 <p-select inputId="gen-loc-zone" formControlName="tipoZona" [options]="zoneTypes" optionLabel="label" optionValue="value"
-                  [showClear]="true" appendTo="body" [style]="{ width: '100%' }" />
-              </div>
-              <div class="form-field">
-                <label for="gen-loc-env">{{ ui.ENVIRONMENT }}</label>
+                  [showClear]="true" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.ENVIRONMENT" for="gen-loc-env">
                 <input id="gen-loc-env" pInputText formControlName="ambiente" maxlength="20" />
-              </div>
+              </app-form-field>
             </div>
           </div>
         }
@@ -172,7 +160,7 @@ function newLevel(tipo: NodeType): LevelForm {
               </ul>
             }
           } @else {
-            <small class="hint">{{ ui.NEED_SIMULATION }}</small>
+            <small class="field-hint">{{ ui.NEED_SIMULATION }}</small>
           }
         </div>
       </form>
@@ -185,13 +173,10 @@ function newLevel(tipo: NodeType): LevelForm {
     </p-dialog>
   `,
   styles: `
-    .generator { display: grid; gap: 1rem; }
-    h3 { margin: 0; font-size: 1rem; }
-    .hint { color: var(--p-text-muted-color); margin: 0; }
-    .levels { display: grid; gap: 0.75rem; }
-    .level { border: 1px solid var(--p-content-border-color); border-radius: 6px; padding: 0.75rem; display: grid; gap: 0.75rem; }
+    .group-title { margin: 0; font-size: 1rem; }
+    .levels { display: grid; gap: var(--form-gap); }
+    .level { border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); padding: var(--space-sm); display: grid; gap: var(--form-gap); }
     .level-head { display: flex; align-items: center; justify-content: space-between; }
-    .checkbox-row { display: flex; align-items: center; gap: 0.5rem; }
     .result { display: grid; gap: 0.75rem; }
     .totals { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 0; }
     .totals div { display: grid; }

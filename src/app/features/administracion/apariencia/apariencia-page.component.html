@@ -12,7 +12,7 @@
   <p-message severity="error" [text]="loadError()" />
   <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
 } @else {
-  <form class="appearance-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <form class="form appearance-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
     @if (saveError()) {
       <div class="alert" role="alert">
         <p-message severity="error" [text]="saveError()" />
@@ -25,8 +25,7 @@
       <p-message severity="info" [text]="ui.PREVIEW_NOTICE" />
     }
 
-    <section class="panel" aria-labelledby="appearance-colors">
-      <h2 id="appearance-colors">{{ ui.SECTION_COLORS }}</h2>
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_COLORS">
       <div class="switch-row">
         <p-toggleswitch inputId="appearance-use-brand" formControlName="usarColoresMarca" />
         <div>
@@ -36,28 +35,20 @@
       </div>
       @if (!usesBrand()) {
         <div class="form-grid">
-          <div class="form-field">
-            <label for="appearance-primary">{{ ui.PRIMARY }}</label>
+          <app-form-field [label]="ui.PRIMARY" for="appearance-primary" [control]="form.controls.colorPrimario" [hint]="ui.COLOR_HELP" [error]="showColorError('colorPrimario') ? ui.INVALID_COLOR : null">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="primarySwatch()" [attr.aria-label]="ui.PRIMARY"
                 (input)="setColor('colorPrimario', $event)" />
-              <input id="appearance-primary" pInputText formControlName="colorPrimario" maxlength="7" autocomplete="off"
-                placeholder="#0F766E" [attr.aria-describedby]="'appearance-primary-help'" />
+              <input id="appearance-primary" pInputText formControlName="colorPrimario" maxlength="7" autocomplete="off" placeholder="#0F766E" />
             </div>
-            @if (showColorError('colorPrimario')) { <small class="field-error">{{ ui.INVALID_COLOR }}</small> }
-            <small id="appearance-primary-help" class="field-hint">{{ ui.COLOR_HELP }}</small>
-          </div>
-          <div class="form-field">
-            <label for="appearance-secondary">{{ ui.SECONDARY }}</label>
+          </app-form-field>
+          <app-form-field [label]="ui.SECONDARY" for="appearance-secondary" [control]="form.controls.colorSecundario" [hint]="ui.COLOR_HELP" [error]="showColorError('colorSecundario') ? ui.INVALID_COLOR : null">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="secondarySwatch()" [attr.aria-label]="ui.SECONDARY"
                 (input)="setColor('colorSecundario', $event)" />
-              <input id="appearance-secondary" pInputText formControlName="colorSecundario" maxlength="7" autocomplete="off"
-                placeholder="#F59E0B" [attr.aria-describedby]="'appearance-secondary-help'" />
+              <input id="appearance-secondary" pInputText formControlName="colorSecundario" maxlength="7" autocomplete="off" placeholder="#F59E0B" />
             </div>
-            @if (showColorError('colorSecundario')) { <small class="field-error">{{ ui.INVALID_COLOR }}</small> }
-            <small id="appearance-secondary-help" class="field-hint">{{ ui.COLOR_HELP }}</small>
-          </div>
+          </app-form-field>
         </div>
       }
       @if (checks().length) {
@@ -77,10 +68,9 @@
       @if (contrastWarning()) {
         <p-message severity="warn" [text]="contrastWarning()" />
       }
-    </section>
+    </app-form-section>
 
-    <section class="panel" aria-labelledby="appearance-style">
-      <h2 id="appearance-style">{{ ui.SECTION_STYLE }}</h2>
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_STYLE">
       <div class="option-group">
         <span id="appearance-mode-label" class="group-label">{{ ui.FIELDS.modoColor }}</span>
         <p-selectbutton [options]="options.modoColor" formControlName="modoColor" optionLabel="label" optionValue="value"
@@ -97,10 +87,9 @@
         <p-selectbutton [options]="options.redondeo" formControlName="redondeo" optionLabel="label" optionValue="value"
           [allowEmpty]="false" ariaLabelledBy="appearance-radius-label" />
       </div>
-    </section>
+    </app-form-section>
 
-    <section class="panel" aria-labelledby="appearance-nav">
-      <h2 id="appearance-nav">{{ ui.SECTION_NAVIGATION }}</h2>
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_NAVIGATION">
       <div class="option-group">
         <span id="appearance-nav-label" class="group-label">{{ ui.FIELDS.navegacion }}</span>
         <p-selectbutton [options]="options.navegacion" formControlName="navegacion" optionLabel="label" optionValue="value"
@@ -122,9 +111,9 @@
         <a routerLink="/administracion/marca">{{ ui.BRAND_LOGO_LINK }}</a>
       </div>
       <small class="field-hint">{{ ui.USER_NOTE }}</small>
-    </section>
+    </app-form-section>
 
-    <div class="form-actions">
+    <div class="form-actions form-actions--sticky">
       <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
         [disabled]="form.pristine || saving()" (onClick)="discard()" />
       <p-button type="submit" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />

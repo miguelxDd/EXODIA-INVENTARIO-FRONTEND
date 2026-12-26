@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Subscription } from 'rxjs';
-import { INVENTARIO_UI } from '@core/constants';
+import { INVENTARIO_UI, FORM_UI, } from '@core/constants';
 import { ContenedorStockResponse, CrearTransferenciaRequest, UnidadResponse } from '@core/models';
 import { ProductoService, SessionService, TransferenciaService, UnidadService, WarehouseCacheService } from '@core/services';
 import { bindDefaultUnit } from '@core/utils/default-unit';
@@ -16,6 +16,9 @@ import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.TRANSFERENCIAS;
 const FORM = INVENTARIO_UI.FORM;
@@ -40,86 +43,71 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
 @Component({
   selector: 'app-transferencia-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule,
     ContenedorPickerComponent, ProductoPickerComponent,
   ],
   template: `
     <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
-      [style]="{ width: '72rem', maxWidth: '96vw' }">
+      styleClass="dialog-xl">
       @if (!catalogoAvailable) {
         <p-message severity="warn" [text]="form_.NEEDS_CATALOGO" />
       } @else if (optionsError() || warehouses.bodegasFailed()) {
         <p-message severity="error" [text]="optionsError() ?? form_.LOAD_OPTIONS_ERROR" />
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" id="transferencia-form" class="dialog-form">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="tr-origen">{{ ui.ORIGIN }}</label>
-              <p-select inputId="tr-origen" formControlName="bodegaOrigenId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
-                [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [invalid]="invalid('bodegaOrigenId')"
-                [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
-              @if (invalid('bodegaOrigenId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        <form [formGroup]="form" (ngSubmit)="submit()" id="transferencia-form" class="form" novalidate>
+          @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
+          <app-form-section heading="Datos de la transferencia">
+            <div class="form-grid form-grid--3">
+              <app-form-field [label]="ui.ORIGIN" for="tr-origen" [control]="form.controls.bodegaOrigenId">
+                <p-select inputId="tr-origen" formControlName="bodegaOrigenId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                  [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.DESTINATION" for="tr-destino" [control]="form.controls.bodegaDestinoId" [error]="sameBodega() ? ui.SAME_BODEGA : null">
+                <p-select inputId="tr-destino" formControlName="bodegaDestinoId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                  [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.TYPE" for="tr-tipo" [hint]="ui.TYPE_CHANGE_NOTE">
+                <p-select inputId="tr-tipo" formControlName="tipoTransferencia" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
+              </app-form-field>
+              <app-form-field class="span-full" [label]="form_.COMMENTS" for="tr-comentarios" [control]="form.controls.comentarios">
+                <textarea pTextarea id="tr-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
+              </app-form-field>
             </div>
-            <div class="form-field">
-              <label for="tr-destino">{{ ui.DESTINATION }}</label>
-              <p-select inputId="tr-destino" formControlName="bodegaDestinoId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
-                [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [invalid]="invalid('bodegaDestinoId') || sameBodega()"
-                [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
-              @if (invalid('bodegaDestinoId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-              @if (sameBodega()) { <small class="field-error" role="alert">{{ ui.SAME_BODEGA }}</small> }
-            </div>
-            <div class="form-field">
-              <label for="tr-tipo">{{ ui.TYPE }}</label>
-              <p-select inputId="tr-tipo" formControlName="tipoTransferencia" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
-            </div>
-          </div>
-          <div class="form-field">
-            <label for="tr-comentarios">{{ form_.COMMENTS }}</label>
-            <textarea pTextarea id="tr-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
-          </div>
+          </app-form-section>
 
-          <div class="lines-header">
-            <h2>{{ ui.LINES }}</h2>
-            <p-button type="button" [label]="form_.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
-          </div>
-          <small class="muted">{{ ui.TYPE_CHANGE_NOTE }}</small>
-          <div formArrayName="lineas" class="lines">
-            @for (line of lines.controls; track line; let i = $index) {
-              <div class="line" [formGroupName]="i">
-                <div class="form-grid">
+          <app-form-section [heading]="ui.LINES">
+            <p-button sectionActions type="button" [label]="form_.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
+            <div formArrayName="lineas" class="form-lines">
+              @for (line of lines.controls; track line; let i = $index) {
+              <div class="form-line" [formGroupName]="i">
+                <div class="form-line-header">
+                  <strong>{{ formUi.LINE(i + 1) }}</strong>
+                  <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                    [ariaLabel]="form_.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
+                </div>
+                <div class="form-grid form-grid--3">
                   @if (byContainer()) {
-                    <div class="form-field">
-                      <label [for]="'tr-cont-' + i">{{ form_.CONTAINER }}</label>
-                      <app-contenedor-picker [inputId]="'tr-cont-' + i" formControlName="contenedorId" [bodegaId]="originId()"
-                        [invalid]="lineInvalid(i, 'contenedorId')" (picked)="onPicked(line, $event)" />
-                    </div>
+                    <app-form-field [label]="form_.CONTAINER" [for]="'tr-cont-' + i" [control]="line.controls.contenedorId">
+                      <app-contenedor-picker [inputId]="'tr-cont-' + i" formControlName="contenedorId" [bodegaId]="originId()" (picked)="onPicked(line, $event)" />
+                    </app-form-field>
                   } @else {
-                    <div class="form-field">
-                      <label [for]="'tr-prod-' + i">{{ form_.PRODUCT }}</label>
-                      <app-producto-picker [inputId]="'tr-prod-' + i" formControlName="productoId" [invalid]="lineInvalid(i, 'productoId')" />
-                    </div>
-                    <div class="form-field">
-                      <label [for]="'tr-uni-' + i">{{ form_.UNIT }}</label>
+                    <app-form-field [label]="form_.PRODUCT" [for]="'tr-prod-' + i" [control]="line.controls.productoId">
+                      <app-producto-picker [inputId]="'tr-prod-' + i" formControlName="productoId" />
+                    </app-form-field>
+                    <app-form-field [label]="form_.UNIT" [for]="'tr-uni-' + i" [control]="line.controls.unidadId">
                       <p-select [inputId]="'tr-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
-                        [placeholder]="form_.UNIT_PLACEHOLDER" [invalid]="lineInvalid(i, 'unidadId')" appendTo="body" />
-                    </div>
+                        [placeholder]="form_.UNIT_PLACEHOLDER" appendTo="body" />
+                    </app-form-field>
                   }
-                  <div class="form-field">
-                    <label [for]="'tr-qty-' + i">{{ form_.QUANTITY }}</label>
-                    <p-inputNumber [inputId]="'tr-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4"
-                      [invalid]="lineInvalid(i, 'cantidadSolicitada')" />
-                    @if (lineInvalid(i, 'cantidadSolicitada')) { <small class="field-error">{{ common.POSITIVE }}</small> }
-                  </div>
-                  <div class="form-field line-remove">
-                    <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [ariaLabel]="form_.REMOVE_LINE"
-                      [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
-                  </div>
+                  <app-form-field [label]="form_.QUANTITY" [for]="'tr-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
+                    <p-inputNumber [inputId]="'tr-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
+                  </app-form-field>
                 </div>
               </div>
-            }
-          </div>
-          @if (submitError()) { <p-message severity="error" [text]="submitError()!" /> }
+              }
+            </div>
+          </app-form-section>
         </form>
       }
       <ng-template #footer>
@@ -129,11 +117,12 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
       </ng-template>
     </p-dialog>
   `,
-  styleUrl: '../operacion-dialog.scss',
 })
 export class TransferenciaFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  readonly formUi = FORM_UI;
+  private readonly injector = inject(Injector);
   private readonly transferencias = inject(TransferenciaService);
   private readonly submission = new IdempotentSubmission();
   private readonly unidadService = inject(UnidadService);
@@ -203,20 +192,13 @@ export class TransferenciaFormDialogComponent {
     line.controls.cantidadSolicitada.setValue(container?.stockCantidad ?? null);
   }
 
-  invalid(name: 'bodegaOrigenId' | 'bodegaDestinoId'): boolean {
-    const c = this.form.controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
-  lineInvalid(index: number, name: keyof LineGroup['controls']): boolean {
-    const c = this.lines.at(index).controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
   submit(): void {
     if (this.saving()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      focusFirstError(this.injector);
+      return;
+    }
     this.saving.set(true);
     this.submitError.set(null);
     const body = this.buildRequest();

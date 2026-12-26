@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -15,6 +15,8 @@ import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { CountScanService } from './conteo-scan.service';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.CONTEOS;
 
@@ -27,14 +29,14 @@ interface PendingCount {
 @Component({
   selector: 'app-conteo-detail-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
+  imports: [FormFieldComponent, ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
     ScanScopeBarComponent, ScanInputDirective],
   template: `
-    <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [draggable]="false" [style]="{ width: '56rem', maxWidth: '96vw' }">
+    <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="dialog-lg">
       @if (conteo(); as c) {
-        <div class="dialog-form">
+        <div class="form">
           <p class="muted">{{ bodegaLabel() }} · {{ stateLabel() }}</p>
-          <h2 class="section-title">{{ ui.LINES }}</h2>
+          <h3 class="section-title">{{ ui.LINES }}</h3>
           <p-table [value]="c.lineas" styleClass="p-datatable-sm" dataKey="id">
             <ng-template pTemplate="header">
               <tr>
@@ -61,7 +63,7 @@ interface PendingCount {
             <app-scan-scope-bar [message]="scanUi.COUNT" />
             @if (pending().length > 0) {
               <section class="pending" [attr.aria-label]="scanUi.COUNT_PENDING_TITLE">
-                <h2 class="section-title">{{ scanUi.COUNT_PENDING_TITLE }}</h2>
+                <h3 class="section-title">{{ scanUi.COUNT_PENDING_TITLE }}</h3>
                 <p class="muted">{{ scanUi.COUNT_PENDING_HINT }}</p>
                 <p-table [value]="pending()" styleClass="p-datatable-sm" dataKey="containerId">
                   <ng-template pTemplate="header">
@@ -89,19 +91,17 @@ interface PendingCount {
               </section>
             }
             <form [formGroup]="form" (ngSubmit)="register()" class="register" scanInput scanEditableOnly
-              (scanned)="scanHandler.handle($event)">
+              (scanned)="scanHandler.handle($event)" novalidate>
               <div class="form-grid">
-                <div class="form-field">
-                  <label for="cd-cont">{{ form_.CONTAINER }}</label>
-                  <app-contenedor-picker inputId="cd-cont" formControlName="contenedorId" [bodegaId]="c.bodegaId" [invalid]="invalid('contenedorId')" />
-                </div>
-                <div class="form-field">
-                  <label for="cd-qty">{{ ui.COUNTED_QUANTITY }}</label>
-                  <p-inputNumber inputId="cd-qty" formControlName="cantidadContada" [min]="0" [maxFractionDigits]="4" [invalid]="invalid('cantidadContada')" />
-                </div>
-                <div class="form-field line-remove">
-                  <p-button type="submit" [label]="ui.REGISTER" icon="pi pi-plus" [loading]="saving()" />
-                </div>
+                <app-form-field [label]="form_.CONTAINER" for="cd-cont" [control]="form.controls.contenedorId">
+                  <app-contenedor-picker inputId="cd-cont" formControlName="contenedorId" [bodegaId]="c.bodegaId" />
+                </app-form-field>
+                <app-form-field [label]="ui.COUNTED_QUANTITY" for="cd-qty" [control]="form.controls.cantidadContada">
+                  <p-inputNumber inputId="cd-qty" formControlName="cantidadContada" [min]="0" [maxFractionDigits]="4" />
+                </app-form-field>
+              </div>
+              <div class="form-actions">
+                <p-button type="submit" [label]="ui.REGISTER" icon="pi pi-plus" [loading]="saving()" />
               </div>
             </form>
           }
@@ -114,19 +114,20 @@ interface PendingCount {
     </p-dialog>
   `,
   styles: [`
-    .section-title { margin: 0; font-size: 1.1rem; }
+    .section-title { margin: 0; font-size: 1rem; }
+    .muted { margin: 0; color: var(--p-text-muted-color); }
     .num { text-align: right; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .pending { display: flex; flex-direction: column; gap: 0.5rem; }
     .pending-actions { display: flex; justify-content: flex-end; }
-    .register { border-top: 1px solid var(--p-content-border-color); padding-top: 1rem; }
+    .register { display: grid; gap: var(--form-gap); border-top: 1px solid var(--p-content-border-color); padding-top: var(--form-gap); }
   `],
-  styleUrl: '../operacion-dialog.scss',
 })
 export class ConteoDetailDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly conteos = inject(ConteoFisicoService);
   private readonly warehouses = inject(WarehouseCacheService);
   readonly containers = inject(ContenedorCacheService);
@@ -167,16 +168,14 @@ export class ConteoDetailDialogComponent {
     });
   }
 
-  invalid(name: 'contenedorId' | 'cantidadContada'): boolean {
-    const c = this.form.controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
   register(): void {
     const conteo = this.conteo();
     if (!conteo || this.saving()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      focusFirstError(this.injector);
+      return;
+    }
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.message.set(null);

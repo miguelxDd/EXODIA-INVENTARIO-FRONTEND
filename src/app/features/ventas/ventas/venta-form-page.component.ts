@@ -26,6 +26,9 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate } from './venta-utils';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -67,7 +70,7 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
 @Component({
   selector: 'app-venta-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
     TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective,
@@ -89,54 +92,41 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
         <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="loadSale()" /></div>
       </div>
     } @else {
-      <form [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate scanInput scanEditableOnly
+      <form [formGroup]="form" (ngSubmit)="save()" class="form" novalidate scanInput scanEditableOnly
         (scanned)="scanHandler.handle($event)">
-        @if (saveError()) { <p-message severity="error" [text]="saveError()!" role="alert" /> }
+        @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" role="alert" /> }
 
-        <section class="form-grid" [attr.aria-label]="ui.SECTION_HEADER">
-          <div class="form-field">
-            <label for="ve-cliente">{{ ui.CUSTOMER }}</label>
-            <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" inputId="ve-cliente"
-              [invalid]="showError('clienteId')" />
-            @if (showError('clienteId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_HEADER">
+          <div class="form-grid form-grid--3">
+            <app-form-field [label]="ui.CUSTOMER" for="ve-cliente" [control]="form.controls.clienteId">
+              <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" inputId="ve-cliente" />
+            </app-form-field>
+            <app-form-field [label]="ui.WAREHOUSE" for="ve-bodega" [control]="form.controls.bodegaId">
+              @if (warehousesFailed()) {
+                <p-inputNumber inputId="ve-bodega" formControlName="bodegaId" [useGrouping]="false" [min]="1" [placeholder]="ui.WAREHOUSE_ID" />
+                <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
+              } @else {
+                <p-select inputId="ve-bodega" [options]="warehouses()" formControlName="bodegaId" optionLabel="nombre" optionValue="id"
+                  [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body" [loading]="warehousesLoading()" />
+              }
+            </app-form-field>
+            <div class="form-field">
+              <span class="field-label" id="ve-tipo-label">{{ ui.DOCUMENT_TYPE }}</span>
+              <p-selectButton [options]="documentOptions" formControlName="tipoDocumento" optionLabel="label"
+                optionValue="value" [allowEmpty]="false" ariaLabelledBy="ve-tipo-label" />
+              <small class="field-hint" id="ve-tipo-note">{{ documentNote() }}</small>
+            </div>
+            <app-form-field [label]="ui.DATE" for="ve-fecha" [control]="form.controls.fecha">
+              <p-datepicker inputId="ve-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="ui.NOTES" for="ve-notas" [control]="form.controls.observaciones">
+              <textarea id="ve-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>
+            </app-form-field>
           </div>
-          <div class="form-field">
-            <label for="ve-bodega">{{ ui.WAREHOUSE }}</label>
-            @if (warehousesFailed()) {
-              <p-inputNumber inputId="ve-bodega" formControlName="bodegaId" [useGrouping]="false" [min]="1"
-                [invalid]="showError('bodegaId')" [placeholder]="ui.WAREHOUSE_ID" />
-              <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
-            } @else {
-              <p-select inputId="ve-bodega" [options]="warehouses()" formControlName="bodegaId"
-                optionLabel="nombre" optionValue="id" [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body"
-                [loading]="warehousesLoading()" [invalid]="showError('bodegaId')" [style]="{ width: '100%' }" />
-            }
-            @if (showError('bodegaId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-          </div>
-          <div class="form-field">
-            <span class="label" id="ve-tipo-label">{{ ui.DOCUMENT_TYPE }}</span>
-            <p-selectButton [options]="documentOptions" formControlName="tipoDocumento" optionLabel="label"
-              optionValue="value" [allowEmpty]="false" ariaLabelledBy="ve-tipo-label" />
-            <small class="muted" id="ve-tipo-note">{{ documentNote() }}</small>
-          </div>
-          <div class="form-field">
-            <label for="ve-fecha">{{ ui.DATE }}</label>
-            <p-datepicker inputId="ve-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true"
-              appendTo="body" [invalid]="showError('fecha')" [style]="{ width: '100%' }" />
-            @if (showError('fecha')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-          </div>
-          <div class="form-field wide">
-            <label for="ve-notas">{{ ui.NOTES }}</label>
-            <textarea id="ve-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>
-          </div>
-        </section>
+        </app-form-section>
 
-        <section aria-labelledby="ve-lines-title">
-          <div class="section-head">
-            <h2 id="ve-lines-title">{{ ui.SECTION_LINES }}</h2>
-            <p-button [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small"
-              (onClick)="addLine()" />
-          </div>
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_LINES">
+          <p-button sectionActions type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small" (onClick)="addLine()" />
 
           <app-scan-scope-bar [message]="scanUi.SALE" />
 
@@ -157,41 +147,24 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
           <div formArrayName="lineas" class="lines">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <div class="form-field product">
-                  <label [for]="'ve-prod-' + i">{{ ui.PRODUCT }}</label>
-                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i"
-                    [invalid]="lineInvalid(line, 'productoId')" />
-                  @if (lineInvalid(line, 'productoId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-                </div>
-                <div class="form-field">
-                  <label [for]="'ve-uni-' + i">{{ ui.UNIT }}</label>
+                <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId">
+                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" />
+                </app-form-field>
+                <app-form-field [label]="ui.UNIT" [for]="'ve-uni-' + i" [control]="line.controls.unidadId">
                   <p-select [inputId]="'ve-uni-' + i" [options]="units()" formControlName="unidadId" optionLabel="nombre"
-                    optionValue="id" [placeholder]="ui.UNIT_PLACEHOLDER" appendTo="body" [loading]="unitsLoading()"
-                    [invalid]="lineInvalid(line, 'unidadId')" [style]="{ width: '100%' }" />
-                  @if (lineInvalid(line, 'unidadId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-                </div>
-                <div class="form-field">
-                  <label [for]="'ve-cant-' + i">{{ ui.QUANTITY }}</label>
-                  <p-inputNumber [inputId]="'ve-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4"
-                    [invalid]="lineInvalid(line, 'cantidad')" [useGrouping]="false" />
-                  @if (lineInvalid(line, 'cantidad')) { <small class="field-error">{{ ui.QUANTITY_POSITIVE }}</small> }
-                </div>
-                <div class="form-field">
-                  <label [for]="'ve-precio-' + i">{{ priceLabel() }}</label>
+                    optionValue="id" [placeholder]="ui.UNIT_PLACEHOLDER" appendTo="body" [loading]="unitsLoading()" />
+                </app-form-field>
+                <app-form-field [label]="ui.QUANTITY" [for]="'ve-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
+                  <p-inputNumber [inputId]="'ve-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
+                </app-form-field>
+                <app-form-field [label]="priceLabel()" [for]="'ve-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
                   <p-inputNumber [inputId]="'ve-precio-' + i" formControlName="precioUnitario" [min]="0"
-                    mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2"
-                    [invalid]="lineInvalid(line, 'precioUnitario')" />
-                  @if (lineInvalid(line, 'precioUnitario')) { <small class="field-error">{{ ui.PRICE_NON_NEGATIVE }}</small> }
-                </div>
-                <div class="form-field">
-                  <label [for]="'ve-desc-' + i">{{ ui.DISCOUNT }}</label>
+                    mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
+                </app-form-field>
+                <app-form-field [label]="ui.DISCOUNT" [for]="'ve-desc-' + i" [control]="line.controls.descuento" [error]="(submitted() || line.touched) && (line.hasError('discount') || line.controls.descuento.invalid) ? ui.DISCOUNT_INVALID : null">
                   <p-inputNumber [inputId]="'ve-desc-' + i" formControlName="descuento" [min]="0"
-                    mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="2" [minFractionDigits]="2"
-                    [invalid]="(submitted() || line.touched) && (line.hasError('discount') || line.controls.descuento.invalid)" />
-                  @if ((submitted() || line.touched) && (line.hasError('discount') || line.controls.descuento.invalid)) {
-                    <small class="field-error">{{ ui.DISCOUNT_INVALID }}</small>
-                  }
-                </div>
+                    mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="2" [minFractionDigits]="2" />
+                </app-form-field>
                 <div class="form-field subtotal">
                   <span class="label">{{ ui.AMOUNT }}</span>
                   <strong>{{ amounts()[i] | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
@@ -211,11 +184,11 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
             </dl>
             <small class="muted">{{ ui.PREVIEW_NOTE }}</small>
           </aside>
-        </section>
+        </app-form-section>
 
         @if (submitted() && form.invalid) { <p-message severity="warn" [text]="ui.INVALID_SUMMARY" role="alert" /> }
 
-        <div class="actions">
+        <div class="form-actions form-actions--sticky">
           <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
           <p-button type="submit" icon="pi pi-check" [label]="editing() ? common.SAVE : common.CREATE" [loading]="saving()" />
         </div>
@@ -225,9 +198,6 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1.5rem; }
     .muted { color: var(--p-text-muted-color); font-weight: 400; }
-    .wide { grid-column: 1 / -1; }
-    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
-    .section-head h2 { margin: 0; font-size: 1.15rem; }
     .lines { display: flex; flex-direction: column; gap: 0.75rem; container-type: inline-size; }
     .line {
       display: grid; gap: 0.75rem; align-items: start; padding: 0.75rem;
@@ -236,7 +206,6 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
     }
     .units-error { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
     .subtotal { justify-content: center; }
-    .label { font-size: 0.875rem; color: var(--p-text-muted-color); }
     .preview {
       margin: 1rem 0 0 auto; width: min(24rem, 100%); padding: 1rem;
       border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);
@@ -247,10 +216,9 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
     .preview dl > div { display: flex; justify-content: space-between; gap: 1rem; }
     .preview dd { margin: 0; }
     .preview .grand { font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--p-content-border-color); padding-top: 0.5rem; }
-    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
     @container (min-width: 60rem) {
       .line {
-        grid-template-columns: minmax(12rem, 3fr) minmax(7rem, 1.2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+        grid-template-columns: minmax(12rem, 2.4fr) minmax(9.5rem, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, .9fr) auto;
       }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
@@ -324,16 +292,6 @@ export class VentaFormPageComponent {
     if (this.saleId !== null) { this.loadSale(); } else { this.addLine(); }
   }
 
-  showError(name: 'clienteId' | 'bodegaId' | 'fecha'): boolean {
-    const control = this.form.controls[name];
-    return control.invalid && (control.touched || this.submitted());
-  }
-
-  lineInvalid(line: LineForm, name: keyof LineForm['controls']): boolean {
-    const control = line.controls[name];
-    return control.invalid && (control.touched || this.submitted());
-  }
-
   addLine(): void {
     const line = newLine();
     // The product's base unit is the sensible default; the user can still change it.
@@ -398,7 +356,7 @@ export class VentaFormPageComponent {
     this.submitted.set(true);
     this.saveError.set(null);
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.lines.length === 0) { return; }
+    if (this.form.invalid || this.lines.length === 0) { focusFirstError(this.injector); return; }
     const request = this.toRequest();
     const current = this.sale();
     this.saving.set(true);

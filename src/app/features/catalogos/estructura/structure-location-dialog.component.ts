@@ -10,61 +10,52 @@ import { ESTRUCTURA_UI, LOCATION_TYPE_OPTIONS, ZONE_TYPE_OPTIONS } from '@core/c
 import { NodoResponse, UbicacionResponse } from '@core/models';
 import { StructureService } from '@core/services';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 const UI = ESTRUCTURA_UI.LOCATION_DIALOG;
 
 @Component({
   selector: 'app-structure-location-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, MessageModule],
+  imports: [FormFieldComponent, ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, MessageModule],
   template: `
     <p-dialog [header]="title()" [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true" [draggable]="false"
-      [style]="{ width: 'min(36rem, 96vw)' }">
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
-        @if (error()) { <p-message severity="error" [text]="error()!" styleClass="full-row" /> }
-        <div class="form-field">
-          <label for="loc-position">{{ ui.POSITION }}</label>
-          <input id="loc-position" pInputText formControlName="posicion" maxlength="20" aria-describedby="loc-position-help" />
-          <small id="loc-position-help" class="hint">{{ ui.POSITION_HELP }}</small>
+      styleClass="dialog-md">
+      <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
+        <div class="form-grid">
+          <app-form-field [label]="ui.POSITION" for="loc-position" [hint]="ui.POSITION_HELP">
+            <input id="loc-position" pInputText formControlName="posicion" maxlength="20" />
+          </app-form-field>
+          <app-form-field [label]="ui.CODE" for="loc-code" [hint]="ui.CODE_HELP">
+            <input id="loc-code" pInputText formControlName="codigo" maxlength="50" />
+          </app-form-field>
+          @if (needOne()) { <small class="field-error span-full" role="alert">{{ ui.NEED_ONE }}</small> }
+          <app-form-field class="span-full" [label]="ui.NAME" for="loc-name">
+            <input id="loc-name" pInputText formControlName="nombre" maxlength="200" />
+          </app-form-field>
+          <app-form-field [label]="ui.BARCODE" for="loc-barcode">
+            <input id="loc-barcode" pInputText formControlName="codigoBarras" maxlength="100" />
+          </app-form-field>
+          <app-form-field [label]="ui.TYPE" for="loc-type">
+            <p-select inputId="loc-type" formControlName="tipoUbicacion" [options]="locationTypes" optionLabel="label" optionValue="value"
+              [showClear]="true" appendTo="body" />
+          </app-form-field>
+          <app-form-field [label]="ui.ZONE_TYPE" for="loc-zone-type">
+            <p-select inputId="loc-zone-type" formControlName="tipoZona" [options]="zoneTypes" optionLabel="label" optionValue="value"
+              [showClear]="true" appendTo="body" />
+          </app-form-field>
+          <app-form-field [label]="ui.ENVIRONMENT" for="loc-environment">
+            <input id="loc-environment" pInputText formControlName="ambiente" maxlength="20" />
+          </app-form-field>
         </div>
-        <div class="form-field">
-          <label for="loc-code">{{ ui.CODE }}</label>
-          <input id="loc-code" pInputText formControlName="codigo" maxlength="50" aria-describedby="loc-code-help" />
-          <small id="loc-code-help" class="hint">{{ ui.CODE_HELP }}</small>
-        </div>
-        <div class="form-field">
-          <label for="loc-name">{{ ui.NAME }}</label>
-          <input id="loc-name" pInputText formControlName="nombre" maxlength="200" />
-        </div>
-        <div class="form-field">
-          <label for="loc-barcode">{{ ui.BARCODE }}</label>
-          <input id="loc-barcode" pInputText formControlName="codigoBarras" maxlength="100" />
-        </div>
-        <div class="form-field">
-          <label for="loc-type">{{ ui.TYPE }}</label>
-          <p-select inputId="loc-type" formControlName="tipoUbicacion" [options]="locationTypes" optionLabel="label" optionValue="value"
-            [showClear]="true" appendTo="body" [style]="{ width: '100%' }" />
-        </div>
-        <div class="form-field">
-          <label for="loc-zone-type">{{ ui.ZONE_TYPE }}</label>
-          <p-select inputId="loc-zone-type" formControlName="tipoZona" [options]="zoneTypes" optionLabel="label" optionValue="value"
-            [showClear]="true" appendTo="body" [style]="{ width: '100%' }" />
-        </div>
-        <div class="form-field">
-          <label for="loc-environment">{{ ui.ENVIRONMENT }}</label>
-          <input id="loc-environment" pInputText formControlName="ambiente" maxlength="20" />
-        </div>
-        @if (needOne()) { <small class="field-error full-row" role="alert">{{ ui.NEED_ONE }}</small> }
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CREATE }}</button>
       </form>
       <ng-template #footer>
         <p-button type="button" [label]="cancelLabel" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
         <p-button type="button" [label]="ui.CREATE" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
       </ng-template>
     </p-dialog>
-  `,
-  styles: `
-    .hint { color: var(--p-text-muted-color); }
-    .full-row { grid-column: 1 / -1; margin: 0; }
   `,
 })
 export class StructureLocationDialogComponent {

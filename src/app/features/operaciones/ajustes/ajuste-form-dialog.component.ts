@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -7,12 +7,15 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { INVENTARIO_UI } from '@core/constants';
+import { INVENTARIO_UI, FORM_UI, } from '@core/constants';
 import { CrearAjusteRequest } from '@core/models';
 import { AjusteService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.AJUSTES;
 const FORM = INVENTARIO_UI.FORM;
@@ -30,67 +33,60 @@ type LineGroup = ReturnType<typeof ajusteLine>;
 @Component({
   selector: 'app-ajuste-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule, ContenedorPickerComponent],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule, ContenedorPickerComponent],
   template: `
     <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
-      [style]="{ width: '60rem', maxWidth: '96vw' }">
+      styleClass="dialog-lg">
       @if (warehouses.bodegasFailed()) {
         <p-message severity="error" [text]="form_.LOAD_OPTIONS_ERROR" />
         <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="warehouses.loadBodegas(true)" />
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" id="ajuste-form" class="dialog-form">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="aj-bodega">{{ form_.BODEGA }}</label>
-              <p-select inputId="aj-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
-                [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [invalid]="invalid('bodegaId')" appendTo="body"
-                [emptyMessage]="form_.NO_BODEGAS" />
-              @if (invalid('bodegaId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        <form [formGroup]="form" (ngSubmit)="submit()" id="ajuste-form" class="form" novalidate>
+          @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
+          <app-form-section heading="Datos del ajuste">
+            <div class="form-grid">
+              <app-form-field [label]="form_.BODEGA" for="aj-bodega" [control]="form.controls.bodegaId">
+                <p-select inputId="aj-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                  [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" appendTo="body" [emptyMessage]="form_.NO_BODEGAS" />
+              </app-form-field>
+              <app-form-field [label]="ui.TYPE" for="aj-tipo">
+                <p-select inputId="aj-tipo" formControlName="tipoAjusteCodigo" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
+              </app-form-field>
+              <app-form-field class="span-full" [label]="ui.REASON" for="aj-motivo" [control]="form.controls.motivo">
+                <textarea pTextarea id="aj-motivo" formControlName="motivo" rows="2" maxlength="2000"></textarea>
+              </app-form-field>
             </div>
-            <div class="form-field">
-              <label for="aj-tipo">{{ ui.TYPE }}</label>
-              <p-select inputId="aj-tipo" formControlName="tipoAjusteCodigo" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
-            </div>
-          </div>
-          <div class="form-field">
-            <label for="aj-motivo">{{ ui.REASON }}</label>
-            <textarea pTextarea id="aj-motivo" formControlName="motivo" rows="2" maxlength="2000"></textarea>
-          </div>
+          </app-form-section>
 
-          <div class="lines-header">
-            <h2>{{ ui.LINES }}</h2>
-            <p-button type="button" [label]="form_.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
-          </div>
-          <div formArrayName="lineas" class="lines">
-            @for (line of lines.controls; track line; let i = $index) {
-              <div class="line" [formGroupName]="i">
-                <div class="form-grid">
-                  <div class="form-field">
-                    <label [for]="'aj-cont-' + i">{{ form_.CONTAINER }}</label>
-                    <app-contenedor-picker [inputId]="'aj-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()"
-                      [invalid]="lineInvalid(i, 'contenedorId')" />
-                  </div>
+          <app-form-section [heading]="ui.LINES">
+            <p-button sectionActions type="button" [label]="form_.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
+            <div formArrayName="lineas" class="form-lines">
+              @for (line of lines.controls; track line; let i = $index) {
+              <div class="form-line" [formGroupName]="i">
+                <div class="form-line-header">
+                  <strong>{{ formUi.LINE(i + 1) }}</strong>
+                  <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                    [ariaLabel]="form_.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
+                </div>
+                <div class="form-grid form-grid--3">
+                  <app-form-field [label]="form_.CONTAINER" [for]="'aj-cont-' + i" [control]="line.controls.contenedorId">
+                    <app-contenedor-picker [inputId]="'aj-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()" />
+                  </app-form-field>
                   @if (usesQuantity()) {
-                    <div class="form-field">
-                      <label [for]="'aj-qty-' + i">{{ ui.NEW_QUANTITY }}</label>
-                      <p-inputNumber [inputId]="'aj-qty-' + i" formControlName="cantidadNueva" [min]="0" [maxFractionDigits]="4" [invalid]="lineInvalid(i, 'cantidadNueva')" />
-                    </div>
+                    <app-form-field [label]="ui.NEW_QUANTITY" [for]="'aj-qty-' + i" [control]="line.controls.cantidadNueva">
+                      <p-inputNumber [inputId]="'aj-qty-' + i" formControlName="cantidadNueva" [min]="0" [maxFractionDigits]="4" />
+                    </app-form-field>
                   }
                   @if (usesPrice()) {
-                    <div class="form-field">
-                      <label [for]="'aj-price-' + i">{{ ui.NEW_PRICE }}</label>
-                      <p-inputNumber [inputId]="'aj-price-' + i" formControlName="precioNuevo" [min]="0" [maxFractionDigits]="4" [invalid]="lineInvalid(i, 'precioNuevo')" />
-                    </div>
+                    <app-form-field [label]="ui.NEW_PRICE" [for]="'aj-price-' + i" [control]="line.controls.precioNuevo">
+                      <p-inputNumber [inputId]="'aj-price-' + i" formControlName="precioNuevo" [min]="0" [maxFractionDigits]="4" />
+                    </app-form-field>
                   }
-                  <div class="form-field line-remove">
-                    <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [ariaLabel]="form_.REMOVE_LINE"
-                      [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
-                  </div>
                 </div>
               </div>
-            }
-          </div>
-          @if (submitError()) { <p-message severity="error" [text]="submitError()!" /> }
+              }
+            </div>
+          </app-form-section>
         </form>
       }
       <ng-template #footer>
@@ -99,11 +95,12 @@ type LineGroup = ReturnType<typeof ajusteLine>;
       </ng-template>
     </p-dialog>
   `,
-  styleUrl: '../operacion-dialog.scss',
 })
 export class AjusteFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  readonly formUi = FORM_UI;
+  private readonly injector = inject(Injector);
   private readonly ajustes = inject(AjusteService);
   private readonly submission = new IdempotentSubmission();
   readonly warehouses = inject(WarehouseCacheService);
@@ -147,20 +144,13 @@ export class AjusteFormDialogComponent {
     if (this.lines.length > 1) this.lines.removeAt(index);
   }
 
-  invalid(name: 'bodegaId'): boolean {
-    const c = this.form.controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
-  lineInvalid(index: number, name: 'contenedorId' | 'cantidadNueva' | 'precioNuevo'): boolean {
-    const c = this.lines.at(index).controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
   submit(): void {
     if (this.saving()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      focusFirstError(this.injector);
+      return;
+    }
     this.saving.set(true);
     this.submitError.set(null);
     const body = this.buildRequest();

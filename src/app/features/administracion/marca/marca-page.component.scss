@@ -1,17 +1,11 @@
 .brand-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); gap: 1.5rem; align-items: start; }
 @media (max-width: 62rem) { .brand-layout { grid-template-columns: minmax(0, 1fr); } }
-.brand-form, .brand-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.brand-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .panel { background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: 0.75rem; padding: 1rem 1.25rem; }
 .panel h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
-.wide { grid-column: 1 / -1; }
-.field-hint { color: var(--p-text-muted-color); }
-.field-error { color: var(--p-red-500); }
-.static-label { font-weight: 500; }
-.static-value { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
 .color-row { display: flex; gap: 0.5rem; align-items: center; }
 .color-row input[pInputText] { flex: 1; min-width: 0; }
 .color-swatch { width: 2.5rem; height: 2.5rem; padding: 0.15rem; border: 1px solid var(--p-content-border-color); border-radius: 0.5rem; background: var(--p-content-background); cursor: pointer; }
-.form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
 .retry { display: inline-block; margin-top: 0.75rem; }
 
 .logo-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 0; border-top: 1px solid var(--p-content-border-color); }

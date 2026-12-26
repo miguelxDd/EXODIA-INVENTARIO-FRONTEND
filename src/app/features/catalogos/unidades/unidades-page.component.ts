@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -12,8 +12,11 @@ import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { UnidadService } from '@core/services';
-import { UI_MESSAGES } from '@core/constants';
+import { ALMACENES_UI, UI_MESSAGES } from '@core/constants';
 import { UnidadResponse, CrearUnidadRequest, ActualizarUnidadRequest } from '@core/models';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
+import { notBlank } from '@shared/forms/form-validators';
 
 type UnidadForm = FormGroup<{
   codigo: FormControl<string>;
@@ -29,7 +32,7 @@ type UnidadRow = UnidadResponse & {
   selector: 'app-unidades-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [FormFieldComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, ConfirmDialogModule,
     DialogModule, InputTextModule, ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
   ],
@@ -39,10 +42,10 @@ type UnidadRow = UnidadResponse & {
 
     <div class="page-header">
       <div>
-        <h1>Unidades de Medida</h1>
-        <p>Catálogo de unidades</p>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button label="Nueva Unidad" icon="pi pi-plus" (onClick)="abrirDialogo()" />
+      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="abrirDialogo()" />
     </div>
 
     @if (cargando()) {
@@ -53,9 +56,9 @@ type UnidadRow = UnidadResponse & {
       <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" >
         <ng-template pTemplate="header">
           <tr>
-            <th>Código</th>
-            <th>Nombre</th>
-            <th>Abreviatura</th>
+            <th>{{ common.CODE }}</th>
+            <th>{{ common.NAME }}</th>
+            <th>{{ ui.ABBREVIATION }}</th>
             <th style="width: 6rem"></th>
           </tr>
         </ng-template>
@@ -71,7 +74,7 @@ type UnidadRow = UnidadResponse & {
                   [text]="true"
                   [rounded]="true"
                   severity="secondary"
-                  pTooltip="Editar"
+                  [pTooltip]="common.EDIT"
                   tooltipPosition="top"
                   (onClick)="abrirEdicion(u)"
                 />
@@ -80,7 +83,7 @@ type UnidadRow = UnidadResponse & {
                   [text]="true"
                   [rounded]="true"
                   severity="danger"
-                  pTooltip="Desactivar"
+                  [pTooltip]="common.DEACTIVATE"
                   tooltipPosition="top"
                   (onClick)="confirmarDesactivar(u)"
                 />
@@ -89,78 +92,55 @@ type UnidadRow = UnidadResponse & {
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="4" class="empty-msg">No hay unidades registradas.</td></tr>
+          <tr><td colspan="4" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
     }
 
     <p-dialog
-      [header]="editingId() ? 'Editar Unidad' : 'Nueva Unidad'"
+      [header]="editingId() ? ui.EDIT_TITLE : ui.NEW_TITLE"
       [(visible)]="dialogoVisible"
       [modal]="true"
-      [style]="{ width: 'min(420px, 92vw)' }"
+      [draggable]="false"
+      styleClass="dialog-sm"
       (onHide)="resetDialog()"
     >
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="guardar()">
+      <form class="form" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         @if (saveError()) {
-          <p-message severity="error" [text]="saveError()!" />
+          <p-message class="form-alert" severity="error" [text]="saveError()!" />
         }
-
-        <div class="field">
-          <label for="unidad-codigo">Código</label>
-          <input
-            id="unidad-codigo"
-            pInputText
-            formControlName="codigo"
-            [readonly]="!!editingId()"
-            aria-describedby="unidad-codigo-error"
-          />
-          @if (form.controls.codigo.invalid && (form.controls.codigo.touched || submitted())) {
-            <small id="unidad-codigo-error" class="field-error">{{ requiredFieldMessage }}</small>
-          }
+        <div class="form-grid form-grid--1">
+          <app-form-field [label]="common.CODE" for="unidad-codigo" [control]="form.controls.codigo"
+            [hint]="editingId() ? common.CODE_LOCKED : ui.CODE_HELP">
+            <input id="unidad-codigo" pInputText formControlName="codigo" [readonly]="!!editingId()" maxlength="20" autocomplete="off" />
+          </app-form-field>
+          <app-form-field [label]="common.NAME" for="unidad-nombre" [control]="form.controls.nombre">
+            <input id="unidad-nombre" pInputText formControlName="nombre" maxlength="100" [placeholder]="ui.PLACEHOLDERS.NAME" />
+          </app-form-field>
+          <app-form-field [label]="ui.ABBREVIATION" for="unidad-abreviatura" [control]="form.controls.abreviatura"
+            [hint]="ui.ABBREVIATION_HELP">
+            <input id="unidad-abreviatura" pInputText formControlName="abreviatura" maxlength="10" [placeholder]="ui.PLACEHOLDERS.ABBREVIATION" />
+          </app-form-field>
         </div>
-        <div class="field">
-          <label for="unidad-nombre">Nombre</label>
-          <input id="unidad-nombre" pInputText formControlName="nombre" aria-describedby="unidad-nombre-error" />
-          @if (form.controls.nombre.invalid && (form.controls.nombre.touched || submitted())) {
-            <small id="unidad-nombre-error" class="field-error">{{ requiredFieldMessage }}</small>
-          }
-        </div>
-        <div class="field">
-          <label for="unidad-abreviatura">Abreviatura</label>
-          <input id="unidad-abreviatura" pInputText formControlName="abreviatura" placeholder="ej. kg, m, pz" />
-        </div>
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ common.SAVE }}</button>
       </form>
       <ng-template pTemplate="footer">
-        <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="dialogoVisible = false" />
-        <p-button
-          [label]="editingId() ? 'Guardar' : 'Crear'"
-          icon="pi pi-check"
-          (onClick)="guardar()"
-          [loading]="guardando()"
-        />
+        <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogoVisible = false" />
+        <p-button [label]="editingId() ? common.SAVE : common.CREATE" icon="pi pi-check" (onClick)="guardar()" [loading]="guardando()" />
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
-    .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
-    .form-grid { display: grid; gap: 1rem; }
-    .field { display: grid; gap: 0.35rem; }
-    .field label { font-size: 0.85rem; font-weight: 600; }
-    .field input { width: 100%; }
-    .field-error { color: var(--p-red-500); font-size: 0.8rem; }
-    .action-buttons { display: flex; gap: 0.25rem; justify-content: flex-end; }
-  `],
 })
 export class UnidadesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  readonly ui = ALMACENES_UI.UNIDADES;
+  readonly common = ALMACENES_UI.COMMON;
+  private readonly injector = inject(Injector);
   private readonly unidadService = inject(UnidadService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
 
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
-  readonly requiredFieldMessage = UI_MESSAGES.REQUIRED_FIELD;
   readonly unidades = signal<UnidadResponse[]>([]);
   readonly rows = computed<UnidadRow[]>(() =>
     this.unidades().map(item => ({
@@ -178,8 +158,8 @@ export class UnidadesPageComponent implements OnInit {
   dialogoVisible = false;
 
   readonly form: UnidadForm = new FormGroup({
-    codigo: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    codigo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
+    nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     abreviatura: new FormControl('', { nonNullable: true }),
   });
 
@@ -225,6 +205,7 @@ export class UnidadesPageComponent implements OnInit {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
 
@@ -236,7 +217,7 @@ export class UnidadesPageComponent implements OnInit {
         next: () => {
           this.dialogoVisible = false;
           this.guardando.set(false);
-          this.messageService.add({ severity: 'success', summary: 'Unidad actualizada', detail: UI_MESSAGES.UPDATE_UNIDAD_SUCCESS });
+          this.messageService.add({ severity: 'success', summary: this.ui.UPDATED, detail: UI_MESSAGES.UPDATE_UNIDAD_SUCCESS });
           this.resetDialog();
           this.cargar();
         },
@@ -250,7 +231,7 @@ export class UnidadesPageComponent implements OnInit {
         next: () => {
           this.dialogoVisible = false;
           this.guardando.set(false);
-          this.messageService.add({ severity: 'success', summary: 'Unidad creada', detail: UI_MESSAGES.CREATE_UNIDAD_SUCCESS });
+          this.messageService.add({ severity: 'success', summary: this.ui.CREATED, detail: UI_MESSAGES.CREATE_UNIDAD_SUCCESS });
           this.resetDialog();
           this.cargar();
         },
@@ -264,11 +245,11 @@ export class UnidadesPageComponent implements OnInit {
 
   confirmarDesactivar(unidad: UnidadResponse): void {
     this.confirmationService.confirm({
-      message: '¿Estás seguro de que deseas desactivar esta unidad? Esta acción no se puede deshacer.',
-      header: `Desactivar ${unidad.nombre}`,
+      message: this.ui.DEACTIVATE_CONFIRM,
+      header: this.common.DEACTIVATE_TITLE(unidad.nombre),
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Desactivar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: this.common.DEACTIVATE,
+      rejectLabel: this.common.CANCEL,
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => this.desactivar(unidad.id),
     });
@@ -286,11 +267,11 @@ export class UnidadesPageComponent implements OnInit {
   private desactivar(id: number): void {
     this.unidadService.desactivar(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Unidad desactivada', detail: 'La unidad fue desactivada correctamente.' });
+        this.messageService.add({ severity: 'success', summary: this.ui.DEACTIVATED, detail: this.ui.DEACTIVATED_DETAIL });
         this.cargar();
       },
       error: (err: any) => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.userMessage ?? 'No se pudo desactivar la unidad. Intenta de nuevo.' });
+        this.messageService.add({ severity: 'error', summary: this.common.ERROR, detail: err?.userMessage ?? this.ui.DEACTIVATE_ERROR });
       },
     });
   }

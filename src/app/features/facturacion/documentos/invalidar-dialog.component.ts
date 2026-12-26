@@ -21,12 +21,13 @@ type PersonGroup = FormGroup<{
 }>;
 
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 @Component({
   selector: 'app-invalidar-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, TextareaModule, MessageModule, ConfirmDialogModule, CredentialsNoticeComponent],
+  imports: [FormFieldComponent, ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, TextareaModule, MessageModule, ConfirmDialogModule, CredentialsNoticeComponent],
   template: `
     <p-confirmDialog key="invalidate" />
     <p-dialog
@@ -34,56 +35,42 @@ import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials
       [visible]="visible()"
       (visibleChange)="!$event && cancel()"
       [modal]="true"
-      [style]="{ width: 'min(44rem, 96vw)' }"
+      [draggable]="false"
+      styleClass="dialog-md"
     >
-      <form [formGroup]="form" (ngSubmit)="confirm()" class="invalidate-form">
+      <form [formGroup]="form" (ngSubmit)="confirm()" class="form" novalidate>
         <p-message severity="warn" [text]="ui.INVALIDATE_WARNING" />
         @if (credentialsMissing()) {
           <app-credentials-notice />
         } @else if (error()) {
-          <p-message severity="error" [text]="error()" />
+          <p-message class="form-alert" severity="error" [text]="error()" />
         }
         <div class="form-grid">
-          <div class="form-field">
-            <label for="inv-type">{{ ui.CANCEL_TYPE }}</label>
+          <app-form-field [label]="ui.CANCEL_TYPE" for="inv-type">
             <p-select inputId="inv-type" formControlName="tipoAnulacion" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
-          </div>
+          </app-form-field>
           @if (needsReplacement()) {
-            <div class="form-field">
-              <label for="inv-replacement">{{ ui.REPLACEMENT_CODE }}</label>
+            <app-form-field [label]="ui.REPLACEMENT_CODE" for="inv-replacement" [control]="form.controls.codigoGeneracionR" [required]="true" [error]="showError('codigoGeneracionR') ? form_.REQUIRED : null">
               <input id="inv-replacement" pInputText formControlName="codigoGeneracionR" autocomplete="off" />
-              @if (showError('codigoGeneracionR')) {
-                <small class="field-error">{{ form_.REQUIRED }}</small>
-              }
-            </div>
+            </app-form-field>
           }
-        </div>
-        <div class="form-field">
-          <label for="inv-reason">{{ ui.CANCEL_REASON }}</label>
-          <textarea id="inv-reason" pTextarea rows="2" formControlName="motivoAnulacion"></textarea>
+          <app-form-field class="span-full" [label]="ui.CANCEL_REASON" for="inv-reason">
+            <textarea id="inv-reason" pTextarea rows="2" formControlName="motivoAnulacion"></textarea>
+          </app-form-field>
         </div>
         @for (person of persons; track person.key) {
-          <fieldset [formGroupName]="person.key">
+          <fieldset class="form-fieldset" [formGroupName]="person.key">
             <legend>{{ person.label }}</legend>
             <div class="form-grid">
-              <div class="form-field">
-                <label [for]="person.key + '-name'">{{ ui.PERSON_NAME }}</label>
+              <app-form-field class="span-full" [label]="ui.PERSON_NAME" [for]="person.key + '-name'" [control]="form.get(person.key + '.nombre')">
                 <input [id]="person.key + '-name'" pInputText formControlName="nombre" autocomplete="off" />
-                @if (showError(person.key + '.nombre')) {
-                  <small class="field-error">{{ form_.REQUIRED }}</small>
-                }
-              </div>
-              <div class="form-field">
-                <label [for]="person.key + '-type'">{{ ui.PERSON_DOC_TYPE }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.PERSON_DOC_TYPE" [for]="person.key + '-type'">
                 <p-select [inputId]="person.key + '-type'" formControlName="tipoDocumento" [options]="docTypes" optionLabel="label" optionValue="value" appendTo="body" />
-              </div>
-              <div class="form-field">
-                <label [for]="person.key + '-number'">{{ ui.PERSON_DOC_NUMBER }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.PERSON_DOC_NUMBER" [for]="person.key + '-number'" [control]="form.get(person.key + '.numDocumento')">
                 <input [id]="person.key + '-number'" pInputText formControlName="numDocumento" autocomplete="off" />
-                @if (showError(person.key + '.numDocumento')) {
-                  <small class="field-error">{{ form_.REQUIRED }}</small>
-                }
-              </div>
+              </app-form-field>
             </div>
           </fieldset>
         }
@@ -93,11 +80,6 @@ import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials
         <p-button [label]="ui.INVALIDATE_SUBMIT" severity="danger" icon="pi pi-ban" [loading]="saving()" (onClick)="confirm()" />
       </ng-template>
     </p-dialog>
-  `,
-  styles: `
-    .invalidate-form { display: flex; flex-direction: column; gap: 1rem; }
-    fieldset { border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); padding: 0.75rem 1rem 1rem; }
-    legend { font-weight: 600; padding: 0 0.5rem; }
   `,
 })
 export class InvalidarDialogComponent {

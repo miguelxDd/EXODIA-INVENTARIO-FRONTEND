@@ -116,7 +116,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
       {
         id: 'catalogs-bodegas',
         label: 'Bodegas',
-        description: 'Administracion de bodegas y centros de almacenamiento.',
+        description: 'Administración de bodegas y centros de almacenamiento.',
         path: '/catalogos/bodegas',
         icon: 'pi pi-warehouse',
         featureKey: 'catalogs.warehouses',

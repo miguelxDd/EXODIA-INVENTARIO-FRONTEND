@@ -64,7 +64,7 @@ export const VENTAS_UI = {
     NEW_TITLE: 'Nueva venta',
     EDIT_TITLE: 'Editar venta',
     SUBTITLE: 'Completa la cabecera y las líneas. La venta se crea en borrador; después se confirma, se despacha y se factura.',
-    SECTION_HEADER: 'Cabecera',
+    SECTION_HEADER: 'Datos de la venta',
     SECTION_LINES: 'Líneas',
     CUSTOMER: 'Cliente',
     WAREHOUSE: 'Bodega de despacho',

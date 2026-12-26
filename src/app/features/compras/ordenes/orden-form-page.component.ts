@@ -23,6 +23,9 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { UiError, fromIsoDate, roundQuantity, serverDetail, toIsoDate } from './orden-utils';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -59,7 +62,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
 @Component({
   selector: 'app-orden-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective,
@@ -81,55 +84,39 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
         <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="loadOrder()" /></div>
       </div>
     } @else {
-      <form [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate scanInput scanEditableOnly
+      <form [formGroup]="form" (ngSubmit)="save()" class="form" novalidate scanInput scanEditableOnly
         (scanned)="scanHandler.handle($event)">
-        @if (saveError()) { <p-message severity="error" [text]="saveError()!" role="alert" /> }
+        @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" role="alert" /> }
 
-        <section class="form-grid" [attr.aria-label]="ui.SECTION_HEADER">
-          <div class="form-field">
-            <label for="oc-proveedor">{{ ui.SUPPLIER }}</label>
-            <app-tercero-picker formControlName="proveedorId" partyRole="PROVEEDOR" inputId="oc-proveedor"
-              [invalid]="showError('proveedorId')" />
-            @if (showError('proveedorId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_HEADER">
+          <div class="form-grid form-grid--3">
+            <app-form-field [label]="ui.SUPPLIER" for="oc-proveedor" [control]="form.controls.proveedorId">
+              <app-tercero-picker formControlName="proveedorId" partyRole="PROVEEDOR" inputId="oc-proveedor" />
+            </app-form-field>
+            <app-form-field [label]="ui.WAREHOUSE" for="oc-bodega" [control]="form.controls.bodegaDestinoId">
+              @if (warehousesFailed()) {
+                <p-inputNumber inputId="oc-bodega" formControlName="bodegaDestinoId" [useGrouping]="false" [min]="1" [placeholder]="ui.WAREHOUSE_ID" />
+                <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
+              } @else {
+                <p-select inputId="oc-bodega" [options]="warehouses()" formControlName="bodegaDestinoId" optionLabel="nombre" optionValue="id"
+                  [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body" [loading]="warehousesLoading()" />
+              }
+            </app-form-field>
+            <app-form-field [label]="ui.ISSUE_DATE" for="oc-emision" [control]="form.controls.fechaEmision">
+              <p-datepicker inputId="oc-emision" formControlName="fechaEmision" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="ui.EXPECTED_DATE" for="oc-entrega" [error]="submitted() && form.hasError('dateOrder') ? ui.DATE_ORDER : null">
+              <p-datepicker inputId="oc-entrega" formControlName="fechaEntregaEsperada" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
+                appendTo="body" [minDate]="form.controls.fechaEmision.value" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="ui.NOTES" for="oc-notas" [control]="form.controls.observaciones">
+              <textarea id="oc-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>
+            </app-form-field>
           </div>
-          <div class="form-field">
-            <label for="oc-bodega">{{ ui.WAREHOUSE }}</label>
-            @if (warehousesFailed()) {
-              <p-inputNumber inputId="oc-bodega" formControlName="bodegaDestinoId" [useGrouping]="false" [min]="1"
-                [invalid]="showError('bodegaDestinoId')" [placeholder]="ui.WAREHOUSE_ID" />
-              <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
-            } @else {
-              <p-select inputId="oc-bodega" [options]="warehouses()" formControlName="bodegaDestinoId"
-                optionLabel="nombre" optionValue="id" [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body"
-                [loading]="warehousesLoading()" [invalid]="showError('bodegaDestinoId')" [style]="{ width: '100%' }" />
-            }
-            @if (showError('bodegaDestinoId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-          </div>
-          <div class="form-field">
-            <label for="oc-emision">{{ ui.ISSUE_DATE }}</label>
-            <p-datepicker inputId="oc-emision" formControlName="fechaEmision" dateFormat="dd/mm/yy" [showIcon]="true"
-              appendTo="body" [invalid]="showError('fechaEmision')" [style]="{ width: '100%' }" />
-            @if (showError('fechaEmision')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-          </div>
-          <div class="form-field">
-            <label for="oc-entrega">{{ ui.EXPECTED_DATE }}</label>
-            <p-datepicker inputId="oc-entrega" formControlName="fechaEntregaEsperada" dateFormat="dd/mm/yy"
-              [showIcon]="true" [showClear]="true" appendTo="body" [minDate]="form.controls.fechaEmision.value"
-              [invalid]="submitted() && form.hasError('dateOrder')" [style]="{ width: '100%' }" />
-            @if (submitted() && form.hasError('dateOrder')) { <small class="field-error">{{ ui.DATE_ORDER }}</small> }
-          </div>
-          <div class="form-field wide">
-            <label for="oc-notas">{{ ui.NOTES }}</label>
-            <textarea id="oc-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>
-          </div>
-        </section>
+        </app-form-section>
 
-        <section aria-labelledby="oc-lines-title">
-          <div class="section-head">
-            <h2 id="oc-lines-title">{{ ui.SECTION_LINES }}</h2>
-            <p-button [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small"
-              (onClick)="addLine()" />
-          </div>
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_LINES">
+          <p-button sectionActions type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small" (onClick)="addLine()" />
 
           <app-scan-scope-bar [message]="scanUi.PURCHASE_ORDER" />
 
@@ -143,25 +130,16 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
           <div formArrayName="lineas" class="lines">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <div class="form-field product">
-                  <label [for]="'oc-prod-' + i">{{ ui.PRODUCT }}</label>
-                  <app-producto-picker formControlName="productoId" [inputId]="'oc-prod-' + i"
-                    [invalid]="lineInvalid(line, 'productoId')" />
-                  @if (lineInvalid(line, 'productoId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-                </div>
-                <div class="form-field">
-                  <label [for]="'oc-cant-' + i">{{ ui.QUANTITY }}</label>
-                  <p-inputNumber [inputId]="'oc-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4"
-                    [invalid]="lineInvalid(line, 'cantidad')" [useGrouping]="false" />
-                  @if (lineInvalid(line, 'cantidad')) { <small class="field-error">{{ ui.QUANTITY_POSITIVE }}</small> }
-                </div>
-                <div class="form-field">
-                  <label [for]="'oc-precio-' + i">{{ ui.UNIT_PRICE }}</label>
+                <app-form-field class="product" [label]="ui.PRODUCT" [for]="'oc-prod-' + i" [control]="line.controls.productoId">
+                  <app-producto-picker formControlName="productoId" [inputId]="'oc-prod-' + i" />
+                </app-form-field>
+                <app-form-field [label]="ui.QUANTITY" [for]="'oc-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
+                  <p-inputNumber [inputId]="'oc-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
+                </app-form-field>
+                <app-form-field [label]="ui.UNIT_PRICE" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
                   <p-inputNumber [inputId]="'oc-precio-' + i" formControlName="precioUnitario" [min]="0"
-                    mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2"
-                    [invalid]="lineInvalid(line, 'precioUnitario')" />
-                  @if (lineInvalid(line, 'precioUnitario')) { <small class="field-error">{{ ui.PRICE_NON_NEGATIVE }}</small> }
-                </div>
+                    mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
+                </app-form-field>
                 <div class="form-field subtotal">
                   <span class="label">{{ ui.SUBTOTAL }}</span>
                   <strong>{{ subtotals()[i] | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
@@ -176,11 +154,11 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             <span>{{ ui.TOTAL }}</span>
             <strong>{{ total() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
           </div>
-        </section>
+        </app-form-section>
 
         @if (submitted() && form.invalid) { <p-message severity="warn" [text]="ui.INVALID_SUMMARY" role="alert" /> }
 
-        <div class="actions">
+        <div class="form-actions form-actions--sticky">
           <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
           <p-button type="submit" icon="pi pi-check" [label]="editing() ? common.SAVE : common.CREATE" [loading]="saving()" />
         </div>
@@ -190,9 +168,6 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1.5rem; }
     .muted { color: var(--p-text-muted-color); font-weight: 400; }
-    .wide { grid-column: 1 / -1; }
-    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
-    .section-head h2 { margin: 0; font-size: 1.15rem; }
     .lines { display: flex; flex-direction: column; gap: 0.75rem; container-type: inline-size; }
     .line {
       display: grid; gap: 0.75rem; align-items: start; padding: 0.75rem;
@@ -200,11 +175,9 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
       grid-template-columns: 1fr;
     }
     .subtotal { justify-content: center; }
-    .label { font-size: 0.875rem; color: var(--p-text-muted-color); }
     .total-row {
       display: flex; justify-content: flex-end; gap: 1rem; align-items: baseline; margin-top: 1rem; font-size: 1.1rem;
     }
-    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
     @container (min-width: 48rem) {
       .line { grid-template-columns: minmax(14rem, 3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; }
       .subtotal { padding-top: 1.7rem; }
@@ -268,16 +241,6 @@ export class OrdenFormPageComponent {
     if (this.orderId !== null) { this.loadOrder(); }
   }
 
-  showError(name: 'proveedorId' | 'bodegaDestinoId' | 'fechaEmision'): boolean {
-    const control = this.form.controls[name];
-    return control.invalid && (control.touched || this.submitted());
-  }
-
-  lineInvalid(line: LineForm, name: keyof LineForm['controls']): boolean {
-    const control = line.controls[name];
-    return control.invalid && (control.touched || this.submitted());
-  }
-
   addLine(): void { this.lines.push(newLine()); }
   private addScanned(product: ProductoResponse): ScanFeedback {
     const existing = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
@@ -325,7 +288,7 @@ export class OrdenFormPageComponent {
     this.submitted.set(true);
     this.saveError.set(null);
     this.form.markAllAsTouched();
-    if (this.form.invalid) { return; }
+    if (this.form.invalid) { focusFirstError(this.injector); return; }
     const request = this.toRequest();
     const current = this.order();
     this.saving.set(true);

@@ -21,14 +21,14 @@ const UI = ESTRUCTURA_UI.LABELS;
   imports: [ReactiveFormsModule, FormsModule, DialogModule, ButtonModule, CheckboxModule, MessageModule, SelectButtonModule],
   template: `
     <p-dialog [header]="ui.BATCH_TITLE" [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true" [draggable]="false"
-      [style]="{ width: 'min(32rem, 96vw)' }">
+      styleClass="dialog-sm">
       <div class="body">
-        <p class="hint">{{ intro() }}</p>
+        <p class="field-hint">{{ intro() }}</p>
         <p-selectbutton [options]="symbologyOptions" optionLabel="label" optionValue="value" [ngModel]="symbology()"
           (ngModelChange)="symbology.set($event)" [allowEmpty]="false" [ariaLabel]="ui.SYMBOLOGY" />
         <form class="checks" [formGroup]="form">
-          <div class="check"><p-checkbox inputId="batch-nodes" formControlName="nodes" [binary]="true" /><label for="batch-nodes">{{ ui.INCLUDE_NODES }}</label></div>
-          <div class="check"><p-checkbox inputId="batch-locations" formControlName="locations" [binary]="true" /><label for="batch-locations">{{ ui.INCLUDE_LOCATIONS }}</label></div>
+          <div class="form-check"><p-checkbox inputId="batch-nodes" formControlName="nodes" [binary]="true" /><label for="batch-nodes">{{ ui.INCLUDE_NODES }}</label></div>
+          <div class="form-check"><p-checkbox inputId="batch-locations" formControlName="locations" [binary]="true" /><label for="batch-locations">{{ ui.INCLUDE_LOCATIONS }}</label></div>
         </form>
         @if (nothingSelected()) { <small class="field-error" role="alert">{{ ui.NEED_ONE }}</small> }
         @if (error()) { <p-message severity="error" [text]="error()!" /> }
@@ -40,10 +40,8 @@ const UI = ESTRUCTURA_UI.LABELS;
     </p-dialog>
   `,
   styles: `
-    .body { display: grid; gap: 1rem; }
-    .hint { margin: 0; color: var(--p-text-muted-color); }
-    .checks { display: grid; gap: 0.5rem; }
-    .check { display: flex; align-items: center; gap: 0.5rem; }
+    .body, .checks { display: grid; gap: var(--form-gap); }
+    p { margin: 0; }
   `,
 })
 export class StructureBatchLabelsDialogComponent {

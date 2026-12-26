@@ -79,102 +79,102 @@
   }
 }
 
-<p-dialog [header]="ui.CREATE.TITLE" [(visible)]="createVisible" [modal]="true" [style]="{ width: 'min(36rem, 96vw)' }"
+<p-dialog [header]="ui.CREATE.TITLE" [(visible)]="createVisible" [modal]="true" [draggable]="false" styleClass="dialog-md"
   (onHide)="closeCreate()">
-  <form class="dialog-form" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
-    @if (createError()) { <p-message severity="error" [text]="createError()" /> }
-    <div class="form-field">
-      <label for="user-name">{{ ui.CREATE.USERNAME }}</label>
-      <input id="user-name" pInputText formControlName="usuario" maxlength="120" autocomplete="off"
-        aria-describedby="user-name-help" />
-      <small id="user-name-help" class="field-hint">{{ ui.CREATE.USERNAME_HELP }}</small>
-      @if (createInvalid('usuario')) { <small class="field-error">{{ ui.CREATE.USERNAME_INVALID }}</small> }
+  <form class="form" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+    @if (createError()) { <p-message class="form-alert" severity="error" [text]="createError()" /> }
+    <div class="form-grid">
+      <app-form-field [label]="ui.CREATE.USERNAME" for="user-name" [control]="createForm.controls.usuario" [hint]="ui.CREATE.USERNAME_HELP" [messages]="{ pattern: ui.CREATE.USERNAME_INVALID }">
+        <input id="user-name" pInputText formControlName="usuario" maxlength="120" autocomplete="off" />
+      </app-form-field>
+      <app-form-field [label]="ui.CREATE.PASSWORD" for="user-password" [control]="createForm.controls.clave" [hint]="ui.CREATE.PASSWORD_HELP" [messages]="{ minlength: ui.CREATE.PASSWORD_INVALID, maxlength: ui.CREATE.PASSWORD_INVALID, pattern: ui.CREATE.PASSWORD_INVALID }">
+        <input id="user-password" pInputText type="password" formControlName="clave" [maxlength]="passwordRules.MAX" autocomplete="new-password" />
+      </app-form-field>
     </div>
-    <div class="form-field">
-      <label for="user-password">{{ ui.CREATE.PASSWORD }}</label>
-      <input id="user-password" pInputText type="password" formControlName="clave" [maxlength]="passwordRules.MAX"
-        autocomplete="new-password" aria-describedby="user-password-help" />
-      <small id="user-password-help" class="field-hint">{{ ui.CREATE.PASSWORD_HELP }}</small>
-      @if (createInvalid('clave')) { <small class="field-error">{{ ui.CREATE.PASSWORD_INVALID }}</small> }
-    </div>
-    <div class="check-row">
+    <div class="form-check">
       <p-checkbox inputId="user-admin" formControlName="administrador" [binary]="true" />
       <label for="user-admin">{{ ui.CREATE.ADMIN }}</label>
     </div>
-    <fieldset class="module-set">
+    <fieldset class="form-fieldset">
       <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
-      @for (m of moduleOptions(); track m.value) {
-        <div class="check-row">
-          <p-checkbox [inputId]="'create-' + m.value" formControlName="modulos" [value]="m.value" />
-          <label [for]="'create-' + m.value"><strong>{{ m.label }}</strong> <small class="field-hint">{{ m.description }}</small></label>
-        </div>
-      }
+      <div class="form-grid">
+        @for (m of moduleOptions(); track m.value) {
+          <div class="form-check">
+            <p-checkbox [inputId]="'create-' + m.value" formControlName="modulos" [value]="m.value" />
+            <label [for]="'create-' + m.value">{{ m.label }} <span class="field-hint">{{ m.description }}</span></label>
+          </div>
+        }
+      </div>
       @if (createForm.controls.modulos.hasError('altaNeedsConfig')) {
         <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
       }
     </fieldset>
-    <div class="dialog-actions">
-      <p-button type="button" [label]="common.CANCEL" severity="secondary" [outlined]="true" (onClick)="createVisible.set(false)" />
-      <p-button type="submit" [label]="ui.CREATE.SUBMIT" icon="pi pi-check" [loading]="creating()" />
-    </div>
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CREATE.SUBMIT }}</button>
   </form>
+  <ng-template #footer>
+    <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="createVisible.set(false)" />
+    <p-button type="button" [label]="ui.CREATE.SUBMIT" icon="pi pi-check" [loading]="creating()" (onClick)="create()" />
+  </ng-template>
 </p-dialog>
 
 <p-dialog [header]="permissionsTarget() ? ui.PERMISSIONS.TITLE(permissionsTarget()!.usuario) : ''" [(visible)]="permissionsVisible"
-  [modal]="true" [style]="{ width: 'min(36rem, 96vw)' }">
-  <form class="dialog-form" [formGroup]="permissionsForm" (ngSubmit)="savePermissions()" novalidate>
-    @if (permissionsError()) { <p-message severity="error" [text]="permissionsError()" /> }
+  [modal]="true" [draggable]="false" styleClass="dialog-md">
+  <form class="form" [formGroup]="permissionsForm" (ngSubmit)="savePermissions()" novalidate>
+    @if (permissionsError()) { <p-message class="form-alert" severity="error" [text]="permissionsError()" /> }
     <p-message severity="warn" [text]="ui.PERMISSIONS.WARNING" />
-    <div class="check-row">
+    <div class="form-check">
       <p-checkbox inputId="perm-admin" formControlName="administrador" [binary]="true" />
-      <label for="perm-admin"><strong>{{ ui.PERMISSIONS.ADMIN }}</strong> <small class="field-hint">{{ ui.PERMISSIONS.ADMIN_HELP }}</small></label>
+      <label for="perm-admin">{{ ui.PERMISSIONS.ADMIN }} <span class="field-hint">{{ ui.PERMISSIONS.ADMIN_HELP }}</span></label>
     </div>
-    <fieldset class="module-set">
+    <fieldset class="form-fieldset">
       <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
-      @for (m of moduleOptions(); track m.value) {
-        <div class="check-row">
-          <p-checkbox [inputId]="'perm-' + m.value" formControlName="modulos" [value]="m.value" />
-          <label [for]="'perm-' + m.value"><strong>{{ m.label }}</strong> <small class="field-hint">{{ m.description }}</small></label>
-        </div>
-      }
+      <div class="form-grid">
+        @for (m of moduleOptions(); track m.value) {
+          <div class="form-check">
+            <p-checkbox [inputId]="'perm-' + m.value" formControlName="modulos" [value]="m.value" />
+            <label [for]="'perm-' + m.value">{{ m.label }} <span class="field-hint">{{ m.description }}</span></label>
+          </div>
+        }
+      </div>
       @if (permissionsForm.controls.modulos.hasError('altaNeedsConfig')) {
         <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
       }
     </fieldset>
-    <div class="dialog-actions">
-      <p-button type="button" [label]="common.CANCEL" severity="secondary" [outlined]="true" (onClick)="permissionsVisible.set(false)" />
-      <p-button type="submit" [label]="ui.PERMISSIONS.SAVE" icon="pi pi-check" [loading]="savingPermissions()" />
-    </div>
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.PERMISSIONS.SAVE }}</button>
   </form>
+  <ng-template #footer>
+    <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="permissionsVisible.set(false)" />
+    <p-button type="button" [label]="ui.PERMISSIONS.SAVE" icon="pi pi-check" [loading]="savingPermissions()" (onClick)="savePermissions()" />
+  </ng-template>
 </p-dialog>
 
-<p-dialog [header]="ui.INVITE_DIALOG.TITLE" [(visible)]="inviteVisible" [modal]="true" [style]="{ width: 'min(32rem, 96vw)' }"
+<p-dialog [header]="ui.INVITE_DIALOG.TITLE" [(visible)]="inviteVisible" [modal]="true" [draggable]="false" styleClass="dialog-sm"
   (onHide)="closeInvite()">
-  <div class="dialog-form">
+  <div class="form">
     @if (invitation(); as inv) {
       <div class="form-field" role="status">
-        <span class="static-label">{{ ui.INVITE_DIALOG.CODE }}</span>
+        <span class="field-label">{{ ui.INVITE_DIALOG.CODE }}</span>
         <code class="invite-code">{{ inv.codigo }}</code>
         <small class="field-hint">{{ inviteExpiry() }}</small>
       </div>
-      <div class="dialog-actions">
-        <p-button type="button" [label]="ui.INVITE_DIALOG.COPY" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="copyCode()" />
-        <p-button type="button" [label]="ui.INVITE_DIALOG.CLOSE" (onClick)="inviteVisible.set(false)" />
-      </div>
     } @else {
-      <form class="dialog-form" (ngSubmit)="invite()" novalidate>
+      <form class="form" (ngSubmit)="invite()" novalidate>
         <p class="field-hint">{{ ui.INVITE_DIALOG.HELP }}</p>
-        @if (inviteError()) { <p-message severity="error" [text]="inviteError()" /> }
-        <div class="form-field">
-          <label for="invite-user">{{ ui.INVITE_DIALOG.USERNAME }}</label>
+        @if (inviteError()) { <p-message class="form-alert" severity="error" [text]="inviteError()" /> }
+        <app-form-field [label]="ui.INVITE_DIALOG.USERNAME" for="invite-user" [control]="inviteUser" [messages]="{ pattern: ui.CREATE.USERNAME_INVALID }">
           <input id="invite-user" pInputText [formControl]="inviteUser" maxlength="120" autocomplete="off" />
-          @if (inviteUser.invalid && inviteUser.touched) { <small class="field-error">{{ ui.CREATE.USERNAME_INVALID }}</small> }
-        </div>
-        <div class="dialog-actions">
-          <p-button type="button" [label]="common.CANCEL" severity="secondary" [outlined]="true" (onClick)="inviteVisible.set(false)" />
-          <p-button type="submit" [label]="ui.INVITE_DIALOG.SUBMIT" icon="pi pi-send" [loading]="inviting()" />
-        </div>
+        </app-form-field>
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.INVITE_DIALOG.SUBMIT }}</button>
       </form>
     }
   </div>
+  <ng-template #footer>
+    @if (invitation()) {
+      <p-button type="button" [label]="ui.INVITE_DIALOG.COPY" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="copyCode()" />
+      <p-button type="button" [label]="ui.INVITE_DIALOG.CLOSE" (onClick)="inviteVisible.set(false)" />
+    } @else {
+      <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="inviteVisible.set(false)" />
+      <p-button type="button" [label]="ui.INVITE_DIALOG.SUBMIT" icon="pi pi-send" [loading]="inviting()" (onClick)="invite()" />
+    }
+  </ng-template>
 </p-dialog>

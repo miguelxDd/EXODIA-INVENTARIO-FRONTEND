@@ -28,83 +28,73 @@
     </div>
   }
 
-  <form class="issuer-form" [formGroup]="form" (ngSubmit)="save()">
-    @if (saveError()) {
-      <p-message severity="error" [text]="saveError()" />
-    }
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="i-nit">{{ ui.F_NIT }}</label>
-        <input id="i-nit" pInputText formControlName="nit" autocomplete="off" />
-        @if (invalid('nit')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
-        @else if (nitError) { <small class="field-error">{{ formUi.INVALID_NIT }}</small> }
+  <form class="form form-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.IDENTITY">
+      <div class="form-grid">
+        <app-form-field [label]="ui.F_NIT" for="i-nit" [control]="form.controls.nit" [hint]="ui.NIT_HINT" [error]="nitError && form.controls.nit.value ? formUi.INVALID_NIT : null">
+          <input id="i-nit" pInputText formControlName="nit" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_NRC" for="i-nrc" [control]="form.controls.nrc">
+          <input id="i-nrc" pInputText formControlName="nrc" autocomplete="off" />
+        </app-form-field>
+        <app-form-field class="span-full" [label]="ui.F_NAME" for="i-name" [control]="form.controls.nombre">
+          <input id="i-name" pInputText formControlName="nombre" autocomplete="off" />
+        </app-form-field>
+        <app-form-field class="span-full" [label]="ui.F_TRADE_NAME" for="i-trade" [control]="form.controls.nombreComercial">
+          <input id="i-trade" pInputText formControlName="nombreComercial" autocomplete="off" />
+        </app-form-field>
       </div>
-      <div class="form-field">
-        <label for="i-nrc">{{ ui.F_NRC }}</label>
-        <input id="i-nrc" pInputText formControlName="nrc" autocomplete="off" />
+    </app-form-section>
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.ACTIVITY">
+      <div class="form-grid">
+        <app-form-field [label]="ui.F_ACTIVITY_CODE" for="i-act-code" [control]="form.controls.codActividad" [hint]="ui.MH_CODE_HINT">
+          <input id="i-act-code" pInputText formControlName="codActividad" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_ACTIVITY_DESC" for="i-act-desc" [control]="form.controls.descActividad">
+          <input id="i-act-desc" pInputText formControlName="descActividad" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_ESTABLISHMENT_TYPE" for="i-est-type" [control]="form.controls.tipoEstablecimiento">
+          <input id="i-est-type" pInputText formControlName="tipoEstablecimiento" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_DEPARTMENT" for="i-dept" [control]="form.controls.departamento">
+          <input id="i-dept" pInputText formControlName="departamento" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_MUNICIPALITY" for="i-muni" [control]="form.controls.municipio">
+          <input id="i-muni" pInputText formControlName="municipio" autocomplete="off" />
+        </app-form-field>
+        <app-form-field class="span-full" [label]="ui.F_ADDRESS" for="i-address" [control]="form.controls.complemento">
+          <input id="i-address" pInputText formControlName="complemento" autocomplete="off" />
+        </app-form-field>
       </div>
-      <div class="form-field">
-        <label for="i-name">{{ ui.F_NAME }}</label>
-        <input id="i-name" pInputText formControlName="nombre" autocomplete="off" />
-        @if (invalid('nombre')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
+    </app-form-section>
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.CONTACT">
+      <div class="form-grid">
+        <app-form-field [label]="ui.F_PHONE" for="i-phone" [control]="form.controls.telefono">
+          <input id="i-phone" pInputText formControlName="telefono" autocomplete="off" type="tel" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_EMAIL" for="i-email" [control]="form.controls.correo">
+          <input id="i-email" pInputText formControlName="correo" autocomplete="off" type="email" />
+        </app-form-field>
       </div>
-      <div class="form-field">
-        <label for="i-trade">{{ ui.F_TRADE_NAME }}</label>
-        <input id="i-trade" pInputText formControlName="nombreComercial" autocomplete="off" />
+    </app-form-section>
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.CODES" [description]="ui.CODES_HINT">
+      <div class="form-grid">
+        <app-form-field [label]="ui.F_MH_ESTABLISHMENT" for="i-mh-est" [control]="form.controls.codEstableMH">
+          <input id="i-mh-est" pInputText formControlName="codEstableMH" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_ESTABLISHMENT" for="i-est" [control]="form.controls.codEstable">
+          <input id="i-est" pInputText formControlName="codEstable" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_MH_POS" for="i-mh-pos" [control]="form.controls.codPuntoVentaMH">
+          <input id="i-mh-pos" pInputText formControlName="codPuntoVentaMH" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_POS" for="i-pos" [control]="form.controls.codPuntoVenta">
+          <input id="i-pos" pInputText formControlName="codPuntoVenta" autocomplete="off" />
+        </app-form-field>
       </div>
-      <div class="form-field">
-        <label for="i-act-code">{{ ui.F_ACTIVITY_CODE }}</label>
-        <input id="i-act-code" pInputText formControlName="codActividad" autocomplete="off" />
-        @if (invalid('codActividad')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
-      </div>
-      <div class="form-field">
-        <label for="i-act-desc">{{ ui.F_ACTIVITY_DESC }}</label>
-        <input id="i-act-desc" pInputText formControlName="descActividad" autocomplete="off" />
-        @if (invalid('descActividad')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
-      </div>
-      <div class="form-field">
-        <label for="i-est-type">{{ ui.F_ESTABLISHMENT_TYPE }}</label>
-        <input id="i-est-type" pInputText formControlName="tipoEstablecimiento" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-dept">{{ ui.F_DEPARTMENT }}</label>
-        <input id="i-dept" pInputText formControlName="departamento" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-muni">{{ ui.F_MUNICIPALITY }}</label>
-        <input id="i-muni" pInputText formControlName="municipio" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-address">{{ ui.F_ADDRESS }}</label>
-        <input id="i-address" pInputText formControlName="complemento" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-phone">{{ ui.F_PHONE }}</label>
-        <input id="i-phone" pInputText formControlName="telefono" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-email">{{ ui.F_EMAIL }}</label>
-        <input id="i-email" pInputText type="email" formControlName="correo" autocomplete="off" />
-        @if (invalid('correo')) { <small class="field-error">{{ formUi.INVALID_EMAIL }}</small> }
-      </div>
-      <div class="form-field">
-        <label for="i-mh-est">{{ ui.F_MH_ESTABLISHMENT }}</label>
-        <input id="i-mh-est" pInputText formControlName="codEstableMH" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-est">{{ ui.F_ESTABLISHMENT }}</label>
-        <input id="i-est" pInputText formControlName="codEstable" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-mh-pos">{{ ui.F_MH_POS }}</label>
-        <input id="i-mh-pos" pInputText formControlName="codPuntoVentaMH" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="i-pos">{{ ui.F_POS }}</label>
-        <input id="i-pos" pInputText formControlName="codPuntoVenta" autocomplete="off" />
-      </div>
-    </div>
-    <div class="form-actions">
+    </app-form-section>
+    <div class="form-actions form-actions--sticky">
       <p-button type="submit" [label]="issuerId() ? ui.SAVE : ui.CREATE" icon="pi pi-check" [loading]="saving()" />
     </div>
   </form>
@@ -115,32 +105,27 @@
   [visible]="credentialsVisible()"
   (visibleChange)="!$event && closeCredentials()"
   [modal]="true"
-  [style]="{ width: 'min(32rem, 96vw)' }"
+  [draggable]="false"
+  styleClass="dialog-sm"
 >
-  <form class="stack" [formGroup]="credentialsForm" (ngSubmit)="sendCredentials()" autocomplete="off">
+  <form class="form" [formGroup]="credentialsForm" (ngSubmit)="sendCredentials()" autocomplete="off" novalidate>
+    @if (credentialsError()) { <p-message class="form-alert" severity="error" [text]="credentialsError()" /> }
     <p class="credentials-note">{{ ui.CREDENTIALS_NOTE }}</p>
-    @if (credentialsError()) {
-      <p-message severity="error" [text]="credentialsError()" />
-    }
-    <div class="form-field">
-      <label for="c-env">{{ ui.F_ENVIRONMENT }}</label>
+    <div class="form-grid form-grid--1">
+    <app-form-field [label]="ui.F_ENVIRONMENT" for="c-env" [control]="credentialsForm.controls.ambiente">
       <p-select inputId="c-env" formControlName="ambiente" [options]="environments" optionLabel="label" optionValue="value" appendTo="body" />
-    </div>
-    <div class="form-field">
-      <label for="c-user">{{ ui.F_MH_USER }}</label>
+    </app-form-field>
+    <app-form-field [label]="ui.F_MH_USER" for="c-user" [control]="credentialsForm.controls.usuarioHacienda">
       <input id="c-user" pInputText formControlName="usuarioHacienda" autocomplete="off" />
-      @if (invalidCredential('usuarioHacienda')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
-    </div>
-    <div class="form-field">
-      <label for="c-pass">{{ ui.F_MH_PASSWORD }}</label>
-      <p-password inputId="c-pass" formControlName="passwordHacienda" [feedback]="false" [toggleMask]="true" autocomplete="new-password" styleClass="w-full" [fluid]="true" />
-      @if (invalidCredential('passwordHacienda')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
-    </div>
-    <div class="form-field">
-      <label for="c-cert">{{ ui.F_CERT_PASSWORD }}</label>
+    </app-form-field>
+    <app-form-field [label]="ui.F_MH_PASSWORD" for="c-pass" [control]="credentialsForm.controls.passwordHacienda">
+      <p-password inputId="c-pass" formControlName="passwordHacienda" [feedback]="false" [toggleMask]="true" autocomplete="new-password" [fluid]="true" />
+    </app-form-field>
+    <app-form-field [label]="ui.F_CERT_PASSWORD" for="c-cert" [control]="credentialsForm.controls.passwordPri">
       <p-password inputId="c-cert" formControlName="passwordPri" [feedback]="false" [toggleMask]="true" autocomplete="new-password" [fluid]="true" />
-      @if (invalidCredential('passwordPri')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
+    </app-form-field>
     </div>
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CREDENTIALS_SUBMIT }}</button>
   </form>
   <ng-template #footer>
     <p-button [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="closeCredentials()" />

@@ -63,65 +63,59 @@
   [visible]="dialogVisible()"
   (visibleChange)="!$event && closeDialog()"
   [modal]="true"
-  [style]="{ width: 'min(46rem, 96vw)' }"
+  [draggable]="false"
+  styleClass="dialog-lg"
 >
-  <form class="receiver-form" [formGroup]="form" (ngSubmit)="save()" id="receiver-form">
-    @if (saveError()) {
-      <p-message severity="error" [text]="saveError()" />
-    }
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="r-name">{{ ui.F_NAME }}</label>
-        <input id="r-name" pInputText formControlName="nombre" maxlength="250" autocomplete="off" />
-        @if (invalid('nombre')) { <small class="field-error">{{ formUi.REQUIRED }}</small> }
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" id="receiver-form" novalidate>
+    @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
+    <app-form-section [heading]="ui.SECTIONS.IDENTITY">
+      <div class="form-grid">
+        <app-form-field [label]="ui.F_DOC_TYPE" for="r-doctype">
+          <p-select inputId="r-doctype" formControlName="tipoDocumento" [options]="docTypes" optionLabel="label" optionValue="value" appendTo="body" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_DOC_NUMBER" for="r-docnum" [control]="form.controls.numDocumento" [error]="documentError ? documentMessage : null">
+          <input id="r-docnum" pInputText formControlName="numDocumento" autocomplete="off" />
+        </app-form-field>
+        <app-form-field class="span-full" [label]="ui.F_NAME" for="r-name" [control]="form.controls.nombre">
+          <input id="r-name" pInputText formControlName="nombre" maxlength="250" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_TRADE_NAME" for="r-trade" [control]="form.controls.nombreComercial">
+          <input id="r-trade" pInputText formControlName="nombreComercial" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_NRC" for="r-nrc" [control]="form.controls.nrc" [hint]="ui.NRC_HINT">
+          <input id="r-nrc" pInputText formControlName="nrc" autocomplete="off" />
+        </app-form-field>
       </div>
-      <div class="form-field">
-        <label for="r-trade">{{ ui.F_TRADE_NAME }}</label>
-        <input id="r-trade" pInputText formControlName="nombreComercial" autocomplete="off" />
+    </app-form-section>
+    <app-form-section [heading]="ui.SECTIONS.ADDRESS">
+      <div class="form-grid">
+        <app-form-field [label]="ui.F_ACTIVITY_CODE" for="r-activity" [control]="form.controls.codActividad">
+          <input id="r-activity" pInputText formControlName="codActividad" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_ACTIVITY_DESC" for="r-activity-desc" [control]="form.controls.descActividad">
+          <input id="r-activity-desc" pInputText formControlName="descActividad" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_DEPARTMENT" for="r-dept" [control]="form.controls.departamento">
+          <input id="r-dept" pInputText formControlName="departamento" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_MUNICIPALITY" for="r-muni" [control]="form.controls.municipio">
+          <input id="r-muni" pInputText formControlName="municipio" autocomplete="off" />
+        </app-form-field>
+        <app-form-field class="span-full" [label]="ui.F_ADDRESS" for="r-address" [control]="form.controls.complemento">
+          <input id="r-address" pInputText formControlName="complemento" autocomplete="off" />
+        </app-form-field>
       </div>
-      <div class="form-field">
-        <label for="r-doctype">{{ ui.F_DOC_TYPE }}</label>
-        <p-select inputId="r-doctype" formControlName="tipoDocumento" [options]="docTypes" optionLabel="label" optionValue="value" appendTo="body" />
+    </app-form-section>
+    <app-form-section [heading]="ui.SECTIONS.CONTACT">
+      <div class="form-grid">
+        <app-form-field [label]="ui.F_PHONE" for="r-phone" [control]="form.controls.telefono">
+          <input id="r-phone" pInputText formControlName="telefono" autocomplete="off" type="tel" />
+        </app-form-field>
+        <app-form-field [label]="ui.F_EMAIL" for="r-email" [control]="form.controls.correo">
+          <input id="r-email" pInputText formControlName="correo" autocomplete="off" type="email" />
+        </app-form-field>
       </div>
-      <div class="form-field">
-        <label for="r-docnum">{{ ui.F_DOC_NUMBER }}</label>
-        <input id="r-docnum" pInputText formControlName="numDocumento" autocomplete="off" />
-        @if (documentError) { <small class="field-error">{{ documentMessage }}</small> }
-      </div>
-      <div class="form-field">
-        <label for="r-nrc">{{ ui.F_NRC }}</label>
-        <input id="r-nrc" pInputText formControlName="nrc" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="r-activity">{{ ui.F_ACTIVITY_CODE }}</label>
-        <input id="r-activity" pInputText formControlName="codActividad" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="r-activity-desc">{{ ui.F_ACTIVITY_DESC }}</label>
-        <input id="r-activity-desc" pInputText formControlName="descActividad" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="r-dept">{{ ui.F_DEPARTMENT }}</label>
-        <input id="r-dept" pInputText formControlName="departamento" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="r-muni">{{ ui.F_MUNICIPALITY }}</label>
-        <input id="r-muni" pInputText formControlName="municipio" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="r-address">{{ ui.F_ADDRESS }}</label>
-        <input id="r-address" pInputText formControlName="complemento" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="r-phone">{{ ui.F_PHONE }}</label>
-        <input id="r-phone" pInputText formControlName="telefono" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label for="r-email">{{ ui.F_EMAIL }}</label>
-        <input id="r-email" pInputText type="email" formControlName="correo" autocomplete="off" />
-        @if (invalid('correo')) { <small class="field-error">{{ formUi.INVALID_EMAIL }}</small> }
-      </div>
-    </div>
+    </app-form-section>
   </form>
   <ng-template #footer>
     <p-button [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="closeDialog()" />

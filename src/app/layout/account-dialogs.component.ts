@@ -8,42 +8,39 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SHELL_UI } from '@core/constants';
 import { SessionService } from '@core/services';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 @Component({
   selector: 'app-change-password-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule],
+  imports: [FormFieldComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule],
   template: `
     <p-dialog [header]="ui.ACCOUNT_PASSWORD" [visible]="visible()" (visibleChange)="close()" [modal]="true"
-      [draggable]="false" [style]="{ width: 'min(28rem, 94vw)' }">
-      <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid account-form">
-        <p class="account-hint">{{ ui.PASSWORD_HINT }}</p>
-        <div class="form-field">
-          <label for="password-current">{{ ui.PASSWORD_CURRENT }}</label>
+      [draggable]="false" styleClass="dialog-sm">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <p class="field-hint">{{ ui.PASSWORD_HINT }}</p>
+        <app-form-field [label]="ui.PASSWORD_CURRENT" for="password-current" [control]="form.controls.current">
           <input pInputText id="password-current" type="password" formControlName="current"
             autocomplete="current-password" maxlength="256" />
-        </div>
-        <div class="form-field">
-          <label for="password-next">{{ ui.PASSWORD_NEW }}</label>
+        </app-form-field>
+        <app-form-field [label]="ui.PASSWORD_NEW" for="password-next" [control]="form.controls.next">
           <input pInputText id="password-next" type="password" formControlName="next"
             autocomplete="new-password" minlength="15" maxlength="256" />
-        </div>
-        <div class="form-field">
-          <label for="password-confirm">{{ ui.PASSWORD_CONFIRM }}</label>
+        </app-form-field>
+        <app-form-field [label]="ui.PASSWORD_CONFIRM" for="password-confirm" [control]="form.controls.confirm">
           <input pInputText id="password-confirm" type="password" formControlName="confirm"
             autocomplete="new-password" maxlength="256" />
-        </div>
+        </app-form-field>
         @if (error()) {
           <p-message severity="error" role="alert">{{ error() }}</p-message>
         }
-        <div class="account-actions">
+        <div class="form-actions">
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="close()" />
           <p-button type="submit" [label]="ui.PASSWORD_SAVE" [loading]="saving()" [disabled]="form.invalid" />
         </div>
       </form>
     </p-dialog>
   `,
-  styleUrl: './account-dialogs.scss',
 })
 export class ChangePasswordDialogComponent {
   private readonly session = inject(SessionService);
@@ -86,33 +83,30 @@ export class ChangePasswordDialogComponent {
 @Component({
   selector: 'app-switch-company-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, SelectModule],
+  imports: [FormFieldComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, SelectModule],
   template: `
     <p-dialog [header]="ui.ACCOUNT_SWITCH" [visible]="visible()" (visibleChange)="close()" (onShow)="load()"
-      [modal]="true" [draggable]="false" [style]="{ width: 'min(28rem, 94vw)' }">
-      <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid account-form">
-        <p class="account-hint">{{ ui.SWITCH_HINT }}</p>
-        <div class="form-field">
-          <label for="switch-company">{{ ui.SWITCH_COMPANY }}</label>
+      [modal]="true" [draggable]="false" styleClass="dialog-sm">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <p class="field-hint">{{ ui.SWITCH_HINT }}</p>
+        <app-form-field [label]="ui.SWITCH_COMPANY" for="switch-company" [control]="form.controls.company">
           <p-select inputId="switch-company" formControlName="company" [options]="options()" optionLabel="label"
             optionValue="value" [loading]="loading()" appendTo="body" />
-        </div>
-        <div class="form-field">
-          <label for="switch-password">{{ ui.SWITCH_PASSWORD }}</label>
+        </app-form-field>
+        <app-form-field [label]="ui.SWITCH_PASSWORD" for="switch-password" [control]="form.controls.password">
           <input pInputText id="switch-password" type="password" formControlName="password"
             autocomplete="current-password" maxlength="256" />
-        </div>
+        </app-form-field>
         @if (error()) {
           <p-message severity="error" role="alert">{{ error() }}</p-message>
         }
-        <div class="account-actions">
+        <div class="form-actions">
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="close()" />
           <p-button type="submit" [label]="ui.SWITCH_SUBMIT" [loading]="saving()" [disabled]="form.invalid" />
         </div>
       </form>
     </p-dialog>
   `,
-  styleUrl: './account-dialogs.scss',
 })
 export class SwitchCompanyDialogComponent {
   private readonly session = inject(SessionService);

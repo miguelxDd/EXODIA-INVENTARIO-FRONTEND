@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -13,6 +13,9 @@ import { ADMINISTRACION_UI } from '@core/constants';
 import type { EmpresaRequest, EmpresaResponse } from '@core/models';
 import { EmpresaService, SessionService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type CompanyForm = FormGroup<{
   codigo: FormControl<string>;
@@ -32,7 +35,7 @@ const nonNull = { nonNullable: true } as const;
   selector: 'app-empresa-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule, ToastModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule, ToastModule],
   template: `
     <p-toast />
     <div class="page-header">
@@ -51,53 +54,48 @@ const nonNull = { nonNullable: true } as const;
       <p-message severity="error" [text]="loadError()" />
       <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
     } @else {
-      <form class="company-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-        @if (saveError()) {
-          <p-message severity="error" [text]="saveError()" />
-        }
-        <div class="form-grid">
-          <div class="form-field">
-            <label for="emp-codigo">{{ labels.codigo }}</label>
-            <input id="emp-codigo" pInputText formControlName="codigo" maxlength="20" autocomplete="off" aria-describedby="emp-codigo-help" />
-            <small id="emp-codigo-help" class="field-hint">{{ ui.CODE_HELP }}</small>
-            @if (showError('codigo')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+      <form class="form form-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.IDENTITY">
+          <div class="form-grid">
+            <app-form-field [label]="labels.codigo" for="emp-codigo" [control]="form.controls.codigo" [hint]="ui.CODE_HELP">
+              <input id="emp-codigo" pInputText formControlName="codigo" maxlength="20" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="labels.razonSocial" for="emp-razon" [control]="form.controls.razonSocial">
+              <input id="emp-razon" pInputText formControlName="razonSocial" maxlength="250" autocomplete="off" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="labels.nombreComercial" for="emp-comercial" [control]="form.controls.nombreComercial" [hint]="ui.TRADE_NAME_HELP">
+              <input id="emp-comercial" pInputText formControlName="nombreComercial" maxlength="250" autocomplete="off" />
+            </app-form-field>
           </div>
-          <div class="form-field">
-            <label for="emp-razon">{{ labels.razonSocial }}</label>
-            <input id="emp-razon" pInputText formControlName="razonSocial" maxlength="250" autocomplete="off" />
-            @if (showError('razonSocial')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        </app-form-section>
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.FISCAL">
+          <div class="form-grid">
+            <app-form-field [label]="labels.nit" for="emp-nit" [control]="form.controls.nit">
+              <input id="emp-nit" pInputText formControlName="nit" maxlength="20" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="labels.nrc" for="emp-nrc" [control]="form.controls.nrc">
+              <input id="emp-nrc" pInputText formControlName="nrc" maxlength="20" autocomplete="off" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="labels.giro" for="emp-giro" [control]="form.controls.giro">
+              <input id="emp-giro" pInputText formControlName="giro" maxlength="250" autocomplete="off" />
+            </app-form-field>
           </div>
-          <div class="form-field">
-            <label for="emp-comercial">{{ labels.nombreComercial }}</label>
-            <input id="emp-comercial" pInputText formControlName="nombreComercial" maxlength="250" autocomplete="off" />
+        </app-form-section>
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.CONTACT">
+          <div class="form-grid">
+            <app-form-field class="span-full" [label]="labels.direccion" for="emp-direccion" [control]="form.controls.direccion">
+              <textarea id="emp-direccion" pTextarea formControlName="direccion" rows="2" maxlength="400"></textarea>
+            </app-form-field>
+            <app-form-field [label]="labels.telefono" for="emp-telefono" [control]="form.controls.telefono">
+              <input id="emp-telefono" pInputText formControlName="telefono" maxlength="30" autocomplete="off" inputmode="tel" />
+            </app-form-field>
+            <app-form-field [label]="labels.correo" for="emp-correo" [control]="form.controls.correo">
+              <input id="emp-correo" pInputText formControlName="correo" maxlength="150" autocomplete="off" inputmode="email" />
+            </app-form-field>
           </div>
-          <div class="form-field">
-            <label for="emp-nit">{{ labels.nit }}</label>
-            <input id="emp-nit" pInputText formControlName="nit" maxlength="20" autocomplete="off" />
-          </div>
-          <div class="form-field">
-            <label for="emp-nrc">{{ labels.nrc }}</label>
-            <input id="emp-nrc" pInputText formControlName="nrc" maxlength="20" autocomplete="off" />
-          </div>
-          <div class="form-field">
-            <label for="emp-giro">{{ labels.giro }}</label>
-            <input id="emp-giro" pInputText formControlName="giro" maxlength="250" autocomplete="off" />
-          </div>
-          <div class="form-field wide">
-            <label for="emp-direccion">{{ labels.direccion }}</label>
-            <textarea id="emp-direccion" pTextarea formControlName="direccion" rows="2" maxlength="400"></textarea>
-          </div>
-          <div class="form-field">
-            <label for="emp-telefono">{{ labels.telefono }}</label>
-            <input id="emp-telefono" pInputText formControlName="telefono" maxlength="30" autocomplete="off" inputmode="tel" />
-          </div>
-          <div class="form-field">
-            <label for="emp-correo">{{ labels.correo }}</label>
-            <input id="emp-correo" pInputText formControlName="correo" maxlength="150" autocomplete="off" inputmode="email" />
-            @if (showError('correo')) { <small class="field-error">{{ common.INVALID_EMAIL }}</small> }
-          </div>
-        </div>
-        <div class="form-actions">
+        </app-form-section>
+        <div class="form-actions form-actions--sticky">
           <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
             [disabled]="form.pristine || saving()" (onClick)="reset()" />
           <p-button type="submit" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />
@@ -105,16 +103,10 @@ const nonNull = { nonNullable: true } as const;
       </form>
     }
   `,
-  styles: `
-    .company-form { display: flex; flex-direction: column; gap: 1rem; max-width: 56rem; }
-    .wide { grid-column: 1 / -1; }
-    .field-hint { color: var(--p-text-muted-color); }
-    .field-error { color: var(--p-red-500); }
-    .form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
-    .retry { display: inline-block; margin-top: 0.75rem; }
-  `,
+  styles: `.retry { display: inline-block; margin-top: 0.75rem; }`,
 })
 export class EmpresaPageComponent implements OnInit {
+  private readonly injector = inject(Injector);
   private readonly service = inject(EmpresaService);
   private readonly session = inject(SessionService);
   private readonly messages = inject(MessageService);
@@ -167,11 +159,6 @@ export class EmpresaPageComponent implements OnInit {
     });
   }
 
-  showError(name: keyof CompanyForm['controls']): boolean {
-    const control = this.form.controls[name];
-    return control.invalid && (control.touched || this.submitted());
-  }
-
   reset(): void {
     const company = this.company();
     if (company) this.apply(company);
@@ -185,6 +172,7 @@ export class EmpresaPageComponent implements OnInit {
     if (!company || this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const value = this.form.getRawValue();

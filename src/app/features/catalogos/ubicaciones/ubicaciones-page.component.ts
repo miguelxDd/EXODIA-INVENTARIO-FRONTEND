@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,8 +18,12 @@ import { TooltipModule } from 'primeng/tooltip';
 import { UbicacionService, BodegaService, EtiquetaService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
-import { ESTRUCTURA_UI, INVENTARIO_UI, UI_MESSAGES, ZONE_TYPE_OPTIONS } from '@core/constants';
+import { ESTRUCTURA_UI, INVENTARIO_UI, LOCATION_TYPE_OPTIONS, UI_MESSAGES, ZONE_TYPE_OPTIONS, ALMACENES_UI } from '@core/constants';
 import { UbicacionResponse, BodegaResponse, LabelSource, CrearUbicacionRequest, ActualizarUbicacionRequest } from '@core/models';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
+import { notBlank } from '@shared/forms/form-validators';
 
 type UbicacionForm = FormGroup<{
   codigo: FormControl<string>;
@@ -54,7 +58,7 @@ type UbicacionRow = UbicacionResponse & {
   selector: 'app-ubicaciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, TableModule, SelectModule, ButtonModule, ConfirmDialogModule,
     DialogModule, InputTextModule, ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
     InputNumberModule, CheckboxModule, LabelPreviewDialogComponent, StructureNodePickerComponent,
@@ -65,25 +69,25 @@ type UbicacionRow = UbicacionResponse & {
 
     <div class="page-header">
       <div>
-        <h1>Ubicaciones</h1>
-        <p>Ubicaciones dentro de cada bodega</p>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
       </div>
       <p-button
-        label="Nueva Ubicación"
+        [label]="ui.NEW"
         icon="pi pi-plus"
         (onClick)="abrirDialogo()"
         [disabled]="!bodegaControl.value"
       />
     </div>
 
-    <div class="filters">
+    <div class="page-toolbar">
       <p-select
         [options]="bodegas()"
         [formControl]="bodegaControl"
         optionLabel="nombre"
         optionValue="id"
-        placeholder="Seleccionar bodega"
-        ariaLabel="Seleccionar bodega"
+        [placeholder]="ui.SELECT_BODEGA"
+        [ariaLabel]="ui.SELECT_BODEGA"
       />
     </div>
 
@@ -97,10 +101,10 @@ type UbicacionRow = UbicacionResponse & {
       <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" >
         <ng-template pTemplate="header">
           <tr>
-            <th>Código</th>
-            <th>Nombre</th>
-            <th>Código Barras</th>
-            <th>Tipo</th>
+            <th>{{ common.CODE }}</th>
+            <th>{{ common.NAME }}</th>
+            <th>{{ ui.BARCODE_COLUMN }}</th>
+            <th>{{ ui.TYPE_COLUMN }}</th>
             <th>{{ nodeUi.COLUMN }}</th>
             <th style="width: 9rem"></th>
           </tr>
@@ -129,7 +133,7 @@ type UbicacionRow = UbicacionResponse & {
                   [text]="true"
                   [rounded]="true"
                   severity="secondary"
-                  pTooltip="Editar"
+                  [pTooltip]="common.EDIT"
                   tooltipPosition="top"
                   (onClick)="abrirEdicion(u)"
                 />
@@ -138,7 +142,7 @@ type UbicacionRow = UbicacionResponse & {
                   [text]="true"
                   [rounded]="true"
                   severity="danger"
-                  pTooltip="Desactivar"
+                  [pTooltip]="common.DEACTIVATE"
                   tooltipPosition="top"
                   (onClick)="confirmarDesactivar(u)"
                 />
@@ -147,7 +151,7 @@ type UbicacionRow = UbicacionResponse & {
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="6" class="empty-msg">No hay ubicaciones en esta bodega.</td></tr>
+          <tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
     }
@@ -155,192 +159,123 @@ type UbicacionRow = UbicacionResponse & {
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
 
     <p-dialog
-      [header]="editingId() ? 'Editar Ubicación' : 'Nueva Ubicación'"
+      [header]="editingId() ? ui.EDIT_TITLE : ui.NEW_TITLE"
       [(visible)]="dialogoVisible"
       [modal]="true"
-      [style]="{ width: 'min(700px, 95vw)' }"
+      [draggable]="false"
+      styleClass="dialog-lg"
       (onHide)="resetDialog()"
     >
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="guardar()">
+      <form class="form" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         @if (saveError()) {
-          <p-message severity="error" [text]="saveError()!" />
+          <p-message class="form-alert" severity="error" [text]="saveError()!" />
         }
 
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-codigo">Código <span class="required">*</span></label>
-            <input
-              id="ubicacion-codigo"
-              pInputText
-              formControlName="codigo"
-              [readonly]="!!editingId()"
-              aria-describedby="ubicacion-codigo-error"
-            />
-            @if (form.controls.codigo.invalid && (form.controls.codigo.touched || submitted())) {
-              <small id="ubicacion-codigo-error" class="field-error">{{ requiredFieldMessage }}</small>
-            }
+        <app-form-section [heading]="ui.SECTIONS.IDENTITY">
+          <div class="form-grid">
+            <app-form-field [label]="common.CODE" for="ubicacion-codigo" [control]="form.controls.codigo"
+              [hint]="editingId() ? common.CODE_LOCKED : ui.CODE_HELP">
+              <input id="ubicacion-codigo" pInputText formControlName="codigo" maxlength="50" [placeholder]="ui.PLACEHOLDERS.CODE" [readonly]="!!editingId()" />
+            </app-form-field>
+            <app-form-field [label]="common.NAME" for="ubicacion-nombre" [control]="form.controls.nombre">
+              <input id="ubicacion-nombre" pInputText formControlName="nombre" maxlength="200" />
+            </app-form-field>
+            <app-form-field [label]="ui.BARCODE" for="ubicacion-codigo-barras" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HELP">
+              <input id="ubicacion-codigo-barras" pInputText formControlName="codigoBarras" maxlength="100" />
+            </app-form-field>
+            <app-form-field [label]="ui.TYPE" for="ubicacion-tipo">
+              <p-select inputId="ubicacion-tipo" formControlName="tipoUbicacion" [options]="tipoUbicacionOpciones"
+                optionLabel="label" optionValue="value" [placeholder]="ui.TYPE_PLACEHOLDER" [showClear]="true" appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="ui.ZONE_TYPE" for="ubicacion-tipo-zona">
+              <p-select inputId="ubicacion-tipo-zona" formControlName="tipoZona" [options]="tipoZonaOpciones"
+                optionLabel="label" optionValue="value" [placeholder]="common.UNDEFINED" [showClear]="true" appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="ui.ENVIRONMENT" for="ubicacion-ambiente" [control]="form.controls.ambiente">
+              <input id="ubicacion-ambiente" pInputText formControlName="ambiente" maxlength="20" [placeholder]="ui.PLACEHOLDERS.ENVIRONMENT" />
+            </app-form-field>
           </div>
-          <div class="field">
-            <label for="ubicacion-nombre">Nombre <span class="required">*</span></label>
-            <input id="ubicacion-nombre" pInputText formControlName="nombre" aria-describedby="ubicacion-nombre-error" />
-            @if (form.controls.nombre.invalid && (form.controls.nombre.touched || submitted())) {
-              <small id="ubicacion-nombre-error" class="field-error">{{ requiredFieldMessage }}</small>
-            }
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-codigo-barras">Código de Barras</label>
-            <input id="ubicacion-codigo-barras" pInputText formControlName="codigoBarras" />
-          </div>
-          <div class="field">
-            <label for="ubicacion-tipo">Tipo de Ubicación</label>
-            <input id="ubicacion-tipo" pInputText formControlName="tipoUbicacion" placeholder="Ej. GENERAL" />
-          </div>
-        </div>
+        </app-form-section>
 
-        <div class="field">
-          <label for="ubicacion-nodo">{{ nodeUi.NODE }}</label>
-          <app-structure-node-picker inputId="ubicacion-nodo" formControlName="nodoId" [bodegaId]="bodegaControl.value" />
-          <small class="field-section-copy">{{ nodeUi.HELP }}</small>
-        </div>
+        <app-form-section [heading]="ui.SECTIONS.POSITION" [description]="ui.SECTIONS.POSITION_HELP">
+          <div class="form-grid form-grid--1">
+            <app-form-field [label]="nodeUi.NODE" for="ubicacion-nodo" [hint]="nodeUi.HELP">
+              <app-structure-node-picker inputId="ubicacion-nodo" formControlName="nodoId" [bodegaId]="bodegaControl.value" />
+            </app-form-field>
+          </div>
+          <div class="form-grid form-grid--3">
+            <app-form-field [label]="ui.ZONE" for="ubicacion-zona" [control]="form.controls.zona">
+              <input id="ubicacion-zona" pInputText formControlName="zona" maxlength="30" [placeholder]="ui.PLACEHOLDERS.ZONE" />
+            </app-form-field>
+            <app-form-field [label]="ui.SUBZONE" for="ubicacion-subzona" [control]="form.controls.subzona">
+              <input id="ubicacion-subzona" pInputText formControlName="subzona" maxlength="30" [placeholder]="ui.PLACEHOLDERS.SUBZONE" />
+            </app-form-field>
+            <app-form-field [label]="ui.AISLE" for="ubicacion-pasillo" [control]="form.controls.pasillo">
+              <input id="ubicacion-pasillo" pInputText formControlName="pasillo" maxlength="20" [placeholder]="ui.PLACEHOLDERS.AISLE" />
+            </app-form-field>
+            <app-form-field [label]="ui.RACK" for="ubicacion-estante" [control]="form.controls.estante">
+              <input id="ubicacion-estante" pInputText formControlName="estante" maxlength="20" [placeholder]="ui.PLACEHOLDERS.RACK" />
+            </app-form-field>
+            <app-form-field [label]="ui.LEVEL" for="ubicacion-nivel" [control]="form.controls.nivel">
+              <input id="ubicacion-nivel" pInputText formControlName="nivel" maxlength="20" [placeholder]="ui.PLACEHOLDERS.LEVEL" />
+            </app-form-field>
+            <app-form-field [label]="ui.POSITION" for="ubicacion-posicion" [control]="form.controls.posicion">
+              <input id="ubicacion-posicion" pInputText formControlName="posicion" maxlength="20" [placeholder]="ui.PLACEHOLDERS.POSITION" />
+            </app-form-field>
+          </div>
+        </app-form-section>
 
-        <div class="field-section">
-          <strong class="field-section-title">Coordenadas internas</strong>
-          <small class="field-section-copy">Estos campos identifican la posición física dentro de la bodega. Todos son opcionales.</small>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-zona">Zona</label>
-            <input id="ubicacion-zona" pInputText formControlName="zona" maxlength="30" placeholder="Ej. A" />
+        <app-form-section [heading]="ui.SECTIONS.CAPACITY" [description]="ui.SECTIONS.CAPACITY_HELP">
+          <div class="form-grid form-grid--3">
+            <app-form-field [label]="ui.WIDTH" for="ubicacion-ancho">
+              <p-inputnumber inputId="ubicacion-ancho" formControlName="anchoCm" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.WIDTH" />
+            </app-form-field>
+            <app-form-field [label]="ui.HEIGHT" for="ubicacion-alto">
+              <p-inputnumber inputId="ubicacion-alto" formControlName="altoCm" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.HEIGHT" />
+            </app-form-field>
+            <app-form-field [label]="ui.DEPTH" for="ubicacion-prof">
+              <p-inputnumber inputId="ubicacion-prof" formControlName="profundidadCm" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.DEPTH" />
+            </app-form-field>
           </div>
-          <div class="field">
-            <label for="ubicacion-subzona">Subzona</label>
-            <input id="ubicacion-subzona" pInputText formControlName="subzona" maxlength="30" placeholder="Ej. A1" />
+          <div class="form-grid">
+            <app-form-field [label]="ui.MAX_VOLUME" for="ubicacion-volumen">
+              <p-inputnumber inputId="ubicacion-volumen" formControlName="volumenMaximoM3" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.MAX_VOLUME" />
+            </app-form-field>
+            <app-form-field [label]="ui.MAX_WEIGHT" for="ubicacion-peso">
+              <p-inputnumber inputId="ubicacion-peso" formControlName="pesoMaximoKg" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.MAX_WEIGHT" />
+            </app-form-field>
           </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-pasillo">Pasillo</label>
-            <input id="ubicacion-pasillo" pInputText formControlName="pasillo" maxlength="20" placeholder="Ej. P01" />
-          </div>
-          <div class="field">
-            <label for="ubicacion-estante">Estante</label>
-            <input id="ubicacion-estante" pInputText formControlName="estante" maxlength="20" placeholder="Ej. E03" />
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-nivel">Nivel</label>
-            <input id="ubicacion-nivel" pInputText formControlName="nivel" maxlength="20" placeholder="Ej. N2" />
-          </div>
-          <div class="field">
-            <label for="ubicacion-posicion">Posición</label>
-            <input id="ubicacion-posicion" pInputText formControlName="posicion" maxlength="20" placeholder="Ej. 001" />
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-tipo-zona">Tipo de zona</label>
-            <p-select
-              inputId="ubicacion-tipo-zona"
-              formControlName="tipoZona"
-              [options]="tipoZonaOpciones"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Selecciona un tipo"
-              [showClear]="true"
-              appendTo="body"
-            />
-          </div>
-          <div class="field">
-            <label for="ubicacion-ambiente">Ambiente</label>
-            <input id="ubicacion-ambiente" pInputText formControlName="ambiente" maxlength="20" placeholder="Ej. Refrigerado" />
-          </div>
-        </div>
+        </app-form-section>
 
-        <div class="field-section">
-          <strong class="field-section-title">Dimensiones</strong>
-          <small class="field-section-copy">Capacidad física de la ubicación. Todos los campos son opcionales.</small>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-ancho">Ancho (cm)</label>
-            <p-inputnumber inputId="ubicacion-ancho" formControlName="anchoCm" [min]="0" [maxFractionDigits]="2" placeholder="Ej. 120" />
+        <app-form-section [heading]="ui.SECTIONS.PERMISSIONS">
+          <div class="form-grid form-grid--3">
+            <div class="form-check">
+              <p-checkbox inputId="ubicacion-permite-picking" formControlName="permitePicking" [binary]="true" />
+              <label for="ubicacion-permite-picking">{{ ui.ALLOWS_PICKING }} <span class="field-hint">{{ ui.ALLOWS_PICKING_HINT }}</span></label>
+            </div>
+            <div class="form-check">
+              <p-checkbox inputId="ubicacion-permite-reserva" formControlName="permiteReserva" [binary]="true" />
+              <label for="ubicacion-permite-reserva">{{ ui.ALLOWS_RESERVATION }} <span class="field-hint">{{ ui.ALLOWS_RESERVATION_HINT }}</span></label>
+            </div>
+            <div class="form-check">
+              <p-checkbox inputId="ubicacion-permite-cuarentena" formControlName="permiteCuarentena" [binary]="true" />
+              <label for="ubicacion-permite-cuarentena">{{ ui.ALLOWS_QUARANTINE }} <span class="field-hint">{{ ui.ALLOWS_QUARANTINE_HINT }}</span></label>
+            </div>
           </div>
-          <div class="field">
-            <label for="ubicacion-alto">Alto (cm)</label>
-            <p-inputnumber inputId="ubicacion-alto" formControlName="altoCm" [min]="0" [maxFractionDigits]="2" placeholder="Ej. 200" />
-          </div>
-          <div class="field">
-            <label for="ubicacion-prof">Profundidad (cm)</label>
-            <p-inputnumber inputId="ubicacion-prof" formControlName="profundidadCm" [min]="0" [maxFractionDigits]="2" placeholder="Ej. 80" />
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="ubicacion-volumen">Volumen máx. (m³)</label>
-            <p-inputnumber inputId="ubicacion-volumen" formControlName="volumenMaximoM3" [min]="0" [maxFractionDigits]="2" placeholder="Ej. 2.5" />
-          </div>
-          <div class="field">
-            <label for="ubicacion-peso">Peso máx. (kg)</label>
-            <p-inputnumber inputId="ubicacion-peso" formControlName="pesoMaximoKg" [min]="0" [maxFractionDigits]="2" placeholder="Ej. 500" />
-          </div>
-        </div>
-
-        <div class="field-section">
-          <strong class="field-section-title">Permisos operativos</strong>
-        </div>
-        <div class="field field-surface">
-          <div class="checkbox-field">
-            <p-checkbox inputId="ubicacion-permite-picking" formControlName="permitePicking" [binary]="true" />
-            <label for="ubicacion-permite-picking">Permite picking</label>
-          </div>
-          <div class="checkbox-field">
-            <p-checkbox inputId="ubicacion-permite-reserva" formControlName="permiteReserva" [binary]="true" />
-            <label for="ubicacion-permite-reserva">Permite reserva</label>
-          </div>
-          <div class="checkbox-field">
-            <p-checkbox inputId="ubicacion-permite-cuarentena" formControlName="permiteCuarentena" [binary]="true" />
-            <label for="ubicacion-permite-cuarentena">Permite cuarentena</label>
-          </div>
-        </div>
+        </app-form-section>
       </form>
       <ng-template pTemplate="footer">
-        <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="dialogoVisible = false" />
-        <p-button
-          [label]="editingId() ? 'Guardar' : 'Crear'"
-          icon="pi pi-check"
-          (onClick)="guardar()"
-          [loading]="guardando()"
-        />
+        <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogoVisible = false" />
+        <p-button [label]="editingId() ? common.SAVE : common.CREATE" icon="pi pi-check" (onClick)="guardar()" [loading]="guardando()" />
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
-    .filters { margin-bottom: 1rem; }
-    .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
-    .form-grid { display: grid; gap: 1rem; }
-    .field { display: grid; gap: 0.35rem; }
-    .field label { font-size: 0.85rem; font-weight: 600; }
-    .field input, .field p-select, .field p-inputnumber { width: 100%; }
-    .field-error { color: var(--p-red-500); font-size: 0.8rem; }
-    .required { color: var(--p-red-500); }
-    .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; }
-    .field-section { border-top: 1px solid var(--p-surface-200); padding-top: 0.75rem; margin-top: 0.25rem; }
-    .field-section-title { font-size: 0.875rem; }
-    .field-section-copy { color: var(--p-text-muted-color); font-size: 0.8rem; display: block; margin-top: 0.15rem; }
-    .field-surface { background: var(--p-surface-50); border-radius: 8px; padding: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
-    .checkbox-field { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
-    .action-buttons { display: flex; gap: 0.25rem; justify-content: flex-end; }
-    @media (max-width: 768px) {
-        .field-row { grid-template-columns: 1fr; }
-    }
-  `],
 })
 export class UbicacionesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  readonly ui = ALMACENES_UI.UBICACIONES;
+  readonly common = ALMACENES_UI.COMMON;
+  private readonly injector = inject(Injector);
   private readonly ubicacionService = inject(UbicacionService);
   private readonly bodegaService = inject(BodegaService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -355,7 +290,6 @@ export class UbicacionesPageComponent implements OnInit {
 
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly selectBodegaMessage = UI_MESSAGES.SELECT_BODEGA;
-  readonly requiredFieldMessage = UI_MESSAGES.REQUIRED_FIELD;
   readonly bodegas = signal<BodegaResponse[]>([]);
   readonly ubicaciones = signal<UbicacionResponse[]>([]);
   readonly rows = computed<UbicacionRow[]>(() =>
@@ -383,11 +317,12 @@ export class UbicacionesPageComponent implements OnInit {
   private originalNodeId: number | null = null;
 
   readonly tipoZonaOpciones = ZONE_TYPE_OPTIONS;
+  readonly tipoUbicacionOpciones = LOCATION_TYPE_OPTIONS;
   readonly nodeUi = ESTRUCTURA_UI.LOCATION_PICKER;
 
   readonly form: UbicacionForm = new FormGroup({
-    codigo: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    codigo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
+    nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     codigoBarras: new FormControl('', { nonNullable: true }),
     tipoUbicacion: new FormControl('', { nonNullable: true }),
     zona: new FormControl('', { nonNullable: true }),
@@ -492,6 +427,7 @@ export class UbicacionesPageComponent implements OnInit {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
 
@@ -503,7 +439,7 @@ export class UbicacionesPageComponent implements OnInit {
         next: () => {
           this.dialogoVisible = false;
           this.guardando.set(false);
-          this.messageService.add({ severity: 'success', summary: 'Ubicación actualizada', detail: UI_MESSAGES.UPDATE_UBICACION_SUCCESS });
+          this.messageService.add({ severity: 'success', summary: this.ui.UPDATED, detail: UI_MESSAGES.UPDATE_UBICACION_SUCCESS });
           this.resetDialog();
           this.recargar();
         },
@@ -517,7 +453,7 @@ export class UbicacionesPageComponent implements OnInit {
         next: () => {
           this.dialogoVisible = false;
           this.guardando.set(false);
-          this.messageService.add({ severity: 'success', summary: 'Ubicación creada', detail: UI_MESSAGES.CREATE_UBICACION_SUCCESS });
+          this.messageService.add({ severity: 'success', summary: this.ui.CREATED, detail: UI_MESSAGES.CREATE_UBICACION_SUCCESS });
           this.resetDialog();
           this.recargar();
         },
@@ -531,11 +467,11 @@ export class UbicacionesPageComponent implements OnInit {
 
   confirmarDesactivar(ubicacion: UbicacionResponse): void {
     this.confirmationService.confirm({
-      message: '¿Estás seguro de que deseas desactivar esta ubicación? Esta acción no se puede deshacer.',
-      header: `Desactivar ${ubicacion.nombre}`,
+      message: this.ui.DEACTIVATE_CONFIRM,
+      header: this.common.DEACTIVATE_TITLE(ubicacion.nombre),
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Desactivar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: this.common.DEACTIVATE,
+      rejectLabel: this.common.CANCEL,
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => this.desactivar(ubicacion.id),
     });
@@ -566,11 +502,11 @@ export class UbicacionesPageComponent implements OnInit {
   private desactivar(id: number): void {
     this.ubicacionService.desactivar(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Ubicación desactivada', detail: 'La ubicación fue desactivada correctamente.' });
+        this.messageService.add({ severity: 'success', summary: this.ui.DEACTIVATED, detail: this.ui.DEACTIVATED_DETAIL });
         this.recargar();
       },
       error: (err: any) => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.userMessage ?? 'No se pudo desactivar la ubicación. Intenta de nuevo.' });
+        this.messageService.add({ severity: 'error', summary: this.common.ERROR, detail: err?.userMessage ?? this.ui.DEACTIVATE_ERROR });
       },
     });
   }
@@ -629,8 +565,9 @@ export class UbicacionesPageComponent implements OnInit {
     };
   }
 
-  private opt(value: string): string | undefined {
-    const t = value.trim();
+  // A cleared p-select writes null even into a non-nullable control.
+  private opt(value: string | null): string | undefined {
+    const t = value?.trim();
     return t || undefined;
   }
 }

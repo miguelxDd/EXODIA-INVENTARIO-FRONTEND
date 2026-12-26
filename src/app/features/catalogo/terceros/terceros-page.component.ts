@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,6 +19,9 @@ import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap,
 import { CATALOGO_UI } from '@core/constants';
 import { RolTercero, TerceroRequest, TerceroResponse, TipoDocumentoTercero } from '@core/models';
 import { SessionService, TerceroService } from '@core/services';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const PAGE_SIZE = 20;
 const DOC_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{0,29}$/;
@@ -50,7 +53,7 @@ const orNull = (value: string): string | null => value.trim() || null;
   selector: 'app-terceros-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
   ],
@@ -132,73 +135,71 @@ const orNull = (value: string): string | null => value.trim() || null;
     </p-table>
 
     <p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW_TITLE" [visible]="dialogVisible()" (visibleChange)="dialogVisible.set($event)" [modal]="true"
-      [style]="{ width: 'min(760px, 94vw)' }" (onHide)="closeDialog()">
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" id="tercero-form">
-        @if (saveError()) {
-          <div class="full-row"><p-message severity="error" [text]="saveError()!" /></div>
-        }
-        <div class="form-field">
-          <label for="ter-tipo">{{ ui.FIELDS.DOC_TYPE }}</label>
-          <p-select inputId="ter-tipo" [options]="docTypes" formControlName="tipoDocumento" optionLabel="label"
-            optionValue="value" appendTo="body" [style]="{ width: '100%' }" />
-        </div>
-        <div class="form-field">
-          <label for="ter-doc">{{ ui.FIELDS.DOC_NUMBER }}</label>
-          <input id="ter-doc" pInputText formControlName="numDocumento" maxlength="30" />
-          @if (invalid('numDocumento')) { <small class="field-error">{{ docError() }}</small> }
-        </div>
-        <div class="form-field wide">
-          <label for="ter-nombre">{{ ui.FIELDS.NAME }}</label>
-          <input id="ter-nombre" pInputText formControlName="nombre" maxlength="250" />
-          @if (invalid('nombre')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-        </div>
-        <div class="form-field check-field">
-          <div class="check-row"><p-checkbox inputId="ter-cliente" formControlName="cliente" [binary]="true" /><label for="ter-cliente">{{ ui.FIELDS.CLIENT }}</label></div>
-        </div>
-        <div class="form-field check-field">
-          <div class="check-row"><p-checkbox inputId="ter-proveedor" formControlName="proveedor" [binary]="true" /><label for="ter-proveedor">{{ ui.FIELDS.SUPPLIER }}</label></div>
-        </div>
-        @if (roleMissing()) {
-          <div class="full-row"><small class="field-error" role="alert">{{ ui.ROLE_REQUIRED }}</small></div>
-        }
-        <div class="full-row section-title">{{ ui.SECTION_CONTACT }}</div>
-        <div class="form-field">
-          <label for="ter-nrc">{{ ui.FIELDS.NRC }}</label>
-          <input id="ter-nrc" pInputText formControlName="nrc" maxlength="20" />
-        </div>
-        <div class="form-field">
-          <label for="ter-comercial">{{ ui.FIELDS.TRADE_NAME }}</label>
-          <input id="ter-comercial" pInputText formControlName="nombreComercial" maxlength="250" />
-        </div>
-        <div class="form-field">
-          <label for="ter-cod">{{ ui.FIELDS.ACTIVITY_CODE }}</label>
-          <input id="ter-cod" pInputText formControlName="codActividad" maxlength="10" />
-        </div>
-        <div class="form-field">
-          <label for="ter-desc">{{ ui.FIELDS.ACTIVITY_DESC }}</label>
-          <input id="ter-desc" pInputText formControlName="descActividad" maxlength="250" />
-        </div>
-        <div class="form-field">
-          <label for="ter-depto">{{ ui.FIELDS.DEPARTMENT }}</label>
-          <input id="ter-depto" pInputText formControlName="departamento" maxlength="10" />
-        </div>
-        <div class="form-field">
-          <label for="ter-muni">{{ ui.FIELDS.MUNICIPALITY }}</label>
-          <input id="ter-muni" pInputText formControlName="municipio" maxlength="10" />
-        </div>
-        <div class="form-field wide">
-          <label for="ter-dir">{{ ui.FIELDS.ADDRESS }}</label>
-          <input id="ter-dir" pInputText formControlName="complemento" maxlength="250" />
-        </div>
-        <div class="form-field">
-          <label for="ter-tel">{{ ui.FIELDS.PHONE }}</label>
-          <input id="ter-tel" pInputText type="tel" formControlName="telefono" maxlength="30" />
-        </div>
-        <div class="form-field">
-          <label for="ter-correo">{{ ui.FIELDS.EMAIL }}</label>
-          <input id="ter-correo" pInputText type="email" formControlName="correo" maxlength="100" />
-          @if (invalid('correo')) { <small class="field-error">{{ common.INVALID_EMAIL }}</small> }
-        </div>
+      [draggable]="false" styleClass="dialog-lg" (onHide)="closeDialog()">
+      <form class="form" [formGroup]="form" (ngSubmit)="save()" id="tercero-form" novalidate>
+        @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
+        <app-form-section [heading]="ui.SECTIONS.IDENTITY">
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.DOC_TYPE" for="ter-tipo">
+              <p-select inputId="ter-tipo" [options]="docTypes" formControlName="tipoDocumento" optionLabel="label"
+                optionValue="value" appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.DOC_NUMBER" for="ter-doc" [control]="form.controls.numDocumento" [messages]="{ pattern: common.INVALID_FORMAT }">
+              <input id="ter-doc" pInputText formControlName="numDocumento" maxlength="30" autocomplete="off" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="ui.FIELDS.NAME" for="ter-nombre" [control]="form.controls.nombre">
+              <input id="ter-nombre" pInputText formControlName="nombre" maxlength="250" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.TRADE_NAME" for="ter-comercial" [control]="form.controls.nombreComercial">
+              <input id="ter-comercial" pInputText formControlName="nombreComercial" maxlength="250" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.NRC" for="ter-nrc" [control]="form.controls.nrc" [hint]="ui.OPTIONAL_HINT">
+              <input id="ter-nrc" pInputText formControlName="nrc" maxlength="20" autocomplete="off" />
+            </app-form-field>
+          </div>
+        </app-form-section>
+        <app-form-section [heading]="ui.SECTIONS.ROLES">
+          <div class="form-grid">
+            <div class="form-check">
+              <p-checkbox inputId="ter-cliente" formControlName="cliente" [binary]="true" />
+              <label for="ter-cliente">{{ ui.FIELDS.CLIENT }} <span class="field-hint">{{ ui.CLIENT_HINT }}</span></label>
+            </div>
+            <div class="form-check">
+              <p-checkbox inputId="ter-proveedor" formControlName="proveedor" [binary]="true" />
+              <label for="ter-proveedor">{{ ui.FIELDS.SUPPLIER }} <span class="field-hint">{{ ui.SUPPLIER_HINT }}</span></label>
+            </div>
+          </div>
+          @if (roleMissing()) { <small class="field-error" role="alert">{{ ui.ROLE_REQUIRED }}</small> }
+        </app-form-section>
+        <app-form-section [heading]="ui.SECTIONS.ADDRESS">
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.ACTIVITY_CODE" for="ter-cod" [control]="form.controls.codActividad" [hint]="ui.CODE_HINT">
+              <input id="ter-cod" pInputText formControlName="codActividad" maxlength="10" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.ACTIVITY_DESC" for="ter-desc" [control]="form.controls.descActividad">
+              <input id="ter-desc" pInputText formControlName="descActividad" maxlength="250" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.DEPARTMENT" for="ter-depto" [control]="form.controls.departamento" [hint]="ui.CODE_HINT">
+              <input id="ter-depto" pInputText formControlName="departamento" maxlength="10" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.MUNICIPALITY" for="ter-muni" [control]="form.controls.municipio" [hint]="ui.CODE_HINT">
+              <input id="ter-muni" pInputText formControlName="municipio" maxlength="10" autocomplete="off" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="ui.FIELDS.ADDRESS" for="ter-dir" [control]="form.controls.complemento">
+              <input id="ter-dir" pInputText formControlName="complemento" maxlength="250" autocomplete="off" />
+            </app-form-field>
+          </div>
+        </app-form-section>
+        <app-form-section [heading]="ui.SECTIONS.CONTACT">
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.PHONE" for="ter-tel" [control]="form.controls.telefono">
+              <input id="ter-tel" pInputText formControlName="telefono" maxlength="30" autocomplete="off" type="tel" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.EMAIL" for="ter-correo" [control]="form.controls.correo">
+              <input id="ter-correo" pInputText formControlName="correo" maxlength="100" autocomplete="off" type="email" />
+            </app-form-field>
+          </div>
+        </app-form-section>
       </form>
       <ng-template #footer>
         <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogVisible.set(false)" />
@@ -213,14 +214,11 @@ const orNull = (value: string): string | null => value.trim() || null;
     code { font-size: 0.85em; background: var(--p-content-hover-background); color: var(--p-text-color); padding: 0.15em 0.4em; border-radius: 4px; }
     .doc-type { color: var(--p-text-muted-color); font-size: 0.8em; }
     .muted { color: var(--p-text-muted-color); }
-    .check-row { display: flex; align-items: center; gap: 0.5rem; }
-    .check-field { justify-content: flex-end; }
-    .wide, .full-row { grid-column: 1 / -1; }
-    .section-title { font-weight: 600; color: var(--p-text-muted-color); margin-top: 0.5rem; }
     .note { margin-bottom: 1rem; }
   `,
 })
 export class TercerosPageComponent {
+  private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly terceros = inject(TerceroService);
   private readonly confirm = inject(ConfirmationService);
@@ -286,10 +284,6 @@ export class TercerosPageComponent {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || this.submitted());
   }
-  docError(): string {
-    return this.form.controls.numDocumento.hasError('required') ? this.common.REQUIRED : this.common.INVALID_FORMAT;
-  }
-
   onLazy(event: TableLazyLoadEvent): void {
     this.first.set(event.first ?? 0);
     this.load();
@@ -355,7 +349,7 @@ export class TercerosPageComponent {
     this.submitted.set(true);
     this.saveError.set(null);
     this.roleMissing.set(this.form.hasError('role'));
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid) { this.form.markAllAsTouched(); focusFirstError(this.injector); return; }
     const v = this.form.getRawValue();
     const request: TerceroRequest = {
       tipoDocumento: v.tipoDocumento, numDocumento: v.numDocumento.trim(), nombre: v.nombre.trim(),

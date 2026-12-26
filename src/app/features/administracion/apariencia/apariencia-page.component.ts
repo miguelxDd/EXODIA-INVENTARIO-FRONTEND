@@ -17,6 +17,8 @@ import type {
 import { AppearanceService, BrandingService } from '@core/services';
 import { contrastChecks, effectiveColor, normalizeHex } from '@core/utils/appearance-theme';
 import { adminErrorMessage } from '../admin-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 
 type AppearanceForm = FormGroup<{
   usarColoresMarca: FormControl<boolean>;
@@ -40,7 +42,7 @@ const optionalHex = { ...nonNull, validators: [Validators.pattern(HEX)] };
   selector: 'app-apariencia-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectButtonModule, ToastModule, ToggleSwitchModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectButtonModule, ToastModule, ToggleSwitchModule],
   templateUrl: './apariencia-page.component.html',
   styleUrl: './apariencia-page.component.scss',
 })

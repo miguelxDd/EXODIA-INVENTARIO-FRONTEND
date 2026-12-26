@@ -1,5 +1,5 @@
 import { ActivatedRoute } from '@angular/router';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -23,6 +23,9 @@ import { ProductoService, SessionService, UnidadService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { barcodeValidator, normalizeBarcode } from './barcode-format';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const PAGE_SIZE = 20;
 const SKU_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,24}$/;
@@ -41,7 +44,7 @@ type ProductoForm = FormGroup<{
   selector: 'app-productos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
     ScanInputDirective, LabelPreviewDialogComponent,
@@ -128,51 +131,46 @@ type ProductoForm = FormGroup<{
     </p-table>
 
     <p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW_TITLE" [visible]="dialogVisible()" (visibleChange)="dialogVisible.set($event)" [modal]="true"
-      [style]="{ width: 'min(640px, 94vw)' }" (onHide)="closeDialog()">
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" id="producto-form">
-        @if (saveError()) {
-          <div class="full-row"><p-message severity="error" [text]="saveError()!" /></div>
-        }
-        @if (unitsError()) {
-          <div class="full-row"><p-message severity="warn" [text]="ui.UNITS_ERROR" /></div>
-        }
-        <div class="form-field">
-          <label for="prod-sku">{{ ui.FIELDS.SKU }}</label>
-          <input id="prod-sku" pInputText formControlName="sku" maxlength="25" aria-describedby="prod-sku-hint" />
-          <small id="prod-sku-hint">{{ ui.SKU_HINT }}</small>
-          @if (invalid('sku')) { <small class="field-error">{{ skuError() }}</small> }
-        </div>
-        <div class="form-field">
-          <label for="prod-nombre">{{ ui.FIELDS.NAME }}</label>
-          <input id="prod-nombre" pInputText formControlName="nombre" maxlength="250" />
-          @if (invalid('nombre')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-        </div>
-        <div class="form-field">
-          <label for="prod-barcode">{{ ui.FIELDS.BARCODE }}</label>
-          <input id="prod-barcode" pInputText formControlName="codigoBarras" maxlength="48" inputmode="text"
-            autocomplete="off" scanInput (scanned)="form.controls.codigoBarras.setValue($event)"
-            aria-describedby="prod-barcode-hint" />
-          <small id="prod-barcode-hint">{{ ui.BARCODE_HINT }}</small>
-          @if (invalid('codigoBarras')) { <small class="field-error">{{ barcodeError() }}</small> }
-        </div>
-        <div class="form-field">
-          <label for="prod-unidad">{{ ui.FIELDS.UNIT }}</label>
-          <p-select inputId="prod-unidad" [options]="units()" formControlName="unidadBaseId" optionLabel="label"
-            optionValue="id" [filter]="true" appendTo="body" [style]="{ width: '100%' }" />
-          @if (editing()) { <small>{{ ui.UNIT_LOCKED }}</small> }
-          @if (invalid('unidadBaseId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-        </div>
-        <div class="form-field">
-          <label for="prod-iva">{{ ui.FIELDS.IVA }}</label>
-          <p-select inputId="prod-iva" [options]="ivaOptions" formControlName="tratamientoIva" optionLabel="label"
-            optionValue="value" appendTo="body" [style]="{ width: '100%' }" />
-        </div>
-        <div class="form-field check-field">
-          <div class="check-row"><p-checkbox inputId="prod-lote" formControlName="manejaLote" [binary]="true" /><label for="prod-lote">{{ ui.FIELDS.LOT }}</label></div>
-        </div>
-        <div class="form-field check-field">
-          <div class="check-row"><p-checkbox inputId="prod-venc" formControlName="manejaVencimiento" [binary]="true" /><label for="prod-venc">{{ ui.FIELDS.EXPIRY }}</label></div>
-        </div>
+      [draggable]="false" styleClass="dialog-md" (onHide)="closeDialog()">
+      <form class="form" [formGroup]="form" (ngSubmit)="save()" id="producto-form" novalidate>
+        @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
+        @if (unitsError()) { <p-message severity="warn" [text]="ui.UNITS_ERROR" /> }
+        <app-form-section [heading]="ui.SECTIONS.IDENTITY">
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.SKU" for="prod-sku" [control]="form.controls.sku" [hint]="ui.SKU_HINT" [messages]="{ pattern: common.INVALID_FORMAT }">
+              <input id="prod-sku" pInputText formControlName="sku" maxlength="25" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.NAME" for="prod-nombre" [control]="form.controls.nombre">
+              <input id="prod-nombre" pInputText formControlName="nombre" maxlength="250" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.UNIT" for="prod-unidad" [control]="form.controls.unidadBaseId" [hint]="editing() ? ui.UNIT_LOCKED : ui.UNIT_HINT">
+              <p-select inputId="prod-unidad" [options]="units()" formControlName="unidadBaseId" optionLabel="label"
+                optionValue="id" [filter]="true" appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.BARCODE" for="prod-barcode" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HINT" [error]="invalid('codigoBarras') ? barcodeError() : null">
+              <input id="prod-barcode" pInputText formControlName="codigoBarras" maxlength="48" inputmode="text"
+                autocomplete="off" scanInput (scanned)="form.controls.codigoBarras.setValue($event)" />
+            </app-form-field>
+          </div>
+        </app-form-section>
+        <app-form-section [heading]="ui.SECTIONS.CONTROL">
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.IVA" for="prod-iva" [hint]="ui.IVA_HINT">
+              <p-select inputId="prod-iva" [options]="ivaOptions" formControlName="tratamientoIva" optionLabel="label"
+                optionValue="value" appendTo="body" />
+            </app-form-field>
+          </div>
+          <div class="form-grid">
+            <div class="form-check">
+              <p-checkbox inputId="prod-lote" formControlName="manejaLote" [binary]="true" />
+              <label for="prod-lote">{{ ui.FIELDS.LOT }} <span class="field-hint">{{ ui.LOT_HINT }}</span></label>
+            </div>
+            <div class="form-check">
+              <p-checkbox inputId="prod-venc" formControlName="manejaVencimiento" [binary]="true" />
+              <label for="prod-venc">{{ ui.FIELDS.EXPIRY }} <span class="field-hint">{{ ui.EXPIRY_HINT }}</span></label>
+            </div>
+          </div>
+        </app-form-section>
       </form>
       <ng-template #footer>
         <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogVisible.set(false)" />
@@ -185,13 +183,11 @@ type ProductoForm = FormGroup<{
     .actions-col { width: 7rem; text-align: right; white-space: nowrap; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); color: var(--p-text-color); padding: 0.15em 0.4em; border-radius: 4px; }
-    .check-row { display: flex; align-items: center; gap: 0.5rem; }
-    .check-field { justify-content: flex-end; }
     .note { margin-bottom: 1rem; }
-    .full-row { grid-column: 1 / -1; }
   `,
 })
 export class ProductosPageComponent {
+  private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly productos = inject(ProductoService);
@@ -260,10 +256,6 @@ export class ProductosPageComponent {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || this.submitted());
   }
-  skuError(): string {
-    return this.form.controls.sku.hasError('required') ? this.common.REQUIRED : this.common.INVALID_FORMAT;
-  }
-
   barcodeError(): string {
     const c = this.form.controls.codigoBarras;
     const e = this.ui.BARCODE_ERRORS;
@@ -350,7 +342,7 @@ export class ProductosPageComponent {
   save(): void {
     this.submitted.set(true);
     this.saveError.set(null);
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid) { this.form.markAllAsTouched(); focusFirstError(this.injector); return; }
     const raw = this.form.getRawValue();
     const request: ProductoRequest = {
       sku: raw.sku.trim(), nombre: raw.nombre.trim(), unidadBaseId: raw.unidadBaseId!,

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,6 +13,9 @@ import { ADMINISTRACION_UI, LOGO_RULES } from '@core/constants';
 import type { LogoType, MarcaRequest, MarcaResponse } from '@core/models';
 import { BrandingService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type BrandForm = FormGroup<{
   eslogan: FormControl<string>;
@@ -41,11 +44,12 @@ const emptyLogo = (): LogoState => ({ url: null, loading: false, error: '' });
   selector: 'app-marca-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, TextareaModule, ToastModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, TextareaModule, ToastModule],
   templateUrl: './marca-page.component.html',
   styleUrl: './marca-page.component.scss',
 })
 export class MarcaPageComponent implements OnInit, OnDestroy {
+  private readonly injector = inject(Injector);
   private readonly service = inject(BrandingService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -114,11 +118,6 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  showError(name: keyof BrandForm['controls']): boolean {
-    const control = this.form.controls[name];
-    return control.invalid && (control.touched || this.submitted());
-  }
-
   setColor(name: 'colorPrimario' | 'colorSecundario', event: Event): void {
     const control = this.form.controls[name];
     control.setValue((event.target as HTMLInputElement).value);
@@ -141,6 +140,7 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
     if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const value = this.form.getRawValue();

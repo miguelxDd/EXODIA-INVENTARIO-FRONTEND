@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -17,6 +17,8 @@ import { ADMIN_MODULES, ADMINISTRACION_UI, PASSWORD_RULES } from '@core/constant
 import type { InvitacionResponse, UsuarioResponse } from '@core/models';
 import { SessionService, UsuarioService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type CreateForm = FormGroup<{
   usuario: FormControl<string>;
@@ -50,7 +52,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   selector: 'app-usuarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [FormFieldComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, TooltipModule,
   ],
@@ -58,6 +60,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   styleUrl: './usuarios-page.component.scss',
 })
 export class UsuariosPageComponent implements OnInit {
+  private readonly injector = inject(Injector);
   private readonly service = inject(UsuarioService);
   private readonly session = inject(SessionService);
   private readonly confirmation = inject(ConfirmationService);
@@ -185,16 +188,12 @@ export class UsuariosPageComponent implements OnInit {
     this.createVisible.set(true);
   }
 
-  createInvalid(name: keyof CreateForm['controls']): boolean {
-    const control = this.createForm.controls[name];
-    return control.invalid && (control.touched || this.createSubmitted());
-  }
-
   create(): void {
     this.createSubmitted.set(true);
     if (this.creating()) return;
     if (this.createForm.invalid) {
       this.createForm.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const value = this.createForm.getRawValue();
@@ -233,6 +232,7 @@ export class UsuariosPageComponent implements OnInit {
     if (!target || this.savingPermissions()) return;
     if (this.permissionsForm.invalid) {
       this.permissionsForm.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     this.savingPermissions.set(true);
@@ -292,6 +292,7 @@ export class UsuariosPageComponent implements OnInit {
     if (this.inviting()) return;
     if (this.inviteUser.invalid) {
       this.inviteUser.markAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     this.inviting.set(true);

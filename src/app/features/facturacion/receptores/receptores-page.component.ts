@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -15,6 +15,9 @@ import { DOCUMENT_ID_TYPES, FACTURACION_UI } from '@core/constants';
 import { ReceptorRequest, ReceptorResponse } from '@core/models';
 import { ReceptorService } from '@core/services';
 import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.utils';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type ReceptorForm = FormGroup<{
   tipoDocumento: FormControl<string>;
@@ -37,7 +40,7 @@ const PAGE_SIZE = 20;
   selector: 'app-receptores-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, DialogModule, InputTextModule, SelectModule,
     MessageModule, ToastModule, ConfirmDialogModule,
   ],
@@ -45,6 +48,7 @@ const PAGE_SIZE = 20;
   styleUrl: './receptores-page.component.scss',
 })
 export class ReceptoresPageComponent {
+  private readonly injector = inject(Injector);
   private readonly service = inject(ReceptorService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
@@ -162,6 +166,7 @@ export class ReceptoresPageComponent {
     this.submitted.set(true);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const v = this.form.getRawValue();

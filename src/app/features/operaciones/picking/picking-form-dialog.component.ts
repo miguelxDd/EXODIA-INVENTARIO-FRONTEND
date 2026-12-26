@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Subscription } from 'rxjs';
-import { INVENTARIO_UI } from '@core/constants';
+import { INVENTARIO_UI, FORM_UI, } from '@core/constants';
 import { CrearOrdenPickingRequest, UnidadResponse } from '@core/models';
 import { PickingService, ProductoService, SessionService, UnidadService, WarehouseCacheService } from '@core/services';
 import { bindDefaultUnit } from '@core/utils/default-unit';
@@ -16,6 +16,9 @@ import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.PICKING;
 const FORM = INVENTARIO_UI.FORM;
@@ -34,87 +37,74 @@ type LineGroup = ReturnType<typeof pickingLine>;
 @Component({
   selector: 'app-picking-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule,
     ContenedorPickerComponent, ProductoPickerComponent,
   ],
   template: `
     <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
-      [style]="{ width: '72rem', maxWidth: '96vw' }">
+      styleClass="dialog-xl">
       @if (!catalogoAvailable) {
         <p-message severity="warn" [text]="form_.NEEDS_CATALOGO" />
       } @else if (optionsError() || warehouses.bodegasFailed()) {
         <p-message severity="error" [text]="optionsError() ?? form_.LOAD_OPTIONS_ERROR" />
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" id="picking-form" class="dialog-form">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="pk-bodega">{{ form_.BODEGA }}</label>
-              <p-select inputId="pk-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
-                [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [invalid]="invalid('bodegaId')"
-                [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
-              @if (invalid('bodegaId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+        <form [formGroup]="form" (ngSubmit)="submit()" id="picking-form" class="form" novalidate>
+          @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
+          <app-form-section heading="Datos de la orden">
+            <div class="form-grid form-grid--3">
+              <app-form-field [label]="form_.BODEGA" for="pk-bodega" [control]="form.controls.bodegaId">
+                <p-select inputId="pk-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                  [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.TYPE" for="pk-tipo">
+                <p-select inputId="pk-tipo" formControlName="tipoPicking" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.REFERENCE_TYPE" for="pk-reftipo">
+                <p-select inputId="pk-reftipo" formControlName="tipoReferencia" [options]="referenceTypes" optionLabel="label" optionValue="value"
+                  [showClear]="true" [placeholder]="ui.REFERENCE_NONE" appendTo="body" />
+              </app-form-field>
+              @if (hasReference()) {
+                <app-form-field [label]="ui.REFERENCE_ID" for="pk-refid" [control]="form.controls.referenciaId">
+                  <p-inputNumber inputId="pk-refid" formControlName="referenciaId" [min]="1" [useGrouping]="false" />
+                </app-form-field>
+              }
+              <app-form-field class="span-full" [label]="form_.COMMENTS" for="pk-comentarios" [control]="form.controls.comentarios">
+                <textarea pTextarea id="pk-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
+              </app-form-field>
             </div>
-            <div class="form-field">
-              <label for="pk-tipo">{{ ui.TYPE }}</label>
-              <p-select inputId="pk-tipo" formControlName="tipoPicking" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
-            </div>
-            <div class="form-field">
-              <label for="pk-reftipo">{{ ui.REFERENCE_TYPE }}</label>
-              <p-select inputId="pk-reftipo" formControlName="tipoReferencia" [options]="referenceTypes" optionLabel="label" optionValue="value"
-                [showClear]="true" [placeholder]="ui.REFERENCE_NONE" appendTo="body" />
-            </div>
-            @if (hasReference()) {
-              <div class="form-field">
-                <label for="pk-refid">{{ ui.REFERENCE_ID }}</label>
-                <p-inputNumber inputId="pk-refid" formControlName="referenciaId" [min]="1" [useGrouping]="false" [invalid]="invalid('referenciaId')" />
-                @if (invalid('referenciaId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
-              </div>
-            }
-          </div>
-          <div class="form-field">
-            <label for="pk-comentarios">{{ form_.COMMENTS }}</label>
-            <textarea pTextarea id="pk-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
-          </div>
+          </app-form-section>
 
-          <div class="lines-header">
-            <h2>{{ ui.LINES }}</h2>
-            <p-button type="button" [label]="form_.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
-          </div>
-          <small class="muted">{{ ui.CONTAINER_HINT }}</small>
-          <div formArrayName="lineas" class="lines">
-            @for (line of lines.controls; track line; let i = $index) {
-              <div class="line" [formGroupName]="i">
-                <div class="form-grid">
-                  <div class="form-field">
-                    <label [for]="'pk-prod-' + i">{{ form_.PRODUCT }}</label>
-                    <app-producto-picker [inputId]="'pk-prod-' + i" formControlName="productoId" [invalid]="lineInvalid(i, 'productoId')" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'pk-uni-' + i">{{ form_.UNIT }}</label>
+          <app-form-section [heading]="ui.LINES" [description]="ui.CONTAINER_HINT">
+            <p-button sectionActions type="button" [label]="form_.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
+            <div formArrayName="lineas" class="form-lines">
+              @for (line of lines.controls; track line; let i = $index) {
+              <div class="form-line" [formGroupName]="i">
+                <div class="form-line-header">
+                  <strong>{{ formUi.LINE(i + 1) }}</strong>
+                  <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                    [ariaLabel]="form_.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
+                </div>
+                <div class="form-grid form-grid--4">
+                  <app-form-field [label]="form_.PRODUCT" [for]="'pk-prod-' + i" [control]="line.controls.productoId">
+                    <app-producto-picker [inputId]="'pk-prod-' + i" formControlName="productoId" />
+                  </app-form-field>
+                  <app-form-field [label]="form_.UNIT" [for]="'pk-uni-' + i" [control]="line.controls.unidadId">
                     <p-select [inputId]="'pk-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
-                      [placeholder]="form_.UNIT_PLACEHOLDER" [invalid]="lineInvalid(i, 'unidadId')" appendTo="body" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'pk-qty-' + i">{{ form_.QUANTITY }}</label>
-                    <p-inputNumber [inputId]="'pk-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4"
-                      [invalid]="lineInvalid(i, 'cantidadSolicitada')" />
-                    @if (lineInvalid(i, 'cantidadSolicitada')) { <small class="field-error">{{ common.POSITIVE }}</small> }
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'pk-cont-' + i">{{ ui.CONTAINER_OPTIONAL }}</label>
+                      [placeholder]="form_.UNIT_PLACEHOLDER" appendTo="body" />
+                  </app-form-field>
+                  <app-form-field [label]="form_.QUANTITY" [for]="'pk-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
+                    <p-inputNumber [inputId]="'pk-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
+                  </app-form-field>
+                  <app-form-field [label]="ui.CONTAINER_OPTIONAL" [for]="'pk-cont-' + i">
                     <app-contenedor-picker [inputId]="'pk-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()"
                       [productoId]="line.controls.productoId.value" />
-                  </div>
-                  <div class="form-field line-remove">
-                    <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [ariaLabel]="form_.REMOVE_LINE"
-                      [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
-                  </div>
+                  </app-form-field>
                 </div>
               </div>
-            }
-          </div>
-          @if (submitError()) { <p-message severity="error" [text]="submitError()!" /> }
+              }
+            </div>
+          </app-form-section>
         </form>
       }
       <ng-template #footer>
@@ -124,11 +114,12 @@ type LineGroup = ReturnType<typeof pickingLine>;
       </ng-template>
     </p-dialog>
   `,
-  styleUrl: '../operacion-dialog.scss',
 })
 export class PickingFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  readonly formUi = FORM_UI;
+  private readonly injector = inject(Injector);
   private readonly picking = inject(PickingService);
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
@@ -192,20 +183,13 @@ export class PickingFormDialogComponent {
     this.lines.removeAt(index);
   }
 
-  invalid(name: 'bodegaId' | 'referenciaId'): boolean {
-    const c = this.form.controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
-  lineInvalid(index: number, name: 'productoId' | 'unidadId' | 'cantidadSolicitada'): boolean {
-    const c = this.lines.at(index).controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
   submit(): void {
     if (this.saving()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      focusFirstError(this.injector);
+      return;
+    }
     const body = this.buildRequest();
     this.saving.set(true);
     this.submitError.set(null);

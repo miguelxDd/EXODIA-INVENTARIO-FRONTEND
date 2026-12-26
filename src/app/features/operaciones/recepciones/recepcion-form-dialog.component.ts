@@ -10,7 +10,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
-import { INVENTARIO_UI, SCAN_UI } from '@core/constants';
+import { INVENTARIO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
   RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse,
@@ -25,6 +25,9 @@ import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-sc
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
 
@@ -48,7 +51,7 @@ const toIsoDate = (d: Date): string =>
 @Component({
   selector: 'app-recepcion-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective,
@@ -60,135 +63,89 @@ const toIsoDate = (d: Date): string =>
       [modal]="true"
       [closable]="!saving()"
       [draggable]="false"
-      [style]="{ width: '72rem', maxWidth: '96vw' }"
+      styleClass="dialog-xl"
     >
       @if (!catalogoAvailable) {
         <p-message severity="warn" [text]="ui.NEEDS_CATALOGO" />
       } @else if (optionsError()) {
         <p-message severity="error" [text]="optionsError()!" />
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" id="recepcion-form" class="recepcion-form"
+        <form [formGroup]="form" (ngSubmit)="submit()" id="recepcion-form" class="form" novalidate
           scanInput scanEditableOnly (scanned)="scanHandler.handle($event)">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="rec-bodega">{{ ui.BODEGA }}</label>
-              <p-select
-                inputId="rec-bodega"
-                formControlName="bodegaId"
-                [options]="bodegas()"
-                optionLabel="label"
-                optionValue="id"
-                [placeholder]="ui.BODEGA_PLACEHOLDER"
-                [loading]="loadingOptions()"
-                [invalid]="invalid('bodegaId')"
-                appendTo="body"
-              />
-              @if (invalid('bodegaId')) { <small class="field-error">{{ common.REQUIRED }}</small> }
+          @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
+          <app-form-section heading="Datos de la recepción">
+            <div class="form-grid form-grid--3">
+              <app-form-field [label]="ui.BODEGA" for="rec-bodega" [control]="form.controls.bodegaId">
+                <p-select inputId="rec-bodega" formControlName="bodegaId" [options]="bodegas()" optionLabel="label" optionValue="id"
+                  [placeholder]="ui.BODEGA_PLACEHOLDER" [loading]="loadingOptions()" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.TYPE" for="rec-tipo">
+                <p-select inputId="rec-tipo" formControlName="tipoRecepcion" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
+              </app-form-field>
+              @if (isOrderType()) {
+                <app-form-field [label]="ui.ORDER" for="rec-orden" [control]="form.controls.ordenId" [messages]="{ required: ui.ORDER_REQUIRED }" [hint]="order() ? ui.ORDER_LOCKED : null">
+                  <p-select inputId="rec-orden" formControlName="ordenId" [options]="orders()" optionLabel="label" optionValue="id"
+                    [placeholder]="loadingOrder() ? ui.ORDER_LOADING : ui.ORDER_PLACEHOLDER" [loading]="loadingOrders() || loadingOrder()"
+                    [filter]="true" [emptyMessage]="ui.ORDER_EMPTY" appendTo="body" />
+                </app-form-field>
+              }
+              <app-form-field [label]="ui.SUPPLIER" for="rec-proveedor">
+                <app-tercero-picker inputId="rec-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
+              </app-form-field>
+              <app-form-field class="span-full" [label]="ui.COMMENTS" for="rec-comentarios" [control]="form.controls.comentarios">
+                <textarea pTextarea id="rec-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
+              </app-form-field>
             </div>
-            <div class="form-field">
-              <label for="rec-tipo">{{ ui.TYPE }}</label>
-              <p-select
-                inputId="rec-tipo"
-                formControlName="tipoRecepcion"
-                [options]="types"
-                optionLabel="label"
-                optionValue="value"
-                appendTo="body"
-              />
-            </div>
-            @if (isOrderType()) {
-              <div class="form-field">
-                <label for="rec-orden">{{ ui.ORDER }}</label>
-                <p-select
-                  inputId="rec-orden"
-                  formControlName="ordenId"
-                  [options]="orders()"
-                  optionLabel="label"
-                  optionValue="id"
-                  [placeholder]="loadingOrder() ? ui.ORDER_LOADING : ui.ORDER_PLACEHOLDER"
-                  [loading]="loadingOrders() || loadingOrder()"
-                  [invalid]="invalid('ordenId')"
-                  [filter]="true"
-                  [emptyMessage]="ui.ORDER_EMPTY"
-                  appendTo="body"
-                />
-                @if (invalid('ordenId')) { <small class="field-error">{{ ui.ORDER_REQUIRED }}</small> }
-              </div>
-            }
-            <div class="form-field">
-              <label for="rec-proveedor">{{ ui.SUPPLIER }}</label>
-              <app-tercero-picker inputId="rec-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
-            </div>
-          </div>
-          @if (orderError()) { <p-message severity="error" [text]="orderError()!" role="alert" /> }
-          @if (order()) { <small class="muted">{{ ui.ORDER_LOCKED }}</small> }
-          <div class="form-field">
-            <label for="rec-comentarios">{{ ui.COMMENTS }}</label>
-            <textarea pTextarea id="rec-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
-          </div>
+            @if (orderError()) { <p-message severity="error" [text]="orderError()!" role="alert" /> }
+          </app-form-section>
 
-          <div class="lines-header">
-            <h2>{{ ui.LINES }}</h2>
+          <app-form-section [heading]="ui.LINES">
             @if (!order()) {
-              <p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
+              <p-button sectionActions type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
             }
-          </div>
-          <app-scan-scope-bar [message]="scanUi.RECEPTION" />
-          @if (!locationsReady()) {
-            <small class="muted">{{ ui.LOCATION_NEEDS_BODEGA }}</small>
-          } @else if (locations().length === 0) {
-            <p-message severity="warn" [text]="ui.NO_LOCATIONS" />
-          }
-
-          <div formArrayName="lineas" class="lines">
-            @for (line of lines.controls; track line; let i = $index) {
-              <div class="line" [formGroupName]="i">
-                <div class="form-grid">
-                  <div class="form-field">
-                    <label [for]="'rec-prod-' + i">{{ ui.PRODUCT }}</label>
-                    <app-producto-picker [inputId]="'rec-prod-' + i" formControlName="productoId" [invalid]="lineInvalid(line, 'productoId')" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'rec-uni-' + i">{{ ui.UNIT }}</label>
+            <app-scan-scope-bar [message]="scanUi.RECEPTION" />
+            @if (!locationsReady()) {
+              <small class="field-hint">{{ ui.LOCATION_NEEDS_BODEGA }}</small>
+            } @else if (locations().length === 0) {
+              <p-message severity="warn" [text]="ui.NO_LOCATIONS" />
+            }
+            <div formArrayName="lineas" class="form-lines">
+              @for (line of lines.controls; track line; let i = $index) {
+              <div class="form-line" [formGroupName]="i">
+                <div class="form-line-header">
+                  <strong>{{ formUi.LINE(i + 1) }}</strong>
+                  <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                    [ariaLabel]="ui.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
+                </div>
+                <div class="form-grid form-grid--4">
+                  <app-form-field [label]="ui.PRODUCT" [for]="'rec-prod-' + i" [control]="line.controls.productoId">
+                    <app-producto-picker [inputId]="'rec-prod-' + i" formControlName="productoId" />
+                  </app-form-field>
+                  <app-form-field [label]="ui.UNIT" [for]="'rec-uni-' + i" [control]="line.controls.unidadId">
                     <p-select [inputId]="'rec-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
-                      [placeholder]="ui.UNIT_PLACEHOLDER" [invalid]="lineInvalid(line, 'unidadId')" appendTo="body" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'rec-ubi-' + i">{{ ui.LOCATION }}</label>
+                      [placeholder]="ui.UNIT_PLACEHOLDER" appendTo="body" />
+                  </app-form-field>
+                  <app-form-field [label]="ui.LOCATION" [for]="'rec-ubi-' + i" [control]="line.controls.ubicacionId">
                     <p-select [inputId]="'rec-ubi-' + i" formControlName="ubicacionId" [options]="locations()" optionLabel="label" optionValue="id"
-                      [placeholder]="ui.LOCATION_PLACEHOLDER" [invalid]="lineInvalid(line, 'ubicacionId')" appendTo="body" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'rec-qty-' + i">{{ ui.QUANTITY }}</label>
-                    <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4"
-                      [invalid]="lineInvalid(line, 'cantidad')" />
-                    @if (balanceOf(line); as balance) { <small class="muted">{{ ui.ORDER_LINE_HINT }} {{ balance }}</small> }
-                    @if (lineInvalid(line, 'cantidad')) {
-                      <small class="field-error">{{ balanceOf(line) ? ui.ORDER_QTY_OVER : common.POSITIVE }}</small>
-                    }
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'rec-price-' + i">{{ ui.UNIT_PRICE }}</label>
+                      [placeholder]="ui.LOCATION_PLACEHOLDER" appendTo="body" />
+                  </app-form-field>
+                  <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [control]="line.controls.cantidad" [messages]="balanceOf(line) ? { required: common.POSITIVE, min: common.POSITIVE, max: ui.ORDER_QTY_OVER } : { required: common.POSITIVE, min: common.POSITIVE }" [hint]="balanceOf(line) ? ui.ORDER_LINE_HINT + ' ' + balanceOf(line) : null">
+                    <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" />
+                  </app-form-field>
+                  <app-form-field [label]="ui.UNIT_PRICE" [for]="'rec-price-' + i" [control]="line.controls.precioUnitario">
                     <p-inputNumber [inputId]="'rec-price-' + i" formControlName="precioUnitario" [min]="0" [maxFractionDigits]="4" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'rec-lot-' + i">{{ ui.LOT }}</label>
+                  </app-form-field>
+                  <app-form-field [label]="ui.LOT" [for]="'rec-lot-' + i" [control]="line.controls.numeroLote">
                     <input pInputText [id]="'rec-lot-' + i" formControlName="numeroLote" maxlength="100" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'rec-exp-' + i">{{ ui.EXPIRY }}</label>
-                    <p-datepicker [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" appendTo="body" />
-                  </div>
-                  <div class="form-field line-remove">
-                    <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
-                      [ariaLabel]="ui.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
-                  </div>
+                  </app-form-field>
+                  <app-form-field [label]="ui.EXPIRY" [for]="'rec-exp-' + i">
+                    <p-datepicker [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+                  </app-form-field>
                 </div>
               </div>
-            }
-          </div>
-
-          @if (submitError()) { <p-message severity="error" [text]="submitError()!" /> }
+              }
+            </div>
+          </app-form-section>
         </form>
       }
       <ng-template #footer>
@@ -198,20 +155,11 @@ const toIsoDate = (d: Date): string =>
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
-    .recepcion-form { display: flex; flex-direction: column; gap: 1rem; }
-    .lines-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    .lines-header h2 { margin: 0; font-size: 1.1rem; }
-    .lines { display: flex; flex-direction: column; gap: 0.75rem; }
-    .line { border: 1px solid var(--p-content-border-color); border-radius: 8px; padding: 0.75rem; }
-    .line-remove { justify-content: flex-end; align-items: flex-end; }
-    .muted { color: var(--p-text-muted-color); }
-    label { font-weight: 500; font-size: 0.875rem; }
-  `],
 })
 export class RecepcionFormDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  readonly formUi = FORM_UI;
   private readonly recepciones = inject(RecepcionService);
   private readonly bodegaService = inject(BodegaService);
   private readonly ubicacionService = inject(UbicacionService);
@@ -327,16 +275,6 @@ export class RecepcionFormDialogComponent {
     this.lines.clear();
   }
 
-  invalid(name: 'bodegaId' | 'ordenId'): boolean {
-    const c = this.form.controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
-  lineInvalid(line: LineGroup, name: keyof LineGroup['controls']): boolean {
-    const c = line.controls[name];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
   balanceOf(line: LineGroup): number | null {
     const order = this.order();
     if (!order) return null;
@@ -352,6 +290,7 @@ export class RecepcionFormDialogComponent {
     }
     if (this.form.invalid || this.lines.length === 0) {
       this.submitError.set(this.lines.length === 0 ? UI.MIN_LINES : null);
+      focusFirstError(this.injector);
       return;
     }
     const body = this.buildRequest();

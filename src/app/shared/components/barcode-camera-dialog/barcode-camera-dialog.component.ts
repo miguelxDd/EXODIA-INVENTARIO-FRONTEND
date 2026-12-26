@@ -46,7 +46,7 @@ function failureState(error: unknown): CameraState {
       (onHide)="release()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(32rem, 94vw)' }"
+      styleClass="dialog-sm"
     >
       <div class="camera">
         <div class="camera-frame" [class.camera-frame--hidden]="state() !== 'scanning'">

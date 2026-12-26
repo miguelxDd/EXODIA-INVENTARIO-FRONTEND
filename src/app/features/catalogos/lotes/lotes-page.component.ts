@@ -14,8 +14,9 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { LoteService } from '@core/services';
-import { UI_MESSAGES } from '@core/constants';
+import { ALMACENES_UI, UI_MESSAGES } from '@core/constants';
 import { LoteResponse, ActualizarLoteRequest } from '@core/models';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -29,12 +30,6 @@ type EditForm = FormGroup<{
   estado: FormControl<string>;
   notas: FormControl<string>;
 }>;
-
-const ESTADO_OPCIONES = [
-  { label: 'Activo', value: 'ACTIVO' },
-  { label: 'Cuarentena', value: 'CUARENTENA' },
-  { label: 'Bloqueado', value: 'BLOQUEADO' },
-] as const;
 
 const SEVERITY_MAP: Record<string, TagSeverity> = {
   ACTIVO: 'success',
@@ -50,7 +45,7 @@ const DIAS_ALERTA = 30;
   selector: 'app-lotes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [FormFieldComponent, 
     ReactiveFormsModule,
     TableModule, TagModule, ButtonModule, SelectModule, DialogModule,
     ConfirmDialogModule, InputTextModule, TextareaModule,
@@ -62,17 +57,17 @@ const DIAS_ALERTA = 30;
 
     <div class="page-header">
       <div>
-        <h1>Lotes</h1>
-        <p>Lotes de inventario creados durante las recepciones</p>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
       </div>
       <div class="header-actions">
         <p-button
-          [label]="soloVencer() ? 'Ver todos' : 'Por vencer ({{ DIAS_ALERTA }} días)'"
+          [label]="soloVencer() ? ui.SHOW_ALL : ui.EXPIRING(DIAS_ALERTA)"
           [icon]="soloVencer() ? 'pi pi-list' : 'pi pi-clock'"
           [severity]="soloVencer() ? 'secondary' : 'warn'"
           [outlined]="true"
           (onClick)="toggleFiltroVencer()"
-          pTooltip="Filtrar lotes próximos a vencer en los siguientes {{ DIAS_ALERTA }} días"
+          [pTooltip]="ui.EXPIRING_TOOLTIP(DIAS_ALERTA)"
           tooltipPosition="left"
         />
         <p-button
@@ -80,7 +75,8 @@ const DIAS_ALERTA = 30;
           [text]="true"
           [rounded]="true"
           severity="secondary"
-          pTooltip="Recargar"
+          [pTooltip]="common.RELOAD"
+          [ariaLabel]="common.RELOAD"
           tooltipPosition="left"
           (onClick)="cargar()"
         />
@@ -98,7 +94,7 @@ const DIAS_ALERTA = 30;
     } @else if (rows().length === 0 && !error()) {
       <p-message
         severity="info"
-        [text]="soloVencer() ? 'No hay lotes próximos a vencer en los próximos ' + DIAS_ALERTA + ' días.' : 'No hay lotes registrados para esta empresa.'"
+        [text]="soloVencer() ? ui.EMPTY_EXPIRING(DIAS_ALERTA) : ui.EMPTY"
       />
     } @else {
       <p-table
@@ -110,11 +106,11 @@ const DIAS_ALERTA = 30;
       >
         <ng-template pTemplate="header">
           <tr>
-            <th pSortableColumn="numeroLote">N.° Lote <p-sortIcon field="numeroLote" /></th>
-            <th>Producto ID</th>
-            <th pSortableColumn="fechaVencimiento">Vence <p-sortIcon field="fechaVencimiento" /></th>
-            <th>Estado</th>
-            <th>Notas</th>
+            <th pSortableColumn="numeroLote">{{ ui.NUMBER_COLUMN }} <p-sortIcon field="numeroLote" /></th>
+            <th>{{ ui.PRODUCT_COLUMN }}</th>
+            <th pSortableColumn="fechaVencimiento">{{ ui.EXPIRY_COLUMN }} <p-sortIcon field="fechaVencimiento" /></th>
+            <th>{{ ui.STATUS }}</th>
+            <th>{{ ui.NOTES }}</th>
             <th style="width: 5rem"></th>
           </tr>
         </ng-template>
@@ -140,7 +136,8 @@ const DIAS_ALERTA = 30;
                 [text]="true"
                 [rounded]="true"
                 severity="secondary"
-                pTooltip="Editar estado / notas"
+                [pTooltip]="ui.EDIT_ACTION"
+                [ariaLabel]="ui.EDIT_ACTION"
                 tooltipPosition="top"
                 (onClick)="abrirEdicion(l)"
               />
@@ -148,74 +145,50 @@ const DIAS_ALERTA = 30;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="6" class="empty-msg">No hay lotes para mostrar.</td></tr>
+          <tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
     }
 
     <p-dialog
-      header="Editar lote"
+      [header]="ui.EDIT_TITLE"
       [(visible)]="dialogoVisible"
       [modal]="true"
-      [style]="{ width: 'min(420px, 92vw)' }"
+      [draggable]="false"
+      styleClass="dialog-sm"
       (onHide)="resetDialog()"
     >
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="guardar()">
+      <form class="form" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         @if (saveError()) {
-          <p-message severity="error" [text]="saveError()!" />
+          <p-message class="form-alert" severity="error" [text]="saveError()!" />
         }
-
-        <div class="field">
-          <label>N.° de lote</label>
-          <span class="field-value">{{ editingLote()?.numeroLote }}</span>
-        </div>
-        <div class="field">
-          <label for="lote-estado">Estado</label>
-          <p-select
-            inputId="lote-estado"
-            formControlName="estado"
-            [options]="estadoOpciones"
-            optionLabel="label"
-            optionValue="value"
-            appendTo="body"
-          />
-        </div>
-        <div class="field">
-          <label for="lote-notas">Notas</label>
-          <textarea
-            id="lote-notas"
-            pTextarea
-            formControlName="notas"
-            rows="3"
-            maxlength="500"
-            placeholder="Observaciones sobre este lote"
-          ></textarea>
+        <div class="form-grid form-grid--1">
+          <div class="form-field">
+            <span class="field-label">{{ ui.NUMBER_COLUMN }}</span>
+            <span>{{ editingLote()?.numeroLote }}</span>
+          </div>
+          <app-form-field [label]="ui.STATUS" for="lote-estado" [control]="form.controls.estado"
+            [hint]="ui.STATUS_HELP">
+            <p-select inputId="lote-estado" formControlName="estado" [options]="estadoOpciones" optionLabel="label"
+              optionValue="value" appendTo="body" />
+          </app-form-field>
+          <app-form-field [label]="ui.NOTES" for="lote-notas">
+            <textarea id="lote-notas" pTextarea formControlName="notas" rows="3" maxlength="500"
+              [placeholder]="ui.NOTES_PLACEHOLDER"></textarea>
+          </app-form-field>
         </div>
       </form>
       <ng-template pTemplate="footer">
-        <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="dialogoVisible = false" />
-        <p-button
-          label="Guardar"
-          icon="pi pi-check"
-          (onClick)="guardar()"
-          [loading]="guardando()"
-        />
+        <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogoVisible = false" />
+        <p-button [label]="common.SAVE" icon="pi pi-check" (onClick)="guardar()" [loading]="guardando()" />
       </ng-template>
     </p-dialog>
   `,
   styles: [`
     .header-actions { display: flex; gap: 0.5rem; align-items: center; }
-    .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .notes-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--p-text-muted-color); }
     .text-warn { color: var(--p-orange-500); font-weight: 600; }
-    :host ::ng-deep .row-alert td { background: var(--p-orange-50) !important; }
-    .form-grid { display: grid; gap: 1rem; }
-    .field { display: grid; gap: 0.35rem; }
-    .field label { font-size: 0.85rem; font-weight: 600; }
-    .field input, .field p-select, .field textarea { width: 100%; }
-    .field-value { font-size: 0.95rem; font-weight: 500; }
-    .field-error { color: var(--p-red-500); font-size: 0.8rem; }
+    :host ::ng-deep .row-alert td { background: color-mix(in srgb, var(--p-orange-500) 12%, transparent) !important; }
     @media (max-width: 768px) {
         .header-actions { width: 100%; justify-content: flex-end; }
     }
@@ -223,11 +196,13 @@ const DIAS_ALERTA = 30;
 })
 export class LotesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  readonly ui = ALMACENES_UI.LOTES;
+  readonly common = ALMACENES_UI.COMMON;
   private readonly loteService = inject(LoteService);
   private readonly messageService = inject(MessageService);
 
   readonly DIAS_ALERTA = DIAS_ALERTA;
-  readonly estadoOpciones = [...ESTADO_OPCIONES];
+  readonly estadoOpciones = [...ALMACENES_UI.LOTES.STATUS_OPTIONS];
 
   readonly lotes = signal<LoteResponse[]>([]);
   readonly cargando = signal(false);
@@ -321,12 +296,12 @@ export class LotesPageComponent implements OnInit {
       next: () => {
         this.dialogoVisible = false;
         this.guardando.set(false);
-        this.messageService.add({ severity: 'success', summary: 'Lote actualizado', detail: 'El estado del lote fue actualizado correctamente.' });
+        this.messageService.add({ severity: 'success', summary: this.ui.UPDATED, detail: this.ui.UPDATED_DETAIL });
         this.resetDialog();
         this.cargar();
       },
       error: (err: any) => {
-        this.saveError.set(err?.userMessage ?? 'No se pudo actualizar el lote. Intenta de nuevo.');
+        this.saveError.set(err?.userMessage ?? this.ui.UPDATE_ERROR);
         this.guardando.set(false);
       },
     });

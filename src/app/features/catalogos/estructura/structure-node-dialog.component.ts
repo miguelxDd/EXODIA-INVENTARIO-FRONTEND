@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -12,6 +12,8 @@ import { NodeType, NodoResponse } from '@core/models';
 import { StructureService } from '@core/services';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { allowedChildTypes } from '@core/utils/structure-hierarchy';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = ESTRUCTURA_UI.NODE_DIALOG;
 
@@ -27,45 +29,38 @@ type NodeForm = FormGroup<{
 @Component({
   selector: 'app-structure-node-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, InputNumberModule, SelectModule, MessageModule],
+  imports: [FormFieldComponent, ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, InputNumberModule, SelectModule, MessageModule],
   template: `
     <p-dialog [header]="title()" [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true" [draggable]="false"
-      [style]="{ width: 'min(34rem, 96vw)' }">
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
-        @if (error()) { <p-message severity="error" [text]="error()!" styleClass="full-row" /> }
-
-        @if (!node()) {
-          <div class="form-field">
-            <label for="node-type">{{ ui.TYPE }}</label>
-            <p-select inputId="node-type" formControlName="tipo" [options]="typeOptions()" optionLabel="label" optionValue="value"
-              appendTo="body" [style]="{ width: '100%' }" />
-          </div>
-          <div class="form-field">
-            <label for="node-segment">{{ ui.SEGMENT }} <span class="required">*</span></label>
-            <input id="node-segment" pInputText formControlName="segmento" maxlength="20" [placeholder]="ui.SEGMENT_PLACEHOLDER"
-              aria-describedby="node-segment-help node-segment-error" />
-            <small id="node-segment-help" class="hint">{{ ui.SEGMENT_HELP }}</small>
-            @if (segmentError()) { <small id="node-segment-error" class="field-error" role="alert">{{ segmentError() }}</small> }
-          </div>
-        } @else {
-          <p class="full-row hint">{{ ui.CODE_FIXED }}</p>
-        }
-
-        <div class="form-field">
-          <label for="node-name">{{ ui.NAME }}</label>
-          <input id="node-name" pInputText formControlName="nombre" maxlength="200" aria-describedby="node-name-help" />
-          @if (!node()) { <small id="node-name-help" class="hint">{{ ui.NAME_HELP }}</small> }
+      styleClass="dialog-md">
+      <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
+        <div class="form-grid">
+          @if (!node()) {
+            <app-form-field [label]="ui.TYPE" for="node-type" [control]="form.controls.tipo">
+              <p-select inputId="node-type" formControlName="tipo" [options]="typeOptions()" optionLabel="label" optionValue="value"
+                appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="ui.SEGMENT" for="node-segment" [control]="form.controls.segmento" [hint]="ui.SEGMENT_HELP"
+              [messages]="segmentMessages">
+              <input id="node-segment" pInputText formControlName="segmento" maxlength="20" [placeholder]="ui.SEGMENT_PLACEHOLDER" />
+            </app-form-field>
+          } @else {
+            <p class="span-full field-hint">{{ ui.CODE_FIXED }}</p>
+          }
+          <app-form-field class="span-full" [label]="ui.NAME" for="node-name" [control]="form.controls.nombre"
+            [hint]="node() ? null : ui.NAME_HELP">
+            <input id="node-name" pInputText formControlName="nombre" maxlength="200" />
+          </app-form-field>
+          <app-form-field [label]="ui.BARCODE" for="node-barcode" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HELP"
+            [messages]="barcodeMessages">
+            <input id="node-barcode" pInputText formControlName="codigoBarras" maxlength="100" />
+          </app-form-field>
+          <app-form-field [label]="ui.ORDER" for="node-order">
+            <p-inputnumber inputId="node-order" formControlName="orden" [useGrouping]="false" [min]="0" />
+          </app-form-field>
         </div>
-        <div class="form-field">
-          <label for="node-barcode">{{ ui.BARCODE }}</label>
-          <input id="node-barcode" pInputText formControlName="codigoBarras" maxlength="100" aria-describedby="node-barcode-help node-barcode-error" />
-          <small id="node-barcode-help" class="hint">{{ ui.BARCODE_HELP }}</small>
-          @if (form.controls.codigoBarras.invalid) { <small id="node-barcode-error" class="field-error" role="alert">{{ ui.ASCII }}</small> }
-        </div>
-        <div class="form-field">
-          <label for="node-order">{{ ui.ORDER }}</label>
-          <p-inputnumber inputId="node-order" formControlName="orden" [useGrouping]="false" [min]="0" />
-        </div>
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.SAVE }}</button>
       </form>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
@@ -73,15 +68,12 @@ type NodeForm = FormGroup<{
       </ng-template>
     </p-dialog>
   `,
-  styles: `
-    .hint { color: var(--p-text-muted-color); }
-    .required { color: var(--p-red-500); }
-    .full-row { grid-column: 1 / -1; margin: 0; }
-  `,
+  styles: `p { margin: 0; }`,
 })
 export class StructureNodeDialogComponent {
   private readonly structure = inject(StructureService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   readonly visible = model(false);
   readonly bodegaId = input.required<number>();
@@ -93,7 +85,8 @@ export class StructureNodeDialogComponent {
   readonly ui = UI;
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-  readonly submitted = signal(false);
+  readonly segmentMessages = { required: UI.REQUIRED, pattern: UI.SEGMENT_PATTERN };
+  readonly barcodeMessages = { pattern: UI.ASCII };
 
   readonly form: NodeForm = new FormGroup({
     tipo: new FormControl<NodeType | null>(null, { validators: [Validators.required] }),
@@ -112,15 +105,6 @@ export class StructureNodeDialogComponent {
     return UI.CREATE_TITLE(this.parent()?.codigo ?? null);
   });
 
-  private readonly formEvents = toSignal(this.form.events, { initialValue: null });
-
-  readonly segmentError = computed(() => {
-    this.formEvents();
-    const control = this.form.controls.segmento;
-    if (!control.errors || !(control.touched || this.submitted())) return null;
-    return control.errors['required'] ? UI.REQUIRED : UI.SEGMENT_PATTERN;
-  });
-
   constructor() {
     effect(() => {
       if (this.visible()) untracked(() => this.reset());
@@ -128,12 +112,14 @@ export class StructureNodeDialogComponent {
   }
 
   save(): void {
-    this.submitted.set(true);
     this.error.set(null);
     this.form.markAllAsTouched();
     const node = this.node();
     const controls = this.form.controls;
-    if (node ? controls.codigoBarras.invalid || controls.nombre.invalid : this.form.invalid) return;
+    if (node ? controls.codigoBarras.invalid || controls.nombre.invalid : this.form.invalid) {
+      focusFirstError(this.injector);
+      return;
+    }
 
     this.saving.set(true);
     const value = this.form.getRawValue();
@@ -174,7 +160,6 @@ export class StructureNodeDialogComponent {
 
   private reset(): void {
     const node = this.node();
-    this.submitted.set(false);
     this.error.set(null);
     this.form.reset({
       tipo: node?.tipo ?? this.typeOptions()[0]?.value ?? null,
