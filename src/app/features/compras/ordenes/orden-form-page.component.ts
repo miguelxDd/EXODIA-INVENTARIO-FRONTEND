@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators,
@@ -14,11 +14,14 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { map, startWith } from 'rxjs';
-import { COMPRAS_UI } from '@core/constants';
-import { BodegaResponse, OrdenCompra, OrdenCompraRequest } from '@core/models';
-import { BodegaService, OrdenCompraService } from '@core/services';
+import { COMPRAS_UI, SCAN_UI } from '@core/constants';
+import { BodegaResponse, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback } from '@core/models';
+import { BodegaService, OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { UiError, fromIsoDate, roundQuantity, serverDetail, toIsoDate } from './orden-utils';
 
 type LineForm = FormGroup<{
@@ -59,6 +62,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
   imports: [
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
+    ScanScopeBarComponent, ScanInputDirective,
   ],
   template: `
     <div class="page-header">
@@ -77,7 +81,8 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
         <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="loadOrder()" /></div>
       </div>
     } @else {
-      <form [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
+      <form [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate scanInput scanEditableOnly
+        (scanned)="scanHandler.handle($event)">
         @if (saveError()) { <p-message severity="error" [text]="saveError()!" role="alert" /> }
 
         <section class="form-grid" [attr.aria-label]="ui.SECTION_HEADER">
@@ -125,6 +130,8 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             <p-button [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small"
               (onClick)="addLine()" />
           </div>
+
+          <app-scan-scope-bar [message]="scanUi.PURCHASE_ORDER" />
 
           @if (submitted() && lines.hasError('duplicated')) {
             <p class="field-error" role="alert">{{ ui.LINES_DUPLICATED }}</p>
@@ -211,7 +218,12 @@ export class OrdenFormPageComponent {
   private readonly bodegas = inject(BodegaService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly scanScopes = inject(ScanScopeService);
+  private readonly scanFactory = inject(ProductScanScopeFactory);
+  readonly scanHandler = inject(ScanHandlerService);
 
+  readonly scanUi = SCAN_UI.SCOPE;
   readonly ui = COMPRAS_UI.FORM;
   readonly common = COMPRAS_UI.COMMON;
 
@@ -251,6 +263,7 @@ export class OrdenFormPageComponent {
   private lastSubmitted = '';
 
   constructor() {
+    this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
     if (this.orderId !== null) { this.loadOrder(); }
   }
@@ -266,6 +279,21 @@ export class OrdenFormPageComponent {
   }
 
   addLine(): void { this.lines.push(newLine()); }
+  private addScanned(product: ProductoResponse): ScanFeedback {
+    const existing = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
+    if (existing >= 0) {
+      const quantity = (this.lines.at(existing).controls.cantidad.value ?? 0) + 1;
+      this.lines.at(existing).controls.cantidad.setValue(quantity);
+      focusFieldAfterRender(this.injector, `oc-cant-${existing}`);
+      return { severity: 'success', text: SCAN_UI.SCOPE.INCREASED(product.sku, quantity) };
+    }
+    let index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
+    if (index < 0) { this.addLine(); index = this.lines.length - 1; }
+    this.lines.at(index).patchValue({ productoId: product.id, cantidad: 1 });
+    focusFieldAfterRender(this.injector, `oc-cant-${index}`);
+    return { severity: 'success', text: SCAN_UI.SCOPE.ADDED(product.sku) };
+  }
+
   removeLine(index: number): void { this.lines.removeAt(index); }
   back(): void {
     void this.router.navigate(this.orderId !== null ? ['/compras/ordenes', this.orderId] : ['/compras/ordenes']);

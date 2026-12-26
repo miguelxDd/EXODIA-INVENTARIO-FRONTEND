@@ -17,6 +17,13 @@ export default [
     loadComponent: () => import('./marca/marca-page.component').then(m => m.MarcaPageComponent),
   },
   {
+    path: 'apariencia',
+    title: 'Apariencia | Exodia',
+    canMatch: [moduleGuard('configuracion')],
+    data: { navId: 'admin-appearance' },
+    loadComponent: () => import('./apariencia/apariencia-page.component').then(m => m.AparienciaPageComponent),
+  },
+  {
     path: 'usuarios',
     title: 'Usuarios | Exodia',
     canMatch: [moduleGuard('administracion')],

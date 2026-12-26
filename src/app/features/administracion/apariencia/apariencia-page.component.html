@@ -1,0 +1,133 @@
+<p-toast />
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+} @else if (loadError()) {
+  <p-message severity="error" [text]="loadError()" />
+  <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+} @else {
+  <form class="appearance-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (saveError()) {
+      <div class="alert" role="alert">
+        <p-message severity="error" [text]="saveError()" />
+        @if (conflict()) {
+          <p-button [label]="ui.RELOAD" icon="pi pi-refresh" severity="secondary" [outlined]="true" (onClick)="load()" />
+        }
+      </div>
+    }
+    @if (form.dirty) {
+      <p-message severity="info" [text]="ui.PREVIEW_NOTICE" />
+    }
+
+    <section class="panel" aria-labelledby="appearance-colors">
+      <h2 id="appearance-colors">{{ ui.SECTION_COLORS }}</h2>
+      <div class="switch-row">
+        <p-toggleswitch inputId="appearance-use-brand" formControlName="usarColoresMarca" />
+        <div>
+          <label for="appearance-use-brand">{{ ui.USE_BRAND }}</label>
+          <small class="field-hint">{{ ui.USE_BRAND_HELP }}</small>
+        </div>
+      </div>
+      @if (!usesBrand()) {
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="appearance-primary">{{ ui.PRIMARY }}</label>
+            <div class="color-row">
+              <input type="color" class="color-swatch" [value]="primarySwatch()" [attr.aria-label]="ui.PRIMARY"
+                (input)="setColor('colorPrimario', $event)" />
+              <input id="appearance-primary" pInputText formControlName="colorPrimario" maxlength="7" autocomplete="off"
+                placeholder="#0F766E" [attr.aria-describedby]="'appearance-primary-help'" />
+            </div>
+            @if (showColorError('colorPrimario')) { <small class="field-error">{{ ui.INVALID_COLOR }}</small> }
+            <small id="appearance-primary-help" class="field-hint">{{ ui.COLOR_HELP }}</small>
+          </div>
+          <div class="form-field">
+            <label for="appearance-secondary">{{ ui.SECONDARY }}</label>
+            <div class="color-row">
+              <input type="color" class="color-swatch" [value]="secondarySwatch()" [attr.aria-label]="ui.SECONDARY"
+                (input)="setColor('colorSecundario', $event)" />
+              <input id="appearance-secondary" pInputText formControlName="colorSecundario" maxlength="7" autocomplete="off"
+                placeholder="#F59E0B" [attr.aria-describedby]="'appearance-secondary-help'" />
+            </div>
+            @if (showColorError('colorSecundario')) { <small class="field-error">{{ ui.INVALID_COLOR }}</small> }
+            <small id="appearance-secondary-help" class="field-hint">{{ ui.COLOR_HELP }}</small>
+          </div>
+        </div>
+      }
+      @if (checks().length) {
+        <div class="contrast" aria-live="polite">
+          <strong>{{ ui.CONTRAST_TITLE }}</strong>
+          <ul>
+            @for (check of checks(); track check.mode) {
+              <li [class.fail]="!check.ok">
+                <i [class]="check.ok ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" aria-hidden="true"></i>
+                {{ check.label }}: {{ check.ratioText }} · {{ check.status }}
+              </li>
+            }
+          </ul>
+          <small class="field-hint">{{ ui.CONTRAST_RULE }}</small>
+        </div>
+      }
+      @if (contrastWarning()) {
+        <p-message severity="warn" [text]="contrastWarning()" />
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="appearance-style">
+      <h2 id="appearance-style">{{ ui.SECTION_STYLE }}</h2>
+      <div class="option-group">
+        <span id="appearance-mode-label" class="group-label">{{ ui.FIELDS.modoColor }}</span>
+        <p-selectbutton [options]="options.modoColor" formControlName="modoColor" optionLabel="label" optionValue="value"
+          [allowEmpty]="false" ariaLabelledBy="appearance-mode-label" />
+        <small class="field-hint">{{ ui.MODE_HELP }}</small>
+      </div>
+      <div class="option-group">
+        <span id="appearance-density-label" class="group-label">{{ ui.FIELDS.densidad }}</span>
+        <p-selectbutton [options]="options.densidad" formControlName="densidad" optionLabel="label" optionValue="value"
+          [allowEmpty]="false" ariaLabelledBy="appearance-density-label" />
+      </div>
+      <div class="option-group">
+        <span id="appearance-radius-label" class="group-label">{{ ui.FIELDS.redondeo }}</span>
+        <p-selectbutton [options]="options.redondeo" formControlName="redondeo" optionLabel="label" optionValue="value"
+          [allowEmpty]="false" ariaLabelledBy="appearance-radius-label" />
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="appearance-nav">
+      <h2 id="appearance-nav">{{ ui.SECTION_NAVIGATION }}</h2>
+      <div class="option-group">
+        <span id="appearance-nav-label" class="group-label">{{ ui.FIELDS.navegacion }}</span>
+        <p-selectbutton [options]="options.navegacion" formControlName="navegacion" optionLabel="label" optionValue="value"
+          [allowEmpty]="false" ariaLabelledBy="appearance-nav-label" />
+      </div>
+      <div class="switch-row">
+        <p-toggleswitch inputId="appearance-collapsed" formControlName="menuColapsado" />
+        <div>
+          <label for="appearance-collapsed">{{ ui.FIELDS.menuColapsado }}</label>
+          <small class="field-hint">{{ ui.COLLAPSED_HELP }}</small>
+        </div>
+      </div>
+      <div class="logo-note">
+        <i class="pi pi-image" aria-hidden="true"></i>
+        <div>
+          <strong>{{ ui.BRAND_LOGO_TITLE }}</strong>
+          <small class="field-hint">{{ ui.BRAND_LOGO_HELP }}</small>
+        </div>
+        <a routerLink="/administracion/marca">{{ ui.BRAND_LOGO_LINK }}</a>
+      </div>
+      <small class="field-hint">{{ ui.USER_NOTE }}</small>
+    </section>
+
+    <div class="form-actions">
+      <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
+        [disabled]="form.pristine || saving()" (onClick)="discard()" />
+      <p-button type="submit" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />
+    </div>
+  </form>
+}

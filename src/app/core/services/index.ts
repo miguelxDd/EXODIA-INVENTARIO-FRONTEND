@@ -1,5 +1,7 @@
 export { LoteService } from './lote.service';
 export { ThemeService } from './theme.service';
+export { AppearanceService } from './appearance.service';
+export { SidebarStateService } from './sidebar-state.service';
 export { SessionService } from './session.service';
 export { BaseApiService } from './base-api.service';
 export { BodegaService } from './bodega.service';
@@ -32,6 +34,10 @@ export { BarcodeScannerService } from './barcode-scanner.service';
 export { ScanResolutionService } from './scan-resolution.service';
 export { ScanHandlerService } from './scan-handler.service';
 export { InventoryScanService } from './scan/inventory-scan.service';
+export { ScanScopeService } from './scan/scan-scope.service';
+export { type ScanScope } from './scan/scan-scope';
+export { ProductScanScopeFactory, type ProductScanAction } from './scan/product-scan-scope.factory';
+export { ProductScanLookupService, type ProductLookup } from './scan/product-scan-lookup.service';
 export { SCAN_RESOLVERS, type ScanResolver } from './scan/scan-resolver';
 export { provideScanResolvers } from './scan/scan-resolvers.provider';
 export { EtiquetaService } from './etiqueta.service';

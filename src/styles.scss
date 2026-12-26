@@ -53,6 +53,8 @@
   --panel-border: rgba(15, 23, 42, 0.08);
   --panel-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.06);
   --navbar-height: 3.5rem;
+  --sidebar-width: 16rem;
+  --sidebar-collapsed-width: 4rem;
 }
 
 html {
@@ -143,6 +145,26 @@ select {
   background: var(--panel-background);
   backdrop-filter: blur(16px);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+
+  .p-toolbar-start,
+  .p-toolbar-end {
+    flex: none;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .p-toolbar-center {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .p-toolbar-start {
+    max-width: 42%;
+  }
 }
 
 html.app-dark .shell-navbar.p-toolbar {
@@ -170,12 +192,22 @@ html.app-dark .shell-navbar.p-toolbar {
   flex-shrink: 0;
 }
 
+.navbar-logo {
+  display: block;
+  height: 2rem;
+  max-width: 8rem;
+  object-fit: contain;
+}
+
 .navbar-brand-text {
+  overflow: hidden;
+  max-width: 14rem;
+  text-overflow: ellipsis;
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  color: var(--p-primary-color);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--brand-primary);
   white-space: nowrap;
 }
 
@@ -190,143 +222,11 @@ html.app-dark .navbar-divider {
   background: var(--p-surface-700);
 }
 
-// ── Inline nav links (desktop dropdown menus) ──
-
-.navbar-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-width: 0;
-}
-
-.navbar-nav-group {
-  position: relative;
-  display: flex;
-  align-items: center;
-
-  // Invisible bridge so mouse can travel from label to dropdown
-  &::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    height: 0.5rem;
-  }
-
-  &:hover .navbar-nav-items,
-  &:focus-within .navbar-nav-items {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-}
-
-.navbar-nav-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.7rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--p-text-color);
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-  white-space: nowrap;
-  user-select: none;
-
-  &::after {
-    content: '';
-    display: inline-block;
-    width: 0;
-    height: 0;
-    border-left: 3.5px solid transparent;
-    border-right: 3.5px solid transparent;
-    border-top: 4px solid currentColor;
-    opacity: 0.5;
-  }
-
-  &:hover {
-    background: var(--p-surface-100);
-  }
-}
-
-html.app-dark .navbar-nav-label:hover {
-  background: var(--p-surface-800);
-}
-
-.navbar-nav-items {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: var(--z-dropdown);
-  display: flex;
-  flex-direction: column;
-  min-width: 12rem;
-  padding: 0.35rem;
-  margin-top: 0.25rem;
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-sm);
-  background: var(--panel-background);
-  backdrop-filter: blur(16px);
-  box-shadow: var(--panel-shadow);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(-4px);
-  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
-}
-
-.navbar-nav-link {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: calc(var(--radius-sm) - 2px);
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--p-text-color);
-  text-decoration: none;
-  transition: background var(--transition-fast), color var(--transition-fast);
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--p-surface-100);
-  }
-
-  &.active {
-    background: rgba(79, 70, 229, 0.08);
-    color: var(--brand-primary);
-    font-weight: 600;
-  }
-}
-
-html.app-dark .navbar-nav-link {
-  &:hover {
-    background: var(--p-surface-800);
-  }
-
-  &.active {
-    background: rgba(129, 140, 248, 0.12);
-    color: var(--brand-primary-light);
-  }
-}
-
-.navbar-nav-icon {
-  font-size: 0.85rem;
-  opacity: 0.7;
-}
-
-.navbar-nav-link.active .navbar-nav-icon {
-  opacity: 1;
-}
-
 // ── Navbar end ──
 
 .navbar-end {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.35rem;
 }
@@ -335,7 +235,8 @@ html.app-dark .navbar-nav-link {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  width: 14rem;
+  width: clamp(9rem, 16vw, 15rem);
+  min-width: 0;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--p-surface-200);
   border-radius: var(--radius-sm);
@@ -692,6 +593,50 @@ html.app-dark .user-panel-item--danger:hover {
 // ── MAIN CONTENT ─────────────────────────────────────────
 // ══════════════════════════════════════════════════════════
 
+.shell-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.shell-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shell-sidebar {
+  position: sticky;
+  top: var(--navbar-height);
+  flex: none;
+  align-self: flex-start;
+  width: var(--sidebar-width);
+  height: calc(100vh - var(--navbar-height));
+  overflow: hidden auto;
+  border-right: 1px solid var(--panel-border);
+  background: var(--panel-background);
+  transition: width var(--transition-base);
+}
+
+.shell-sidebar--collapsed {
+  width: var(--sidebar-collapsed-width);
+}
+
+.nav-toggle--sidebar {
+  display: none !important;
+}
+
+@media (min-width: 993px) {
+  .nav-toggle--drawer {
+    display: none !important;
+  }
+
+  .nav-toggle--sidebar {
+    display: inline-flex !important;
+  }
+}
+
 .shell-main {
   width: 100%;
   max-width: 1400px;
@@ -774,6 +719,7 @@ html.app-dark .user-panel-item--danger:hover {
 .drawer-header-title {
   font-family: var(--font-display);
   font-size: 1.05rem;
+  color: var(--p-primary-color);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--brand-primary);
@@ -977,9 +923,15 @@ html.app-dark .drawer-theme-toggle:hover {
 // (base styles apply)
 
 // ── Desktop / small laptop (<=1100px): hide inline nav, show hamburger ──
+@media (max-width: 992px) {
+  .shell-sidebar,
+  .navbar-topnav {
+    display: none;
+  }
+}
+
 @media (max-width: 1100px) {
-  .navbar-nav,
-  .navbar-divider--nav {
+  .navbar-search-trigger-kbd {
     display: none;
   }
 }
@@ -1051,7 +1003,8 @@ html.app-dark .drawer-theme-toggle:hover {
     padding: 0 0.5rem;
   }
 
-  .navbar-brand-text {
+  .navbar-brand-text,
+  .navbar-switch-company {
     display: none;
   }
 

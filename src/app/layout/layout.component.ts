@@ -27,9 +27,12 @@ import {
   type AppNavigationItem,
   type AppNavigationSection,
 } from '@core/constants';
-import { BarcodeScannerService, ScanHandlerService, SessionService, ThemeService } from '@core/services';
+import { AppearanceService, BarcodeScannerService, ScanHandlerService, SessionService, SidebarStateService, ThemeService } from '@core/services';
 import { ScanOutcome } from '@core/models';
 import { BarcodeCameraDialogComponent } from '@shared/components/barcode-camera-dialog/barcode-camera-dialog.component';
+import { SidebarNavComponent } from './navigation/sidebar-nav.component';
+import { TopNavComponent } from './navigation/top-nav.component';
+import { isActiveRoute, toSectionViews } from './navigation/navigation.models';
 import { ChangePasswordDialogComponent, SwitchCompanyDialogComponent } from './account-dialogs.component';
 
 // ── View models ──
@@ -45,6 +48,9 @@ interface SearchableRecord {
   readonly section: string;
   readonly path: string;
 }
+
+// Same breakpoint as `.nav-toggle--drawer` in styles.scss.
+const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
 
 @Component({
   selector: 'app-layout',
@@ -71,15 +77,18 @@ interface SearchableRecord {
     ToastModule,
     ToolbarModule,
     BarcodeCameraDialogComponent,
+    SidebarNavComponent,
+    TopNavComponent,
     TooltipModule,
   ],
   template: `
-    <div class="app-shell">
+    <div class="app-shell" [class.app-shell--lateral]="lateral()" [class.app-shell--top]="!lateral()">
       <!-- ═══ NAVBAR ═══ -->
       <p-toolbar styleClass="shell-navbar">
         <ng-template #start>
           <div class="navbar-start">
             <p-button
+              styleClass="nav-toggle nav-toggle--drawer"
               icon="pi pi-bars"
               [text]="true"
               [rounded]="true"
@@ -89,40 +98,41 @@ interface SearchableRecord {
               [attr.aria-expanded]="drawerVisible()"
               [attr.aria-label]="shellUi.MENU_BUTTON_ARIA"
             />
+            @if (lateral()) {
+              <p-button
+                styleClass="nav-toggle nav-toggle--sidebar"
+                icon="pi pi-bars"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                (onClick)="sidebar.toggle()"
+                [attr.aria-expanded]="!collapsed()"
+                [attr.aria-label]="collapsed() ? shellUi.SIDEBAR_EXPAND : shellUi.SIDEBAR_COLLAPSE"
+                [pTooltip]="collapsed() ? shellUi.SIDEBAR_EXPAND : shellUi.SIDEBAR_COLLAPSE"
+                tooltipPosition="bottom"
+              />
+            }
 
             <a routerLink="/" class="navbar-brand">
-              <p-avatar
-                icon="pi pi-th-large"
-                [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)' }"
-                shape="circle"
-                size="normal"
-              />
-              <span class="navbar-brand-text">{{ appName }}</span>
-            </a>
-
-            <span class="navbar-divider navbar-divider--nav"></span>
-
-            <nav class="navbar-nav" [attr.aria-label]="shellUi.MAIN_NAV_ARIA">
-              @for (section of menubarSections(); track section.id) {
-                <div class="navbar-nav-group">
-                  <span class="navbar-nav-label">{{ section.label }}</span>
-                  <div class="navbar-nav-items">
-                    @for (item of section.items; track item.path) {
-                      <a
-                        class="navbar-nav-link"
-                        [class.active]="isActiveRoute(item.path, currentUrl())"
-                        [routerLink]="item.path"
-                        routerLinkActive="active"
-                      >
-                        <i [class]="item.icon" class="navbar-nav-icon"></i>
-                        {{ item.label }}
-                      </a>
-                    }
-                  </div>
-                </div>
+              @if (appearance.logoUrl(); as logo) {
+                <img class="navbar-logo" [src]="logo" [alt]="shellUi.COMPANY_LOGO_ALT(companyLabel())" />
+              } @else {
+                <p-avatar
+                  icon="pi pi-th-large"
+                  [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)' }"
+                  shape="circle"
+                  size="normal"
+                />
               }
-            </nav>
+              <span class="navbar-brand-text">{{ brandName() }}</span>
+            </a>
           </div>
+        </ng-template>
+
+        <ng-template #center>
+          @if (!lateral()) {
+            <app-top-nav class="navbar-topnav" [sections]="navSections()" />
+          }
         </ng-template>
 
         <ng-template #end>
@@ -172,6 +182,20 @@ interface SearchableRecord {
               tooltipPosition="bottom"
               [attr.aria-label]="shellUi.THEME_ARIA_LABEL"
             />
+
+            @if (companyCount() > 1) {
+              <p-button
+                styleClass="navbar-switch-company"
+                icon="pi pi-building"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                (onClick)="switchVisible.set(true)"
+                [pTooltip]="shellUi.SWITCH_COMPANY_ARIA"
+                tooltipPosition="bottom"
+                [attr.aria-label]="shellUi.SWITCH_COMPANY_ARIA"
+              />
+            }
 
             <p-avatar
               [label]="auth.initials()"
@@ -334,19 +358,6 @@ interface SearchableRecord {
       <app-change-password-dialog [(visible)]="passwordVisible" />
       <app-switch-company-dialog [(visible)]="switchVisible" />
 
-      <!-- ═══ BREADCRUMB BAR ═══ -->
-      <div class="shell-breadcrumb">
-        <div class="breadcrumb-inner">
-          <a routerLink="/inicio" class="breadcrumb-icon" [attr.aria-label]="shellUi.HOME_LABEL"><i class="pi pi-home"></i></a>
-          @if (activeSectionLabel()) {
-            <span class="breadcrumb-separator">/</span>
-            <span class="breadcrumb-section">{{ activeSectionLabel() }}</span>
-          }
-          <span class="breadcrumb-separator">/</span>
-          <strong class="breadcrumb-current">{{ currentPageLabel() }}</strong>
-        </div>
-      </div>
-
       <!-- ═══ DRAWER / SIDEBAR ═══ -->
       <p-drawer
         [id]="navigationDrawerId"
@@ -445,22 +456,44 @@ interface SearchableRecord {
         </ng-template>
       </p-drawer>
 
-      <!-- ═══ MAIN CONTENT ═══ -->
-      <main class="shell-main">
-        <router-outlet />
-      </main>
-
-      <!-- ═══ FOOTER ═══ -->
-      <footer class="shell-footer">
-        <div class="footer-inner">
-          <div class="footer-brand">
-            <i class="pi pi-th-large footer-brand-icon"></i>
-            <strong>{{ appName }}</strong>
+      <div class="shell-body">
+        @if (lateral()) {
+          <aside class="shell-sidebar" [class.shell-sidebar--collapsed]="collapsed()">
+            <app-sidebar-nav [sections]="navSections()" [collapsed]="collapsed()" />
+          </aside>
+        }
+        <div class="shell-content">
+          <!-- ═══ BREADCRUMB BAR ═══ -->
+          <div class="shell-breadcrumb">
+            <div class="breadcrumb-inner">
+              <a routerLink="/inicio" class="breadcrumb-icon" [attr.aria-label]="shellUi.HOME_LABEL"><i class="pi pi-home"></i></a>
+              @if (activeSectionLabel()) {
+                <span class="breadcrumb-separator">/</span>
+                <span class="breadcrumb-section">{{ activeSectionLabel() }}</span>
+              }
+              <span class="breadcrumb-separator">/</span>
+              <strong class="breadcrumb-current">{{ currentPageLabel() }}</strong>
+            </div>
           </div>
-          <span class="footer-service">@if (activeSectionLabel()) {{{ activeSectionLabel() }} &mdash; }{{ currentPageLabel() }}</span>
-          <small class="footer-copy">&copy; {{ currentYear }} Exodia. Todos los derechos reservados.</small>
+
+          <!-- ═══ MAIN CONTENT ═══ -->
+          <main class="shell-main">
+            <router-outlet />
+          </main>
+
+          <!-- ═══ FOOTER ═══ -->
+          <footer class="shell-footer">
+            <div class="footer-inner">
+              <div class="footer-brand">
+                <i class="pi pi-th-large footer-brand-icon"></i>
+                <strong>{{ appName }}</strong>
+              </div>
+              <span class="footer-service">@if (activeSectionLabel()) {{{ activeSectionLabel() }} &mdash; }{{ currentPageLabel() }}</span>
+              <small class="footer-copy">&copy; {{ currentYear }} Exodia. Todos los derechos reservados.</small>
+            </div>
+          </footer>
         </div>
-      </footer>
+      </div>
     </div>
   `,
 })
@@ -469,6 +502,8 @@ export class LayoutComponent {
   private readonly router = inject(Router);
   private readonly documentTitle = inject(Title);
   readonly theme = inject(ThemeService);
+  readonly appearance = inject(AppearanceService);
+  readonly sidebar = inject(SidebarStateService);
   readonly auth = inject(SessionService);
   readonly scanHandler = inject(ScanHandlerService);
   private readonly scanner = inject(BarcodeScannerService);
@@ -565,7 +600,7 @@ export class LayoutComponent {
   private readonly allowedItems = computed(() => this.allowedSections().flatMap(section => section.items));
   readonly totalModuleCount = computed(() => this.allowedItems().length);
   readonly activeItem = computed(
-    () => this.allowedItems().find(item => this.isActiveRoute(item.path, this.currentUrl())),
+    () => this.allowedItems().find(item => isActiveRoute(item.path, this.currentUrl())),
   );
   readonly currentPageLabel = computed(() => this.activeItem()?.label ?? this.shellUi.HOME_LABEL);
   readonly activeSectionLabel = computed(() => {
@@ -573,15 +608,10 @@ export class LayoutComponent {
     return this.allowedSections().find(s => s.items.some(i => i.id === activeId))?.label ?? '';
   });
 
-  readonly menubarSections = computed(() =>
-    this.allowedSections().map(section => ({
-      ...section,
-      items: section.items.map(item => ({
-        ...item,
-        active: this.isActiveRoute(item.path, this.currentUrl()),
-      })),
-    })),
-  );
+  readonly navSections = computed(() => toSectionViews(this.allowedSections(), this.currentUrl()));
+  readonly lateral = computed(() => this.appearance.navigation() === 'LATERAL');
+  readonly collapsed = this.sidebar.collapsed;
+  readonly brandName = computed(() => this.auth.companyName() || this.appName);
 
   readonly filteredSections = computed<readonly NavigationSectionViewModel[]>(() => {
     const currentUrl = this.currentUrl();
@@ -593,7 +623,7 @@ export class LayoutComponent {
         .filter(item => !query || this.matchesSearch(item, query))
         .map(item => ({
           ...item,
-          active: this.isActiveRoute(item.path, currentUrl),
+          active: isActiveRoute(item.path, currentUrl),
         })),
     })).filter(section => section.items.length > 0);
   });
@@ -610,6 +640,12 @@ export class LayoutComponent {
   constructor() {
     afterNextRender(() => {
       this.auth.companies().then(list => this.companyCount.set(list.length), () => this.companyCount.set(0));
+      const desktop = window.matchMedia(DESKTOP_MEDIA_QUERY);
+      const closeDrawerOnDesktop = (event: MediaQueryListEvent) => {
+        if (event.matches) this.drawerVisible.set(false);
+      };
+      desktop.addEventListener('change', closeDrawerOnDesktop);
+      this.destroyRef.onDestroy(() => desktop.removeEventListener('change', closeDrawerOnDesktop));
     });
 
     effect(() => {
@@ -663,11 +699,6 @@ export class LayoutComponent {
 
   onSearchDialogHide(): void {
     this.globalSearchControl.reset();
-  }
-
-  isActiveRoute(path: string, currentUrl: string): boolean {
-    const normalizedUrl = currentUrl.split('?')[0];
-    return normalizedUrl === path || normalizedUrl.startsWith(`${path}/`);
   }
 
   private notifyScan(outcome: ScanOutcome): void {

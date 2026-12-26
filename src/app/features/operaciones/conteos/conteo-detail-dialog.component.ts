@@ -1,23 +1,34 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
-import { INVENTARIO_UI } from '@core/constants';
-import { ConteoFisicoResponse } from '@core/models';
-import { ContenedorCacheService, ConteoFisicoService, WarehouseCacheService } from '@core/services';
+import { INVENTARIO_UI, SCAN_UI } from '@core/constants';
+import { ConteoFisicoResponse, ScanScopeVerdict } from '@core/models';
+import { Observable, catchError, concatMap, from, map, of, takeWhile } from 'rxjs';
+import { ContenedorCacheService, ConteoFisicoService, ScanHandlerService, ScanScopeService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
+import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { CountScanService } from './conteo-scan.service';
 
 const UI = INVENTARIO_UI.CONTEOS;
+
+interface PendingCount {
+  readonly containerId: number;
+  readonly code: string;
+  readonly quantity: number;
+}
 
 @Component({
   selector: 'app-conteo-detail-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent],
+  imports: [ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
+    ScanScopeBarComponent, ScanInputDirective],
   template: `
     <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [draggable]="false" [style]="{ width: '56rem', maxWidth: '96vw' }">
       @if (conteo(); as c) {
@@ -47,7 +58,38 @@ const UI = INVENTARIO_UI.CONTEOS;
           </p-table>
 
           @if (editable()) {
-            <form [formGroup]="form" (ngSubmit)="register()" class="register">
+            <app-scan-scope-bar [message]="scanUi.COUNT" />
+            @if (pending().length > 0) {
+              <section class="pending" [attr.aria-label]="scanUi.COUNT_PENDING_TITLE">
+                <h2 class="section-title">{{ scanUi.COUNT_PENDING_TITLE }}</h2>
+                <p class="muted">{{ scanUi.COUNT_PENDING_HINT }}</p>
+                <p-table [value]="pending()" styleClass="p-datatable-sm" dataKey="containerId">
+                  <ng-template pTemplate="header">
+                    <tr><th>{{ ui.LINE_COLUMNS.CONTAINER }}</th><th class="num">{{ ui.LINE_COLUMNS.COUNTED }}</th><th></th></tr>
+                  </ng-template>
+                  <ng-template pTemplate="body" let-item>
+                    <tr>
+                      <td><code>{{ item.code }}</code></td>
+                      <td class="num">
+                        <p-inputNumber [ngModel]="item.quantity" (ngModelChange)="setPending(item.containerId, $event)"
+                          [ngModelOptions]="{ standalone: true }" [min]="0" [maxFractionDigits]="4"
+                          [inputId]="'cd-pending-' + item.containerId" [ariaLabel]="ui.COUNTED_QUANTITY" />
+                      </td>
+                      <td class="num">
+                        <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                          [ariaLabel]="scanUi.COUNT_REMOVE + ' ' + item.code" (onClick)="removePending(item.containerId)" />
+                      </td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+                <div class="pending-actions">
+                  <p-button type="button" icon="pi pi-check" [label]="scanUi.COUNT_REGISTER_ALL" [loading]="saving()"
+                    (onClick)="registerPending()" />
+                </div>
+              </section>
+            }
+            <form [formGroup]="form" (ngSubmit)="register()" class="register" scanInput scanEditableOnly
+              (scanned)="scanHandler.handle($event)">
               <div class="form-grid">
                 <div class="form-field">
                   <label for="cd-cont">{{ form_.CONTAINER }}</label>
@@ -76,6 +118,8 @@ const UI = INVENTARIO_UI.CONTEOS;
     .num { text-align: right; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
+    .pending { display: flex; flex-direction: column; gap: 0.5rem; }
+    .pending-actions { display: flex; justify-content: flex-end; }
     .register { border-top: 1px solid var(--p-content-border-color); padding-top: 1rem; }
   `],
   styleUrl: '../operacion-dialog.scss',
@@ -86,6 +130,10 @@ export class ConteoDetailDialogComponent {
   private readonly conteos = inject(ConteoFisicoService);
   private readonly warehouses = inject(WarehouseCacheService);
   readonly containers = inject(ContenedorCacheService);
+  private readonly scanScopes = inject(ScanScopeService);
+  private readonly counting = inject(CountScanService);
+  readonly scanHandler = inject(ScanHandlerService);
+  readonly scanUi = SCAN_UI.SCOPE;
 
   readonly visible = model(false);
   readonly conteo = input<ConteoFisicoResponse | null>(null);
@@ -94,6 +142,7 @@ export class ConteoDetailDialogComponent {
   readonly ui = UI;
   readonly form_ = INVENTARIO_UI.FORM;
   readonly saving = signal(false);
+  readonly pending = signal<PendingCount[]>([]);
   readonly message = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
   readonly editable = computed(() => this.conteo()?.estado === 'EN_PROGRESO');
@@ -107,9 +156,11 @@ export class ConteoDetailDialogComponent {
   });
 
   constructor() {
+    this.scanScopes.bind({ handle: code => this.onScan(code) }, () => this.visible() && this.editable());
     effect(() => {
       if (!this.visible()) return;
       untracked(() => {
+        this.pending.set([]);
         this.form.reset();
         this.message.set(null);
       });
@@ -142,5 +193,69 @@ export class ConteoDetailDialogComponent {
           this.message.set({ severity: 'error', text: inventarioErrorMessage(err, UI.REGISTER_ERROR) });
         },
       });
+  }
+
+  setPending(containerId: number, quantity: number | null): void {
+    this.pending.update(list => list.map(item => item.containerId === containerId ? { ...item, quantity: quantity ?? 0 } : item));
+  }
+
+  removePending(containerId: number): void {
+    this.pending.update(list => list.filter(item => item.containerId !== containerId));
+  }
+
+  registerPending(): void {
+    const conteo = this.conteo();
+    const items = this.pending();
+    if (!conteo || this.saving() || items.length === 0) return;
+    this.saving.set(true);
+    this.message.set(null);
+    // Sequential and stopping at the first failure: each registered line leaves the pending list.
+    from(items).pipe(
+      concatMap(item => this.conteos.registrarLinea(conteo.id, { contenedorId: item.containerId, cantidadContada: item.quantity }).pipe(
+        map(updated => ({ item, updated, failed: false })),
+        catchError(err => of({ item, updated: null, failed: true as const, err })),
+      )),
+      takeWhile(step => !step.failed, true),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: step => {
+        if (step.updated) {
+          this.removePending(step.item.containerId);
+          this.updated.emit(step.updated);
+        } else if ('err' in step) {
+          this.message.set({ severity: 'error', text: `${SCAN_UI.SCOPE.COUNT_PARTIAL_ERROR(step.item.code)} ${inventarioErrorMessage(step.err, UI.REGISTER_ERROR)}` });
+        }
+      },
+      complete: () => {
+        this.saving.set(false);
+        if (this.pending().length === 0) this.message.set({ severity: 'success', text: SCAN_UI.SCOPE.COUNT_ALL_REGISTERED });
+      },
+    });
+  }
+
+  private onScan(code: string): Observable<ScanScopeVerdict> {
+    const conteo = this.conteo();
+    if (!conteo) return of('handled');
+    return this.counting.read(code, conteo).pipe(map((reading): ScanScopeVerdict => {
+      const notify = (severity: 'success' | 'warn' | 'error', text: string): void => this.scanScopes.notify(severity, text);
+      switch (reading.status) {
+        case 'container': {
+          const current = this.pending().find(item => item.containerId === reading.containerId);
+          const quantity = (current?.quantity ?? 0) + 1;
+          this.pending.update(list => current
+            ? list.map(item => item === current ? { ...item, quantity } : item)
+            : [...list, { containerId: reading.containerId, code: reading.code, quantity }]);
+          notify('success', SCAN_UI.SCOPE.COUNT_ADDED(reading.code, quantity));
+          break;
+        }
+        case 'registered': notify('warn', SCAN_UI.SCOPE.COUNT_REGISTERED(reading.code)); break;
+        case 'other-warehouse': notify('warn', SCAN_UI.SCOPE.COUNT_OTHER_WAREHOUSE(reading.code)); break;
+        case 'no-stock': notify('warn', SCAN_UI.SCOPE.COUNT_NO_STOCK(reading.sku)); break;
+        case 'many': notify('warn', SCAN_UI.SCOPE.COUNT_MANY(reading.sku, reading.total)); break;
+        case 'unsupported': notify('warn', SCAN_UI.SCOPE.COUNT_UNSUPPORTED(code)); break;
+        case 'failed': notify('error', SCAN_UI.SCOPE.FAILED(code)); break;
+      }
+      return 'handled';
+    }));
   }
 }

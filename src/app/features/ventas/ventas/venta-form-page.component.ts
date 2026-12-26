@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators,
@@ -15,11 +15,16 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { map, startWith } from 'rxjs';
-import { TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
-import { BodegaResponse, TipoDocumentoVenta, UnidadResponse, Venta, VentaRequest } from '@core/models';
-import { BodegaService, ProductoService, UnidadService, VentaService } from '@core/services';
+import { SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
+import { BodegaResponse, ProductoResponse, ScanFeedback, TipoDocumentoVenta, UnidadResponse, Venta, VentaRequest } from '@core/models';
+import {
+  BodegaService, ProductScanScopeFactory, ScanHandlerService, ProductoService, ScanScopeService, UnidadService, VentaService,
+} from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate } from './venta-utils';
 
 type LineForm = FormGroup<{
@@ -65,7 +70,7 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
   imports: [
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
-    TerceroPickerComponent,
+    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective,
   ],
   template: `
     <div class="page-header">
@@ -84,7 +89,8 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
         <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="loadSale()" /></div>
       </div>
     } @else {
-      <form [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
+      <form [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate scanInput scanEditableOnly
+        (scanned)="scanHandler.handle($event)">
         @if (saveError()) { <p-message severity="error" [text]="saveError()!" role="alert" /> }
 
         <section class="form-grid" [attr.aria-label]="ui.SECTION_HEADER">
@@ -131,6 +137,8 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
             <p-button [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small"
               (onClick)="addLine()" />
           </div>
+
+          <app-scan-scope-bar [message]="scanUi.SALE" />
 
           @if (submitted() && lines.hasError('duplicated')) {
             <p class="field-error" role="alert">{{ ui.LINES_DUPLICATED }}</p>
@@ -255,7 +263,12 @@ export class VentaFormPageComponent {
   private readonly productos = inject(ProductoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly scanScopes = inject(ScanScopeService);
+  private readonly scanFactory = inject(ProductScanScopeFactory);
+  readonly scanHandler = inject(ScanHandlerService);
 
+  readonly scanUi = SCAN_UI.SCOPE;
   readonly ui = VENTAS_UI.FORM;
   readonly common = VENTAS_UI.COMMON;
   readonly documentOptions = (Object.keys(TIPO_DOCUMENTO_LABELS) as TipoDocumentoVenta[])
@@ -303,6 +316,7 @@ export class VentaFormPageComponent {
   private filling = false;
 
   constructor() {
+    this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
     this.loadUnits();
     if (this.saleId !== null) { this.loadSale(); } else { this.addLine(); }
@@ -331,6 +345,24 @@ export class VentaFormPageComponent {
       });
     });
     this.lines.push(line);
+  }
+
+  private addScanned(product: ProductoResponse): ScanFeedback {
+    const existing = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
+    if (existing >= 0) {
+      const quantity = (this.lines.at(existing).controls.cantidad.value ?? 0) + 1;
+      this.lines.at(existing).controls.cantidad.setValue(quantity);
+      focusFieldAfterRender(this.injector, `ve-cant-${existing}`);
+      return { severity: 'success', text: SCAN_UI.SCOPE.INCREASED(product.sku, quantity) };
+    }
+    let index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
+    if (index < 0) { this.addLine(); index = this.lines.length - 1; }
+    const line = this.lines.at(index);
+    this.filling = true;
+    line.patchValue({ unidadId: product.unidadBaseId, productoId: product.id, cantidad: 1 });
+    this.filling = false;
+    focusFieldAfterRender(this.injector, `ve-cant-${index}`);
+    return { severity: 'success', text: SCAN_UI.SCOPE.ADDED(product.sku) };
   }
 
   removeLine(index: number): void { this.lines.removeAt(index); }

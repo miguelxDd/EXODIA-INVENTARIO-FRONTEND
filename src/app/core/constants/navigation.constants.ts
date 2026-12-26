@@ -288,7 +288,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
   {
     id: 'administracion',
     label: 'Administración',
-    description: 'Empresa, marca y usuarios.',
+    description: 'Empresa, marca, apariencia y usuarios.',
     icon: 'pi pi-cog',
     items: [
       {
@@ -310,6 +310,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'admin.brand',
         module: 'configuracion',
         keywords: ['logo', 'colores', 'marca', 'documentos'],
+      },
+      {
+        id: 'admin-appearance',
+        label: 'Apariencia',
+        description: 'Colores, modo, densidad y navegación del ERP.',
+        path: '/administracion/apariencia',
+        icon: 'pi pi-sliders-h',
+        featureKey: 'admin.appearance',
+        module: 'configuracion',
+        keywords: ['apariencia', 'tema', 'color', 'oscuro', 'densidad', 'menu', 'navegacion'],
       },
       {
         id: 'admin-users',
@@ -378,6 +388,14 @@ export const SHELL_UI = {
   GLOBAL_SEARCH_EMPTY: (query: string) => `No encontramos pantallas para "${query}".`,
   GLOBAL_SEARCH_EMPTY_HINT: 'Prueba con otra palabra, por ejemplo «stock» o «productos».',
   GLOBAL_SEARCH_HINTS: 'Accesos rápidos',
+  SIDEBAR_COLLAPSE: 'Plegar menú lateral',
+  SIDEBAR_EXPAND: 'Desplegar menú lateral',
+  SIDEBAR_ARIA: 'Menú lateral',
+  SECTION_ARIA: (label: string) => `Sección ${label}`,
+  MORE_LABEL: 'Más',
+  MORE_ARIA: 'Más secciones',
+  COMPANY_LOGO_ALT: (company: string) => `Logo de ${company}`,
+  SWITCH_COMPANY_ARIA: 'Cambiar de empresa',
   MODULE_COUNT_LABEL: (count: number) => `${count} módulo${count === 1 ? '' : 's'} disponible${count === 1 ? '' : 's'}`,
   SEARCH_RESULT_LABEL: (count: number, query: string) =>
     `${count} resultado${count === 1 ? '' : 's'} para "${query}"`,

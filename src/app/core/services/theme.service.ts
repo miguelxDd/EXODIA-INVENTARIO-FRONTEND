@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { APP_CONSTANTS } from '@core/constants';
+import type { ModoColor } from '@core/models';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -8,51 +9,54 @@ type ThemeMode = 'light' | 'dark';
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly browser = isPlatformBrowser(this.platformId);
   private readonly storageKey = APP_CONSTANTS.THEME_KEY;
 
-  readonly mode = signal<ThemeMode>('light');
+  private readonly userMode = signal<ThemeMode | null>(null);
+  private readonly companyMode = signal<ModoColor>('SISTEMA');
+  private readonly systemDark = signal(false);
+
+  readonly mode = computed<ThemeMode>(() => this.userMode() ?? this.companyDefault());
   readonly isDark = computed(() => this.mode() === 'dark');
 
   constructor() {
-    this.initialize();
+    if (!this.browser) return;
+    this.userMode.set(this.readStoredMode());
+    this.watchSystemPreference();
+    effect(() => this.apply(this.mode()));
   }
 
   setMode(mode: ThemeMode): void {
-    this.mode.set(mode);
-    this.apply(mode);
+    this.userMode.set(mode);
+    this.store(mode);
   }
 
   toggle(): void {
     this.setMode(this.isDark() ? 'light' : 'dark');
   }
 
-  private initialize(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
+  setCompanyMode(mode: ModoColor): void {
+    this.companyMode.set(mode);
+  }
 
-    const storedMode = this.readStoredMode();
-    const mode = storedMode ?? (this.prefersDarkMode() ? 'dark' : 'light');
-    this.mode.set(mode);
-    this.apply(mode);
+  private companyDefault(): ThemeMode {
+    const mode = this.companyMode();
+    if (mode === 'SISTEMA') return this.systemDark() ? 'dark' : 'light';
+    return mode === 'OSCURO' ? 'dark' : 'light';
   }
 
   private apply(mode: ThemeMode): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
     const root = this.document.documentElement;
-    const isDarkMode = mode === 'dark';
-
-    root.classList.toggle('app-dark', isDarkMode);
+    root.classList.toggle('app-dark', mode === 'dark');
     root.dataset['theme'] = mode;
     root.style.colorScheme = mode;
+  }
 
+  private store(mode: ThemeMode): void {
     try {
       window.localStorage.setItem(this.storageKey, mode);
     } catch {
-      // Ignore storage failures and keep the theme applied in memory.
+      // Storage may be unavailable; the choice stays applied in memory.
     }
   }
 
@@ -65,8 +69,10 @@ export class ThemeService {
     }
   }
 
-  private prefersDarkMode(): boolean {
-    return typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  private watchSystemPreference(): void {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    this.systemDark.set(query.matches);
+    query.addEventListener('change', event => this.systemDark.set(event.matches));
   }
 }

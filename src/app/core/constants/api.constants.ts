@@ -36,6 +36,7 @@ export const API = {
 
   EMPRESAS: '/api/v1/configuracion/empresas',
   BRANDING: '/api/v1/configuracion/branding',
+  APPEARANCE: '/api/v1/configuracion/apariencia',
 
   PRODUCTOS: '/api/v1/productos',
   TERCEROS: '/api/v1/terceros',

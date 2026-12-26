@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -10,17 +10,21 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
-import { INVENTARIO_UI } from '@core/constants';
+import { INVENTARIO_UI, SCAN_UI } from '@core/constants';
 import {
-  BodegaResponse, CrearRecepcionRequest, OrdenCompra, OrdenCompraResumen, RecepcionLineaRequest, RecepcionResponse,
-  UbicacionResponse, UnidadResponse,
+  BodegaResponse, CrearRecepcionRequest, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
+  RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse,
 } from '@core/models';
 import {
-  BodegaService, OrdenCompraService, ProductoService, RecepcionService, SessionService, UbicacionService, UnidadService,
+  BodegaService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService,
+  ScanScopeService, SessionService, UbicacionService, UnidadService,
 } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { focusFieldAfterRender } from '@shared/utils/focus-field';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
 
@@ -47,6 +51,7 @@ const toIsoDate = (d: Date): string =>
   imports: [
     ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
+    ScanScopeBarComponent, ScanInputDirective,
   ],
   template: `
     <p-dialog
@@ -62,7 +67,8 @@ const toIsoDate = (d: Date): string =>
       } @else if (optionsError()) {
         <p-message severity="error" [text]="optionsError()!" />
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" id="recepcion-form" class="recepcion-form">
+        <form [formGroup]="form" (ngSubmit)="submit()" id="recepcion-form" class="recepcion-form"
+          scanInput scanEditableOnly (scanned)="scanHandler.handle($event)">
           <div class="form-grid">
             <div class="form-field">
               <label for="rec-bodega">{{ ui.BODEGA }}</label>
@@ -127,6 +133,7 @@ const toIsoDate = (d: Date): string =>
               <p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
             }
           </div>
+          <app-scan-scope-bar [message]="scanUi.RECEPTION" />
           @if (!locationsReady()) {
             <small class="muted">{{ ui.LOCATION_NEEDS_BODEGA }}</small>
           } @else if (locations().length === 0) {
@@ -211,6 +218,11 @@ export class RecepcionFormDialogComponent {
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
   private readonly ordenService = inject(OrdenCompraService);
+  private readonly injector = inject(Injector);
+  private readonly scanScopes = inject(ScanScopeService);
+  private readonly scanFactory = inject(ProductScanScopeFactory);
+  readonly scanHandler = inject(ScanHandlerService);
+  readonly scanUi = SCAN_UI.SCOPE;
 
   readonly visible = model(false);
   readonly orderId = input<number | null>(null);
@@ -251,6 +263,10 @@ export class RecepcionFormDialogComponent {
   private lastBody = '';
 
   constructor() {
+    this.scanScopes.bind(
+      this.scanFactory.create(product => this.addScanned(product)),
+      () => this.visible() && this.catalogoAvailable && !this.optionsError(),
+    );
     effect(() => {
       if (this.visible()) untracked(() => this.open());
     });
@@ -272,6 +288,27 @@ export class RecepcionFormDialogComponent {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(p => { if (group.controls.unidadId.value == null) group.controls.unidadId.setValue(p.unidadBaseId); });
     this.lineSubscriptions.set(group, subscription);
+  }
+
+  private addScanned(product: ProductoResponse): ScanFeedback {
+    const existing = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
+    const order = this.order();
+    if (order) {
+      if (existing < 0) return { severity: 'warn', text: SCAN_UI.SCOPE.NOT_IN_ORDER(product.sku) };
+      focusFieldAfterRender(this.injector, `rec-qty-${existing}`);
+      return { severity: 'info', text: SCAN_UI.SCOPE.ORDER_LINE(product.sku) };
+    }
+    if (existing >= 0) {
+      const quantity = (this.lines.at(existing).controls.cantidad.value ?? 0) + 1;
+      this.lines.at(existing).controls.cantidad.setValue(quantity);
+      focusFieldAfterRender(this.injector, `rec-qty-${existing}`);
+      return { severity: 'success', text: SCAN_UI.SCOPE.INCREASED(product.sku, quantity) };
+    }
+    let index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
+    if (index < 0) { this.addLine(); index = this.lines.length - 1; }
+    this.lines.at(index).patchValue({ unidadId: product.unidadBaseId, productoId: product.id, cantidad: 1 });
+    focusFieldAfterRender(this.injector, `rec-qty-${index}`);
+    return { severity: 'success', text: SCAN_UI.SCOPE.ADDED(product.sku) };
   }
 
   removeLine(index: number): void {

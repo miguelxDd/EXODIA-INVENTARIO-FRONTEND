@@ -1,0 +1,123 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { updatePreset } from '@primeuix/themes';
+import type { Preset } from '@primeuix/themes/types';
+import { Observable, catchError, of, tap } from 'rxjs';
+import { API, APPEARANCE_DEFAULTS } from '@core/constants';
+import type { AparienciaRequest, AparienciaResponse } from '@core/models';
+import { buildPresetPatch, normalizeHex, primaryPalette, readableTextOn } from '@core/utils/appearance-theme';
+import { BaseApiService } from './base-api.service';
+import { SessionService } from './session.service';
+import { ThemeService } from './theme.service';
+
+@Injectable({ providedIn: 'root' })
+export class AppearanceService extends BaseApiService {
+  private readonly document = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly session = inject(SessionService);
+  private readonly theme = inject(ThemeService);
+  private requestId = 0;
+  private saved: AparienciaResponse = APPEARANCE_DEFAULTS;
+
+  readonly settings = signal<AparienciaResponse>(APPEARANCE_DEFAULTS);
+  readonly logoUrl = signal<string | null>(null);
+  readonly navigation = computed(() => this.settings().navegacion);
+  readonly collapsedByDefault = computed(() => this.settings().menuColapsado);
+
+  constructor() {
+    super();
+    effect(() => {
+      const companyId = this.session.companyId();
+      untracked(() => (companyId === undefined ? this.reset() : this.load()));
+    });
+  }
+
+  // Reloads the appearance of the active company; any failure keeps the defaults.
+  load(): void {
+    const id = ++this.requestId;
+    this.fetch().subscribe(settings => {
+      if (id === this.requestId) this.applySettings(settings ?? APPEARANCE_DEFAULTS);
+    });
+  }
+
+  // Raw read for the settings screen: unlike load(), the caller sees the failure.
+  current(): Observable<AparienciaResponse> {
+    return this.get<AparienciaResponse>(API.APPEARANCE);
+  }
+
+  save(request: AparienciaRequest): Observable<AparienciaResponse> {
+    return this.put<AparienciaResponse>(API.APPEARANCE, request).pipe(tap(settings => this.applySettings(settings)));
+  }
+
+  // Applies unsaved settings to the whole app until restore() or a save.
+  preview(settings: AparienciaResponse): void {
+    this.render(settings);
+  }
+
+  restore(): void {
+    if (this.settings() !== this.saved) this.render(this.saved);
+  }
+
+  reset(): void {
+    this.requestId++;
+    if (this.settings() === APPEARANCE_DEFAULTS) return;
+    this.applySettings(APPEARANCE_DEFAULTS);
+  }
+
+  private fetch(): Observable<AparienciaResponse | null> {
+    return this.get<AparienciaResponse>(API.APPEARANCE).pipe(catchError(() => of(null)));
+  }
+
+  private applySettings(settings: AparienciaResponse): void {
+    this.saved = settings;
+    this.render(settings);
+    this.loadLogo(settings);
+  }
+
+  private render(settings: AparienciaResponse): void {
+    this.settings.set(settings);
+    this.theme.setCompanyMode(settings.modoColor);
+    this.applyTheme(settings);
+  }
+
+  private applyTheme(settings: AparienciaResponse): void {
+    if (!this.browser) return;
+    updatePreset(buildPresetPatch(settings) as Preset);
+    const root = this.document.documentElement;
+    const primary = primaryPalette(settings);
+    root.style.setProperty('--brand-primary', primary['500']);
+    root.style.setProperty('--brand-primary-light', primary['400']);
+    root.style.setProperty('--brand-primary-dark', primary['700']);
+    this.setSecondary(settings);
+    root.dataset['density'] = settings.densidad.toLowerCase();
+  }
+
+  private setSecondary(settings: AparienciaResponse): void {
+    const root = this.document.documentElement;
+    const secondary = normalizeHex(settings.colorSecundarioEfectivo);
+    if (!secondary) {
+      root.style.removeProperty('--brand-secondary');
+      root.style.removeProperty('--brand-secondary-contrast');
+      return;
+    }
+    root.style.setProperty('--brand-secondary', secondary);
+    root.style.setProperty('--brand-secondary-contrast', readableTextOn(secondary));
+  }
+
+  private loadLogo(settings: AparienciaResponse): void {
+    this.revokeLogo();
+    if (!this.browser || !settings.tieneLogo) return;
+    const id = this.requestId;
+    this.http.get(this.url(`${API.APPEARANCE}/logo`), { responseType: 'blob' })
+      .pipe(catchError(() => of(null)))
+      .subscribe(blob => {
+        if (blob && id === this.requestId) this.logoUrl.set(URL.createObjectURL(blob));
+      });
+  }
+
+  private revokeLogo(): void {
+    const url = this.logoUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.logoUrl.set(null);
+  }
+}

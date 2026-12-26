@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AppearanceService } from '@core/services';
 
 @Component({
   selector: 'app-root',
@@ -8,4 +9,7 @@ import { RouterOutlet } from '@angular/router';
   template: '<router-outlet />',
   styles: [':host { display: block; }']
 })
-export class AppComponent {}
+export class AppComponent {
+  // Instantiated here so the company appearance follows the session from the first render.
+  private readonly appearance = inject(AppearanceService);
+}

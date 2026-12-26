@@ -22,3 +22,4 @@ export { ADMINISTRACION_UI, ADMIN_MODULES, LOGO_RULES, PASSWORD_RULES } from './
 export { INVENTARIO_UI } from './inventario.constants';
 export { SCAN_UI, SCAN_BURST } from './scan.constants';
 export { LABEL_PREVIEW_UI } from './label-preview.constants';
+export { APPEARANCE_DEFAULTS, APPEARANCE_RADIUS, APPEARANCE_DENSITY } from './appearance.constants';
