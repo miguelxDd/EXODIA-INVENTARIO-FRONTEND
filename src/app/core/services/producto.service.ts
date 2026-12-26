@@ -1,7 +1,10 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { CatalogoFiltros, CatalogoPagina, LabelSource, ProductoRequest, ProductoResponse } from '@core/models';
+import {
+  CatalogoFiltros, CatalogoPagina, ComponenteKitLinea, ComponentesKitResponse, LabelSource,
+  ProductoProveedorRequest, ProductoProveedorResponse, ProductoRequest, ProductoResponse,
+} from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -34,6 +37,31 @@ export class ProductoService extends BaseApiService {
 
   cambiarEstado(id: number, activo: boolean, version: number): Observable<ProductoResponse> {
     return this.patch<ProductoResponse>(`${API.PRODUCTOS}/${id}/estado`, { activo, version });
+  }
+
+  proveedores(id: number): Observable<ProductoProveedorResponse[]> {
+    return this.get<ProductoProveedorResponse[]>(`${API.PRODUCTOS}/${id}/proveedores`);
+  }
+
+  agregarProveedor(id: number, request: ProductoProveedorRequest, idempotencyKey: string): Observable<ProductoProveedorResponse> {
+    return this.postCommand<ProductoProveedorResponse>(`${API.PRODUCTOS}/${id}/proveedores`, request, idempotencyKey);
+  }
+
+  actualizarProveedor(relacion: ProductoProveedorResponse, request: ProductoProveedorRequest): Observable<ProductoProveedorResponse> {
+    return this.put<ProductoProveedorResponse>(`${API.PRODUCTOS}/${relacion.productoId}/proveedores/${relacion.id}`,
+      request, { version: relacion.version });
+  }
+
+  quitarProveedor(relacion: ProductoProveedorResponse): Observable<void> {
+    return this.delete(`${API.PRODUCTOS}/${relacion.productoId}/proveedores/${relacion.id}?version=${relacion.version}`);
+  }
+
+  componentes(id: number): Observable<ComponentesKitResponse> {
+    return this.get<ComponentesKitResponse>(`${API.PRODUCTOS}/${id}/componentes`);
+  }
+
+  guardarComponentes(id: number, version: number, componentes: ComponenteKitLinea[]): Observable<ComponentesKitResponse> {
+    return this.put<ComponentesKitResponse>(`${API.PRODUCTOS}/${id}/componentes`, { componentes }, { version });
   }
 
   etiquetaFuente(p: Pick<ProductoResponse, 'id' | 'sku'>): LabelSource {

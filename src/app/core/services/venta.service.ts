@@ -1,11 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina } from '@core/models';
+import {
+  PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros,
+  Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
+} from '@core/models';
 import { BaseApiService } from './base-api.service';
 import { DteService } from './dte.service';
 
-export type AccionVenta = 'confirmar' | 'despachar' | 'facturar' | 'anular';
+export type AccionVenta = 'confirmar' | 'reabrir' | 'despachar' | 'facturar' | 'anular';
 
 @Injectable({ providedIn: 'root' })
 export class VentaService extends BaseApiService {
@@ -37,6 +40,34 @@ export class VentaService extends BaseApiService {
 
   ejecutar(id: number, accion: AccionVenta, idempotencyKey: string): Observable<Venta> {
     return this.postCommand<Venta>(`${API.VENTAS}/${id}/${accion}`, {}, idempotencyKey);
+  }
+
+  preparacion(filtros: PreparacionLineaFiltros): Observable<PreparacionLinea> {
+    return this.get<PreparacionLinea>(`${API.VENTAS}/preparacion-linea`, {
+      productoId: filtros.productoId,
+      clienteId: filtros.clienteId ?? undefined,
+      bodegaId: filtros.bodegaId ?? undefined,
+      tipoDocumento: filtros.tipoDocumento,
+      fecha: filtros.fecha ?? undefined,
+    });
+  }
+
+  precios(pagina = 0, tamano = 20, productoId?: number | null): Observable<VentasPagina<PrecioVenta>> {
+    return this.get<VentasPagina<PrecioVenta>>(`${API.VENTAS}/precios`, {
+      productoId: productoId ?? undefined, pagina, tamano,
+    });
+  }
+
+  crearPrecio(precio: PrecioVentaAlta, idempotencyKey: string): Observable<PrecioVenta> {
+    return this.postCommand<PrecioVenta>(`${API.VENTAS}/precios`, precio, idempotencyKey);
+  }
+
+  actualizarPrecio(id: number, version: number, precio: PrecioVentaCambio): Observable<PrecioVenta> {
+    return this.put<PrecioVenta>(`${API.VENTAS}/precios/${id}`, precio, { version });
+  }
+
+  eliminarPrecio(id: number, version: number): Observable<void> {
+    return this.delete(`${API.VENTAS}/precios/${id}?version=${version}`);
   }
 
   pdf(codigoGeneracion: string): Observable<Blob> {

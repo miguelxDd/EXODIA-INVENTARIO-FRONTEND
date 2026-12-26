@@ -12,6 +12,8 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { Venta } from '@core/models';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { lineIssues } from './line-checks';
 import {
   AccionVenta, BodegaService, ProductoCacheService, SessionService, TerceroService, VentaService,
 } from '@core/services';
@@ -52,16 +54,36 @@ import { UiError, serverDetail } from './venta-utils';
       <div class="stack">
         @if (actionError()) { <p-message severity="error" [text]="actionError()!" role="alert" /> }
         @if (actionNotice()) { <p-message severity="warn" [text]="actionNotice()!" role="status" /> }
+        @if (s.estado === 'CONFIRMADA' && (s.motivoDespacho || s.despachoIncierto)) {
+          <div class="blocker" role="alert">
+            <p-message severity="error" [text]="dispatchProblem()" />
+            @if (!s.despachoIncierto) {
+              <div><p-button [label]="ui.FIX" icon="pi pi-wrench" (onClick)="fix()" [loading]="acting() === 'reabrir'"
+                [disabled]="acting() !== null" /></div>
+            }
+          </div>
+        }
+        @if (s.estado === 'BORRADOR' && blockers().length) {
+          <div class="blocker" role="alert">
+            <strong>{{ ui.CONFIRM_BLOCKED }}</strong>
+            <ul>@for (blocker of blockers(); track blocker) { <li>{{ blocker }}</li> }</ul>
+          </div>
+        }
+        @if (s.estado === 'BORRADOR' && checkFailed()) { <small class="muted" role="status">{{ lineUi.CHECK_ERROR }}</small> }
 
         <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
           @if (s.estado === 'BORRADOR') {
             <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
             <p-button [label]="ui.CONFIRM" icon="pi pi-check" [loading]="acting() === 'confirmar'"
-              [disabled]="acting() !== null" (onClick)="ask('confirmar')" />
+              [disabled]="acting() !== null || checking() || blockers().length > 0" (onClick)="ask('confirmar')" />
           }
           @if (s.estado === 'CONFIRMADA') {
             <p-button [label]="ui.DISPATCH" icon="pi pi-truck" [loading]="acting() === 'despachar'"
               [disabled]="acting() !== null" (onClick)="ask('despachar')" />
+          }
+          @if (s.estado === 'CONFIRMADA' && !s.despachoIncierto) {
+            <p-button [label]="ui.REOPEN" icon="pi pi-undo" severity="secondary" [outlined]="true"
+              [disabled]="acting() !== null" (onClick)="ask('reabrir')" />
           }
           @if (s.estado === 'DESPACHADA') {
             <p-button [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
@@ -151,6 +173,8 @@ import { UiError, serverDetail } from './venta-utils';
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1.25rem; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .blocker { display: flex; flex-direction: column; gap: 0.5rem; }
+    .blocker ul { margin: 0; padding-left: 1.25rem; color: var(--p-red-600); }
     .muted { color: var(--p-text-muted-color); }
     .mono { font-family: var(--p-font-family-mono, monospace); word-break: break-all; }
     .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 0; }
@@ -180,6 +204,7 @@ export class VentaDetailPageComponent {
 
   readonly ui = VENTAS_UI.DETAIL;
   readonly common = VENTAS_UI.COMMON;
+  readonly lineUi = VENTAS_UI.LINE;
 
   private readonly saleId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly sale = signal<Venta | null>(null);
@@ -192,6 +217,15 @@ export class VentaDetailPageComponent {
   readonly pdfNotice = signal<string | null>(null);
   readonly customerName = signal<string>(VENTAS_UI.COMMON.NO_VALUE);
   readonly warehouseName = signal<string>(VENTAS_UI.COMMON.NO_VALUE);
+
+  readonly checking = signal(false);
+  readonly checkFailed = signal(false);
+  readonly blockers = signal<readonly string[]>([]);
+  readonly dispatchProblem = computed(() => {
+    const sale = this.sale();
+    if (sale?.despachoIncierto) return this.ui.DISPATCH_UNKNOWN;
+    return `${this.ui.DISPATCH_FAILED} ${sale?.motivoDespacho ?? ''}`;
+  });
 
   readonly canVoid = computed(() => {
     const state = this.sale()?.estado;
@@ -211,11 +245,15 @@ export class VentaDetailPageComponent {
     confirmar: { message: this.ui.CONFIRM_CONFIRM, label: this.ui.CONFIRM, done: this.ui.DONE_CONFIRM, danger: false },
     despachar: { message: this.ui.CONFIRM_DISPATCH, label: this.ui.DISPATCH, done: this.ui.DONE_DISPATCH, danger: false },
     facturar: { message: this.ui.CONFIRM_INVOICE, label: this.ui.INVOICE, done: this.ui.DONE_INVOICE, danger: false },
+    reabrir: { message: this.ui.CONFIRM_REOPEN, label: this.ui.REOPEN, done: this.ui.DONE_REOPEN, danger: false },
     anular: { message: this.ui.CONFIRM_VOID, label: this.ui.VOID, done: this.ui.DONE_VOID, danger: true },
   };
 
   constructor() {
-    const notice = (this.router.getCurrentNavigation()?.extras.state ?? history.state)?.['notice'];
+    const state = this.router.getCurrentNavigation()?.extras.state ?? history.state;
+    const notice = state?.['notice'];
+    const warning = state?.['warning'];
+    if (typeof warning === 'string') { this.actionError.set(warning); }
     this.load(typeof notice === 'string' ? notice : undefined);
   }
 
@@ -230,6 +268,7 @@ export class VentaDetailPageComponent {
         this.sale.set(sale);
         this.loading.set(false);
         this.resolveNames(sale);
+        this.checkLines(sale);
         if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
       },
       error: (err: UiError) => {
@@ -249,6 +288,44 @@ export class VentaDetailPageComponent {
       acceptButtonProps: config.danger ? { severity: 'danger' } : undefined,
       rejectLabel: config.danger ? this.ui.CONFIRM_KEEP : this.common.CANCEL,
       accept: () => this.run(action),
+    });
+  }
+
+  // Reopening is safe to repeat and nothing left the warehouse, so it goes straight to the editor.
+  fix(): void {
+    this.acting.set('reabrir');
+    this.ventas.ejecutar(this.saleId, 'reabrir', crypto.randomUUID()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.acting.set(null); this.edit(); },
+      error: (err: UiError) => {
+        this.acting.set(null);
+        this.actionError.set(this.actionMessage('reabrir', err));
+        this.refresh();
+      },
+    });
+  }
+
+  private checkLines(sale: Venta): void {
+    this.blockers.set([]);
+    this.checkFailed.set(false);
+    if (sale.estado !== 'BORRADOR' || sale.lineas.length === 0) return;
+    this.checking.set(true);
+    forkJoin(sale.lineas.map((line, index) => this.ventas.preparacion({
+      productoId: line.productoId,
+      clienteId: sale.clienteId,
+      bodegaId: sale.bodegaId,
+      tipoDocumento: sale.tipoDocumento,
+      fecha: sale.fecha,
+    }).pipe(
+      map(data => {
+        const label = `Línea ${index + 1} (${data.sku ?? data.nombre}):`;
+        const unit = data.unidadId === line.unidadId ? [] : [this.lineUi.WRONG_UNIT];
+        const issues = lineIssues(data, line.cantidad).filter(i => i.blocksConfirm).map(i => i.text);
+        return [...unit, ...issues].map(text => `${label} ${text}`);
+      }),
+      catchError(() => { this.checkFailed.set(true); return of([] as string[]); }),
+    ))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(results => {
+      this.blockers.set(results.flat());
+      this.checking.set(false);
     });
   }
 
@@ -282,6 +359,7 @@ export class VentaDetailPageComponent {
       next: sale => {
         this.acting.set(null);
         this.sale.set(sale);
+        this.checkLines(sale);
         if (action === 'facturar' && sale.estado !== 'FACTURADA') {
           this.actionNotice.set(this.ui.INVOICE_PENDING);
           return;
@@ -291,8 +369,9 @@ export class VentaDetailPageComponent {
       },
       error: (err: UiError) => {
         this.acting.set(null);
-        this.actionError.set(this.actionMessage(action, err));
-        if (err.status === 409 || err.status === 422) { this.keys = new Map(); this.refresh(); }
+        // A failed dispatch is explained by the reason stored on the sale.
+        this.actionError.set(action === 'despachar' && err.status !== 403 ? null : this.actionMessage(action, err));
+        if (action === 'despachar' || err.status === 409 || err.status === 422) { this.keys = new Map(); this.refresh(action, err); }
       },
     });
   }
@@ -311,10 +390,17 @@ export class VentaDetailPageComponent {
   }
 
   // Reload silently so a 409 or a rejected invoice shows the current state without the page spinner.
-  private refresh(): void {
+  private refresh(action?: AccionVenta, cause?: UiError): void {
+    const explain = () => {
+      if (action === 'despachar' && cause) { this.actionError.set(this.actionMessage(action, cause)); }
+    };
     this.ventas.obtener(this.saleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: sale => this.sale.set(sale),
-      error: () => undefined,
+      next: sale => {
+        this.sale.set(sale);
+        this.checkLines(sale);
+        if (!sale.motivoDespacho && !sale.despachoIncierto) { explain(); }
+      },
+      error: explain,
     });
   }
 

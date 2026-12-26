@@ -3,6 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { FormGroup } from '@angular/forms';
+import { providePrimeNG } from 'primeng/config';
+import ExodiaPreset from '../../../theme/exodia-preset';
 import { svAddressControls } from '../../forms/sv-address';
 import { SvAddressComponent } from './sv-address.component';
 
@@ -20,7 +22,12 @@ describe('SvAddressComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        providePrimeNG({ theme: { preset: ExodiaPreset } }),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });

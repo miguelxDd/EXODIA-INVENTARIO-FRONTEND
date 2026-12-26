@@ -34,7 +34,10 @@ const PAGE_SIZE = 20;
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
+      <div class="header-actions">
+        <p-button [label]="pricesLabel" icon="pi pi-tags" severity="secondary" [outlined]="true" (onClick)="prices()" />
+        <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
+      </div>
     </div>
 
     @if (!canUse()) {
@@ -108,6 +111,7 @@ const PAGE_SIZE = 20;
   styles: `
     .customer-filter { width: min(20rem, 100%); }
     .number-filter { width: 10rem; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .row-link { cursor: pointer; }
     .num { text-align: right; white-space: nowrap; }
     .actions-col { width: 4rem; text-align: right; }
@@ -123,6 +127,7 @@ export class VentasListPageComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  readonly pricesLabel = VENTAS_UI.PRICES.OPEN;
   readonly ui = VENTAS_UI.LIST;
   readonly common = VENTAS_UI.COMMON;
   readonly pageSize = PAGE_SIZE;
@@ -223,6 +228,7 @@ export class VentasListPageComponent {
     if (exact.length === 1) this.open(exact[0].id);
   }
 
+  prices(): void { void this.router.navigate(['/ventas/precios']); }
   create(): void { void this.router.navigate(['/ventas/ventas/nueva']); }
   open(id: number, event?: Event): void {
     event?.stopPropagation();

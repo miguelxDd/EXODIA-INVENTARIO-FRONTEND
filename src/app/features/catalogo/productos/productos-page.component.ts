@@ -18,8 +18,11 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { CATALOGO_UI } from '@core/constants';
-import { LabelSource, ProductoRequest, ProductoResponse, TratamientoIva, UnidadResponse } from '@core/models';
-import { ProductoService, SessionService, UnidadService } from '@core/services';
+import {
+  CategoriaInventario, LabelSource, ProductoRequest, ProductoResponse, TratamientoIva, UnidadesMh, UnidadResponse,
+} from '@core/models';
+import { CatalogoMhService, ProductoService, SessionService, UnidadService } from '@core/services';
+import { ProductoRelacionesDialogComponent } from './producto-relaciones-dialog.component';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { barcodeValidator, normalizeBarcode } from './barcode-format';
@@ -38,6 +41,9 @@ type ProductoForm = FormGroup<{
   manejaVencimiento: FormControl<boolean>;
   tratamientoIva: FormControl<TratamientoIva>;
   codigoBarras: FormControl<string>;
+  categoriaInventario: FormControl<CategoriaInventario>;
+  unidadMedidaMh: FormControl<number | null>;
+  kit: FormControl<boolean>;
 }>;
 
 @Component({
@@ -47,12 +53,13 @@ type ProductoForm = FormGroup<{
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
-    ScanInputDirective, LabelPreviewDialogComponent,
+    ScanInputDirective, LabelPreviewDialogComponent, ProductoRelacionesDialogComponent,
   ],
   template: `
     <p-toast />
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
     <p-confirmDialog />
+    <app-producto-relaciones-dialog [(producto)]="related" [units]="units()" [canWrite]="canWrite()" (changed)="load()" />
 
     <div class="page-header">
       <div>
@@ -88,6 +95,7 @@ type ProductoForm = FormGroup<{
         <tr>
           <th>{{ ui.COLUMNS.SKU }}</th>
           <th>{{ ui.COLUMNS.NAME }}</th>
+          <th>{{ ui.COLUMNS.CATEGORY }}</th>
           <th>{{ ui.COLUMNS.BARCODE }}</th>
           <th>{{ ui.COLUMNS.UNIT }}</th>
           <th>{{ ui.COLUMNS.LOT }}</th>
@@ -100,7 +108,8 @@ type ProductoForm = FormGroup<{
       <ng-template #body let-p>
         <tr>
           <td><code>{{ p.sku }}</code></td>
-          <td>{{ p.nombre }}</td>
+          <td>{{ p.nombre }} @if (p.tipo === 'KIT') { <p-tag [value]="ui.KIT_TAG" severity="info" /> }</td>
+          <td>{{ categoryLabel(p.categoriaInventario) }}</td>
           <td>@if (p.codigoBarras) { <code>{{ p.codigoBarras }}</code> } @else { — }</td>
           <td>{{ unitLabel(p.unidadBaseId) }}</td>
           <td>{{ p.manejaLote ? common.YES : common.NO }}</td>
@@ -108,6 +117,8 @@ type ProductoForm = FormGroup<{
           <td>{{ ivaLabel(p.tratamientoIva) }}</td>
           <td><p-tag [value]="p.activo ? common.ACTIVE : common.INACTIVE" [severity]="p.activo ? 'success' : 'secondary'" /></td>
           <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
+            <p-button icon="pi pi-box" [text]="true" [rounded]="true" severity="secondary"
+              [pTooltip]="ui.RELATIONS.ACTION" [ariaLabel]="ui.RELATIONS.ACTION" (onClick)="related.set(p)" />
             <p-button icon="pi pi-tag" [text]="true" [rounded]="true" severity="secondary"
               [pTooltip]="ui.LABEL.ACTION" [ariaLabel]="ui.LABEL.ACTION" (onClick)="openLabel(p)" />
             @if (canWrite()) {
@@ -122,7 +133,7 @@ type ProductoForm = FormGroup<{
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="9" class="empty-msg">
+        <tr><td colspan="10" class="empty-msg">
           @if (!loadError()) {
             <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
           }
@@ -147,6 +158,11 @@ type ProductoForm = FormGroup<{
               <p-select inputId="prod-unidad" [options]="units()" formControlName="unidadBaseId" optionLabel="label"
                 optionValue="id" [filter]="true" appendTo="body" />
             </app-form-field>
+            <app-form-field [label]="ui.FIELDS.MH_UNIT" for="prod-unidad-mh" [hint]="ui.MH_UNIT_HINT"
+              [error]="mhError() ? ui.MH_UNIT_ERROR : null">
+              <p-select inputId="prod-unidad-mh" [options]="mhUnits()" formControlName="unidadMedidaMh" optionLabel="label"
+                optionValue="codigo" [filter]="true" appendTo="body" />
+            </app-form-field>
             <app-form-field [label]="ui.FIELDS.BARCODE" for="prod-barcode" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HINT" [error]="invalid('codigoBarras') ? barcodeError() : null">
               <input id="prod-barcode" pInputText formControlName="codigoBarras" maxlength="48" inputmode="text"
                 autocomplete="off" scanInput (scanned)="form.controls.codigoBarras.setValue($event)" />
@@ -161,6 +177,16 @@ type ProductoForm = FormGroup<{
             </app-form-field>
           </div>
           <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.CATEGORY" for="prod-categoria" [hint]="ui.CATEGORY_HINT">
+              <p-select inputId="prod-categoria" [options]="categories" formControlName="categoriaInventario" optionLabel="label"
+                optionValue="value" appendTo="body" />
+            </app-form-field>
+          </div>
+          <div class="form-grid">
+            <div class="form-check">
+              <p-checkbox inputId="prod-kit" formControlName="kit" [binary]="true" />
+              <label for="prod-kit">{{ ui.FIELDS.KIT }} <span class="field-hint">{{ ui.KIT_HINT }}</span></label>
+            </div>
             <div class="form-check">
               <p-checkbox inputId="prod-lote" formControlName="manejaLote" [binary]="true" />
               <label for="prod-lote">{{ ui.FIELDS.LOT }} <span class="field-hint">{{ ui.LOT_HINT }}</span></label>
@@ -180,7 +206,7 @@ type ProductoForm = FormGroup<{
   `,
   styles: `
     .search-input { width: min(22rem, 100%); }
-    .actions-col { width: 7rem; text-align: right; white-space: nowrap; }
+    .actions-col { width: 11rem; text-align: right; white-space: nowrap; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); color: var(--p-text-color); padding: 0.15em 0.4em; border-radius: 4px; }
     .note { margin-bottom: 1rem; }
@@ -195,11 +221,13 @@ export class ProductosPageComponent {
   private readonly confirm = inject(ConfirmationService);
   private readonly toast = inject(MessageService);
   private readonly session = inject(SessionService);
+  private readonly catalogoMh = inject(CatalogoMhService);
 
   readonly ui = CATALOGO_UI.PRODUCTS;
   readonly common = CATALOGO_UI.COMMON;
   readonly pageSize = PAGE_SIZE;
   readonly ivaOptions = [...CATALOGO_UI.PRODUCTS.IVA];
+  readonly categories = [...CATALOGO_UI.PRODUCTS.CATEGORIES];
   readonly statusOptions = [
     { label: CATALOGO_UI.COMMON.STATUS_ACTIVE, value: true },
     { label: CATALOGO_UI.COMMON.STATUS_INACTIVE, value: false },
@@ -223,6 +251,10 @@ export class ProductosPageComponent {
   readonly labelVisible = signal(false);
   readonly labelSource = signal<LabelSource | null>(null);
   readonly labelTitle = signal('');
+  readonly related = signal<ProductoResponse | null>(null);
+  private readonly mh = signal<UnidadesMh | null>(null);
+  readonly mhError = signal(false);
+  readonly mhUnits = computed(() => (this.mh()?.catalogo ?? []).map(u => ({ codigo: u.codigo, label: `${u.codigo} · ${u.nombre}` })));
 
   readonly search = new FormControl('', { nonNullable: true });
   readonly status = new FormControl(true, { nonNullable: true });
@@ -234,6 +266,9 @@ export class ProductosPageComponent {
     manejaVencimiento: new FormControl(false, { nonNullable: true }),
     tratamientoIva: new FormControl<TratamientoIva>('GRAVADO', { nonNullable: true }),
     codigoBarras: new FormControl('', { nonNullable: true, validators: [barcodeValidator] }),
+    categoriaInventario: new FormControl<CategoriaInventario>('01', { nonNullable: true }),
+    unidadMedidaMh: new FormControl<number | null>(null),
+    kit: new FormControl(false, { nonNullable: true }),
   });
 
   private idempotencyKey = crypto.randomUUID();
@@ -248,6 +283,35 @@ export class ProductosPageComponent {
       .subscribe(() => this.reload());
     this.status.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.loadUnits();
+    this.loadMhUnits();
+    this.form.controls.unidadBaseId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(unit => this.fillMhUnit(unit));
+    this.form.controls.kit.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(kit => this.lockTracking(kit));
+  }
+
+  private loadMhUnits(): void {
+    this.mhError.set(false);
+    this.catalogoMh.unidades().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: data => this.mh.set(data),
+      error: () => this.mhError.set(true),
+    });
+  }
+
+  // The code belongs to the unit, so picking a unit proposes the one the company already uses.
+  private fillMhUnit(unit: number | null): void {
+    const known = this.mh()?.equivalencias.find(e => e.unidadBaseId === unit);
+    const control = this.form.controls.unidadMedidaMh;
+    if (known) { control.setValue(known.codigo); } else if (!control.dirty) { control.setValue(null); }
+  }
+
+  private lockTracking(kit: boolean): void {
+    for (const control of [this.form.controls.manejaLote, this.form.controls.manejaVencimiento]) {
+      if (kit) { control.setValue(false); control.disable(); } else { control.enable(); }
+    }
+  }
+
+  categoryLabel(value: CategoriaInventario | undefined): string {
+    return this.categories.find(c => c.value === value)?.label ?? '—';
   }
 
   unitLabel(id: number): string { return this.unitNames().get(id) ?? `#${id}`; }
@@ -322,6 +386,7 @@ export class ProductosPageComponent {
     this.idempotencyKey = crypto.randomUUID();
     this.lastSubmitted = '';
     if (this.unitsError() || this.units().length === 0) { this.loadUnits(); }
+    this.loadMhUnits();
     this.dialogVisible.set(true);
   }
 
@@ -331,8 +396,10 @@ export class ProductosPageComponent {
     this.form.setValue({
       sku: p.sku, nombre: p.nombre, unidadBaseId: p.unidadBaseId,
       manejaLote: p.manejaLote, manejaVencimiento: p.manejaVencimiento, tratamientoIva: p.tratamientoIva,
-      codigoBarras: p.codigoBarras ?? '',
+      codigoBarras: p.codigoBarras ?? '', categoriaInventario: p.categoriaInventario ?? '01',
+      unidadMedidaMh: p.unidadMedidaMh ?? null, kit: p.tipo === 'KIT',
     });
+    this.loadMhUnits();
     this.form.controls.unidadBaseId.disable();
     this.dialogVisible.set(true);
   }
@@ -348,6 +415,9 @@ export class ProductosPageComponent {
       sku: raw.sku.trim(), nombre: raw.nombre.trim(), unidadBaseId: raw.unidadBaseId!,
       manejaLote: raw.manejaLote, manejaVencimiento: raw.manejaVencimiento, tratamientoIva: raw.tratamientoIva,
       codigoBarras: normalizeBarcode(raw.codigoBarras),
+      categoriaInventario: raw.categoriaInventario, tipo: raw.kit ? 'KIT' : 'SIMPLE',
+      // Sent only when chosen here, so a stale form never reverts the code shared by the unit.
+      unidadMedidaMh: this.form.controls.unidadMedidaMh.dirty ? raw.unidadMedidaMh : null,
     };
     const current = this.editing();
     const serialized = JSON.stringify(request);
@@ -364,6 +434,7 @@ export class ProductosPageComponent {
       next: () => {
         this.saving.set(false);
         this.dialogVisible.set(false);
+        this.loadMhUnits();
         this.toast.add({ severity: 'success', summary: current ? this.ui.UPDATED : this.ui.CREATED });
         this.idempotencyKey = crypto.randomUUID();
         this.lastSubmitted = '';
@@ -401,19 +472,20 @@ export class ProductosPageComponent {
   }
 
   private describe(err: HttpErrorResponse & { userMessage?: string }, fallback: string): string {
-    if (err.status === 409) { return this.barcodeConflict(err) ?? this.common.CONFLICT_HINT; }
+    if (err.status === 409) { return this.ruleConflict(err) ?? this.common.CONFLICT_HINT; }
     if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
     return err.userMessage ?? fallback;
   }
 
-  // The server names the product that already owns the code; show it as is.
-  private barcodeConflict(err: HttpErrorResponse & { userMessage?: string }): string | null {
+  // Business conflicts name the product, code or kit involved; show them as they come.
+  private ruleConflict(err: HttpErrorResponse & { userMessage?: string }): string | null {
     const message = typeof err.error?.mensaje === 'string' ? err.error.mensaje : null;
-    return message && /c[oó]digo de barras/i.test(message) ? message : null;
+    return message && /c[oó]digo de barras|CAT-014|kit|componente/i.test(message) ? message : null;
   }
 
   private resetForm(): void {
-    this.form.reset({ sku: '', nombre: '', unidadBaseId: null, manejaLote: false, manejaVencimiento: false, tratamientoIva: 'GRAVADO', codigoBarras: '' });
+    this.form.reset({ sku: '', nombre: '', unidadBaseId: null, manejaLote: false, manejaVencimiento: false, tratamientoIva: 'GRAVADO', codigoBarras: '',
+      categoriaInventario: '01', unidadMedidaMh: null, kit: false });
     this.submitted.set(false);
     this.saveError.set(null);
   }

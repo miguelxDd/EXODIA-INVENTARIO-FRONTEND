@@ -227,6 +227,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'ventas',
         keywords: ['venta', 'cliente', 'factura', 'despacho', 'crédito fiscal', 'vender'],
       },
+      {
+        id: 'sales-prices',
+        label: 'Lista de precios',
+        description: 'Precios sugeridos por producto para las ventas.',
+        path: '/ventas/precios',
+        icon: 'pi pi-tags',
+        featureKey: 'sales.prices',
+        module: 'ventas',
+        keywords: ['precio', 'lista', 'tarifa', 'venta'],
+      },
     ],
   },
   {

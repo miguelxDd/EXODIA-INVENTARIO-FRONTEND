@@ -42,6 +42,8 @@ export const API = {
   PRODUCTOS: '/api/v1/productos',
   TERCEROS: '/api/v1/terceros',
   UBICACIONES_MH: '/api/v1/ubicaciones-mh',
+  PAISES_MH: '/api/v1/paises-mh',
+  UNIDADES_MH: '/api/v1/unidades-mh',
 
   ORDENES_COMPRA: '/api/v1/ordenes-compra',
 

@@ -14,11 +14,15 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { map, startWith } from 'rxjs';
+import { map, merge, startWith } from 'rxjs';
+import { InputTextModule } from 'primeng/inputtext';
 import { SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
-import { BodegaResponse, ProductoResponse, ScanFeedback, TipoDocumentoVenta, UnidadResponse, Venta, VentaRequest } from '@core/models';
+import { TagModule } from 'primeng/tag';
 import {
-  BodegaService, ProductScanScopeFactory, ScanHandlerService, ProductoService, ScanScopeService, UnidadService, VentaService,
+  BodegaResponse, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, TipoDocumentoVenta, Venta, VentaRequest,
+} from '@core/models';
+import {
+  BodegaService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService, VentaService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -29,6 +33,7 @@ import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIs
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { LineIssue, lineIssues } from './line-checks';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -62,6 +67,21 @@ const newLine = (): LineForm => new FormGroup({
   descuento: new FormControl<number | null>(0, Validators.min(0)),
 }, { validators: discountWithinAmount });
 
+interface LineState {
+  readonly loading: boolean;
+  readonly data: PreparacionLinea | null;
+  readonly failed: boolean;
+  readonly unitChanged: boolean;
+}
+
+interface LineView extends LineState {
+  readonly unit: string;
+  readonly stock: string;
+  readonly vat: string | null;
+  readonly priceSource: string | null;
+  readonly issues: readonly LineIssue[];
+}
+
 const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
   const ids = (array as FormArray<LineForm>).controls.map(c => c.controls.productoId.value).filter(id => id !== null);
   return new Set(ids).size === ids.length ? null : { duplicated: true };
@@ -71,9 +91,9 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
   selector: 'app-venta-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, FormSectionComponent, 
-    ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, MessageModule, ProgressSpinnerModule,
+    ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
-    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective,
+    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule,
   ],
   template: `
     <div class="page-header">
@@ -130,18 +150,25 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
 
           <app-scan-scope-bar [message]="scanUi.SALE" />
 
+          <div class="quick" role="group" [attr.aria-label]="ui.QUICK_TITLE">
+            <div class="form-field quick-product">
+              <label for="ve-quick-prod">{{ ui.QUICK_PRODUCT }}</label>
+              <app-producto-picker [formControl]="quickProduct" inputId="ve-quick-prod" />
+            </div>
+            <div class="form-field quick-qty">
+              <label for="ve-quick-qty">{{ ui.QUICK_QUANTITY }}</label>
+              <p-inputNumber inputId="ve-quick-qty" [formControl]="quickQuantity" [min]="0" [maxFractionDigits]="4"
+                [useGrouping]="false" (keydown.enter)="addQuick(); $event.preventDefault()" />
+            </div>
+            <p-button type="button" [label]="ui.QUICK_ADD" icon="pi pi-plus" (onClick)="addQuick()" />
+            <small class="field-hint quick-hint" role="status">{{ quickNotice() || ui.QUICK_HINT }}</small>
+          </div>
+
           @if (submitted() && lines.hasError('duplicated')) {
             <p class="field-error" role="alert">{{ ui.LINES_DUPLICATED }}</p>
           }
-          @if (lines.length === 0) {
+          @if (submitted() && lines.length === 0) {
             <p class="field-error" role="alert">{{ ui.LINES_REQUIRED }}</p>
-          }
-          @if (unitsFailed()) {
-            <div class="units-error" role="alert">
-              <span class="field-error">{{ ui.UNITS_ERROR }}</span>
-              <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" size="small"
-                (onClick)="loadUnits()" />
-            </div>
           }
 
           <div formArrayName="lineas" class="lines">
@@ -150,12 +177,14 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
                 <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId">
                   <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" />
                 </app-form-field>
-                <app-form-field [label]="ui.UNIT" [for]="'ve-uni-' + i" [control]="line.controls.unidadId">
-                  <p-select [inputId]="'ve-uni-' + i" [options]="units()" formControlName="unidadId" optionLabel="nombre"
-                    optionValue="id" [placeholder]="ui.UNIT_PLACEHOLDER" appendTo="body" [loading]="unitsLoading()" />
-                </app-form-field>
+                <div class="form-field">
+                  <label [for]="'ve-uni-' + i">{{ ui.UNIT }}</label>
+                  <input pInputText class="unit" [id]="'ve-uni-' + i" [value]="views()[i]?.unit" readonly
+                    [title]="ui.UNIT_HINT" />
+                </div>
                 <app-form-field [label]="ui.QUANTITY" [for]="'ve-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
-                  <p-inputNumber [inputId]="'ve-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
+                  <p-inputNumber [inputId]="'ve-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false"
+                    (keydown.enter)="focusQuick(); $event.preventDefault()" />
                 </app-form-field>
                 <app-form-field [label]="priceLabel()" [for]="'ve-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
                   <p-inputNumber [inputId]="'ve-precio-' + i" formControlName="precioUnitario" [min]="0"
@@ -171,6 +200,31 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
                 </div>
                 <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                   [pTooltip]="ui.REMOVE_LINE" [ariaLabel]="ui.REMOVE_LINE + ' ' + (i + 1)" (onClick)="removeLine(i)" />
+
+                @if (views()[i]; as view) {
+                  <div class="line-info" aria-live="polite">
+                    @if (view.loading) {
+                      <span class="muted"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ lineUi.PREPARING }}</span>
+                    } @else if (view.failed) {
+                      <span class="field-error">{{ lineUi.PREPARE_ERROR }}</span>
+                      <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" [text]="true" size="small" (onClick)="prepare(line)" />
+                    } @else if (view.data) {
+                      <span class="muted">{{ view.stock }}</span>
+                      @if (view.vat) { <p-tag severity="secondary" [value]="view.vat" /> }
+                      @if (view.priceSource) { <p-tag severity="info" [value]="view.priceSource" /> }
+                    }
+                    @if (view.unitChanged) { <span class="issue issue--warn">{{ lineUi.UNIT_CHANGED }}</span> }
+                    @for (issue of view.issues; track issue.text) {
+                      <span class="issue" [class.issue--error]="issue.severity === 'error'">
+                        <i class="pi" [class.pi-exclamation-circle]="issue.severity === 'error'"
+                          [class.pi-info-circle]="issue.severity === 'info'" aria-hidden="true"></i> {{ issue.text }}
+                      </span>
+                    }
+                    @if (serverProblem(line.controls.productoId.value); as problem) {
+                      <span class="issue issue--error" role="alert">{{ problem }}</span>
+                    }
+                  </div>
+                }
               </div>
             }
           </div>
@@ -187,10 +241,14 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
         </app-form-section>
 
         @if (submitted() && form.invalid) { <p-message severity="warn" [text]="ui.INVALID_SUMMARY" role="alert" /> }
+        @if (blocked()) { <p-message severity="warn" [text]="ui.CONFIRM_BLOCKED" role="status" /> }
 
         <div class="form-actions form-actions--sticky">
           <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
-          <p-button type="submit" icon="pi pi-check" [label]="editing() ? common.SAVE : common.CREATE" [loading]="saving()" />
+          <p-button type="submit" icon="pi pi-save" severity="secondary" [outlined]="true"
+            [label]="editing() ? common.SAVE : common.CREATE" [loading]="saving()" />
+          <p-button type="button" icon="pi pi-check" [label]="editing() ? ui.SAVE_AND_CONFIRM : ui.CREATE_AND_CONFIRM"
+            [disabled]="saving() || blocked() || preparing() || lines.length === 0" (onClick)="save(true)" />
         </div>
       </form>
     }
@@ -204,7 +262,15 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
       border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);
       grid-template-columns: 1fr;
     }
-    .units-error { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .quick { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-bottom: 1rem; }
+    .quick-product { flex: 1 1 18rem; }
+    .quick-qty { flex: 0 1 9rem; }
+    .quick-hint { flex-basis: 100%; }
+    .unit { width: 100%; background: var(--p-content-hover-background); }
+    .line-info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.875rem; }
+    .issue { color: var(--p-text-muted-color); }
+    .issue--error { color: var(--p-red-600); font-weight: 600; }
+    .issue--warn { color: var(--p-orange-700); }
     .subtotal { justify-content: center; }
     .preview {
       margin: 1rem 0 0 auto; width: min(24rem, 100%); padding: 1rem;
@@ -218,7 +284,7 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
     .preview .grand { font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--p-content-border-color); padding-top: 0.5rem; }
     @container (min-width: 60rem) {
       .line {
-        grid-template-columns: minmax(12rem, 2.4fr) minmax(9.5rem, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, .9fr) auto;
+        grid-template-columns: minmax(12rem, 2.4fr) minmax(7rem, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, .9fr) auto;
       }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
@@ -229,8 +295,6 @@ export class VentaFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
   private readonly bodegas = inject(BodegaService);
-  private readonly unidades = inject(UnidadService);
-  private readonly productos = inject(ProductoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -241,6 +305,7 @@ export class VentaFormPageComponent {
   readonly scanUi = SCAN_UI.SCOPE;
   readonly ui = VENTAS_UI.FORM;
   readonly common = VENTAS_UI.COMMON;
+  readonly lineUi = VENTAS_UI.LINE;
   readonly documentOptions = (Object.keys(TIPO_DOCUMENTO_LABELS) as TipoDocumentoVenta[])
     .map(value => ({ value, label: TIPO_DOCUMENTO_LABELS[value] }));
 
@@ -255,9 +320,11 @@ export class VentaFormPageComponent {
   readonly warehouses = signal<BodegaResponse[]>([]);
   readonly warehousesLoading = signal(true);
   readonly warehousesFailed = signal(false);
-  readonly units = signal<UnidadResponse[]>([]);
-  readonly unitsLoading = signal(true);
-  readonly unitsFailed = signal(false);
+  private readonly states = signal<ReadonlyMap<LineForm, LineState>>(new Map());
+  private readonly problems = signal<readonly ProblemaVenta[]>([]);
+  readonly quickNotice = signal<string | null>(null);
+  readonly quickProduct = new FormControl<number | null>(null);
+  readonly quickQuantity = new FormControl<number | null>(1);
 
   readonly form: SaleForm = new FormGroup({
     clienteId: new FormControl<number | null>(null, Validators.required),
@@ -279,50 +346,144 @@ export class VentaFormPageComponent {
   readonly amounts = computed(() => this.value().lineas.map(l =>
     Math.max(0, roundQuantity((l.cantidad ?? 0) * (l.precioUnitario ?? 0) - (l.descuento ?? 0)))));
   readonly totals = computed(() => estimateTotals(this.value().tipoDocumento, this.amounts()));
+  readonly views = computed((): (LineView | null)[] => {
+    const states = this.states();
+    const value = this.value();
+    return this.lines.controls.map((line, index) => {
+      const state = states.get(line);
+      if (!state) return null;
+      const data = state.data;
+      return {
+        ...state,
+        unit: data ? data.unidadNombre ?? this.ui.UNIT_BASE : this.ui.UNIT_PENDING,
+        stock: !data ? '' : data.existencias !== null
+          ? this.lineUi.STOCK(data.existencias, data.unidadNombre ?? '')
+          : value.bodegaId === null ? this.lineUi.PICK_WAREHOUSE : this.lineUi.STOCK_UNKNOWN,
+        vat: data?.tratamientoIva ? this.lineUi.VAT[data.tratamientoIva] : null,
+        priceSource: !data ? null : data.origenPrecio ? this.lineUi.PRICE_SOURCE[data.origenPrecio] : this.lineUi.NO_PRICE,
+        issues: data ? lineIssues(data, value.lineas[index]?.cantidad ?? null) : [],
+      };
+    });
+  });
+  readonly preparing = computed(() => this.views().some(view => view?.loading));
+  readonly blocked = computed(() => this.views().some(view => view?.failed || view?.issues.some(i => i.blocksConfirm)));
 
   // New key per unique body: the same key is only reused when retrying an identical submission.
   private idempotencyKey = crypto.randomUUID();
   private lastSubmitted = '';
   private filling = false;
+  private confirmAfterSave = false;
+  private requestSequence = 0;
+  private readonly latestRequest = new WeakMap<LineForm, number>();
 
   constructor() {
     this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
-    this.loadUnits();
-    if (this.saleId !== null) { this.loadSale(); } else { this.addLine(); }
+    const header = this.form.controls;
+    merge(header.clienteId.valueChanges, header.bodegaId.valueChanges, header.tipoDocumento.valueChanges,
+      header.fecha.valueChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.prepare(line)); } });
+    this.quickProduct.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
+      if (id !== null) { focusFieldAfterRender(this.injector, 've-quick-qty'); }
+    });
+    if (this.saleId !== null) { this.loadSale(); }
   }
 
-  addLine(): void {
+  addLine(): LineForm {
     const line = newLine();
-    // The product's base unit is the sensible default; the user can still change it.
-    line.controls.productoId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
-      if (id === null || this.filling) { return; }
-      this.productos.obtenerPorId(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: product => {
-          if (line.controls.productoId.value === id) { line.controls.unidadId.setValue(product.unidadBaseId); }
-        },
-        error: () => undefined,
-      });
+    line.controls.productoId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.filling) { return; }
+      line.controls.unidadId.setValue(null);
+      line.controls.precioUnitario.reset(null);
+      this.prepare(line);
     });
     this.lines.push(line);
+    return line;
+  }
+
+  addQuick(): void {
+    const productId = this.quickProduct.value;
+    const quantity = this.quickQuantity.value;
+    if (productId === null || !quantity || quantity <= 0) {
+      focusFieldAfterRender(this.injector, productId === null ? 've-quick-prod' : 've-quick-qty');
+      return;
+    }
+    const { index, total } = this.addProduct(productId, quantity);
+    this.quickNotice.set(this.ui.QUICK_ADDED(index + 1, total));
+    this.quickProduct.reset(null);
+    this.quickQuantity.reset(1);
+    this.focusQuick();
+  }
+
+  focusQuick(): void { focusFieldAfterRender(this.injector, 've-quick-prod'); }
+
+  private addProduct(productId: number, quantity: number): { index: number; total: number; added: boolean } {
+    let index = this.lines.controls.findIndex(line => line.controls.productoId.value === productId);
+    if (index >= 0) {
+      const line = this.lines.at(index);
+      const total = roundQuantity((line.controls.cantidad.value ?? 0) + quantity);
+      line.controls.cantidad.setValue(total);
+      return { index, total, added: false };
+    }
+    index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
+    const line = index >= 0 ? this.lines.at(index) : this.addLine();
+    if (index < 0) { index = this.lines.length - 1; }
+    line.controls.cantidad.setValue(quantity);
+    line.controls.productoId.setValue(productId);
+    return { index, total: quantity, added: true };
   }
 
   private addScanned(product: ProductoResponse): ScanFeedback {
-    const existing = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
-    if (existing >= 0) {
-      const quantity = (this.lines.at(existing).controls.cantidad.value ?? 0) + 1;
-      this.lines.at(existing).controls.cantidad.setValue(quantity);
-      focusFieldAfterRender(this.injector, `ve-cant-${existing}`);
-      return { severity: 'success', text: SCAN_UI.SCOPE.INCREASED(product.sku, quantity) };
-    }
-    let index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
-    if (index < 0) { this.addLine(); index = this.lines.length - 1; }
-    const line = this.lines.at(index);
-    this.filling = true;
-    line.patchValue({ unidadId: product.unidadBaseId, productoId: product.id, cantidad: 1 });
-    this.filling = false;
+    const { index, total, added } = this.addProduct(product.id, 1);
     focusFieldAfterRender(this.injector, `ve-cant-${index}`);
-    return { severity: 'success', text: SCAN_UI.SCOPE.ADDED(product.sku) };
+    return {
+      severity: 'success',
+      text: added ? SCAN_UI.SCOPE.ADDED(product.sku) : SCAN_UI.SCOPE.INCREASED(product.sku, total),
+    };
+  }
+
+  // The product fixes the unit; the suggested price only fills a price the user has not typed.
+  prepare(line: LineForm): void {
+    const productoId = line.controls.productoId.value;
+    if (productoId === null) {
+      this.states.update(current => { const next = new Map(current); next.delete(line); return next; });
+      return;
+    }
+    const header = this.form.getRawValue();
+    const request = ++this.requestSequence;
+    this.latestRequest.set(line, request);
+    const previous = this.states().get(line);
+    this.setState(line, { loading: true, data: null, failed: false, unitChanged: previous?.unitChanged ?? false });
+    this.ventas.preparacion({
+      productoId,
+      clienteId: header.clienteId,
+      bodegaId: header.bodegaId,
+      tipoDocumento: header.tipoDocumento,
+      fecha: header.fecha ? toIsoDate(header.fecha) : null,
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: data => {
+        if (this.latestRequest.get(line) !== request) { return; }
+        const unit = line.controls.unidadId.value;
+        const unitChanged = (previous?.unitChanged ?? false) || (unit !== null && unit !== data.unidadId);
+        this.setState(line, { loading: false, data, failed: false, unitChanged });
+        line.controls.unidadId.setValue(data.unidadId);
+        const price = line.controls.precioUnitario;
+        if (!price.dirty) { price.setValue(data.precioSugerido); }
+      },
+      error: () => {
+        if (this.latestRequest.get(line) !== request) { return; }
+        this.setState(line, { loading: false, data: null, failed: true, unitChanged: false });
+      },
+    });
+  }
+
+  private setState(line: LineForm, state: LineState): void {
+    this.states.update(current => new Map(current).set(line, state));
+  }
+
+  serverProblem(productId: number | null): string | null {
+    return productId === null ? null : this.problems().find(p => p.productoId === productId)?.mensaje ?? null;
   }
 
   removeLine(index: number): void { this.lines.removeAt(index); }
@@ -352,9 +513,12 @@ export class VentaFormPageComponent {
     });
   }
 
-  save(): void {
+  save(confirm = false): void {
+    if (confirm && (this.blocked() || this.preparing())) { return; }
+    this.confirmAfterSave = confirm;
     this.submitted.set(true);
     this.saveError.set(null);
+    this.problems.set([]);
     this.form.markAllAsTouched();
     if (this.form.invalid || this.lines.length === 0) { focusFirstError(this.injector); return; }
     const request = this.toRequest();
@@ -379,14 +543,23 @@ export class VentaFormPageComponent {
   }
 
   private done(sale: Venta): void {
-    this.saving.set(false);
-    void this.router.navigate(['/ventas/ventas', sale.id], {
-      state: { notice: this.editing() ? this.ui.UPDATED : this.ui.CREATED },
+    const notice = this.editing() ? this.ui.UPDATED : this.ui.CREATED;
+    if (!this.confirmAfterSave) { this.open(sale, notice); return; }
+    this.ventas.ejecutar(sale.id, 'confirmar', crypto.randomUUID()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: confirmed => this.open(confirmed, VENTAS_UI.DETAIL.DONE_CONFIRM),
+      error: (err: UiError) => this.open(sale, notice, `${this.ui.CONFIRM_FAILED} ${serverDetail(err) || (err.userMessage ?? '')}`),
     });
+  }
+
+  private open(sale: Venta, notice: string, warning?: string): void {
+    this.saving.set(false);
+    void this.router.navigate(['/ventas/ventas', sale.id], { state: { notice, warning } });
   }
 
   private fail(err: UiError): void {
     this.saving.set(false);
+    const problems = (err.error as { datos?: ProblemaVenta[] } | undefined)?.datos;
+    this.problems.set(Array.isArray(problems) ? problems : []);
     const detail = serverDetail(err);
     if (err.status === 409) {
       this.saveError.set(`${this.ui.CONFLICT_HINT}${detail ? ` (${detail})` : ''}`);
@@ -422,8 +595,8 @@ export class VentaFormPageComponent {
     this.filling = true;
     this.lines.clear();
     for (const line of sale.lineas) {
-      this.addLine();
-      this.lines.at(-1).setValue({
+      const form = this.addLine();
+      form.setValue({
         productoId: line.productoId,
         unidadId: line.unidadId,
         descripcion: line.descripcion,
@@ -431,6 +604,7 @@ export class VentaFormPageComponent {
         precioUnitario: line.precioUnitario,
         descuento: line.descuento ?? 0,
       });
+      form.controls.precioUnitario.markAsDirty();
     }
     this.form.patchValue({
       clienteId: sale.clienteId,
@@ -440,21 +614,13 @@ export class VentaFormPageComponent {
       observaciones: sale.observaciones ?? '',
     });
     this.filling = false;
+    this.lines.controls.forEach(line => this.prepare(line));
   }
 
   private loadWarehouses(): void {
     this.bodegas.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => { this.warehouses.set(list); this.warehousesLoading.set(false); },
       error: () => { this.warehousesFailed.set(true); this.warehousesLoading.set(false); },
-    });
-  }
-
-  loadUnits(): void {
-    this.unitsLoading.set(true);
-    this.unitsFailed.set(false);
-    this.unidades.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: list => { this.units.set(list); this.unitsLoading.set(false); },
-      error: () => { this.unitsFailed.set(true); this.unitsLoading.set(false); },
     });
   }
 }

@@ -17,8 +17,8 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { CATALOGO_UI } from '@core/constants';
-import { RolTercero, TerceroRequest, TerceroResponse, TipoDocumentoTercero } from '@core/models';
-import { SessionService, TerceroService } from '@core/services';
+import { PaisMh, RolTercero, TerceroRequest, TerceroResponse, TipoDocumentoTercero } from '@core/models';
+import { CatalogoMhService, SessionService, TerceroService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -44,6 +44,7 @@ type TerceroForm = FormGroup<{
   complemento: FormControl<string>;
   telefono: FormControl<string>;
   correo: FormControl<string>;
+  codigoPais: FormControl<string | null>;
 }>;
 
 const atLeastOneRole = (group: AbstractControl): ValidationErrors | null =>
@@ -183,6 +184,13 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
               <input id="ter-desc" pInputText formControlName="descActividad" maxlength="250" autocomplete="off" />
             </app-form-field>
           </div>
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.COUNTRY" for="ter-pais" [hint]="ui.COUNTRY_HINT"
+              [error]="countriesError() ? ui.COUNTRY_ERROR : null">
+              <p-select inputId="ter-pais" [options]="countries()" formControlName="codigoPais" optionLabel="nombre"
+                optionValue="codigo" [filter]="true" [showClear]="true" [virtualScroll]="true" [virtualScrollItemSize]="36" appendTo="body" />
+            </app-form-field>
+          </div>
           <app-sv-address [form]="form" idPrefix="ter" />
         </app-form-section>
         <app-form-section [heading]="ui.SECTIONS.CONTACT">
@@ -219,6 +227,7 @@ export class TercerosPageComponent {
   private readonly confirm = inject(ConfirmationService);
   private readonly toast = inject(MessageService);
   private readonly session = inject(SessionService);
+  private readonly catalogoMh = inject(CatalogoMhService);
 
   readonly ui = CATALOGO_UI.PARTIES;
   readonly common = CATALOGO_UI.COMMON;
@@ -245,6 +254,8 @@ export class TercerosPageComponent {
   readonly editing = signal<TerceroResponse | null>(null);
   readonly submitted = signal(false);
   readonly roleMissing = signal(false);
+  readonly countries = signal<PaisMh[]>([]);
+  readonly countriesError = signal(false);
 
   readonly dialogVisible = signal(false);
 
@@ -260,6 +271,7 @@ export class TercerosPageComponent {
     nrc: optional(20), nombreComercial: optional(250), codActividad: optional(10), descActividad: optional(250),
     ...svAddressControls(), telefono: optional(30),
     correo: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100), Validators.email] }),
+    codigoPais: new FormControl<string | null>(null),
   }, { validators: [atLeastOneRole] });
 
   private idempotencyKey = crypto.randomUUID();
@@ -268,11 +280,20 @@ export class TercerosPageComponent {
   private readonly loadRequests = new Subject<void>();
 
   constructor() {
+    this.loadCountries();
     this.listen();
     this.search.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reload());
     this.status.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.role.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+  }
+
+  private loadCountries(): void {
+    this.countriesError.set(false);
+    this.catalogoMh.paises().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.countries.set(list),
+      error: () => this.countriesError.set(true),
+    });
   }
 
   invalid(name: keyof TerceroForm['controls']): boolean {
@@ -319,6 +340,7 @@ export class TercerosPageComponent {
 
   openCreate(): void {
     this.resetForm();
+    if (this.countries().length === 0) { this.loadCountries(); }
     this.editing.set(null);
     this.idempotencyKey = crypto.randomUUID();
     this.lastSubmitted = '';
@@ -327,13 +349,14 @@ export class TercerosPageComponent {
 
   openEdit(t: TerceroResponse): void {
     this.resetForm();
+    if (this.countries().length === 0) { this.loadCountries(); }
     this.editing.set(t);
     this.form.setValue({
       tipoDocumento: t.tipoDocumento, numDocumento: t.numDocumento, nombre: t.nombre,
       cliente: t.cliente, proveedor: t.proveedor,
       nrc: t.nrc ?? '', nombreComercial: t.nombreComercial ?? '', codActividad: t.codActividad ?? '',
       descActividad: t.descActividad ?? '', departamento: t.departamento ?? '', municipio: t.municipio ?? '', distrito: t.distrito ?? '',
-      complemento: t.complemento ?? '', telefono: t.telefono ?? '', correo: t.correo ?? '',
+      complemento: t.complemento ?? '', telefono: t.telefono ?? '', correo: t.correo ?? '', codigoPais: t.codigoPais ?? null,
     });
     this.dialogVisible.set(true);
   }
@@ -352,6 +375,7 @@ export class TercerosPageComponent {
       nrc: orNull(v.nrc), nombreComercial: orNull(v.nombreComercial), codActividad: orNull(v.codActividad),
       descActividad: orNull(v.descActividad), departamento: orNull(v.departamento), municipio: orNull(v.municipio), distrito: orNull(v.distrito),
       complemento: orNull(v.complemento), telefono: orNull(v.telefono), correo: orNull(v.correo),
+      codigoPais: v.codigoPais,
     };
     const current = this.editing();
     const serialized = JSON.stringify(request);

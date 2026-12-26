@@ -43,6 +43,8 @@ export interface Venta extends VentaResumen {
   creadoPor: number;
   modificadoEn: string | null;
   modificadoPor: number | null;
+  motivoDespacho?: string | null;
+  despachoIncierto?: boolean;
   lineas: LineaVenta[];
 }
 
@@ -72,4 +74,57 @@ export interface VentasFiltros {
   q?: string;
   pagina?: number;
   tamano?: number;
+}
+
+export type TratamientoIvaVenta = 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+
+export interface PreparacionLinea {
+  productoId: number;
+  sku: string | null;
+  nombre: string;
+  activo: boolean;
+  unidadId: number;
+  unidadNombre: string | null;
+  manejaLote: boolean;
+  manejaVencimiento: boolean;
+  tratamientoIva: TratamientoIvaVenta | null;
+  precioSugerido: number | null;
+  origenPrecio: 'LISTA' | 'ULTIMA_VENTA' | null;
+  existencias: number | null;
+}
+
+export interface PreparacionLineaFiltros {
+  productoId: number;
+  clienteId?: number | null;
+  bodegaId?: number | null;
+  tipoDocumento?: TipoDocumentoVenta;
+  fecha?: string | null;
+}
+
+export interface ProblemaVenta {
+  linea: number | null;
+  productoId: number | null;
+  mensaje: string;
+}
+
+export interface PrecioVenta {
+  id: number;
+  productoId: number;
+  unidadId: number;
+  precio: number;
+  incluyeIva: boolean;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
+  version: number;
+}
+
+export interface PrecioVentaCambio {
+  precio: number;
+  incluyeIva: boolean;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
+}
+
+export interface PrecioVentaAlta extends PrecioVentaCambio {
+  productoId: number;
 }

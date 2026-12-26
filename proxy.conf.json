@@ -2,6 +2,8 @@
   "/api/v1/accesos": { "target": "http://localhost:8083", "secure": false, "changeOrigin": true },
   "/api/v1/configuracion/": { "target": "http://localhost:8082", "secure": false, "changeOrigin": true },
   "/api/v1/ubicaciones-mh": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
+  "/api/v1/paises-mh": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
+  "/api/v1/unidades-mh": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/productos": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/terceros": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/validaciones": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },

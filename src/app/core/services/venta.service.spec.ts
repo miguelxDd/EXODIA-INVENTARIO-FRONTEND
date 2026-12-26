@@ -37,4 +37,24 @@ describe('VentaService', () => {
     service.actualizar(5, 3, {} as never).subscribe();
     expect(http.expectOne(r => r.url.endsWith('/api/v1/ventas/5')).request.params.get('version')).toBe('3');
   });
+
+  it('asks for the data that preloads a line, skipping what is not chosen yet', () => {
+    service.preparacion({ productoId: 2, bodegaId: 1, clienteId: null, tipoDocumento: '03' }).subscribe();
+    const req = http.expectOne(r => r.url.endsWith('/api/v1/ventas/preparacion-linea'));
+    expect(req.request.params.get('productoId')).toBe('2');
+    expect(req.request.params.get('bodegaId')).toBe('1');
+    expect(req.request.params.has('clienteId')).toBeFalse();
+  });
+
+  it('creates a price with an idempotency key', () => {
+    service.crearPrecio({ productoId: 2, precio: 1, incluyeIva: true, vigenteDesde: '2026-01-01', vigenteHasta: null }, 'p1')
+      .subscribe();
+    const req = http.expectOne(r => r.url.endsWith('/api/v1/ventas/precios'));
+    expect(req.request.headers.get('Idempotency-Key')).toBe('p1');
+  });
+
+  it('deletes a price with its version', () => {
+    service.eliminarPrecio(4, 2).subscribe();
+    expect(http.expectOne(r => r.url.endsWith('/api/v1/ventas/precios/4?version=2')).request.method).toBe('DELETE');
+  });
 });

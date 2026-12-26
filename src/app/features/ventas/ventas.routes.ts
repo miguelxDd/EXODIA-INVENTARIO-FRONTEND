@@ -27,5 +27,11 @@ export default [
       },
     ],
   },
+  {
+    path: 'precios',
+    title: 'Lista de precios | Exodia',
+    data: { navId: 'sales-prices' },
+    loadComponent: () => import('./precios/precios-page.component').then(m => m.PreciosPageComponent),
+  },
   { path: '', redirectTo: 'ventas', pathMatch: 'full' as const },
 ] satisfies Routes;

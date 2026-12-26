@@ -1,0 +1,73 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { PreparacionLinea } from '@core/models';
+import { BodegaService, ProductoService, VentaService } from '@core/services';
+import { VentaFormPageComponent } from './venta-form-page.component';
+
+const data: PreparacionLinea = {
+  productoId: 2, sku: 'CLAV-2', nombre: 'Clavos', activo: true, unidadId: 3, unidadNombre: 'Kilogramo',
+  manejaLote: true, manejaVencimiento: false, tratamientoIva: 'GRAVADO', precioSugerido: 2.5, origenPrecio: 'LISTA',
+  existencias: 10,
+};
+
+describe('VentaFormPageComponent', () => {
+  let ventas: jasmine.SpyObj<VentaService>;
+
+  function create(response: PreparacionLinea = data) {
+    ventas = jasmine.createSpyObj<VentaService>('VentaService', ['preparacion', 'crear', 'ejecutar']);
+    ventas.preparacion.and.returnValue(of(response));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: VentaService, useValue: ventas },
+        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: ProductoService, useValue: { obtenerPorId: () => of(), listar: () => of() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    });
+    TestBed.overrideComponent(VentaFormPageComponent, { set: { template: '', imports: [] } });
+    return TestBed.createComponent(VentaFormPageComponent).componentInstance;
+  }
+
+  function add(component: VentaFormPageComponent, quantity: number): void {
+    component.quickProduct.setValue(2);
+    component.quickQuantity.setValue(quantity);
+    component.addQuick();
+  }
+
+  it('preloads the unit and the suggested price of the product', () => {
+    const component = create();
+    add(component, 2);
+    const line = component.lines.at(0).getRawValue();
+    expect(line.unidadId).toBe(3);
+    expect(line.precioUnitario).toBe(2.5);
+    expect(line.cantidad).toBe(2);
+    expect(component.blocked()).toBeFalse();
+  });
+
+  it('adds up the quantity of a repeated product', () => {
+    const component = create();
+    add(component, 2);
+    add(component, 3);
+    expect(component.lines.length).toBe(1);
+    expect(component.lines.at(0).controls.cantidad.value).toBe(5);
+  });
+
+  it('keeps the price typed by the user when the header changes', () => {
+    const component = create();
+    add(component, 1);
+    component.lines.at(0).controls.precioUnitario.setValue(9);
+    component.lines.at(0).controls.precioUnitario.markAsDirty();
+    component.form.controls.tipoDocumento.setValue('03');
+    expect(component.lines.at(0).controls.precioUnitario.value).toBe(9);
+  });
+
+  it('does not confirm when a line exceeds the stock', () => {
+    const component = create();
+    add(component, 11);
+    component.save(true);
+    expect(component.blocked()).toBeTrue();
+    expect(ventas.crear).not.toHaveBeenCalled();
+  });
+});

@@ -10,6 +10,55 @@ export interface CatalogoPagina<T> {
   total: number;
 }
 
+export type TipoProducto = 'SIMPLE' | 'KIT';
+export type CategoriaInventario = '01' | '02' | '03' | '04';
+
+export interface PaisMh {
+  codigo: string;
+  nombre: string;
+}
+
+export interface UnidadesMh {
+  catalogo: { codigo: number; nombre: string }[];
+  equivalencias: { unidadBaseId: number; codigo: number }[];
+}
+
+export interface ProductoProveedorRequest {
+  proveedorId: number;
+  codigoProveedor?: string | null;
+  unidadCompraId?: number | null;
+  costo?: number | null;
+  principal?: boolean;
+}
+
+export interface ProductoProveedorResponse {
+  id: number;
+  productoId: number;
+  sku: string;
+  productoNombre: string;
+  productoActivo: boolean;
+  proveedorId: number;
+  proveedorNombre: string;
+  proveedorDocumento: string;
+  proveedorActivo: boolean;
+  codigoProveedor: string | null;
+  unidadCompraId: number;
+  costo: number | null;
+  principal: boolean;
+  version: number;
+}
+
+export interface ComponenteKitLinea {
+  productoId: number;
+  cantidad: number;
+}
+
+export interface ComponentesKitResponse {
+  kitId: number;
+  version: number;
+  componentes: (ComponenteKitLinea & { sku: string; nombre: string; unidadBaseId: number; activo: boolean })[];
+}
+
 export interface CatalogoFiltros {
   texto?: string;
   activo?: boolean;
@@ -38,6 +87,9 @@ export interface ProductoRequest {
   manejaVencimiento: boolean;
   tratamientoIva: TratamientoIva;
   codigoBarras?: string | null;
+  tipo?: TipoProducto;
+  categoriaInventario?: CategoriaInventario;
+  unidadMedidaMh?: number | null;
 }
 
 export interface ProductoResponse extends FichaAuditoria {
@@ -49,6 +101,9 @@ export interface ProductoResponse extends FichaAuditoria {
   manejaVencimiento: boolean;
   tratamientoIva: TratamientoIva;
   codigoBarras: string | null;
+  tipo?: TipoProducto;
+  categoriaInventario?: CategoriaInventario;
+  unidadMedidaMh?: number | null;
 }
 
 export interface TerceroRequest {
@@ -67,6 +122,7 @@ export interface TerceroRequest {
   complemento?: string | null;
   telefono?: string | null;
   correo?: string | null;
+  codigoPais?: string | null;
 }
 
 export interface TerceroResponse extends FichaAuditoria {
@@ -86,6 +142,7 @@ export interface TerceroResponse extends FichaAuditoria {
   complemento?: string | null;
   telefono?: string | null;
   correo?: string | null;
+  codigoPais?: string | null;
 }
 
 export interface EstadoRequest {
