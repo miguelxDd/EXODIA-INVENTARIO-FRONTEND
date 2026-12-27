@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
+import ExodiaPreset from '../../../../theme/exodia-preset';
 import { CambioUnidadResponse, ProductoResponse } from '@core/models';
 import { CambioUnidadService, SessionService } from '@core/services';
 import { ProductoCambiosUnidadComponent } from './producto-cambios-unidad.component';
@@ -30,6 +32,7 @@ describe('ProductoCambiosUnidadComponent', () => {
       imports: [ProductoCambiosUnidadComponent],
       providers: [
         provideRouter([]),
+        providePrimeNG({ theme: { preset: ExodiaPreset } }),
         { provide: CambioUnidadService, useValue: changes },
         { provide: SessionService, useValue: { isAdmin: () => true, can: () => true } },
       ],

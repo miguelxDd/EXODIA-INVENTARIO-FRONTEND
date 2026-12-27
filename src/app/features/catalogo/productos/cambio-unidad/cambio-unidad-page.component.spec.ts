@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
+import ExodiaPreset from '../../../../theme/exodia-preset';
 import { CambioUnidadResponse, SimulacionCambioResponse } from '@core/models';
 import { CambioUnidadService, ProductoService, SessionService, UnidadService } from '@core/services';
 import { VentaService } from '@core/services/venta.service';
@@ -74,6 +76,7 @@ describe('CambioUnidadPageComponent', () => {
       imports: [CambioUnidadPageComponent],
       providers: [
         provideRouter([]),
+        providePrimeNG({ theme: { preset: ExodiaPreset } }),
         provideNoopAnimations(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }), queryParamMap: convertToParamMap({}) } } },
         { provide: CambioUnidadService, useValue: changes },
@@ -128,7 +131,9 @@ describe('CambioUnidadPageComponent', () => {
   }));
 
   it('should suggest the equivalent price and send what was captured', fakeAsync(() => {
-    changes.crear.and.returnValue(of(change('COMPLETADO')));
+    changes.crear.and.returnValue(of(change('COMPLETADO', {
+      pasos: [{ participante: 'inventario', orden: 1, estado: 'FINALIZADO', resumen: SIMULATION.participantes[0].resumen }],
+    })));
     create();
     preview();
     page.step.set(3);

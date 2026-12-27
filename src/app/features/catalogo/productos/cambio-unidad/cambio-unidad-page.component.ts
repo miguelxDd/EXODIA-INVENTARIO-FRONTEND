@@ -192,6 +192,7 @@ const kitDecimals = (unit: UnidadResponse | undefined) => Math.min(unit?.decimal
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+    a[pButton] { text-decoration: none; }
     .form { display: flex; flex-direction: column; gap: 1rem; }
     h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
     p { margin: 0; }

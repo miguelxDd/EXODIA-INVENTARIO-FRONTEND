@@ -58,6 +58,7 @@ import { canChangeBaseUnit, isOpenChange, shortUnit } from './cambio-unidad.util
   `,
   styles: `
     :host { display: block; }
+    a[pButton] { text-decoration: none; }
     .start { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
     td a, p-message a { color: var(--p-primary-color); margin-left: 0.5rem; }
   `,
