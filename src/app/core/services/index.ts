@@ -1,3 +1,5 @@
+export { ProductoImagenService } from './producto-imagen.service';
+export type { SubidaImagen } from './producto-imagen.service';
 export { LoteService } from './lote.service';
 export { ThemeService } from './theme.service';
 export { AppearanceService } from './appearance.service';

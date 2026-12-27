@@ -39,6 +39,10 @@ export class ProductoService extends BaseApiService {
     return this.patch<ProductoResponse>(`${API.PRODUCTOS}/${id}/estado`, { activo, version });
   }
 
+  quitarImagen(id: number): Observable<void> {
+    return this.delete(`${API.PRODUCTOS}/${id}/imagen`);
+  }
+
   proveedores(id: number): Observable<ProductoProveedorResponse[]> {
     return this.get<ProductoProveedorResponse[]>(`${API.PRODUCTOS}/${id}/proveedores`);
   }

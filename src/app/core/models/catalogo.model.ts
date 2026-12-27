@@ -79,6 +79,20 @@ interface FichaAuditoria {
   modificadoPor: number;
 }
 
+export interface ProductoImagen {
+  miniatura: string;
+  mediana: string;
+  grande: string;
+}
+
+export interface ProductoImagenSubida extends ProductoImagen {
+  ancho: number;
+  alto: number;
+  bytes: number;
+}
+
+export type VarianteImagen = keyof ProductoImagen;
+
 export interface ProductoRequest {
   sku: string;
   nombre: string;
@@ -104,6 +118,7 @@ export interface ProductoResponse extends FichaAuditoria {
   tipo?: TipoProducto;
   categoriaInventario?: CategoriaInventario;
   unidadMedidaMh?: number | null;
+  imagen?: ProductoImagen | null;
   // Only in lookups by code, when the code belongs to a presentation.
   presentacion?: { id: number; nombre: string; factor: number; activo: boolean };
 }

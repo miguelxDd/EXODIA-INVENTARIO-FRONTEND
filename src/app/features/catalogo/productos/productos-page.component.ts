@@ -1,14 +1,15 @@
 import { ActivatedRoute, Router } from '@angular/router';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, Injector } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -28,6 +29,8 @@ import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { barcodeValidator, normalizeBarcode } from './barcode-format';
 import { canChangeBaseUnit } from './cambio-unidad/cambio-unidad.utils';
 import { ProductoCambiosUnidadComponent } from './cambio-unidad/producto-cambios-unidad.component';
+import { ProductoImagenComponent } from '@shared/components/producto-imagen/producto-imagen.component';
+import { ProductoImagenEditorComponent } from './imagen/producto-imagen-editor.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -48,6 +51,13 @@ type ProductoForm = FormGroup<{
   kit: FormControl<boolean>;
 }>;
 
+// A newer version is adopted only when nobody else changed the fields shown in the form.
+function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
+  const keys = ['sku', 'nombre', 'unidadBaseId', 'manejaLote', 'manejaVencimiento', 'tratamientoIva',
+    'codigoBarras', 'categoriaInventario', 'unidadMedidaMh', 'tipo', 'activo'] as const;
+  return keys.every(key => a[key] === b[key]);
+}
+
 @Component({
   selector: 'app-productos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,11 +66,13 @@ type ProductoForm = FormGroup<{
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
     ScanInputDirective, LabelPreviewDialogComponent, ProductoRelacionesDialogComponent, ProductoCambiosUnidadComponent,
+    ProductoImagenComponent, ProductoImagenEditorComponent, MenuModule,
   ],
   template: `
     <p-toast />
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
     <p-confirmDialog />
+    <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body" />
     <app-producto-relaciones-dialog [(producto)]="related" [units]="units()" [canWrite]="canWrite()" (changed)="load()" />
 
     <div class="page-header">
@@ -95,6 +107,7 @@ type ProductoForm = FormGroup<{
       [showCurrentPageReport]="true">
       <ng-template #header>
         <tr>
+          <th class="image-col"><span class="sr-only">{{ imageUi.COLUMN }}</span></th>
           <th>{{ ui.COLUMNS.SKU }}</th>
           <th>{{ ui.COLUMNS.NAME }}</th>
           <th>{{ ui.COLUMNS.CATEGORY }}</th>
@@ -109,6 +122,7 @@ type ProductoForm = FormGroup<{
       </ng-template>
       <ng-template #body let-p>
         <tr>
+          <td class="image-col"><app-producto-imagen [image]="p.imagen" [alt]="p.sku + ' · ' + p.nombre" /></td>
           <td><code>{{ p.sku }}</code></td>
           <td>{{ p.nombre }} @if (p.tipo === 'KIT') { <p-tag [value]="ui.KIT_TAG" severity="info" /> }</td>
           <td>{{ categoryLabel(p.categoriaInventario) }}</td>
@@ -119,27 +133,17 @@ type ProductoForm = FormGroup<{
           <td>{{ ivaLabel(p.tratamientoIva) }}</td>
           <td><p-tag [value]="p.activo ? common.ACTIVE : common.INACTIVE" [severity]="p.activo ? 'success' : 'secondary'" /></td>
           <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
-            <p-button icon="pi pi-box" [text]="true" [rounded]="true" severity="secondary"
-              [pTooltip]="ui.RELATIONS.ACTION" [ariaLabel]="ui.RELATIONS.ACTION" (onClick)="related.set(p)" />
-            <p-button icon="pi pi-tag" [text]="true" [rounded]="true" severity="secondary"
-              [pTooltip]="ui.LABEL.ACTION" [ariaLabel]="ui.LABEL.ACTION" (onClick)="openLabel(p)" />
             @if (canWrite()) {
-              @if (canChangeUnit() && p.tipo !== 'KIT' && p.activo) {
-                <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" [rounded]="true" severity="secondary"
-                  [pTooltip]="unitChange.ACTION" [ariaLabel]="unitChange.ACTION" (onClick)="openUnitChange(p)" />
-              }
               <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
-                [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(p)" />
-              <p-button [icon]="p.activo ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [rounded]="true"
-                [severity]="p.activo ? 'danger' : 'success'"
-                [pTooltip]="p.activo ? common.DEACTIVATE : common.REACTIVATE"
-                [ariaLabel]="p.activo ? common.DEACTIVATE : common.REACTIVATE" (onClick)="confirmToggle(p)" />
+                [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT + ' ' + p.sku" (onClick)="openEdit(p)" />
             }
+            <p-button icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary"
+              [pTooltip]="ui.MORE_ACTIONS" [ariaLabel]="ui.MORE_ACTIONS + ' ' + p.sku" (onClick)="openMenu($event, p, menu)" />
           </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="10" class="empty-msg">
+        <tr><td colspan="11" class="empty-msg">
           @if (!loadError()) {
             <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
           }
@@ -153,6 +157,10 @@ type ProductoForm = FormGroup<{
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
         @if (unitsError()) { <p-message severity="warn" [text]="ui.UNITS_ERROR" /> }
         @if (editing(); as product) { <app-producto-cambios-unidad mode="notice" [producto]="product" /> }
+        @if (dialogVisible()) {
+          <app-producto-imagen-editor [productId]="editing()?.id ?? null" [image]="editing()?.imagen ?? null"
+            [label]="editorLabel()" (changed)="refreshEditing()" />
+        }
         <app-form-section [heading]="ui.SECTIONS.IDENTITY">
           <div class="form-grid">
             <app-form-field [label]="ui.FIELDS.SKU" for="prod-sku" [control]="form.controls.sku" [hint]="ui.SKU_HINT" [messages]="{ pattern: common.INVALID_FORMAT }">
@@ -207,13 +215,14 @@ type ProductoForm = FormGroup<{
       </form>
       <ng-template #footer>
         <p-button [label]="common.CANCEL" [text]="true" severity="secondary" (onClick)="dialogVisible.set(false)" />
-        <p-button [label]="editing() ? common.SAVE : common.CREATE" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+        <p-button [label]="editing() ? common.SAVE : common.CREATE" icon="pi pi-check" [loading]="saving()" [disabled]="imageBusy()" (onClick)="save()" />
       </ng-template>
     </p-dialog>
   `,
   styles: `
     .search-input { width: min(22rem, 100%); }
-    .actions-col { width: 13.5rem; text-align: right; white-space: nowrap; }
+    .actions-col { width: 6rem; text-align: right; white-space: nowrap; }
+    .image-col { width: 3.5rem; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); color: var(--p-text-color); padding: 0.15em 0.4em; border-radius: 4px; }
     .note { margin-bottom: 1rem; }
@@ -231,6 +240,11 @@ export class ProductosPageComponent {
   private readonly session = inject(SessionService);
   private readonly catalogoMh = inject(CatalogoMhService);
 
+  private readonly imageEditor = viewChild(ProductoImagenEditorComponent);
+
+  readonly imageUi = CATALOGO_UI.IMAGE;
+  readonly imageBusy = computed(() => this.imageEditor()?.busy() ?? false);
+  readonly menuItems = signal<MenuItem[]>([]);
   readonly ui = CATALOGO_UI.PRODUCTS;
   readonly common = CATALOGO_UI.COMMON;
   readonly pageSize = PAGE_SIZE;
@@ -255,6 +269,10 @@ export class ProductosPageComponent {
   readonly saveError = signal<string | null>(null);
   readonly editing = signal<ProductoResponse | null>(null);
   readonly submitted = signal(false);
+  readonly editorLabel = computed(() => {
+    const product = this.editing();
+    return product ? `${product.sku} · ${product.nombre}` : this.ui.NEW_TITLE;
+  });
   private readonly unitNames = computed(() => new Map(this.units().map(u => [u.id, u.label])));
 
   readonly dialogVisible = signal(false);
@@ -336,6 +354,28 @@ export class ProductosPageComponent {
     if (c.hasError('barcodeCheckDigit')) return e.CHECK_DIGIT;
     if (c.hasError('barcodeMaxLength')) return e.MAX_LENGTH;
     return e.CHARS;
+  }
+
+  openMenu(event: Event, p: ProductoResponse, menu: { toggle(event: Event): void }): void {
+    this.menuItems.set(this.actionsFor(p));
+    menu.toggle(event);
+  }
+
+  actionsFor(p: ProductoResponse): MenuItem[] {
+    const items: MenuItem[] = [
+      { label: this.ui.RELATIONS.ACTION, icon: 'pi pi-box', command: () => this.related.set(p) },
+      { label: this.ui.LABEL.ACTION, icon: 'pi pi-tag', command: () => this.openLabel(p) },
+    ];
+    if (!this.canWrite()) return items;
+    if (this.canChangeUnit() && p.tipo !== 'KIT' && p.activo) {
+      items.push({ label: this.unitChange.ACTION, icon: 'pi pi-arrow-right-arrow-left', command: () => this.openUnitChange(p) });
+    }
+    items.push({
+      label: p.activo ? this.common.DEACTIVATE : this.common.REACTIVATE,
+      icon: p.activo ? 'pi pi-ban' : 'pi pi-replay',
+      command: () => this.confirmToggle(p),
+    });
+    return items;
   }
 
   openLabel(p: ProductoResponse): void {
@@ -423,6 +463,7 @@ export class ProductosPageComponent {
   save(): void {
     this.submitted.set(true);
     this.saveError.set(null);
+    if (this.imageBusy()) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); focusFirstError(this.injector); return; }
     const raw = this.form.getRawValue();
     const request: ProductoRequest = {
@@ -445,19 +486,49 @@ export class ProductosPageComponent {
       ? this.productos.actualizar(current.id, current.version, request)
       : this.productos.crear(request, this.idempotencyKey);
     call$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.dialogVisible.set(false);
+      next: saved => {
         this.loadMhUnits();
         this.toast.add({ severity: 'success', summary: current ? this.ui.UPDATED : this.ui.CREATED });
         this.idempotencyKey = crypto.randomUUID();
         this.lastSubmitted = '';
-        this.load();
+        this.finishSave(saved);
       },
       error: (err: HttpErrorResponse & { userMessage?: string }) => {
         this.saving.set(false);
         this.saveError.set(this.describe(err, this.ui.SAVE_ERROR));
       },
+    });
+  }
+
+  // The product is already saved here; a failed image keeps the dialog open on that product.
+  private finishSave(saved: ProductoResponse): void {
+    const editor = this.imageEditor();
+    if (!editor?.hasPending()) { this.closeSaved(); return; }
+    this.editing.set(saved);
+    this.form.controls.unidadBaseId.disable();
+    editor.send(saved.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sent => {
+      if (sent) { this.closeSaved(); return; }
+      this.saving.set(false);
+      this.saveError.set(this.imageUi.SAVED_WITHOUT_IMAGE);
+      this.load();
+    });
+  }
+
+  private closeSaved(): void {
+    this.saving.set(false);
+    this.dialogVisible.set(false);
+    this.load();
+  }
+
+  refreshEditing(): void {
+    const current = this.editing();
+    this.load();
+    if (!current || this.saving()) { return; }
+    this.productos.obtenerPorId(current.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: fresh => {
+        if (this.editing()?.id === fresh.id && sameDetails(current, fresh)) { this.editing.set(fresh); }
+      },
+      error: () => {},
     });
   }
 

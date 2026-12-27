@@ -10,7 +10,7 @@ export {
   type AppNavigationItem,
   type AppNavigationSection,
 } from './navigation.constants';
-export { CATALOGO_UI } from './catalogo.constants';
+export { CATALOGO_UI, PRODUCT_IMAGE_RULES } from './catalogo.constants';
 export { COMPRAS_UI, ORDEN_ESTADO_LABELS, ORDEN_ESTADO_SEVERITY } from './compras.constants';
 export { IMPORTACION_UI, IMPORTACION_TIPO_LABELS, IMPORTACION_TIPO_REQUISITOS, IMPORTACION_ESTADO_LABELS, IMPORTACION_ESTADO_SEVERITY, FILA_ESTADO_LABELS, FILA_ESTADO_SEVERITY, TIPO_DATO_LABELS } from './importacion.constants';
 export { VENTAS_UI, VENTA_ESTADO_LABELS, VENTA_ESTADO_SEVERITY, TIPO_DOCUMENTO_LABELS } from './ventas.constants';
