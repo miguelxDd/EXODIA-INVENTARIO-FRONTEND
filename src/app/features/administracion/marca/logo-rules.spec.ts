@@ -19,6 +19,16 @@ describe('logo rules', () => {
     expect(LOGO_RULES.ACCEPT).not.toContain('webp');
   });
 
+  it('should reject an empty file before sending it', () => {
+    expect(logoFileProblem(file('image/png', 0))).toBe(UI.LOGO_EMPTY);
+  });
+
+  it('should not repeat the server message with a hint', () => {
+    for (const motivo of ['TIPO_NO_PERMITIDO', 'DIMENSIONES']) {
+      expect(brandErrorMessage(failure(400, 'CFG-020', 'Logo rechazado', { motivo }), 'x')).toBe('Logo rechazado');
+    }
+  });
+
   it('should reject files over the size of their format', () => {
     expect(logoFileProblem(file('image/png', LOGO_RULES.MAX_BYTES + 1))).toBe(UI.LOGO_TOO_BIG);
     expect(logoFileProblem(file('image/svg+xml', LOGO_RULES.MAX_SVG_BYTES + 1))).toBe(UI.LOGO_SVG_TOO_BIG);
