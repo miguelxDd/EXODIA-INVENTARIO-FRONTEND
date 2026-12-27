@@ -1,7 +1,7 @@
 import { COLUMNS, emptyTemplate, resolved } from './plantilla-reporte.fixtures';
 import {
-  columnRows, columnStates, fieldViews, fillTemplateForm, inheritance, moveColumn, setColumnVisible, signatureForm,
-  templateForm, toTemplateRequest,
+  columnRows, columnStates, fieldViews, fillTemplateForm, inheritance, keepEdits, moveColumn, ownTemplateRequest,
+  setColumnVisible, signatureForm, templateForm, toTemplateRequest,
 } from './plantilla-reporte.form';
 
 describe('report template form', () => {
@@ -164,6 +164,32 @@ describe('report template form', () => {
 
       expect(form.pristine).toBeTrue();
       expect(toTemplateRequest(form.getRawValue(), 'kardex', 7)).toEqual(own);
+    });
+  });
+
+  describe('after a version conflict', () => {
+    const loaded = emptyTemplate({ titulo: 'Kardex', columnas: ['fecha', 'documento'] });
+    const current = emptyTemplate({ titulo: 'Kardex', mensajePie: 'Pie de otra persona', orientacion: 'VERTICAL' });
+    const request = (own: ReturnType<typeof emptyTemplate>) => ownTemplateRequest(own, COLUMNS, 'kardex');
+
+    it('should keep what the person changed and take the rest from the current version', () => {
+      const edited = { ...request(loaded), mensajeEncabezado: 'Mi encabezado', orientacion: 'HORIZONTAL' as const };
+
+      const kept = keepEdits(edited, request(loaded), request(current));
+
+      expect(kept.mensajeEncabezado).toBe('Mi encabezado');
+      expect(kept.orientacion).toBe('HORIZONTAL');
+      expect(kept.mensajePie).toBe('Pie de otra persona');
+      expect(kept.columnas).toBeNull();
+    });
+
+    it('should keep a field the person cleared even if someone else changed it', () => {
+      const edited = { ...request(loaded), titulo: null };
+
+      const kept = keepEdits(edited, request(loaded), request({ ...current, titulo: 'Kardex nuevo' }));
+
+      expect(kept.titulo).toBeNull();
+      expect(kept.columnas).toBeNull();
     });
   });
 });

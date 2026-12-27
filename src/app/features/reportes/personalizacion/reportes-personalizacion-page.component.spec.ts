@@ -127,7 +127,7 @@ describe('ReportesPersonalizacionPageComponent', () => {
     expect(form().pristine).toBeTrue();
   }));
 
-  it('should keep what was typed when reloading after a version conflict', fakeAsync(() => {
+  it('should keep what was typed and take the rest from the current version after a conflict', fakeAsync(() => {
     service.guardarPlantilla.and.returnValues(throwError(() => ({ status: 409 })), of(kardex(6)));
     create();
     form().controls.mensajeEncabezado.setValue('Texto nuevo');
@@ -139,17 +139,22 @@ describe('ReportesPersonalizacionPageComponent', () => {
     page['save']();
     expect(service.guardarPlantilla).toHaveBeenCalledTimes(1);
 
-    service.plantilla.and.returnValue(of(kardex(5)));
+    const current = kardex(5);
+    service.plantilla.and.returnValue(of({
+      ...current, propia: emptyTemplate({ titulo: 'Kardex de bodega', mensajePie: 'Pie de otra persona' }),
+    }));
     button(ui.CONFLICT_RELOAD)!.click();
     settle();
 
     expect(form().controls.mensajeEncabezado.value).toBe('Texto nuevo');
+    expect(form().controls.mensajePie.value).toBe('Pie de otra persona');
+    expect(form().dirty).toBeTrue();
 
     page['save']();
     settle();
 
     expect(service.guardarPlantilla.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
-      mensajeEncabezado: 'Texto nuevo', version: 5,
+      mensajeEncabezado: 'Texto nuevo', mensajePie: 'Pie de otra persona', version: 5,
     }));
   }));
 

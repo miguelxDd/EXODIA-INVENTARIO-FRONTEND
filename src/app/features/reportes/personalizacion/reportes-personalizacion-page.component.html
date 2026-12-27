@@ -87,7 +87,7 @@
                   <div class="switch-row">
                     @if (flag.lock) {
                       <p-toggleswitch [inputId]="flag.id" [ngModel]="true" [ngModelOptions]="{ standalone: true }"
-                        [disabled]="true" />
+                        [disabled]="true" [dt]="lockedOnSwitch" />
                     } @else {
                       <p-toggleswitch [inputId]="flag.id" [ngModel]="v[flag.field].value ?? false"
                         [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(flag.field, $event)" />

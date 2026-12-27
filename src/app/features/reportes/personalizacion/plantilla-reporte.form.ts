@@ -124,6 +124,22 @@ export function toTemplateRequest(value: TemplateValue, reporte: string | null, 
   };
 }
 
+/** The request a scope's stored values produce, comparable with the one built from the form. */
+export function ownTemplateRequest(
+  own: AjustesPlantilla | null, available: readonly ReporteColumna[], reporte: string | null,
+): PlantillaReporte {
+  const form = templateForm();
+  fillTemplateForm(form, own, available);
+  return toTemplateRequest(form.getRawValue(), reporte, null);
+}
+
+/** After a conflict, the fields the person changed over what they loaded win; the rest take the current version. */
+export function keepEdits(edited: PlantillaReporte, loaded: PlantillaReporte, current: PlantillaReporte): AjustesPlantilla {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const entries = TEMPLATE_FIELDS.map(field => [field, same(edited[field], loaded[field]) ? current[field] : edited[field]]);
+  return Object.fromEntries(entries) as AjustesPlantilla;
+}
+
 const isSet = (value: unknown) => value !== null && value !== undefined && !(Array.isArray(value) && value.length === 0);
 
 /**

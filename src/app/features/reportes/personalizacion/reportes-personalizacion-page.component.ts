@@ -31,12 +31,18 @@ import { UiError, loadErrorMessage } from '../reportes-utils';
 import { ColumnMove, ColumnVisibility, PlantillaColumnasComponent } from './plantilla-columnas.component';
 import { PlantillaOrigenComponent } from './plantilla-origen.component';
 import {
-  TEMPLATE_LIMITS, columnRows, columnStates, fieldViews, fillTemplateForm, inheritance, moveColumn, setColumnVisible,
-  signatureForm, templateForm, toTemplateRequest,
+  TEMPLATE_LIMITS, columnRows, columnStates, fieldViews, fillTemplateForm, inheritance, keepEdits, moveColumn,
+  ownTemplateRequest, setColumnVisible, signatureForm, templateForm, toTemplateRequest,
 } from './plantilla-reporte.form';
 import { PlantillaVistaPreviaComponent, PreviewLoader } from './plantilla-vista-previa.component';
 
 type MobileTab = 'edit' | 'preview';
+
+/** A switch the report requires stays drawn as on: PrimeNG paints every disabled switch as off. */
+const LOCKED_ON_SWITCH = {
+  disabled: { background: '{primary.color}' },
+  handle: { disabled: { background: '{primary.contrast.color}' } },
+};
 type TextField = 'titulo' | 'mensajeEncabezado' | 'mensajePie';
 type ChoiceField = 'mostrarLogo' | 'mostrarDatosEmpresa' | 'mostrarFechaGeneracion' | 'numerarPaginas' | 'tamanoPagina' | 'orientacion';
 
@@ -72,6 +78,7 @@ export class ReportesPersonalizacionPageComponent {
   private readonly injector = inject(Injector);
 
   protected readonly ui = REPORTES_UI.TEMPLATES;
+  protected readonly lockedOnSwitch = LOCKED_ON_SWITCH;
   protected readonly common = REPORTES_UI.COMMON;
   protected readonly fields = REPORTES_UI.TEMPLATES.FIELDS;
   protected readonly limits = TEMPLATE_LIMITS;
@@ -292,9 +299,17 @@ export class ReportesPersonalizacionPageComponent {
     this.reloading.set(true);
     this.service.plantilla(code).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: fresh => {
+        const loaded = this.scope();
+        const kept = keepEdits(
+          toTemplateRequest(this.form.getRawValue(), code, null),
+          ownTemplateRequest(loaded?.propia ?? null, loaded?.columnasDisponibles ?? [], code),
+          ownTemplateRequest(fresh.propia, fresh.columnasDisponibles, code),
+        );
         this.reloading.set(false);
         this.scope.set(fresh);
         if (code === null) this.company.set(fresh);
+        fillTemplateForm(this.form, kept, fresh.columnasDisponibles);
+        this.form.markAsDirty();
         this.conflict.set(false);
         this.messages.add({ severity: 'info', summary: this.ui.CONFLICT_RELOADED });
       },
