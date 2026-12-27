@@ -51,6 +51,7 @@ export class StructureNodePickerComponent implements ControlValueAccessor {
   readonly placeholder = input<string>(UI.PLACEHOLDER);
   readonly inputId = input<string>();
   readonly onlyWithChildren = input(false);
+  readonly nodeType = input<string | null>(null);
   readonly picked = output<NodoResponse | null>();
 
   readonly ui = UI;
@@ -60,7 +61,8 @@ export class StructureNodePickerComponent implements ControlValueAccessor {
   private readonly tree = signal<NodoArbolResponse[]>([]);
 
   readonly nodes = computed(() => flattenNodes(this.tree()).filter(({ node }) =>
-    !this.onlyWithChildren() || allowedChildTypes(node.tipo).length > 0));
+    (!this.onlyWithChildren() || allowedChildTypes(node.tipo).length > 0)
+      && (this.nodeType() === null || node.tipo === this.nodeType())));
 
   private readonly chains = computed(() => nodeChains(this.tree()));
   readonly options = computed(() => this.nodes().map(({ node }) => ({
@@ -89,6 +91,14 @@ export class StructureNodePickerComponent implements ControlValueAccessor {
     effect(() => {
       this.bodegaId();
       untracked(() => this.syncDisabled());
+    });
+
+    effect(() => {
+      this.nodeType();
+      untracked(() => {
+        const current = this.control.value;
+        if (current != null && !this.loading() && !this.nodes().some(({ node }) => node.id === current)) this.control.setValue(null);
+      });
     });
 
     this.control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {

@@ -7,7 +7,7 @@ import {
 import { CountReading, CountScanService } from './conteo-scan.service';
 
 describe('CountScanService', () => {
-  const count = { id: 1, bodegaId: 3, lineas: [{ contenedorId: 50 }] } as ConteoFisicoResponse;
+  const count = { id: 1, bodegaId: 3, lineas: [{ contenedorId: 50, cantidadContada: 2 }, { contenedorId: 62 }] } as ConteoFisicoResponse;
   const container = (id: number): ContenedorStockResponse => ({ contenedorId: id, codigoBarras: `C-${id}` } as ContenedorStockResponse);
   let inventory: jasmine.SpyObj<InventoryScanService>;
   let products: jasmine.SpyObj<ProductScanLookupService>;
@@ -48,6 +48,11 @@ describe('CountScanService', () => {
   it('warns when the container already has a line', () => {
     inventory.read.and.returnValue(of(containerReading(50)));
     expect(read()?.status).toBe('registered');
+  });
+
+  it('counts a preloaded line that has no quantity yet', () => {
+    inventory.read.and.returnValue(of(containerReading(62)));
+    expect(read()?.status).toBe('container');
   });
 
   it('ignores inventory documents', () => {

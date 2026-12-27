@@ -26,7 +26,7 @@ export {
 } from './picking.model';
 export {
   ConteoFisicoResponse, ConteoLineaResponse,
-  CrearConteoFisicoRequest, RegistrarConteoLineaRequest
+  CrearConteoFisicoRequest, RegistrarConteoLineaRequest, CrearConteoAlcanceRequest
 } from './conteo.model';
 export {
   MovimientoContenedorResponse, MoverContenedorRequest, OperacionContenedorRequest

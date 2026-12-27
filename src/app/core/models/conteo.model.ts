@@ -1,3 +1,5 @@
+import type { ScopeType } from './existencias.model';
+
 export interface ConteoFisicoResponse {
   id: number;
   numeroConteo: string;
@@ -8,15 +10,31 @@ export interface ConteoFisicoResponse {
   ajusteGeneradoId?: number;
   lineas: ConteoLineaResponse[];
   creadoEn: string;
+  ciego?: boolean;
+  alcanceTipo?: ScopeType | null;
+  alcanceId?: number | null;
 }
 
 export interface ConteoLineaResponse {
   id: number;
   contenedorId: number;
-  cantidadSistema: number;
-  cantidadContada: number;
-  diferencia: number;
+  // Null while a blind count is in progress.
+  cantidadSistema?: number | null;
+  // Null until the container is counted.
+  cantidadContada?: number | null;
+  diferencia?: number | null;
   aplicado?: boolean;
+  codigoBarras?: string;
+  productoId?: number;
+  numeroLote?: string | null;
+  ubicacionId?: number | null;
+}
+
+export interface CrearConteoAlcanceRequest {
+  tipo: ScopeType;
+  id: number;
+  ciego: boolean;
+  comentarios?: string;
 }
 
 export interface CrearConteoFisicoRequest {

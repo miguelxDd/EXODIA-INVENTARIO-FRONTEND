@@ -53,6 +53,13 @@ describe('Inventory commands', () => {
     expect(request.body).toEqual({ recepcionId: 8, ubicacionDestinoId: 3 });
   });
 
+  it('creates a scope count under an Idempotency-Key', () => {
+    TestBed.inject(ConteoFisicoService).crearPorAlcance({ tipo: 'ESTANTE', id: 4, ciego: true }, 'k1').subscribe();
+    const request = http.expectOne(r => r.url.endsWith('/api/v1/conteos/por-alcance')).request;
+    expect(request.headers.get('Idempotency-Key')).toBe('k1');
+    expect(request.body).toEqual({ tipo: 'ESTANTE', id: 4, ciego: true });
+  });
+
   it('builds label sources per kind and format', () => {
     const labels = TestBed.inject(EtiquetaService);
     labels.contenedor(7, 'c').png().subscribe();

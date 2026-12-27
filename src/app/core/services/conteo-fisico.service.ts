@@ -5,6 +5,7 @@ import {
   ConteoFisicoResponse,
   CrearConteoFisicoRequest,
   RegistrarConteoLineaRequest,
+  CrearConteoAlcanceRequest,
   PaginaResponse,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -22,6 +23,10 @@ export class ConteoFisicoService extends BaseApiService {
 
   crear(request: CrearConteoFisicoRequest, idempotencyKey: string = crypto.randomUUID()): Observable<ConteoFisicoResponse> {
     return this.postCommand<ConteoFisicoResponse>(API.CONTEOS, request, idempotencyKey);
+  }
+
+  crearPorAlcance(request: CrearConteoAlcanceRequest, idempotencyKey: string): Observable<ConteoFisicoResponse> {
+    return this.postCommand<ConteoFisicoResponse>(`${API.CONTEOS}/por-alcance`, request, idempotencyKey);
   }
 
   registrarLinea(conteoId: number, request: RegistrarConteoLineaRequest): Observable<ConteoFisicoResponse> {

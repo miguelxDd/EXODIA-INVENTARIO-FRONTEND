@@ -18,7 +18,9 @@ import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@share
 import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
 import { ConteoFisicoResponse, PaginaResponse } from '@core/models';
 import { ConteoDetailDialogComponent } from './conteo-detail-dialog.component';
-import { ConteoFormDialogComponent } from './conteo-form-dialog.component';
+import { ConteoFormDialogComponent, CountScopePreset } from './conteo-form-dialog.component';
+import { ActivatedRoute, Router } from '@angular/router';
+import { parseScope } from '@features/inventario/existencias/scope-view';
 
 type TagSeverity = 'success' | 'danger' | 'info';
 type ConteoAction = 'apply' | 'cancel';
@@ -28,6 +30,7 @@ type ConteoRow = ConteoFisicoResponse & {
   estadoSeverity: TagSeverity;
   estadoLabel: string;
   lineCount: number;
+  counted: number;
   inProgress: boolean;
   applyLoading: boolean;
   cancelLoading: boolean;
@@ -51,7 +54,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
+      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
     </div>
 
     @if (error()) {
@@ -97,8 +100,11 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
           <tr>
             <td><code>{{ c.numeroConteo }}</code></td>
             <td><app-bodega-label [id]="c.bodegaId" /></td>
-            <td><p-tag [value]="c.estadoLabel" [severity]="c.estadoSeverity" /></td>
-            <td>{{ c.lineCount }}</td>
+            <td>
+              <p-tag [value]="c.estadoLabel" [severity]="c.estadoSeverity" />
+              @if (c.ciego) { <p-tag [value]="ui.BLIND_TAG" severity="info" /> }
+            </td>
+            <td>{{ c.alcanceTipo && c.inProgress ? c.counted + ' / ' + c.lineCount : c.lineCount }}</td>
             <td><app-document-ref [type]="c.ajusteGeneradoId ? 'AJUSTE' : null" [id]="c.ajusteGeneradoId" /></td>
             <td>{{ c.fechaConteo | date:'short' }}</td>
             <td class="actions">
@@ -122,7 +128,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
         </ng-template>
       </p-table>
 
-      <app-conteo-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
+      <app-conteo-form-dialog [(visible)]="formVisible" [preset]="preset()" (created)="onCreated($event)" />
       <app-conteo-detail-dialog [visible]="detailVisible()" (visibleChange)="onDetailVisibleChange($event)" [conteo]="detail()" (updated)="onUpdated($event)" />
       <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
       <p-confirmdialog />
@@ -145,6 +151,7 @@ export class ConteosPageComponent implements OnInit {
   readonly pageSize = PAGE_SIZE;
   private readonly requests = new Subject<number>();
   readonly formVisible = signal(false);
+  readonly preset = signal<CountScopePreset | null>(null);
   readonly detailVisible = signal(false);
   readonly focus = focusedDocument(id => this.conteoService.obtenerPorId(id));
   readonly detail = signal<ConteoFisicoResponse | null>(null);
@@ -167,6 +174,7 @@ export class ConteosPageComponent implements OnInit {
       estadoSeverity: SEVERITY[item.estado] ?? 'info',
       estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
       lineCount: item.lineas?.length ?? 0,
+      counted: item.lineas?.filter(l => l.cantidadContada != null).length ?? 0,
       inProgress: item.estado === 'EN_PROGRESO',
       applyLoading: active?.id === item.id && active.type === 'apply',
       cancelLoading: active?.id === item.id && active.type === 'cancel',
@@ -175,6 +183,7 @@ export class ConteosPageComponent implements OnInit {
   });
 
   constructor() {
+    this.openFromLink();
     effect(() => {
       const focused = this.focus.document();
       if (focused) untracked(() => this.openDetail(focused));
@@ -199,6 +208,22 @@ export class ConteosPageComponent implements OnInit {
   ngOnInit(): void {
     this.warehouses.loadBodegas();
     this.cargar();
+  }
+
+  openForm(preset: CountScopePreset | null = null): void {
+    this.preset.set(preset);
+    this.formVisible.set(true);
+  }
+
+  // «Contar aquí» arrives as ?alcance=ESTANTE&alcanceId=4; the address is cleaned so a reload does not reopen it.
+  private openFromLink(): void {
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    const params = route.snapshot?.queryParamMap;
+    const scope = parseScope(params?.get('alcance') ?? null, params?.get('alcanceId') ?? null);
+    if (!scope) return;
+    this.openForm(scope);
+    void router.navigate([], { queryParams: { alcance: null, alcanceId: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   cargar(pagina = 0): void {

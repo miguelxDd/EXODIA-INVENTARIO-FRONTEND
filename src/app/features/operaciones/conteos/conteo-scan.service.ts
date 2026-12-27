@@ -99,7 +99,7 @@ export class CountScanService {
   }
 
   private container(containerId: number, code: string, count: ConteoFisicoResponse): CountReading {
-    return count.lineas.some(line => line.contenedorId === containerId)
+    return count.lineas.some(line => line.contenedorId === containerId && line.cantidadContada != null)
       ? { status: 'registered', code }
       : { status: 'container', containerId, code };
   }

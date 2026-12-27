@@ -8,7 +8,11 @@
       <p>{{ ui.SUBTITLE }}</p>
     }
   </div>
-  @if (selection()) {
+  @if (selection(); as scope) {
+    <a pButton class="p-button-outlined p-button-secondary" routerLink="/operaciones/conteos"
+      [queryParams]="{ alcance: scope.tipo, alcanceId: scope.id }">
+      <i class="pi pi-list-check" aria-hidden="true"></i><span pButtonLabel>{{ countHere }}</span>
+    </a>
     <a pButton class="p-button-text" routerLink="." [queryParams]="{}">
       <i class="pi pi-arrow-left" aria-hidden="true"></i><span pButtonLabel>{{ ui.BACK }}</span>
     </a>

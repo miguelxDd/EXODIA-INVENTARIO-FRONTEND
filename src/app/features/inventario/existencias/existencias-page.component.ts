@@ -57,6 +57,7 @@ export class ExistenciasPageComponent {
   readonly ui = EXISTENCIAS_UI;
   readonly common = INVENTARIO_UI.COMMON;
   readonly typeLabels = SCOPE_TYPE_LABELS;
+  readonly countHere = INVENTARIO_UI.CONTEOS.COUNT_HERE;
   readonly productPageSize = PRODUCT_PAGE_SIZE;
   readonly containerPageSize = CONTAINER_PAGE_SIZE;
 
