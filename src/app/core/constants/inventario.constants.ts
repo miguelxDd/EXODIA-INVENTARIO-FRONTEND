@@ -81,7 +81,8 @@ export const INVENTARIO_UI = {
     PUT_AWAY_SCAN_READ: (code: string) => `Ubicación ${code} leída.`,
     PUT_AWAY_SCAN_OTHER: (code: string) => `${code} no es una ubicación de la bodega de la recepción.`,
     PUT_AWAY_SUBMIT: 'Mover todo',
-    PUT_AWAY_DONE: (total: number, number: string) => `Se movieron ${total} contenedores de ${number}.`,
+    PUT_AWAY_DONE: (total: number, number: string) => total === 1
+      ? `Se movió 1 contenedor de ${number}.` : `Se movieron ${total} contenedores de ${number}.`,
     PUT_AWAY_ERROR: 'No se pudieron mover los contenedores. Revisa que sigan disponibles en la bodega.',
     NEXT_STEPS: 'Qué sigue',
     ORDER: 'Orden de compra',
@@ -411,7 +412,8 @@ export const INVENTARIO_UI = {
     SCOPE_LOCATION_PLACEHOLDER: 'Elige la ubicación',
     SCOPE_REQUIRED: 'Elige o escanea lo que vas a contar.',
     SCOPE_LOADING: 'Buscando lo que hay…',
-    SCOPE_SELECTED: (title: string, containers: number) => `Vas a contar ${title}: ${containers} contenedores con existencias.`,
+    SCOPE_SELECTED: (title: string, containers: number) => containers === 1
+      ? `Vas a contar ${title}: 1 contenedor con existencias.` : `Vas a contar ${title}: ${containers} contenedores con existencias.`,
     SCOPE_EMPTY: (title: string) => `${title} no tiene existencias que contar. Elige otra parte.`,
     SCOPE_NOT_COUNTABLE: (code: string) => `${code} no identifica algo que se pueda contar.`,
     SCOPE_ERROR: 'No se pudo consultar lo que elegiste. Reintenta.',
@@ -422,7 +424,7 @@ export const INVENTARIO_UI = {
     NOT_COUNTED: 'Sin contar',
     SCOPE_OF: (title: string) => `Alcance: ${title}`,
     OTHER_APPROVER: 'Este conteo lo aplica una persona distinta de quien contó. Cuando termines, avísale a quien deba aplicarlo.',
-    REMAINING: (pending: number, total: number) => pending === 0 ? `Los ${total} contenedores están contados.` : `Faltan ${pending} de ${total} contenedores.`,
+    REMAINING: (pending: number, total: number) => pending === 0 ? `Todo contado (${total}).` : `Contenedores por contar: ${pending} de ${total}.`,
     COUNT_LINE: 'Contar',
     COUNT_LINE_ARIA: (code: string) => `Contar el contenedor ${code}`,
     CHOSEN: 'Contenedor a contar',
