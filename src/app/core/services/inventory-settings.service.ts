@@ -8,6 +8,24 @@ export interface InventoryCodeSettings {
   prefijoGs1: string | null;
 }
 
+export type ExitPolicy = 'FEFO' | 'FIFO' | 'MANUAL';
+
+export interface InventorySettings extends InventoryCodeSettings {
+  politicaSalida: ExitPolicy;
+  venderVencidos: boolean;
+  reusarCodigo: boolean;
+  reservarTraslados: boolean;
+  expiracionReservaHoras: number;
+  diasAlertaVencimiento: number;
+  diasAlertaCritica: number;
+  barcodePrefijo: string;
+  barcodeLongitudPadding: number;
+  modificadoEn?: string | null;
+}
+
+/** Only the fields present are changed. */
+export type InventorySettingsChange = Partial<Omit<InventorySettings, 'prefijoGs1' | 'modificadoEn'>>;
+
 @Injectable({ providedIn: 'root' })
 export class InventorySettingsService extends BaseApiService {
   codeSettings(): Observable<InventoryCodeSettings> {
@@ -16,5 +34,13 @@ export class InventorySettingsService extends BaseApiService {
 
   setQrAsLink(qrComoEnlace: boolean): Observable<InventoryCodeSettings> {
     return this.patch<InventoryCodeSettings>(API.CONFIG_EMPRESA, { qrComoEnlace });
+  }
+
+  settings(): Observable<InventorySettings> {
+    return this.get<InventorySettings>(API.CONFIG_EMPRESA);
+  }
+
+  update(change: InventorySettingsChange): Observable<InventorySettings> {
+    return this.patch<InventorySettings>(API.CONFIG_EMPRESA, change);
   }
 }

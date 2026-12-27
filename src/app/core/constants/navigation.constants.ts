@@ -184,6 +184,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'inventario',
         keywords: ['qr', 'gs1', 'sscc', 'etiqueta', 'enlace'],
       },
+      {
+        id: 'catalogs-settings',
+        label: 'Configuración de Inventario',
+        description: 'Política de salida, vencimientos, reservas y numeración de códigos de la empresa.',
+        path: '/catalogos/configuracion',
+        icon: 'pi pi-cog',
+        featureKey: 'catalogs.settings',
+        module: 'inventario',
+        keywords: ['configuración', 'ajustes', 'fefo', 'fifo', 'vencidos', 'reserva', 'alerta', 'prefijo'],
+      },
     ],
   },
   {

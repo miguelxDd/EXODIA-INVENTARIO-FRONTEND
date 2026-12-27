@@ -22,5 +22,10 @@ export default [
     path: 'codigos',
     loadComponent: () => import('./codigos/codigos-page.component').then(m => m.CodigosPageComponent),
   },
+  {
+    path: 'configuracion',
+    title: 'Configuración de Inventario | Exodia',
+    loadComponent: () => import('./configuracion/inventory-settings-page.component').then(m => m.InventorySettingsPageComponent),
+  },
   { path: '', redirectTo: 'bodegas', pathMatch: 'full' as const },
 ] satisfies Routes;
