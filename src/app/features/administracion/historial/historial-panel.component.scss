@@ -1,0 +1,26 @@
+:host { display: block; min-width: 0; }
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+.filter { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.filter label { font-size: 0.8125rem; color: var(--p-text-muted-color); }
+.filter p-select, .filter p-datepicker { width: 100%; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.empty-msg { text-align: center; padding: 2rem 1rem; color: var(--p-text-muted-color); }
+.nowrap { white-space: nowrap; }
+.wrap { overflow-wrap: anywhere; }
+.changes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.25rem; overflow-wrap: anywhere; }
+.changes i { font-size: 0.75rem; margin: 0 0.25rem; color: var(--p-text-muted-color); }
+.changes strong { margin-right: 0.25rem; }
+.before { color: var(--p-text-muted-color); }
+.cards { display: none; margin: 0; padding: 0; list-style: none; flex-direction: column; gap: 0.75rem; }
+.card { min-width: 0; padding: 0.875rem; background: var(--panel-background); border: 1px solid var(--panel-border); border-radius: var(--radius-sm); }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.meta { margin: 0.25rem 0 0.5rem; font-size: 0.8125rem; color: var(--p-text-muted-color); }
+
+:host.compact .wide { display: none; }
+:host.compact .cards { display: flex; }
+
+@media (max-width: 960px) {
+  .wide { display: none; }
+  .cards { display: flex; }
+}

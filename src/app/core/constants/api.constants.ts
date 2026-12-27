@@ -40,6 +40,9 @@ export const API = {
   EMPRESAS: '/api/v1/configuracion/empresas',
   BRANDING: '/api/v1/configuracion/branding',
   APPEARANCE: '/api/v1/configuracion/apariencia',
+  SUCURSALES: '/api/v1/configuracion/sucursales',
+  PUNTOS_VENTA: '/api/v1/configuracion/puntos-venta',
+  CONFIG_HISTORIAL: '/api/v1/configuracion/historial',
 
   PRODUCTOS: '/api/v1/productos',
   CAMBIOS_UNIDAD: '/api/v1/cambios-unidad',

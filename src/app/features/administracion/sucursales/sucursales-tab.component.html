@@ -1,0 +1,120 @@
+@if (loading()) {
+  <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+} @else if (loadError()) {
+  <div class="note" role="alert">
+    <p-message severity="error" [text]="loadError()" />
+    <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+  </div>
+} @else {
+  <div class="page-toolbar">
+    @if (canManage) {
+      <p-button [label]="ui.NEW_BRANCH" icon="pi pi-plus" (onClick)="branchForm.set({ branch: null })" />
+    } @else {
+      <p-message severity="info" [text]="ui.READ_ONLY" />
+    }
+  </div>
+
+  @if (!nodes().length) {
+    <p class="empty-msg">{{ ui.EMPTY }}</p>
+  } @else {
+    <div class="company"><i class="pi pi-building" aria-hidden="true"></i><strong>{{ companyName() }}</strong></div>
+    <ul class="tree" [attr.aria-label]="ui.TREE_LABEL">
+      @for (node of nodes(); track node.branch.id) {
+        <li class="branch">
+          <p-panel [toggleable]="true" [collapsed]="collapsed().has(node.branch.id)" [toggleButtonProps]="node.toggle"
+            (collapsedChange)="toggle(node.branch.id, $event)">
+            <ng-template #header>
+              <div class="head">
+                <h2>{{ node.branch.nombre }}</h2>
+                @if (node.branch.esCasaMatriz) { <p-tag [value]="ui.MAIN" severity="info" /> }
+                <p-tag [value]="node.status.value" [severity]="node.status.severity" />
+                @if (!node.branch.codigosVerificados) { <p-tag [value]="ui.UNVERIFIED" severity="warn" /> }
+              </div>
+            </ng-template>
+
+            <p class="meta">{{ node.codes }}</p>
+            @if (!node.branch.codigosVerificados && canManage) { <p class="meta">{{ ui.UNVERIFIED_HELP }}</p> }
+            <div class="action-buttons">
+              <p-button [label]="ui.VIEW" icon="pi pi-eye" severity="secondary" [text]="true" size="small"
+                [ariaLabel]="ui.ACTION_ON(ui.VIEW, node.branch.nombre)" (onClick)="detail.set({ branch: node.branch })" />
+              @if (canManage) {
+                <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" [text]="true" size="small"
+                  [ariaLabel]="ui.ACTION_ON(ui.EDIT, node.branch.nombre)" (onClick)="branchForm.set({ branch: node.branch })" />
+                @if (node.branch.activa) {
+                  <p-button [label]="ui.NEW_REGISTER" icon="pi pi-plus" severity="secondary" [text]="true" size="small"
+                    [ariaLabel]="ui.ACTION_ON(ui.NEW_REGISTER, node.branch.nombre)"
+                    (onClick)="registerForm.set({ branch: node.branch, register: null })" />
+                  @if (!node.branch.esCasaMatriz) {
+                    <p-button [label]="ui.DEACTIVATE" icon="pi pi-ban" severity="danger" [text]="true" size="small"
+                      [ariaLabel]="ui.ACTION_ON(ui.DEACTIVATE, node.branch.nombre)"
+                      (onClick)="stateChange.set({ branch: node.branch, activate: false })" />
+                  }
+                } @else if (node.branch.estado === 'INACTIVA') {
+                  <p-button [label]="ui.ACTIVATE" icon="pi pi-check-circle" severity="secondary" [text]="true" size="small"
+                    [ariaLabel]="ui.ACTION_ON(ui.ACTIVATE, node.branch.nombre)"
+                    (onClick)="stateChange.set({ branch: node.branch, activate: true })" />
+                }
+              }
+            </div>
+
+            <h3>{{ ui.WAREHOUSES }}</h3>
+            <p class="meta">{{ ui.WAREHOUSES_PENDING }}</p>
+
+            <h3>{{ ui.REGISTERS }}</h3>
+            @if (!node.registers.length) {
+              <p class="meta">{{ ui.NO_REGISTERS }}</p>
+            } @else {
+              <ul class="registers">
+                @for (item of node.registers; track item.register.id) {
+                  <li>
+                    <div class="register">
+                      <i class="pi pi-desktop" aria-hidden="true"></i>
+                      <strong>{{ item.register.nombre }}</strong>
+                      <span class="meta">{{ item.point }}</span>
+                      <p-tag [value]="item.status.value" [severity]="item.status.severity" />
+                    </div>
+                    <div class="action-buttons">
+                      <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true"
+                        [ariaLabel]="ui.ACTION_ON(ui.VIEW, item.register.nombre)"
+                        (onClick)="detail.set({ branch: node.branch, register: item.register })" />
+                      @if (canManage) {
+                        <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true"
+                          [ariaLabel]="ui.ACTION_ON(ui.EDIT, item.register.nombre)"
+                          (onClick)="registerForm.set({ branch: node.branch, register: item.register })" />
+                        @if (item.register.activo) {
+                          <p-button icon="pi pi-ban" severity="danger" [text]="true" [rounded]="true"
+                            [ariaLabel]="ui.ACTION_ON(ui.DEACTIVATE, item.register.nombre)"
+                            (onClick)="stateChange.set({ branch: node.branch, register: item.register, activate: false })" />
+                        } @else if (node.branch.activa) {
+                          <p-button icon="pi pi-check-circle" severity="secondary" [text]="true" [rounded]="true"
+                            [ariaLabel]="ui.ACTION_ON(ui.ACTIVATE, item.register.nombre)"
+                            (onClick)="stateChange.set({ branch: node.branch, register: item.register, activate: true })" />
+                        }
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </p-panel>
+        </li>
+      }
+    </ul>
+    @if (nodes().length === 1 && canManage) { <p class="meta">{{ ui.ONLY_MAIN }}</p> }
+  }
+}
+
+@if (branchForm(); as open) {
+  <app-sucursal-form-dialog [initial]="open.branch" [branches]="branches()" (saved)="onBranchSaved($event)"
+    (closed)="branchForm.set(null)" (outdated)="load()" />
+}
+@if (registerForm(); as open) {
+  <app-caja-form-dialog [branch]="open.branch" [initial]="open.register" (saved)="onRegisterSaved($event)"
+    (closed)="registerForm.set(null)" (outdated)="load()" />
+}
+@if (stateChange(); as target) {
+  <app-estado-dialog [target]="target" (done)="onStateChanged($event)" (closed)="stateChange.set(null)" (outdated)="load()" />
+}
+@if (detail(); as target) {
+  <app-ficha-dialog [target]="target" (closed)="detail.set(null)" />
+}

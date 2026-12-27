@@ -1,0 +1,115 @@
+<div class="filters" role="search" [formGroup]="filters">
+  @if (!fixed()) {
+    <div class="filter">
+      <label for="hist-what">{{ ui.FILTER_WHAT }}</label>
+      <p-select inputId="hist-what" formControlName="entidad" [options]="entityOptions" optionLabel="label" optionValue="value"
+        [showClear]="true" [placeholder]="ui.FILTER_WHAT_ALL" appendTo="body" />
+    </div>
+    <div class="filter">
+      <label for="hist-which">{{ ui.FILTER_WHICH }}</label>
+      <p-select inputId="hist-which" formControlName="entidadId" [options]="whichOptions()" optionLabel="label" optionValue="value"
+        [filter]="true" filterBy="label" [showClear]="true" [placeholder]="whichPlaceholder()" appendTo="body" />
+    </div>
+  }
+  <div class="filter">
+    <label for="hist-who">{{ ui.FILTER_WHO }}</label>
+    <p-select inputId="hist-who" formControlName="usuarioId" [options]="userOptions()" optionLabel="label" optionValue="value"
+      [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.FILTER_WHO_ALL" appendTo="body" />
+  </div>
+  <div class="filter">
+    <label for="hist-from">{{ ui.FILTER_FROM }}</label>
+    <p-datepicker inputId="hist-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+  </div>
+  <div class="filter">
+    <label for="hist-to">{{ ui.FILTER_TO }}</label>
+    <p-datepicker inputId="hist-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+  </div>
+  <div class="buttons">
+    <p-button [label]="ui.REFRESH" icon="pi pi-refresh" severity="secondary" [outlined]="true" [disabled]="loading()" (onClick)="load()" />
+    @if (hasFilters()) {
+      <p-button [label]="ui.CLEAR" icon="pi pi-filter-slash" severity="secondary" [text]="true" (onClick)="clearFilters()" />
+    }
+  </div>
+</div>
+
+@if (usersError()) {
+  <div class="note" role="alert">
+    <p-message severity="warn" [text]="ui.USERS_ERROR" />
+    <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadUsers()" />
+  </div>
+}
+@if (optionsError() && !fixed()) {
+  <div class="note" role="alert">
+    <p-message severity="warn" [text]="ui.OPTIONS_ERROR" />
+    <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadStructure()" />
+  </div>
+}
+
+@if (rangeInvalid()) {
+  <p-message severity="error" role="alert" [text]="ui.RANGE_ERROR" />
+} @else if (loading()) {
+  <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+} @else if (loadError()) {
+  <div class="note" role="alert">
+    <p-message severity="error" [text]="loadError()" />
+    <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+  </div>
+} @else {
+  @if (!rows().length) {
+    <p class="empty-msg">{{ hasFilters() ? ui.EMPTY_FILTERED : ui.EMPTY }}</p>
+  } @else {
+    <p-table class="wide" [value]="rows()" styleClass="p-datatable-sm" [scrollable]="true">
+      <ng-template #header>
+        <tr>
+          <th>{{ ui.DATE }}</th>
+          <th>{{ ui.FILTER_WHO }}</th>
+          <th>{{ ui.FILTER_WHAT }}</th>
+          <th>{{ ui.ACTION }}</th>
+          <th>{{ ui.BEFORE }} y {{ ui.AFTER }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td class="nowrap">{{ row.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td class="wrap"><ng-container *ngTemplateOutlet="who; context: { $implicit: row }" /></td>
+          <td class="wrap">{{ row.what }}</td>
+          <td><p-tag [value]="row.action" [severity]="row.severity" /></td>
+          <td><ng-container *ngTemplateOutlet="changes; context: { $implicit: row }" /></td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <ul class="cards">
+      @for (row of rows(); track row.key) {
+        <li class="card">
+          <div class="card-head">
+            <strong class="wrap">{{ row.what }}</strong>
+            <p-tag [value]="row.action" [severity]="row.severity" />
+          </div>
+          <p class="meta">{{ row.date | date: 'dd/MM/yyyy HH:mm' }} · <ng-container *ngTemplateOutlet="who; context: { $implicit: row }" /></p>
+          <ng-container *ngTemplateOutlet="changes; context: { $implicit: row }" />
+        </li>
+      }
+    </ul>
+  }
+  @if (total() > pageSize) {
+    <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
+  }
+}
+
+<ng-template #who let-row>
+  @if (row.who) { {{ row.who }} } @else { <p-skeleton width="6rem" height="1rem" styleClass="inline" /> }
+</ng-template>
+
+<ng-template #changes let-row>
+  <ul class="changes">
+    @for (change of row.changes; track change.field) {
+      <li>
+        <strong>{{ change.label }}:</strong>
+        <span class="sr-only">{{ ui.BEFORE }}: </span><span class="before">{{ change.before }}</span>
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        <span class="sr-only">{{ ui.AFTER }}: </span><span>{{ change.after }}</span>
+      </li>
+    }
+  </ul>
+</ng-template>

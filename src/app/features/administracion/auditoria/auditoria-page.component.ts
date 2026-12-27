@@ -11,17 +11,17 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { EMPTY, Subject, catchError, expand, reduce, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
 import { ADMINISTRACION_UI } from '@core/constants';
 import type {
-  AuditoriaAccesoResponse, AuditoriaFiltros, ResultadoAuditoria, TipoAuditoria, UsuarioResponse,
+  AuditoriaAccesoResponse, AuditoriaFiltros, ResultadoAuditoria, TipoAuditoria,
 } from '@core/models';
 import { AuditoriaAccesoService, UsuarioService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
+import { allMembers } from '../all-members';
 import { browserSummary, dayKey } from './auditoria-utils';
 
 const PAGE_SIZE = 20;
-const USERS_PAGE = 100;
 const UI = ADMINISTRACION_UI.AUDIT;
 
 interface AuditRow {
@@ -127,12 +127,7 @@ export class AuditoriaPageComponent {
   loadUsers(): void {
     this.usersLoading.set(true);
     this.usersError.set(false);
-    const page = (after: number) => this.users.list(after, USERS_PAGE);
-    page(0).pipe(
-      expand(list => list.length === USERS_PAGE ? page(list[list.length - 1].usuarioId) : EMPTY),
-      reduce((all: UsuarioResponse[], list) => [...all, ...list], []),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
+    allMembers(this.users).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: all => {
         this.userOptions.set(all.map(u => ({ value: u.usuarioId, label: u.usuario }))
           .sort((a, b) => a.label.localeCompare(b.label, 'es')));

@@ -60,3 +60,4 @@ export { EquivalenciaCacheService } from './equivalencia-cache.service';
 export * from './existencias-lote.service';
 export { NotificacionService } from './notificacion.service';
 export { AvisosService } from './avisos.service';
+export { EstructuraEmpresaService } from './estructura-empresa.service';

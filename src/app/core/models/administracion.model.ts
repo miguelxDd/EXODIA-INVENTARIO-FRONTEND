@@ -174,3 +174,85 @@ export interface AuditoriaPagina {
   tamano: number;
   total: number;
 }
+
+export type TipoEstablecimiento = '01' | '02' | '04' | '07' | '20';
+
+export interface PuntoVenta {
+  id: number;
+  sucursalId: number;
+  codigo: string;
+  numero: number;
+  nombre: string;
+  codPuntoVenta: string;
+  codPuntoVentaMH?: string;
+  activo: boolean;
+  version: number;
+}
+
+// Optional fields are absent, not null, in the responses.
+export interface DatosSucursal {
+  nombre: string;
+  tipoEstablecimiento?: TipoEstablecimiento;
+  codEstable: string;
+  codEstableMH?: string;
+  departamento?: string;
+  municipio?: string;
+  distrito?: string;
+  complemento?: string;
+  telefono?: string;
+  correo?: string;
+}
+
+export interface Sucursal extends DatosSucursal {
+  id: number;
+  codigo: string;
+  esCasaMatriz: boolean;
+  activa: boolean;
+  estado: 'ACTIVA' | 'DESACTIVANDO' | 'INACTIVA';
+  tipoEstablecimiento: TipoEstablecimiento;
+  codigosVerificados: boolean;
+  version: number;
+  puntosVenta: PuntoVenta[];
+}
+
+export interface DatosPuntoVenta {
+  nombre?: string;
+  codPuntoVenta?: string;
+  codPuntoVentaMH?: string;
+}
+
+export interface CambioEstadoRequest {
+  version: number;
+  motivo?: string;
+}
+
+export type EntidadHistorial = 'SUCURSAL' | 'PUNTO_VENTA';
+export type AccionHistorial = 'CREACION' | 'CAMBIO' | 'DESACTIVACION' | 'REACTIVACION';
+
+export interface CambioCampo {
+  campo: string;
+  etiqueta: string;
+  anterior?: string;
+  nuevo?: string;
+}
+
+export interface HistorialItem {
+  ocurridoEn: string;
+  usuarioId?: number;
+  usuario?: string;
+  entidad: EntidadHistorial;
+  entidadId: number;
+  entidadNombre: string;
+  accion: AccionHistorial;
+  cambios: CambioCampo[];
+}
+
+export interface HistorialFiltros {
+  entidad?: EntidadHistorial;
+  entidadId?: number;
+  usuarioId?: number;
+  desde?: string;
+  hasta?: string;
+  pagina: number;
+  tamanio: number;
+}

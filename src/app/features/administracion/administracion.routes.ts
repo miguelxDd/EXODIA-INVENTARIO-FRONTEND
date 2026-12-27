@@ -5,7 +5,7 @@ export default [
   {
     path: 'empresa',
     title: 'Empresa | Exodia',
-    canMatch: [moduleGuard('configuracion')],
+    // Any session reads the branch tree; the page limits tabs and actions.
     data: { navId: 'admin-company' },
     loadComponent: () => import('./empresa/empresa-page.component').then(m => m.EmpresaPageComponent),
   },
