@@ -39,4 +39,11 @@ describe('avisoDestino', () => {
       .toEqual({ external: 'https://example.com/consulta' });
     expect(avisoDestino(aviso({ enlace: 'javascript:alert(1)' }), all)).toBeNull();
   });
+
+  it('should open the minimum rules of a product below its minimum', () => {
+    const notice = { ...ref('PRODUCTO'), tipoEvento: 'inventario.stock.bajo-minimo' };
+
+    expect(avisoDestino(notice, all)).toEqual({ commands: ['/inventario', 'maximos-minimos'], queryParams: { productoId: '7' } });
+    expect(avisoDestino(notice, none)).toBeNull();
+  });
 });

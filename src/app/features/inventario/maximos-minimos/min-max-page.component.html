@@ -1,0 +1,90 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+  <div class="page-toolbar">
+    <p-button type="button" [label]="ui.REFRESH" icon="pi pi-sync" severity="secondary" [outlined]="true" [loading]="refreshing()"
+      [title]="ui.REFRESH_HELP" (onClick)="refresh()" />
+    <p-button type="button" [label]="ui.NEW" icon="pi pi-plus" (onClick)="editing.set({ rule: null })" />
+  </div>
+</div>
+
+<p class="help">{{ ui.NOTICE_HELP }} <a routerLink="/notificaciones/reglas">{{ ui.RULES_LINK }}</a></p>
+
+<div class="cards" role="group" [attr.aria-label]="ui.SUMMARY_ARIA">
+  @for (card of cards(); track card.value) {
+    <button type="button" class="card" [attr.aria-pressed]="stateControl.value === card.value" (click)="toggleState(card.value)">
+      <span class="count">{{ summary() ? card.count : '-' }}</span>
+      <p-tag [value]="card.label" [severity]="card.severity" />
+    </button>
+  }
+  <div class="card total"><span class="count">{{ summary() ? summary()!.total : '-' }}</span><span>{{ ui.TOTAL }}</span></div>
+</div>
+
+<div class="page-toolbar">
+  <p-select [formControl]="bodegaControl" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id" [filter]="true"
+    filterBy="label" [showClear]="true" [placeholder]="ui.FILTER_BODEGA" [ariaLabel]="ui.FILTER_BODEGA" (onChange)="load()" />
+  @if (catalogReadable) {
+    <div class="filter-product"><app-producto-picker [formControl]="productoControl" /></div>
+  }
+  <p-select [formControl]="stateControl" [options]="stateOptions" optionLabel="label" optionValue="value" [showClear]="true"
+    [placeholder]="ui.FILTER_STATE" [ariaLabel]="ui.FILTER_STATE" (onChange)="load()" />
+  @if (filtered()) {
+    <p-button type="button" [label]="ui.CLEAR" [text]="true" size="small" (onClick)="clearFilters()" />
+  }
+</div>
+
+@if (error()) {
+  <div role="alert">
+    <p-message severity="error" [text]="error()!" />
+    <p-button type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+  </div>
+} @else {
+  <p-table [value]="rows()" [loading]="loading()" dataKey="id" [paginator]="rows().length > 20" [rows]="20" [rowHover]="true"
+    styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '56rem' }">
+    <ng-template #header>
+      <tr>
+        <th>{{ ui.COLUMNS.PRODUCT }}</th>
+        <th>{{ ui.COLUMNS.BODEGA }}</th>
+        <th class="num">{{ ui.COLUMNS.STOCK }}</th>
+        <th class="num">{{ ui.COLUMNS.MIN }}</th>
+        <th class="num">{{ ui.COLUMNS.MAX }}</th>
+        <th class="num">{{ ui.COLUMNS.REORDER }}</th>
+        <th>{{ ui.COLUMNS.UNIT }}</th>
+        <th>{{ ui.COLUMNS.STATE }}</th>
+        <th><span class="sr-only">{{ ui.COLUMNS.ACTIONS }}</span></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-row>
+      <tr>
+        <td><app-producto-label [id]="row.rule.productoId" /></td>
+        <td><app-bodega-label [id]="row.rule.bodegaId" /></td>
+        <td class="num strong">{{ row.stock }}</td>
+        <td class="num">{{ row.min }}</td>
+        <td class="num">{{ row.max }}</td>
+        <td class="num">{{ row.reorder }}</td>
+        <td>{{ row.unit }}</td>
+        <td><p-tag [value]="row.level.label" [severity]="row.level.severity" /></td>
+        <td>
+          <div class="action-buttons">
+            <p-button type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" size="small"
+              [ariaLabel]="row.editAria" [title]="ui.EDIT" (onClick)="editing.set({ rule: row.rule })" />
+            <p-button type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" size="small"
+              [ariaLabel]="row.deactivateAria" [title]="ui.DEACTIVATE" (onClick)="deactivate(row.rule)" />
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="9" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
+    </ng-template>
+  </p-table>
+}
+
+@if (editing(); as target) {
+  <app-min-max-form-dialog [rule]="target.rule" (saved)="onSaved($event)" (closed)="editing.set(null)" />
+}

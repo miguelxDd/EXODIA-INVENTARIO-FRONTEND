@@ -68,6 +68,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'inventario',
         keywords: ['historial', 'movimientos', 'operaciones', 'trazabilidad'],
       },
+      {
+        id: 'inventory-min-max',
+        label: 'Máximos y mínimos',
+        description: 'Cuánto debe haber de cada producto por bodega y cuáles están debajo.',
+        path: '/inventario/maximos-minimos',
+        icon: 'pi pi-chart-line',
+        featureKey: 'inventory.min-max',
+        module: 'inventario',
+        keywords: ['mínimo', 'máximo', 'reorden', 'reabastecer', 'faltante', 'bajo mínimo'],
+      },
     ],
   },
   {

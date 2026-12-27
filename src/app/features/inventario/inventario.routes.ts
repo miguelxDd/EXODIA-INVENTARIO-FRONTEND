@@ -24,5 +24,10 @@ export default [
     path: 'kardex',
     loadComponent: () => import('./kardex/kardex-page.component').then(m => m.KardexPageComponent),
   },
+  {
+    path: 'maximos-minimos',
+    title: 'Máximos y mínimos | Exodia',
+    loadComponent: () => import('./maximos-minimos/min-max-page.component').then(m => m.MinMaxPageComponent),
+  },
   { path: '', redirectTo: 'stock', pathMatch: 'full' as const },
 ] satisfies Routes;

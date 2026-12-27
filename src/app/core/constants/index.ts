@@ -39,3 +39,4 @@ export * from './notificaciones.constants';
 export { RESPALDO_UI } from './respaldo.constants';
 export * from './movimientos.constants';
 export * from './inventory-settings.constants';
+export * from './maximos-minimos.constants';

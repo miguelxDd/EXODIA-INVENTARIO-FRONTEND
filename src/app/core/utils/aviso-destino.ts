@@ -34,7 +34,7 @@ const RECORDS: Readonly<Record<TipoReferencia, (id: string, codigo: string, can:
 const SCREENS: Readonly<Record<string, Screen>> = {
   'compras.orden.pendiente-aprobacion': { module: 'compras', commands: ['/compras', 'ordenes'] },
   'compras.orden.aprobada': { module: 'compras', commands: ['/compras', 'ordenes'] },
-  'inventario.stock.bajo-minimo': { module: 'inventario', commands: ['/inventario', 'stock'] },
+  'inventario.stock.bajo-minimo': { module: 'inventario', commands: ['/inventario', 'maximos-minimos'] },
   'inventario.lote.por-vencer': { module: 'inventario', commands: ['/inventario', 'lotes'] },
   'inventario.conciliacion.diferencia': { module: 'inventario', commands: ['/inventario', 'kardex'] },
   'facturacion.dte.emitido': { module: 'facturacion', commands: ['/facturacion', 'documentos'] },
@@ -49,6 +49,9 @@ export function avisoDestino(aviso: Aviso, can: Can): AvisoDestino | null {
   if (reference) {
     // Ids are numbers or UUIDs; anything else must not end up in a path.
     if (!reference.id || !/^[\w-]+$/.test(reference.id)) return null;
+    if (aviso.tipoEvento === 'inventario.stock.bajo-minimo' && reference.tipo === 'PRODUCTO' && can('inventario')) {
+      return { commands: ['/inventario', 'maximos-minimos'], queryParams: { productoId: reference.id } };
+    }
     const record = RECORDS[reference.tipo]?.(reference.id, reference.codigo, can);
     if (record) return record;
   } else {
