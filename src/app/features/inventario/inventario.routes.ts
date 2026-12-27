@@ -11,6 +11,16 @@ export default [
     loadComponent: () => import('./existencias/existencias-page.component').then(m => m.ExistenciasPageComponent),
   },
   {
+    path: 'lotes',
+    title: 'Existencias por lote | Exodia',
+    loadComponent: () => import('./lotes/lot-stock-page.component').then(m => m.LotStockPageComponent),
+  },
+  {
+    path: 'lotes/:id',
+    title: 'Lote | Exodia',
+    loadComponent: () => import('./lotes/lot-detail-page.component').then(m => m.LotDetailPageComponent),
+  },
+  {
     path: 'kardex',
     loadComponent: () => import('./kardex/kardex-page.component').then(m => m.KardexPageComponent),
   },

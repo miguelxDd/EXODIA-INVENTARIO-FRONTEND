@@ -32,3 +32,4 @@ export * from './promociones.constants';
 export * from './reportes.constants';
 export * from './reference.constants';
 export * from './existencias.constants';
+export * from './existencias-lote.constants';

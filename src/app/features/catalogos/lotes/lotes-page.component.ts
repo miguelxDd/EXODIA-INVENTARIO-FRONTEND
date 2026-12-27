@@ -13,8 +13,10 @@ import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { LoteService } from '@core/services';
-import { ALMACENES_UI, UI_MESSAGES } from '@core/constants';
+import { RouterLink } from '@angular/router';
+import { ExistenciasLoteService, LoteService } from '@core/services';
+import { ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { availableByLot } from '../../inventario/lotes/lot-view';
 import { LoteResponse, ActualizarLoteRequest } from '@core/models';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -50,7 +52,7 @@ const DIAS_ALERTA = 30;
     ReactiveFormsModule,
     TableModule, TagModule, ButtonModule, SelectModule, DialogModule,
     ConfirmDialogModule, InputTextModule, TextareaModule,
-    MessageModule, ToastModule, TooltipModule,
+    MessageModule, ToastModule, TooltipModule, RouterLink,
   ],
   template: `
     <p-toast />
@@ -79,13 +81,20 @@ const DIAS_ALERTA = 30;
           [pTooltip]="common.RELOAD"
           [ariaLabel]="common.RELOAD"
           tooltipPosition="left"
-          (onClick)="cargar()"
+          (onClick)="cargar(); loadBalances()"
         />
       </div>
     </div>
 
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
+    }
+
+    @if (balancesFailed()) {
+      <div class="balance-note" role="alert">
+        <p-message severity="warn" [text]="stockUi.ERROR" />
+        <p-button type="button" [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBalances()" />
+      </div>
     }
 
     @if (cargando()) {
@@ -111,6 +120,7 @@ const DIAS_ALERTA = 30;
               <th pSortableColumn="numeroLote">{{ ui.NUMBER_COLUMN }} <p-sortIcon field="numeroLote" /></th>
               <th>{{ ui.PRODUCT_COLUMN }}</th>
               <th pSortableColumn="fechaVencimiento">{{ ui.EXPIRY_COLUMN }} <p-sortIcon field="fechaVencimiento" /></th>
+              <th>{{ stockUi.COLUMN }}</th>
               <th>{{ ui.STATUS }}</th>
               <th>{{ ui.NOTES }}</th>
               <th style="width: 5rem"></th>
@@ -127,6 +137,13 @@ const DIAS_ALERTA = 30;
                     <i class="pi pi-exclamation-triangle" style="margin-left: 0.3rem; color: var(--p-orange-500)"></i>
                   }
                 </span>
+              </td>
+              <td>
+                @if (balances(); as known) {
+                  <a [routerLink]="['/inventario', 'lotes', l.id]" [attr.aria-label]="stockUi.OPEN(l.numeroLote)">{{ known.get(l.id) ?? stockUi.NONE }}</a>
+                } @else {
+                  <a [routerLink]="['/inventario', 'lotes', l.id]" [attr.aria-label]="stockUi.OPEN(l.numeroLote)">—</a>
+                }
               </td>
               <td>
                 <p-tag [value]="l.estado" [severity]="l.estadoSeverity" />
@@ -147,7 +164,7 @@ const DIAS_ALERTA = 30;
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+            <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
           </ng-template>
         </p-table>
       </div>
@@ -189,6 +206,7 @@ const DIAS_ALERTA = 30;
   `,
   styles: [`
     .header-actions { display: flex; gap: 0.5rem; align-items: center; }
+    .balance-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
     .notes-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--p-text-muted-color); }
     .text-warn { color: var(--p-orange-500); font-weight: 600; }
     :host ::ng-deep .row-alert td { background: color-mix(in srgb, var(--p-orange-500) 12%, transparent) !important; }
@@ -203,6 +221,11 @@ export class LotesPageComponent implements OnInit {
   readonly common = ALMACENES_UI.COMMON;
   private readonly loteService = inject(LoteService);
   private readonly messageService = inject(MessageService);
+  private readonly stock = inject(ExistenciasLoteService);
+  readonly stockUi = EXISTENCIAS_LOTE_UI.CATALOG;
+  readonly retryLabel = INVENTARIO_UI.COMMON.RETRY;
+  readonly balances = signal<ReadonlyMap<number, string> | null>(null);
+  readonly balancesFailed = signal(false);
 
   readonly DIAS_ALERTA = DIAS_ALERTA;
   readonly estadoOpciones = [...ALMACENES_UI.LOTES.STATUS_OPTIONS];
@@ -240,6 +263,15 @@ export class LotesPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    this.loadBalances();
+  }
+
+  loadBalances(): void {
+    this.balancesFailed.set(false);
+    this.stock.allWithStock().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: rows => this.balances.set(availableByLot(rows)),
+      error: () => this.balancesFailed.set(true),
+    });
   }
 
   cargar(): void {

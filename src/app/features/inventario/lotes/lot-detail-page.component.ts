@@ -1,0 +1,141 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { MessageModule } from 'primeng/message';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { Observable, Subject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { EXISTENCIAS_LOTE_UI, INVENTARIO_UI } from '@core/constants';
+import { LotContainer, LotStockPage, LotTrace, PaginaResponse } from '@core/models';
+import { ExistenciasLoteService, UnidadService } from '@core/services';
+import { PathSegment } from '@core/utils/location-path';
+import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
+import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { LocationPathComponent } from '@shared/components/location-path/location-path.component';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
+import { daysText, lotStateTag } from './lot-view';
+
+const CONTAINER_PAGE_SIZE = 20;
+const MOVEMENT_PAGE_SIZE = 20;
+
+@Component({
+  selector: 'app-lot-detail-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    DatePipe, DecimalPipe, RouterLink, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TableModule,
+    TagModule, DocumentRefComponent, FormSectionComponent, LocationPathComponent, ProductoLabelComponent, TerceroLabelComponent,
+  ],
+  templateUrl: './lot-detail-page.component.html',
+  styleUrl: './lot-detail-page.component.scss',
+})
+export class LotDetailPageComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly stock = inject(ExistenciasLoteService);
+
+  readonly ui = EXISTENCIAS_LOTE_UI;
+  readonly common = INVENTARIO_UI.COMMON;
+  readonly containerPageSize = CONTAINER_PAGE_SIZE;
+  readonly movementPageSize = MOVEMENT_PAGE_SIZE;
+
+  readonly trace = signal<LotTrace | null>(null);
+  readonly balance = signal<LotStockPage | null>(null);
+  readonly containers = signal<PaginaResponse<LotContainer> | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly containersError = signal(false);
+  readonly containerPage = signal(0);
+  readonly movementPage = signal(0);
+  private readonly unitNames = signal<ReadonlyMap<number, string>>(new Map());
+  private readonly loads = new Subject<void>();
+  private readonly containerLoads = new Subject<void>();
+  private loteId = 0;
+
+  readonly balanceRows = computed(() => (this.balance()?.lotes.contenido ?? []).map(row => ({
+    ...row, ...lotStateTag(row.estado), days: daysText(row.diasParaVencer),
+  })));
+  readonly headerState = computed(() => this.balanceRows()[0] ?? null);
+  readonly containerRows = computed(() => (this.containers()?.contenido ?? []).map(container => ({
+    ...container,
+    path: container.ruta.map((s): PathSegment => ({ type: s.tipo, id: s.id, code: s.codigo, name: s.nombre })),
+  })));
+  readonly origins = computed(() => (this.trace()?.origen ?? []).map(o => ({ ...o, unit: this.unitNames().get(o.unidadId) ?? '' })));
+  readonly movements = computed(() => (this.trace()?.movimientos.contenido ?? []).map(m => ({
+    ...m, typeLabel: INVENTARIO_UI.KARDEX.TYPE_LABELS[m.tipo] ?? m.tipo,
+  })));
+
+  constructor() {
+    inject(UnidadService).listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.unitNames.set(new Map(list.map(u => [u.id, u.nombre]))),
+      // Only the received quantities lose their unit name.
+      error: () => undefined,
+    });
+    this.loads.pipe(switchMap(() => this.fetch()), takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.containerLoads.pipe(switchMap(() => this.fetchContainers()), takeUntilDestroyed(this.destroyRef)).subscribe();
+    inject(ActivatedRoute).paramMap.pipe(
+      map(params => Number(params.get('id'))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(id => {
+      this.loteId = id;
+      this.trace.set(null);
+      this.containers.set(null);
+      this.containerPage.set(0);
+      this.movementPage.set(0);
+      this.reload();
+    });
+  }
+
+  reload(): void {
+    this.loads.next();
+    this.containerLoads.next();
+  }
+
+  reloadContainers(): void {
+    this.containerLoads.next();
+  }
+
+  onContainerPage(event: PaginatorState): void {
+    this.containerPage.set(event.page ?? 0);
+    this.containerLoads.next();
+  }
+
+  onMovementPage(event: PaginatorState): void {
+    this.movementPage.set(event.page ?? 0);
+    this.loads.next();
+  }
+
+  private fetch(): Observable<unknown> {
+    this.error.set(null);
+    return forkJoin({
+      trace: this.stock.trace(this.loteId, this.movementPage(), MOVEMENT_PAGE_SIZE),
+      balance: this.stock.byLot({ loteId: this.loteId, incluirAgotados: true, tamanio: 100 }),
+    }).pipe(
+      tap(({ trace, balance }) => {
+        this.trace.set(trace);
+        this.balance.set(balance);
+      }),
+      catchError((err: { status?: number }) => {
+        this.trace.set(null);
+        this.error.set(err.status === 404 ? EXISTENCIAS_LOTE_UI.DETAIL.NOT_FOUND
+          : inventarioErrorMessage(err, EXISTENCIAS_LOTE_UI.DETAIL.ERROR));
+        return of(null);
+      }),
+    );
+  }
+
+  private fetchContainers(): Observable<unknown> {
+    this.containersError.set(false);
+    return this.stock.containers(this.loteId, this.containerPage(), CONTAINER_PAGE_SIZE).pipe(
+      tap(page => this.containers.set(page)),
+      catchError(() => {
+        this.containers.set(null);
+        this.containersError.set(true);
+        return of(null);
+      }),
+    );
+  }
+}

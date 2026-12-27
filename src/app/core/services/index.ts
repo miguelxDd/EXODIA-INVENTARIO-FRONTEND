@@ -56,3 +56,4 @@ export * from './tercero-cache.service';
 export * from './document-reference.service';
 export * from './ref-cache';
 export { EquivalenciaCacheService } from './equivalencia-cache.service';
+export * from './existencias-lote.service';

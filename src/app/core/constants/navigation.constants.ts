@@ -48,6 +48,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['escanear', 'bodega', 'zona', 'pasillo', 'estante', 'nivel', 'ubicacion', 'existencias', 'qr'],
       },
       {
+        id: 'inventory-lots',
+        label: 'Existencias por lote',
+        description: 'Saldo, vencimiento y trazabilidad de cada lote por bodega.',
+        path: '/inventario/lotes',
+        icon: 'pi pi-tags',
+        featureKey: 'inventory.lot-stock',
+        module: 'inventario',
+        keywords: ['lote', 'vencimiento', 'vencido', 'caducidad', 'trazabilidad'],
+      },
+      {
         id: 'inventory-kardex',
         label: 'Kardex',
         description: 'Historial de operaciones y movimientos de inventario.',

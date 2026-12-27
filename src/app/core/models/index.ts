@@ -49,3 +49,4 @@ export * from './impresion.model';
 export * from './promocion.model';
 export * from './reportes.model';
 export * from './existencias.model';
+export * from './existencias-lote.model';

@@ -1,0 +1,165 @@
+<div class="page-header">
+  <div class="heading">
+    <h1>{{ trace() ? ui.DETAIL.TITLE(trace()!.lote.numeroLote) : ui.TITLE }}</h1>
+    @if (trace(); as data) {
+      <p><app-producto-label [id]="data.lote.productoId" /></p>
+      <p class="facts">
+        <code>{{ data.lote.codigoBarras }}</code>
+        @if (data.lote.fechaProduccion) { <span>{{ ui.DETAIL.PRODUCED }}: {{ data.lote.fechaProduccion | date: 'dd/MM/yyyy' }}</span> }
+        @if (data.lote.fechaVencimiento) { <span>{{ ui.DETAIL.EXPIRES }}: {{ data.lote.fechaVencimiento | date: 'dd/MM/yyyy' }}</span> }
+        @if (headerState(); as state) { <p-tag [severity]="state.stateSeverity" [value]="state.stateLabel" /> }
+      </p>
+    }
+  </div>
+  <a pButton class="p-button-text" routerLink="/inventario/lotes">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i><span pButtonLabel>{{ ui.DETAIL.BACK }}</span>
+  </a>
+</div>
+
+@if (error()) {
+  <div class="note" role="alert">
+    <p-message severity="error" [text]="error()!" />
+    <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="reload()" />
+  </div>
+} @else if (!trace()) {
+  <div class="loading-center"><p-progress-spinner strokeWidth="3" [attr.aria-label]="ui.DETAIL.LOADING" /></div>
+} @else {
+  <div class="sections">
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.DETAIL.BALANCE_TITLE">
+      <p-table [value]="balanceRows()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '36rem' }">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.WAREHOUSE }}</th><th class="num">{{ ui.COLUMNS.QUANTITY }}</th>
+            <th class="num">{{ ui.COLUMNS.RESERVED }}</th><th class="num">{{ ui.COLUMNS.AVAILABLE }}</th>
+            <th>{{ ui.COLUMNS.UNIT }}</th><th class="num">{{ ui.COLUMNS.DAYS }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>{{ row.bodegaNombre }}</td>
+            <td class="num">{{ row.saldo | number: '1.0-4' }}</td>
+            <td class="num">{{ row.reservado | number: '1.0-4' }}</td>
+            <td class="num">{{ row.disponible | number: '1.0-4' }}</td>
+            <td>{{ row.unidadNombre }}</td>
+            <td class="num">{{ row.days }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="6" class="empty-msg">{{ ui.DETAIL.BALANCE_EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+    </app-form-section>
+
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.DETAIL.CONTAINERS_TITLE">
+      @if (containersError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="ui.DETAIL.CONTAINERS_ERROR" />
+          <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true"
+            (onClick)="reloadContainers()" />
+        </div>
+      } @else if (!containers()) {
+        <div class="loading-center"><p-progress-spinner strokeWidth="3" [attr.aria-label]="ui.DETAIL.LOADING" /></div>
+      } @else {
+        <p-table [value]="containerRows()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '48rem' }">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.COLUMNS.CONTAINER }}</th><th>{{ ui.COLUMNS.LOCATION }}</th><th class="num">{{ ui.COLUMNS.QUANTITY }}</th>
+              <th class="num">{{ ui.COLUMNS.RESERVED }}</th><th>{{ ui.COLUMNS.UNIT }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-c>
+            <tr>
+              <td><code>{{ c.codigoBarras }}</code></td>
+              <td><app-location-path [segments]="c.path" /></td>
+              <td class="num">{{ c.saldo | number: '1.0-4' }}</td>
+              <td class="num">{{ c.reservado | number: '1.0-4' }}</td>
+              <td>{{ c.unidadNombre }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="5" class="empty-msg">{{ ui.DETAIL.CONTAINERS_EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+        @if (containers()!.totalElementos > containerPageSize) {
+          <p-paginator [rows]="containerPageSize" [first]="containerPage() * containerPageSize"
+            [totalRecords]="containers()!.totalElementos" (onPageChange)="onContainerPage($event)" />
+        }
+      }
+    </app-form-section>
+
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.DETAIL.ORIGIN_TITLE">
+      <p-table [value]="origins()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '44rem' }">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.DATE }}</th><th>{{ ui.COLUMNS.DOCUMENT }}</th><th>{{ ui.COLUMNS.SUPPLIER }}</th>
+            <th>{{ ui.COLUMNS.CONTAINER }}</th><th class="num">{{ ui.COLUMNS.MOVED }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-o>
+          <tr>
+            <td>{{ o.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td><a routerLink="/operaciones/recepciones" [queryParams]="{ id: o.recepcionId }">{{ o.numeroRecepcion }}</a></td>
+            <td>
+              @if (o.proveedorId) { <app-tercero-label [id]="o.proveedorId" /> } @else { {{ common.EMPTY_VALUE }} }
+            </td>
+            <td><code>{{ o.codigoContenedor }}</code></td>
+            <td class="num">{{ o.cantidad | number: '1.0-4' }} {{ o.unit }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="5" class="empty-msg">{{ ui.DETAIL.ORIGIN_EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+    </app-form-section>
+
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.DETAIL.SALES_TITLE">
+      <p-table [value]="trace()!.ventas" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '44rem' }">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.DATE }}</th><th>{{ ui.COLUMNS.SALE }}</th><th>{{ ui.COLUMNS.ISSUE }}</th>
+            <th>{{ ui.COLUMNS.CONTAINER }}</th><th class="num">{{ ui.COLUMNS.MOVED }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-s>
+          <tr>
+            <td>{{ s.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td><app-document-ref type="VENTA" [id]="s.ventaId" /></td>
+            <td><app-document-ref [type]="s.salida === 'PICKING' ? 'PICKING' : 'AJUSTE'" [id]="s.salidaId" /></td>
+            <td><code>{{ s.codigoContenedor }}</code></td>
+            <td class="num">{{ s.cantidad | number: '1.0-4' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="5" class="empty-msg">{{ ui.DETAIL.SALES_EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+    </app-form-section>
+
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.DETAIL.MOVEMENTS_TITLE">
+      <p-table [value]="movements()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '44rem' }">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.DATE }}</th><th>{{ ui.COLUMNS.TYPE }}</th><th>{{ ui.COLUMNS.CONTAINER }}</th>
+            <th class="num">{{ ui.COLUMNS.MOVED }}</th><th>{{ ui.COLUMNS.DOCUMENT }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-m>
+          <tr>
+            <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ m.typeLabel }}</td>
+            <td><code>{{ m.codigoBarras }}</code></td>
+            <td class="num">{{ m.cantidad | number: '1.0-4' }}</td>
+            <td><app-document-ref [type]="m.referenciaTipo" [id]="m.referenciaId" /></td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="5" class="empty-msg">{{ ui.DETAIL.MOVEMENTS_EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+      @if (trace()!.movimientos.totalElementos > movementPageSize) {
+        <p-paginator [rows]="movementPageSize" [first]="movementPage() * movementPageSize"
+          [totalRecords]="trace()!.movimientos.totalElementos" (onPageChange)="onMovementPage($event)" />
+      }
+    </app-form-section>
+  </div>
+}

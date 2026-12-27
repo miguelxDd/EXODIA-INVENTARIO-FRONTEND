@@ -1,0 +1,102 @@
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+</div>
+
+<form class="filters" [formGroup]="filters" (submit)="$event.preventDefault()">
+  <app-form-field [label]="ui.FILTERS.PRODUCT" for="lot-product">
+    <app-producto-picker formControlName="productoId" inputId="lot-product" />
+  </app-form-field>
+  <app-form-field [label]="ui.FILTERS.WAREHOUSE" for="lot-warehouse">
+    <p-select inputId="lot-warehouse" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label"
+      optionValue="id" [filter]="true" filterBy="label" [showClear]="true" [loading]="warehouses.bodegasLoading()"
+      [placeholder]="ui.FILTERS.ALL_WAREHOUSES" />
+  </app-form-field>
+  <app-form-field [label]="ui.FILTERS.STATE" for="lot-state">
+    <p-select inputId="lot-state" formControlName="estado" [options]="stateOptions" optionLabel="label" optionValue="value"
+      [showClear]="true" [placeholder]="ui.FILTERS.ALL_STATES" />
+  </app-form-field>
+  <app-form-field [label]="ui.FILTERS.LOT" for="lot-number">
+    <input pInputText id="lot-number" formControlName="numeroLote" [placeholder]="ui.FILTERS.LOT_PLACEHOLDER" autocomplete="off" />
+  </app-form-field>
+  <div class="filter-actions">
+    <label class="form-check" for="lot-depleted">
+      <p-checkbox inputId="lot-depleted" formControlName="incluirAgotados" [binary]="true" />
+      <span>{{ ui.FILTERS.DEPLETED }}</span>
+    </label>
+    <p-button type="button" [label]="ui.FILTERS.CLEAR" icon="pi pi-filter-slash" severity="secondary" [text]="true"
+      (onClick)="clear()" />
+  </div>
+</form>
+
+<app-scan-scope-bar [message]="ui.SCAN_HINT" />
+
+@if (warehouses.bodegasFailed()) {
+  <div class="note" role="alert">
+    <p-message severity="error" [text]="ui.WAREHOUSES_ERROR" />
+    <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true"
+      (onClick)="warehouses.loadBodegas(true)" />
+  </div>
+}
+
+@if (error()) {
+  <div class="note" role="alert">
+    <p-message severity="error" [text]="error()!" />
+    <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="reload()" />
+  </div>
+} @else if (!data()) {
+  <div class="loading-center"><p-progress-spinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
+} @else {
+  <div class="results" [attr.aria-busy]="loading()">
+    @if (totals().length) {
+      <section [attr.aria-label]="ui.TOTALS_TITLE">
+        <ul class="totals">
+          @for (total of totals(); track total.unidadId) {
+            <li>
+              <span class="muted">{{ total.unidadNombre }}</span>
+              <strong>{{ total.saldo | number: '1.0-4' }}</strong>
+              <span class="muted">{{ ui.COLUMNS.AVAILABLE }} {{ total.disponible | number: '1.0-4' }} ·
+                {{ ui.COLUMNS.RESERVED }} {{ total.reservado | number: '1.0-4' }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <p-table [value]="rows()" dataKey="key" styleClass="p-datatable-sm" [rowHover]="true" [tableStyle]="{ 'min-width': '64rem' }">
+      <ng-template #header>
+        <tr>
+          <th>{{ ui.COLUMNS.PRODUCT }}</th><th>{{ ui.COLUMNS.LOT }}</th><th>{{ ui.COLUMNS.WAREHOUSE }}</th>
+          <th class="num">{{ ui.COLUMNS.QUANTITY }}</th><th class="num">{{ ui.COLUMNS.RESERVED }}</th>
+          <th class="num">{{ ui.COLUMNS.AVAILABLE }}</th><th>{{ ui.COLUMNS.UNIT }}</th>
+          <th>{{ ui.COLUMNS.EXPIRY }}</th><th class="num">{{ ui.COLUMNS.DAYS }}</th><th>{{ ui.COLUMNS.STATE }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td>
+            @if (row.product) { {{ row.product }} } @else { <app-producto-label [id]="row.productoId" /> }
+          </td>
+          <td><a [routerLink]="[row.loteId]" [attr.aria-label]="ui.OPEN_LOT(row.numeroLote)">{{ row.numeroLote }}</a></td>
+          <td>{{ row.bodegaNombre }}</td>
+          <td class="num">{{ row.saldo | number: '1.0-4' }}</td>
+          <td class="num">{{ row.reservado | number: '1.0-4' }}</td>
+          <td class="num">{{ row.disponible | number: '1.0-4' }}</td>
+          <td>{{ row.unidadNombre }}</td>
+          <td>{{ row.fechaVencimiento ? (row.fechaVencimiento | date: 'dd/MM/yyyy') : common.EMPTY_VALUE }}</td>
+          <td class="num">{{ row.days }}</td>
+          <td><p-tag [severity]="row.stateSeverity" [value]="row.stateLabel" /></td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="10" class="empty-msg">{{ ui.EMPTY }} {{ ui.EMPTY_HINT }}</td></tr>
+      </ng-template>
+    </p-table>
+    @if (data()!.lotes.totalElementos > pageSize) {
+      <p-paginator [rows]="pageSize" [first]="page() * pageSize" [totalRecords]="data()!.lotes.totalElementos"
+        (onPageChange)="onPage($event)" />
+    }
+  </div>
+}
