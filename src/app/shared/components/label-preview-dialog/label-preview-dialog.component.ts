@@ -46,6 +46,7 @@ type LabelError = { userMessage?: string; codigoError?: string };
       </div>
       @if (actionError()) { <p-message severity="error" [text]="actionError()!" /> }
       <ng-template #footer>
+        <div class="actions">
         <p-button type="button" [label]="ui.CLOSE" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
         <p-button type="button" [label]="ui.DOWNLOAD_PNG" icon="pi pi-download" [ariaLabel]="ui.DOWNLOAD_PNG_ARIA" severity="secondary" [outlined]="true"
           [disabled]="!imageUrl()" [loading]="busy() === 'png'" (onClick)="download('png')" />
@@ -54,6 +55,7 @@ type LabelError = { userMessage?: string; codigoError?: string };
             [disabled]="!imageUrl()" [loading]="busy() === 'zpl'" (onClick)="download('zpl')" />
         }
         <p-button type="button" [label]="ui.PRINT" icon="pi pi-print" [disabled]="!imageUrl()" (onClick)="print()" />
+        </div>
       </ng-template>
     </p-dialog>
   `,
@@ -61,6 +63,7 @@ type LabelError = { userMessage?: string; codigoError?: string };
     .preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 10rem; padding: 1rem; background: #fff; border: 1px solid var(--p-content-border-color); border-radius: 6px; }
     .preview a { color: var(--p-primary-color); }
     img { max-width: 100%; max-height: 55vh; width: auto; height: auto; min-width: 0; object-fit: contain; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
     .choice { display: flex; flex-wrap: wrap; justify-content: center; margin-bottom: 0.75rem; }
   `,
 })
@@ -88,9 +91,11 @@ export class LabelPreviewDialogComponent {
     const chosen = source?.templates?.find(t => t.value === this.template());
     return chosen?.symbologies ?? source?.symbologies ?? [];
   });
-  readonly symbology = linkedSignal<readonly LabelSymbology[], LabelSymbology>({
-    source: this.offered,
-    computation: (offered, previous) => previous && offered.includes(previous.value) ? previous.value : offered[0] ?? 'CODE_128',
+  // A choice survives a change of design, not a change of label.
+  readonly symbology = linkedSignal<{ source: LabelSource | null; offered: readonly LabelSymbology[] }, LabelSymbology>({
+    source: () => ({ source: this.source(), offered: this.offered() }),
+    computation: ({ source, offered }, previous) =>
+      previous?.source.source === source && offered.includes(previous.value) ? previous.value : offered[0] ?? 'CODE_128',
   });
   readonly symbologyOptions = computed(() => this.ui.SYMBOLOGIES.filter(option => this.offered().includes(option.value)));
   // The sku to search for once the server says the product has no GTIN.
@@ -142,7 +147,7 @@ export class LabelPreviewDialogComponent {
         const url = URL.createObjectURL(blob);
         const link = this.document.createElement('a');
         link.href = url;
-        link.download = `${source.fileName}.${format}`;
+        link.download = [source.fileName, this.template()].filter(Boolean).join('-') + `.${format}`;
         link.click();
         URL.revokeObjectURL(url);
         this.busy.set(null);

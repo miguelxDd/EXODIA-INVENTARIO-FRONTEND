@@ -186,7 +186,7 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
             @if (editing()?.gtin14; as gtin) {
               <div class="form-field">
                 <span>{{ ui.GTIN }}</span>
-                <code>{{ gtin }}</code>
+                <code class="gtin">{{ gtin }}</code>
                 <small class="field-hint">{{ ui.GTIN_HINT }}</small>
               </div>
             }
@@ -228,6 +228,7 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
     </p-dialog>
   `,
   styles: `
+    .gtin { align-self: flex-start; }
     .search-input { width: min(22rem, 100%); }
     .actions-col { width: 6rem; text-align: right; white-space: nowrap; }
     .image-col { width: 3.5rem; }

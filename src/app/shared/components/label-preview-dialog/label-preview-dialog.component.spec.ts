@@ -40,6 +40,15 @@ describe('LabelPreviewDialogComponent', () => {
     expect(preview).toHaveBeenCalledWith('GS1_128', 'logistica-gs1');
   });
 
+  it('starts over with the first symbology for another label', () => {
+    const fixture = open();
+    fixture.componentInstance.symbology.set('GS1_128');
+    fixture.componentRef.setInput('source', { ...source });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.symbology()).toBe('CODE_128');
+  });
+
   it('leads to the product when it has no GTIN', () => {
     preview.and.returnValue(throwError(() => ({ codigoError: 'INV-038', userMessage: 'El producto no tiene GTIN; usa Code 128' })));
     const dialog = open().componentInstance;
