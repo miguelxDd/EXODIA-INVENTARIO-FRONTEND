@@ -122,6 +122,11 @@ export class AvisosService {
           this.count.update(total => total + 1);
           this.changed();
         },
+        // Read elsewhere (or here): open lists reload and the count comes from the server.
+        read: data => {
+          if (readsAll(data)) this.count.set(0);
+          this.changed();
+        },
         unavailable: () => this.streaming = false,
         unauthorized: () => this.zone.run(() => this.session.expire(token!)),
       });
@@ -153,6 +158,14 @@ export class AvisosService {
       redirect: 'error',
       signal,
     });
+  }
+}
+
+function readsAll(data: string): boolean {
+  try {
+    return JSON.parse(data)?.todas === true;
+  } catch {
+    return false;
   }
 }
 

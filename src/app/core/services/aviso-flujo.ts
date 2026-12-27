@@ -45,6 +45,7 @@ export interface NoticeStreamHandlers {
   open(signal: AbortSignal): Promise<Response>;
   connected(): void;
   notice(data: string): void;
+  read(data: string): void;
   unavailable(): void;
   unauthorized(): void;
 }
@@ -110,6 +111,8 @@ export class NoticeStream {
             this.handlers.connected();
           } else if (message.event === 'aviso') {
             this.handlers.notice(message.data);
+          } else if (message.event === 'leida') {
+            this.handlers.read(message.data);
           }
         }
       }

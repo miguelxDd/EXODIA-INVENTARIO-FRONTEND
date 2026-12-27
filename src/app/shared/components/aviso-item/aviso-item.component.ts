@@ -21,6 +21,9 @@ import { avisoDestino } from '@core/utils/aviso-destino';
         {{ aviso().titulo }}
       </span>
       <span class="text">{{ aviso().texto }}</span>
+      @if (aviso().referencia; as reference) {
+        <span class="reference" [class.reference--link]="navigable()">{{ reference.codigo }}</span>
+      }
       <span class="date">
         {{ aviso().creadoEn | date: 'dd/MM/yyyy HH:mm' }}
         @if (external()) { <i class="pi pi-external-link" aria-hidden="true"></i><span class="visually-hidden">{{ ui.EXTERNAL }}</span> }
@@ -43,6 +46,8 @@ import { avisoDestino } from '@core/utils/aviso-destino';
     :host(.unread) .title { font-weight: 700; }
     .dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.25rem; border-radius: 50%; background: var(--p-primary-color); }
     .text { font-size: 0.875rem; white-space: pre-line; }
+    .reference { font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
+    .reference--link { color: var(--p-primary-color); text-decoration: underline; }
     .date { font-size: 0.75rem; color: var(--p-text-muted-color); }
   `,
 })
@@ -57,6 +62,7 @@ export class AvisoItemComponent {
   readonly ui = NOTIFICACIONES_UI.INBOX;
 
   private readonly target = computed(() => avisoDestino(this.aviso(), module => this.session.can(module)));
+  readonly navigable = computed(() => this.target() !== null);
   readonly external = computed(() => {
     const target = this.target();
     return !!target && 'external' in target;
@@ -68,7 +74,15 @@ export class AvisoItemComponent {
     if (!target) return;
     this.opened.emit();
     if ('external' in target) window.open(target.external, '_blank', 'noopener,noreferrer');
-    else void this.router.navigate(target.commands, { queryParams: target.queryParams });
+    else void this.go(target.commands, target.queryParams);
+  }
+
+  // Some screens read the address only when created: leave first if already inside one.
+  private async go(commands: string[], queryParams?: Record<string, string>): Promise<void> {
+    if (this.router.url.startsWith(commands.slice(0, 2).join('/'))) {
+      await this.router.navigateByUrl('/', { skipLocationChange: true });
+    }
+    await this.router.navigate(commands, { queryParams });
   }
 
   markRead(): void {

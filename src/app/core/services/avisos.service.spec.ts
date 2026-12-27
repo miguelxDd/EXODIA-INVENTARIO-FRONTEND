@@ -18,7 +18,7 @@ const settle = async () => {
 };
 
 const aviso = (leido: boolean): Aviso =>
-  ({ id: 9, tipoEvento: 'x', titulo: 'T', texto: 't', enlace: null, creadoEn: '2026-12-27T00:00:00Z', leido });
+  ({ id: 9, tipoEvento: 'x', titulo: 'T', texto: 't', enlace: null, referencia: null, creadoEn: '2026-12-27T00:00:00Z', leido });
 
 describe('AvisosService', () => {
   const token = signal<string | null>('token-a');
@@ -96,6 +96,21 @@ describe('AvisosService', () => {
     expect(service.unread()).toBe(4);
     expect(service.lastTitle()).toBe('Stock bajo');
     expect(service.revision()).toBeGreaterThan(before);
+  });
+
+  it('should apply the reads announced by the stream', async () => {
+    service.connect();
+    await flush();
+    api.noLeidas.and.returnValue(of(1));
+    const before = service.revision();
+
+    await send('event:leida\ndata:{"ids":[4,5]}\n\n');
+    expect(service.unread()).toBe(1);
+    expect(service.revision()).toBe(before + 1);
+
+    api.noLeidas.and.returnValue(throwError(() => new Error()));
+    await send('event:leida\ndata:{"todas":true}\n\n');
+    expect(service.unread()).toBe(0);
   });
 
   it('should lower the counter when one or all notices are read', async () => {

@@ -74,8 +74,9 @@ export class NotificacionService extends BaseApiService {
     return this.put(`${BASE}/reglas/${encodeURIComponent(tipoEvento)}`, regla, { version: version ?? undefined });
   }
 
-  restablecerRegla(tipoEvento: string): Observable<void> {
-    return this.delete(`${BASE}/reglas/${encodeURIComponent(tipoEvento)}`);
+  restablecerRegla(tipoEvento: string, version: number): Observable<Regla> {
+    const url = this.url(`${BASE}/reglas/${encodeURIComponent(tipoEvento)}?version=${version}`);
+    return this.http.delete<ApiResponse<Regla>>(url).pipe(map(response => response.datos));
   }
 
   remitente(): Observable<Remitente> {
@@ -94,8 +95,8 @@ export class NotificacionService extends BaseApiService {
     return this.post(`${BASE}/remitente/prueba`, { correo });
   }
 
-  envios({ estado, tipoEvento, pagina, tamano }: EnvioFiltros): Observable<PaginaNotificaciones<Envio>> {
-    return this.get(`${BASE}/envios`, { estado, tipoEvento, pagina, tamano });
+  envios(filtros: EnvioFiltros): Observable<PaginaNotificaciones<Envio>> {
+    return this.get(`${BASE}/envios`, { ...filtros });
   }
 
   envio(id: number): Observable<Envio> {

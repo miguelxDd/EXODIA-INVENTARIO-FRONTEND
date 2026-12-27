@@ -1,7 +1,7 @@
 .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
 .filter { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .filter label { font-size: 0.8125rem; color: var(--p-text-muted-color); }
-.filter p-select { width: 100%; }
+.filter p-select, .filter p-datepicker, .filter input { width: 100%; }
 .note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .empty-msg { text-align: center; padding: 2rem 1rem; color: var(--p-text-muted-color); }
 .muted { color: var(--p-text-muted-color); font-size: 0.875rem; }

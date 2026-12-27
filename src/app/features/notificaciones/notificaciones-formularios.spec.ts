@@ -5,6 +5,7 @@ import { NOTIFICACIONES_UI } from '@core/constants';
 import type { Envio, Plantilla, Regla, Remitente, TipoEvento } from '@core/models';
 import { NotificacionService, SessionService } from '@core/services';
 import { EnviosPageComponent } from './envios/envios-page.component';
+import { PreferenciasPageComponent } from './preferencias/preferencias-page.component';
 import { PlantillaDialogComponent } from './plantillas/plantilla-dialog.component';
 import { ReglasPageComponent } from './reglas/reglas-page.component';
 import { RemitentePageComponent } from './remitente/remitente-page.component';
@@ -32,7 +33,7 @@ describe('Notificaciones forms', () => {
     admin = true;
     api = jasmine.createSpyObj<NotificacionService>('NotificacionService', [
       'tipos', 'plantillas', 'actualizarPlantilla', 'crearPlantilla', 'reglas', 'guardarRegla', 'remitente',
-      'guardarRemitente', 'envios', 'reenviar',
+      'guardarRemitente', 'envios', 'reenviar', 'restablecerRegla', 'preferencias',
     ]);
     api.tipos.and.returnValue(of([tipo]));
     api.reglas.and.returnValue(of([regla]));
@@ -115,6 +116,56 @@ describe('Notificaciones forms', () => {
 
     expect(page.conflict()).toBeFalse();
     expect(page.editing()?.version).toBe(3);
+  });
+
+  it('should replace the row with the included rule when it is restored', () => {
+    api.restablecerRegla.and.returnValue(of({ ...tipo.reglaBase, tipoEvento: tipo.codigo, personalizada: false, version: null }));
+    const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
+
+    page.reset(regla);
+
+    expect(api.restablecerRegla).toHaveBeenCalledOnceWith(tipo.codigo, 2);
+    expect(page.rows()[0].rule.personalizada).toBeFalse();
+    expect(api.reglas).toHaveBeenCalledTimes(1);
+  });
+
+  it('should reload the rules when the restored one had changed', () => {
+    api.restablecerRegla.and.callFake(() => throwError(() => ({ status: 409, error: { detail: 'La regla fue modificada' } })));
+    const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
+
+    page.reset(regla);
+
+    expect(page.actionError()).toBe('La regla fue modificada');
+    expect(api.reglas).toHaveBeenCalledTimes(2);
+  });
+
+  it('should filter the sends by recipient and days', () => {
+    jasmine.clock().install();
+    api.envios.and.returnValue(of({ contenido: [], pagina: 0, tamano: 20, total: 0 }));
+    const page = TestBed.createComponent(EnviosPageComponent).componentInstance;
+    api.envios.calls.reset();
+
+    page.filters.patchValue({ destinatario: ' ana ' });
+    expect(api.envios).not.toHaveBeenCalled();
+    jasmine.clock().tick(300);
+    page.filters.patchValue({ desde: new Date(2026, 11, 1), hasta: new Date(2026, 11, 2) });
+    expect(api.envios.calls.mostRecent().args[0])
+      .toEqual(jasmine.objectContaining({ destinatario: 'ana', desde: '2026-12-01', hasta: '2026-12-02', pagina: 0 }));
+
+    api.envios.calls.reset();
+    page.filters.patchValue({ hasta: new Date(2026, 10, 1) });
+    expect(api.envios).not.toHaveBeenCalled();
+    expect(page.rangeInvalid()).toBeTrue();
+    jasmine.clock().uninstall();
+  });
+
+  it('should show an empty state when no notice can reach the user', () => {
+    api.preferencias.and.returnValue(of([]));
+    const fixture = TestBed.createComponent(PreferenciasPageComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(NOTIFICACIONES_UI.PREFERENCES.EMPTY);
+    expect(fixture.nativeElement.textContent).not.toContain(NOTIFICACIONES_UI.PREFERENCES.HINT);
   });
 
   it('should reject a wrong address in a rule', () => {

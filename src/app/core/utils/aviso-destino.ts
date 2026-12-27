@@ -1,39 +1,59 @@
 import type { AppModule } from '@core/constants/navigation.constants';
-import type { Aviso } from '@core/models/notificaciones.model';
+import type { Aviso, TipoReferencia } from '@core/models/notificaciones.model';
 
 export type AvisoDestino =
   | { commands: string[]; queryParams?: Record<string, string> }
   | { external: string };
 
+type Can = (module: AppModule) => boolean;
+type Internal = Extract<AvisoDestino, { commands: string[] }>;
+
 interface Screen {
   module: AppModule;
   commands: string[];
-  queryParams?: (aviso: Aviso) => Record<string, string> | undefined;
 }
 
-const orderNumber = (aviso: Aviso): Record<string, string> | undefined => {
-  const numero = /\bOC-\d{3,}\b/.exec(`${aviso.titulo} ${aviso.texto}`)?.[0];
-  return numero ? { numero } : undefined;
+const screen = (module: AppModule, commands: string[], can: Can, queryParams?: Record<string, string>): Internal | null =>
+  can(module) ? { commands, queryParams } : null;
+
+const RECORDS: Readonly<Record<TipoReferencia, (id: string, codigo: string, can: Can) => Internal | null>> = {
+  DTE: (id, _, can) => screen('facturacion', ['/facturacion', 'documentos'], can, { codigo: id }),
+  ORDEN_COMPRA: (id, _, can) => screen('compras', ['/compras', 'ordenes', id], can),
+  VENTA: (id, _, can) => screen('ventas', ['/ventas', 'ventas', id], can),
+  RECEPCION: (id, _, can) => screen('inventario', ['/operaciones', 'recepciones'], can, { id }),
+  AJUSTE: (id, _, can) => screen('inventario', ['/operaciones', 'ajustes'], can, { id }),
+  PRODUCTO: (id, codigo, can) => screen('inventario', ['/inventario', 'stock'], can, { productoId: id })
+    ?? screen('catalogo', ['/catalogo', 'productos'], can, { texto: codigo }),
+  LOTE: (id, _, can) => screen('inventario', ['/inventario', 'lotes', id], can),
+  // The jobs screen has no per-job view.
+  REPORTE: (_, __, can) => screen('reportes', ['/reportes', 'trabajos'], can),
+  IMPORTACION: (id, _, can) => screen('importacion', ['/importacion', id], can),
 };
 
-const ORDERS: Screen = { module: 'compras', commands: ['/compras', 'ordenes'], queryParams: orderNumber };
-const DOCUMENTS: Screen = { module: 'facturacion', commands: ['/facturacion', 'documentos'] };
-
+// For notices without a reference: the list where their subject lives.
 const SCREENS: Readonly<Record<string, Screen>> = {
-  'compras.orden.pendiente-aprobacion': ORDERS,
-  'compras.orden.aprobada': ORDERS,
+  'compras.orden.pendiente-aprobacion': { module: 'compras', commands: ['/compras', 'ordenes'] },
+  'compras.orden.aprobada': { module: 'compras', commands: ['/compras', 'ordenes'] },
   'inventario.stock.bajo-minimo': { module: 'inventario', commands: ['/inventario', 'stock'] },
   'inventario.lote.por-vencer': { module: 'inventario', commands: ['/inventario', 'lotes'] },
   'inventario.conciliacion.diferencia': { module: 'inventario', commands: ['/inventario', 'kardex'] },
-  'facturacion.dte.emitido': DOCUMENTS,
-  'facturacion.dte.rechazado': DOCUMENTS,
+  'facturacion.dte.emitido': { module: 'facturacion', commands: ['/facturacion', 'documentos'] },
+  'facturacion.dte.rechazado': { module: 'facturacion', commands: ['/facturacion', 'documentos'] },
   'reportes.reporte.listo': { module: 'reportes', commands: ['/reportes', 'trabajos'] },
   'importacion.importacion.terminada': { module: 'importacion', commands: ['/importacion', 'historial'] },
 };
 
-/** Screen of the event if the session may open it; otherwise the link that came with the notice. */
-export function avisoDestino(aviso: Aviso, can: (module: AppModule) => boolean): AvisoDestino | null {
-  const screen = SCREENS[aviso.tipoEvento];
-  if (screen && can(screen.module)) return { commands: screen.commands, queryParams: screen.queryParams?.(aviso) };
+/** Screen of the referenced record if the session may open it; otherwise the link that came with the notice. */
+export function avisoDestino(aviso: Aviso, can: Can): AvisoDestino | null {
+  const reference = aviso.referencia;
+  if (reference) {
+    // Ids are numbers or UUIDs; anything else must not end up in a path.
+    if (!reference.id || !/^[\w-]+$/.test(reference.id)) return null;
+    const record = RECORDS[reference.tipo]?.(reference.id, reference.codigo, can);
+    if (record) return record;
+  } else {
+    const list = SCREENS[aviso.tipoEvento];
+    if (list && can(list.module)) return { commands: list.commands };
+  }
   return aviso.enlace && /^https?:\/\//i.test(aviso.enlace) ? { external: aviso.enlace } : null;
 }

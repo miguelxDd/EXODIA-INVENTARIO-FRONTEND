@@ -46,7 +46,7 @@ describe('NoticeStream', () => {
     jasmine.clock().mockDate(new Date(2026, 11, 27));
     signals = [];
     handlers = jasmine.createSpyObj<NoticeStreamHandlers>('handlers',
-      ['open', 'connected', 'notice', 'unavailable', 'unauthorized']);
+      ['open', 'connected', 'notice', 'read', 'unavailable', 'unauthorized']);
     handlers.open.and.callFake(async signal => {
       signals.push(signal);
       return ok();

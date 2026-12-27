@@ -52,12 +52,16 @@ describe('NotificacionService', () => {
     service.guardarRegla('a.b', null, {
       alReceptor: true, correoAUsuarios: false, canales: [], modulos: [], correos: [], reenviarInciertos: false,
     }).subscribe();
+    service.restablecerRegla('a.b', 6).subscribe();
+    service.envios({ destinatario: 'ana', desde: '2026-12-01', hasta: '2026-12-02', pagina: 0, tamano: 20 }).subscribe();
     service.reenviar(8, 2).subscribe();
     service.cerrarEnvio(8, 2, 'listo').subscribe();
 
     requests.expectOne(r => r.method === 'PUT' && r.urlWithParams.endsWith('/plantillas/3?version=4')).flush({});
     requests.expectOne(r => r.method === 'DELETE' && r.url.endsWith('/plantillas/3?version=4')).flush({});
     expectUrl('/reglas/a.b').flush({});
+    requests.expectOne(r => r.method === 'DELETE' && r.url.endsWith('/reglas/a.b?version=6')).flush({});
+    expectUrl('/envios?destinatario=ana&desde=2026-12-01&hasta=2026-12-02&pagina=0&tamano=20').flush({});
     expectUrl('/envios/8/reenviar?version=2').flush({});
     expect(expectUrl('/envios/8/cerrar?version=2').request.body).toEqual({ motivo: 'listo' });
   });

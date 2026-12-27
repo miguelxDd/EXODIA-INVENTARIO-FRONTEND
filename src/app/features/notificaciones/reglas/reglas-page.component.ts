@@ -224,7 +224,7 @@ export class ReglasPageComponent {
     this.saveError.set('');
     this.api.guardarRegla(rule.tipoEvento, rule.version, this.payload()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => {
-        this.rules.update(rules => rules.map(r => r.tipoEvento === saved.tipoEvento ? saved : r));
+        this.replace(saved);
         this.saving.set(false);
         this.editing.set(null);
         this.notice.set(UI.SAVED);
@@ -263,14 +263,29 @@ export class ReglasPageComponent {
   }
 
   reset(rule: Regla): void {
+    if (rule.version === null || !this.canWrite()) return;
     this.notice.set('');
     this.actionError.set('');
-    this.api.restablecerRegla(rule.tipoEvento).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+    this.api.restablecerRegla(rule.tipoEvento, rule.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: restored => {
+        this.replace(restored);
         this.notice.set(UI.RESTORED);
-        this.load();
       },
-      error: error => this.actionError.set(notificacionError(error, UI.SAVE_ERROR)),
+      error: error => {
+        this.actionError.set(notificacionError(error, UI.SAVE_ERROR));
+        if (errorStatus(error) === 409) this.reloadRules();
+      },
+    });
+  }
+
+  private replace(rule: Regla): void {
+    this.rules.update(rules => rules.map(r => r.tipoEvento === rule.tipoEvento ? rule : r));
+  }
+
+  private reloadRules(): void {
+    this.api.reglas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: rules => this.rules.set(rules),
+      error: error => this.loadError.set(notificacionError(error, UI.LOAD_ERROR)),
     });
   }
 

@@ -5,12 +5,23 @@ export interface PaginaNotificaciones<T> {
   total: number;
 }
 
+export type TipoReferencia =
+  | 'DTE' | 'ORDEN_COMPRA' | 'VENTA' | 'RECEPCION' | 'AJUSTE' | 'PRODUCTO' | 'LOTE' | 'REPORTE' | 'IMPORTACION';
+
+export interface ReferenciaAviso {
+  tipo: TipoReferencia;
+  codigo: string;
+  /** Identifier in the owning service; for a DTE, its generation code. */
+  id: string | null;
+}
+
 export interface Aviso {
   id: number;
   tipoEvento: string;
   titulo: string;
   texto: string;
   enlace: string | null;
+  referencia: ReferenciaAviso | null;
   creadoEn: string;
   leido: boolean;
 }
@@ -128,6 +139,9 @@ export interface Envio {
 export interface EnvioFiltros {
   estado?: EstadoEnvio;
   tipoEvento?: string;
+  destinatario?: string;
+  desde?: string;
+  hasta?: string;
   pagina: number;
   tamano: number;
 }

@@ -26,7 +26,7 @@ const keyOf = (item: Pick<Preferencia, 'tipoEvento' | 'canal'>) => `${item.tipoE
       </div>
       <a routerLink="/notificaciones">{{ ui.BACK }}</a>
     </div>
-    <p class="hint">{{ ui.HINT }}</p>
+    @if (events().length) { <p class="hint">{{ ui.HINT }}</p> }
 
     @if (loading()) {
       <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [ariaLabel]="ui.TITLE" /></div>

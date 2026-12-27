@@ -19,6 +19,19 @@
     <p-select inputId="send-type" formControlName="tipoEvento" [options]="typeOptions()" optionLabel="label" optionValue="value"
       [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.FILTER_TYPE_ALL" appendTo="body" />
   </div>
+  <div class="filter">
+    <label for="send-recipient">{{ ui.FILTER_RECIPIENT }}</label>
+    <input pInputText id="send-recipient" type="search" formControlName="destinatario" maxlength="254" autocomplete="off"
+      [placeholder]="ui.FILTER_RECIPIENT_HINT" />
+  </div>
+  <div class="filter">
+    <label for="send-from">{{ ui.FILTER_FROM }}</label>
+    <p-datepicker inputId="send-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+  </div>
+  <div class="filter">
+    <label for="send-to">{{ ui.FILTER_TO }}</label>
+    <p-datepicker inputId="send-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+  </div>
   @if (hasFilters()) {
     <div><p-button [label]="ui.CLEAR" icon="pi pi-filter-slash" severity="secondary" [text]="true" (onClick)="clearFilters()" /></div>
   }
@@ -33,7 +46,9 @@
 @if (notice()) { <p-message severity="success" role="status" [text]="notice()" /> }
 @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()" /> }
 
-@if (loading()) {
+@if (rangeInvalid()) {
+  <p-message severity="error" role="alert" [text]="ui.RANGE_ERROR" />
+} @else if (loading()) {
   <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [ariaLabel]="ui.TITLE" /></div>
 } @else if (loadError()) {
   <div class="note" role="alert">

@@ -1,18 +1,20 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet, formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { Subscription } from 'rxjs';
+import { Subscription, debounce, of, timer } from 'rxjs';
 import {
   CANAL_LABELS, ENVIO_ESTADO_LABELS, ENVIO_ESTADO_SEVERITY, NOTIFICACIONES_UI, TIPO_CORREO_PRUEBA,
 } from '@core/constants';
@@ -22,6 +24,8 @@ import { MotivoDialogComponent } from '../motivo-dialog.component';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
 
 const PAGE_SIZE = 20;
+const TYPING_MS = 300;
+const day = (date: Date | null) => date ? formatDate(date, 'yyyy-MM-dd', 'en-US') : undefined;
 const UI = NOTIFICACIONES_UI.SENDS;
 const COMMON = NOTIFICACIONES_UI.COMMON;
 
@@ -30,7 +34,8 @@ const COMMON = NOTIFICACIONES_UI.COMMON;
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
   imports: [
-    DatePipe, NgTemplateOutlet, ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DialogModule, MessageModule,
+    DatePipe, NgTemplateOutlet, ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DatePickerModule, DialogModule,
+    InputTextModule, MessageModule,
     PaginatorModule, ProgressSpinnerModule, SelectModule, TableModule, TagModule, MotivoDialogComponent,
   ],
   templateUrl: './envios-page.component.html',
@@ -55,9 +60,16 @@ export class EnviosPageComponent {
   readonly filters = new FormGroup({
     estado: new FormControl<EstadoEnvio | null>(null),
     tipoEvento: new FormControl<string | null>(null),
+    destinatario: new FormControl<string | null>(null),
+    desde: new FormControl<Date | null>(null),
+    hasta: new FormControl<Date | null>(null),
   });
   private readonly values = toSignal(this.filters.valueChanges, { initialValue: this.filters.value });
   readonly hasFilters = computed(() => Object.values(this.values()).some(value => !!value));
+  readonly rangeInvalid = computed(() => {
+    const { desde, hasta } = this.values();
+    return !!desde && !!hasta && day(desde)! > day(hasta)!;
+  });
 
   private readonly items = signal<Envio[]>([]);
   readonly total = signal(0);
@@ -79,7 +91,16 @@ export class EnviosPageComponent {
   });
 
   constructor() {
-    this.filters.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
+    let typed = '';
+    this.filters.valueChanges.pipe(
+      // Only the typed address waits; the other filters apply at once.
+      debounce(({ destinatario }) => {
+        const typing = !!destinatario && destinatario !== typed;
+        typed = destinatario ?? '';
+        return typing ? timer(TYPING_MS) : of(0);
+      }),
+      takeUntilDestroyed(),
+    ).subscribe(() => this.reload());
     this.loadTypes();
     this.load();
   }
@@ -94,12 +115,19 @@ export class EnviosPageComponent {
 
   load(): void {
     this.request?.unsubscribe();
-    this.loading.set(true);
     this.loadError.set('');
-    const { estado, tipoEvento } = this.filters.getRawValue();
+    const { estado, tipoEvento, destinatario, desde, hasta } = this.filters.getRawValue();
+    if (this.rangeInvalid()) {
+      this.loading.set(false);
+      return;
+    }
+    this.loading.set(true);
     this.request = this.api.envios({
       estado: estado ?? undefined,
       tipoEvento: tipoEvento ?? undefined,
+      destinatario: destinatario?.trim() || undefined,
+      desde: day(desde),
+      hasta: day(hasta),
       pagina: this.first() / PAGE_SIZE,
       tamano: PAGE_SIZE,
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

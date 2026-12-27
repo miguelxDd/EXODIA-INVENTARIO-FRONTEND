@@ -14,7 +14,7 @@ describe('NotificacionesBellComponent', () => {
     markAll = jasmine.createSpy('markAll').and.returnValue(of(undefined));
     const api = jasmine.createSpyObj<NotificacionService>('NotificacionService', ['bandeja']);
     api.bandeja.and.returnValue(of({
-      contenido: [{ id: 41, tipoEvento: 'x', titulo: 'Stock bajo', texto: 'Quedan 3', enlace: null, creadoEn: '2026-12-27T00:00:00Z', leido: false }],
+      contenido: [{ id: 41, tipoEvento: 'x', titulo: 'Stock bajo', texto: 'Quedan 3', enlace: null, referencia: { tipo: 'VENTA', codigo: 'VE-000008', id: null }, creadoEn: '2026-12-27T00:00:00Z', leido: false }],
       pagina: 0, tamano: 8, total: 1,
     }));
     TestBed.configureTestingModule({
@@ -40,6 +40,8 @@ describe('NotificacionesBellComponent', () => {
     const panel = document.querySelector<HTMLElement>('[role="dialog"][aria-labelledby="notices-title"]')!;
 
     expect(panel.textContent).toContain('Stock bajo');
+    expect(panel.textContent).toContain('VE-000008');
+    expect(panel.querySelector('.reference--link')).toBeNull();
     expect(panel.textContent).not.toContain('41');
     expect(document.activeElement).toBe(panel);
 
