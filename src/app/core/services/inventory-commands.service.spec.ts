@@ -38,6 +38,13 @@ describe('Inventory commands', () => {
     expect(close.request.body).toEqual({ motivo: 'Sin existencias' });
   });
 
+  it('closes a transfer with shortages under an Idempotency-Key', () => {
+    TestBed.inject(TransferenciaService).cerrarConFaltantes(4, { motivo: 'Se perdió en ruta' }, 'x1').subscribe();
+    const request = http.expectOne(r => r.url.endsWith('/api/v1/transferencias/4/cierre-forzado')).request;
+    expect(request.method).toBe('PATCH');
+    expect(request.headers.get('Idempotency-Key')).toBe('x1');
+  });
+
   it('builds label sources per kind and format', () => {
     const labels = TestBed.inject(EtiquetaService);
     labels.contenedor(7, 'c').png().subscribe();

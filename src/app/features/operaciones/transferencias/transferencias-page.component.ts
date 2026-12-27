@@ -18,6 +18,8 @@ import { TransferenciaResponse, PaginaResponse } from '@core/models';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TransferenciaFormDialogComponent } from './transferencia-form-dialog.component';
 import { TransferenciaReceiveDialogComponent } from './transferencia-receive-dialog.component';
+import { TransferenciaShortageDialogComponent } from './transferencia-shortage-dialog.component';
+import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 type TransferAction = 'confirm' | 'dispatch' | 'cancel';
@@ -32,6 +34,7 @@ type TransferenciaRow = TransferenciaResponse & {
   canDispatch: boolean;
   canReceive: boolean;
   canCancel: boolean;
+  canCloseShort: boolean;
   confirmLoading: boolean;
   dispatchLoading: boolean;
   cancelLoading: boolean;
@@ -50,6 +53,7 @@ const SEVERITY: Record<string, TagSeverity> = {
   imports: [BodegaLabelComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ProductoLabelComponent, TransferenciaFormDialogComponent, TransferenciaReceiveDialogComponent,
+    TransferenciaShortageDialogComponent, DocumentRefComponent,
   ],
   providers: [ConfirmationService],
   template: `
@@ -135,6 +139,10 @@ const SEVERITY: Record<string, TagSeverity> = {
                 <p-button icon="pi pi-inbox" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.RECEIVE" [ariaLabel]="ui.RECEIVE"
                   [disabled]="t.actionsDisabled" (onClick)="openReceive(t)" />
               }
+              @if (t.canCloseShort) {
+                <p-button icon="pi pi-lock" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CLOSE_SHORT" [ariaLabel]="ui.CLOSE_SHORT"
+                  [disabled]="t.actionsDisabled" (onClick)="openShortage(t)" />
+              }
               @if (t.canCancel) {
                 <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
                   [loading]="t.cancelLoading" [disabled]="t.actionsDisabled" (onClick)="askCancel(t.id)" />
@@ -146,6 +154,11 @@ const SEVERITY: Record<string, TagSeverity> = {
           <tr>
             <td></td>
             <td colspan="8">
+              @if (t.motivoCierre) {
+                <p class="note"><strong>{{ ui.CLOSED_REASON }}:</strong> {{ t.motivoCierre }}</p>
+                <p class="note"><strong>{{ ui.CLOSED_AT }}:</strong> {{ t.fechaCierre | date:'short' }}
+                  · <strong>{{ ui.CLOSED_ADJUSTMENT }}:</strong> <app-document-ref type="AJUSTE" [id]="t.ajusteCierreId" /></p>
+              }
               <table class="lines-table">
                 <thead>
                   <tr>
@@ -172,12 +185,14 @@ const SEVERITY: Record<string, TagSeverity> = {
 
       <app-transferencia-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
       <app-transferencia-receive-dialog [(visible)]="receiveVisible" [transferencia]="receiving()" (received)="onReceived($event)" />
+      <app-transferencia-shortage-dialog [(visible)]="shortageVisible" [transferencia]="shortage()" (closed)="onClosedShort($event)" />
       <p-confirmdialog />
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .actions { white-space: nowrap; }
+    .note { margin: 0.25rem 0.75rem; overflow-wrap: anywhere; }
     .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .lines-table th, .lines-table td { text-align: left; padding: 0.25rem 0.75rem; }
     .lines-table .num { text-align: right; }
@@ -198,6 +213,8 @@ export class TransferenciasPageComponent implements OnInit {
   private readonly requests = new Subject<number>();
   readonly formVisible = signal(false);
   readonly receiveVisible = signal(false);
+  readonly shortageVisible = signal(false);
+  readonly shortage = signal<TransferenciaResponse | null>(null);
   readonly receiving = signal<TransferenciaResponse | null>(null);
   readonly datos = signal<PaginaResponse<TransferenciaResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
@@ -234,6 +251,7 @@ export class TransferenciasPageComponent implements OnInit {
         canDispatch: state === 'CONFIRMADO',
         canReceive: state === 'EN_TRANSITO' || state === 'RECIBIDO_PARCIAL',
         canCancel: state === 'BORRADOR' || state === 'CONFIRMADO',
+        canCloseShort: state === 'EN_TRANSITO' || state === 'RECIBIDO_PARCIAL',
         confirmLoading: is('confirm'),
         dispatchLoading: is('dispatch'),
         cancelLoading: is('cancel'),
@@ -282,6 +300,17 @@ export class TransferenciasPageComponent implements OnInit {
   openReceive(transfer: TransferenciaResponse): void {
     this.receiving.set(transfer);
     this.receiveVisible.set(true);
+  }
+
+  openShortage(transfer: TransferenciaResponse): void {
+    this.feedback.set(null);
+    this.shortage.set(transfer);
+    this.shortageVisible.set(true);
+  }
+
+  onClosedShort(updated: TransferenciaResponse): void {
+    this.replace(updated);
+    this.feedback.set({ severity: 'success', text: this.ui.CLOSE_SHORT_SUCCESS(updated.numeroTransferencia) });
   }
 
   confirmTransfer(id: number): void {

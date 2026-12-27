@@ -13,6 +13,9 @@ export interface TransferenciaResponse {
   lineas: TransferenciaLineaResponse[];
   contenedores: TransferenciaContenedorResponse[];
   creadoEn: string;
+  motivoCierre?: string;
+  fechaCierre?: string;
+  ajusteCierreId?: number;
 }
 
 export interface TransferenciaLineaResponse {
@@ -55,4 +58,9 @@ export interface RecibirTransferenciaRequest {
 export interface RecepcionContenedorRequest {
   contenedorId: number;
   cantidadRecibida?: number;
+}
+
+export interface CierreForzadoRequest {
+  motivo: string;
+  motivoAjusteId?: number;
 }

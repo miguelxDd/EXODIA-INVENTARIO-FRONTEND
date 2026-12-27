@@ -33,3 +33,9 @@ export interface AjusteLineaRequest {
   cantidadNueva?: number;
   precioNuevo?: number;
 }
+
+export interface MotivoAjuste {
+  id: number;
+  codigo: string;
+  nombre: string;
+}

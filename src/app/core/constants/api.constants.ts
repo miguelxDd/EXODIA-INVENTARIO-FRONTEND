@@ -18,6 +18,7 @@ export const API = {
   RECEPCIONES: '/api/v1/recepciones',
   TRANSFERENCIAS: '/api/v1/transferencias',
   AJUSTES: '/api/v1/ajustes',
+  MOTIVOS_AJUSTE: '/api/v1/motivos-ajuste',
   PICKING: '/api/v1/picking',
   CONTEOS: '/api/v1/conteos',
   MOVIMIENTOS: '/api/v1/movimientos/contenedores',

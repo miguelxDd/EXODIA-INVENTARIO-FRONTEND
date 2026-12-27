@@ -14,11 +14,11 @@ export {
 export {
   TransferenciaResponse, TransferenciaLineaResponse, TransferenciaContenedorResponse,
   CrearTransferenciaRequest, TransferenciaLineaRequest,
-  RecibirTransferenciaRequest, RecepcionContenedorRequest
+  RecibirTransferenciaRequest, RecepcionContenedorRequest, CierreForzadoRequest
 } from './transferencia.model';
 export {
   AjusteResponse, AjusteLineaResponse,
-  CrearAjusteRequest, AjusteLineaRequest
+  CrearAjusteRequest, AjusteLineaRequest, MotivoAjuste
 } from './ajuste.model';
 export {
   OrdenPickingResponse, PickingLineaResponse, PickingLineaAsignacionResponse,

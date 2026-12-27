@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
 import {
   TransferenciaResponse,
   CrearTransferenciaRequest,
   RecibirTransferenciaRequest,
   PaginaResponse,
+  CierreForzadoRequest,
+  ApiResponse,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -38,5 +40,12 @@ export class TransferenciaService extends BaseApiService {
 
   cancelar(id: number): Observable<TransferenciaResponse> {
     return this.patch<TransferenciaResponse>(`${API.TRANSFERENCIAS}/${id}/cancelar`);
+  }
+
+  cerrarConFaltantes(id: number, request: CierreForzadoRequest, idempotencyKey: string): Observable<TransferenciaResponse> {
+    return this.http
+      .patch<ApiResponse<TransferenciaResponse>>(this.url(`${API.TRANSFERENCIAS}/${id}/cierre-forzado`), request,
+        { headers: { 'Idempotency-Key': idempotencyKey } })
+      .pipe(map(r => r.datos));
   }
 }
