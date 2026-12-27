@@ -12,9 +12,10 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
-import { OrdenCompra, RecepcionResponse } from '@core/models';
-import { OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
+import { CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
+import { LineaOrdenCompra, OrdenCompra, RecepcionResponse } from '@core/models';
+import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
+import { CantidadCapturada, baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from './iso-date.pipe';
@@ -24,7 +25,7 @@ import { UiError } from './orden-utils';
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ConfirmationService, MessageService],
+  providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DecimalPipe, IsoDatePipe, OrdenEstadoTagComponent,
@@ -102,10 +103,20 @@ import { UiError } from './orden-utils';
             <ng-template #body let-line>
               <tr>
                 <td><app-producto-label [id]="line.productoId" /></td>
-                <td class="num">{{ line.cantidad | number: '1.0-4' }}</td>
-                <td class="num">{{ line.cantidadRecibida | number: '1.0-4' }}</td>
-                <td class="num"><strong>{{ line.saldo | number: '1.0-4' }}</strong></td>
-                <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
+                <td class="num">{{ quantityText(line.cantidad, line.unidadNombre) }}
+                  @if (equivalence(line, line.cantidadBase); as text) { <small class="muted base">{{ text }}</small> }
+                </td>
+                <td class="num">{{ quantityText(line.cantidadRecibida, line.unidadNombre) }}
+                  @if (equivalence(line, line.recibidaBase); as text) { <small class="muted base">{{ text }}</small> }
+                </td>
+                <td class="num"><strong>{{ quantityText(line.saldo, line.unidadNombre) }}</strong>
+                  @if (equivalence(line, line.saldoBase); as text) { <small class="muted base">{{ text }}</small> }
+                </td>
+                <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}
+                  @if (line.factor && line.factor !== 1) {
+                    <small class="muted base">{{ ui.COLUMNS.PRICE_PER_BASE((line.precioBase | currency: 'USD' : 'symbol' : '1.2-6') ?? '', units.baseName(line.productoId) ?? baseFallback) }}</small>
+                  }
+                </td>
                 <td class="num">{{ line.cantidad * line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
               </tr>
             </ng-template>
@@ -131,6 +142,7 @@ import { UiError } from './orden-utils';
     .summary .wide { grid-column: 1 / -1; }
     h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
     .num { text-align: right; white-space: nowrap; }
+    .base { display: block; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
   `,
 })
@@ -142,6 +154,9 @@ export class OrdenDetailPageComponent {
   private readonly toast = inject(MessageService);
   private readonly router = inject(Router);
   readonly session = inject(SessionService);
+  readonly units = inject(EquivalenciaCacheService);
+  readonly quantityText = quantityText;
+  readonly baseFallback = CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK;
 
   readonly ui = COMPRAS_UI.DETAIL;
   readonly receipt = COMPRAS_UI.RECEIPT;
@@ -227,6 +242,11 @@ export class OrdenDetailPageComponent {
     this.refresh();
   }
 
+  equivalence(line: LineaOrdenCompra, baseQuantity: number | undefined): string | null {
+    const captured: CantidadCapturada = { cantidad: line.cantidad, factor: line.factor, cantidadBase: baseQuantity };
+    return baseEquivalence(captured, this.units.baseName(line.productoId));
+  }
+
   private run(action$: Observable<OrdenCompra>, successMessage: string): void {
     this.acting.set(true);
     this.actionError.set(null);
@@ -266,5 +286,6 @@ export class OrdenDetailPageComponent {
 
   private resolveNames(order: OrdenCompra): void {
     this.productCache.ensure(order.lineas.map(l => l.productoId));
+    this.units.ensure(order.lineas.filter(l => l.factor != null && l.factor !== 1).map(l => l.productoId));
   }
 }

@@ -63,6 +63,7 @@ export const INVENTARIO_UI = {
     ORDER_LIST_ERROR: 'No se pudo cargar la lista de órdenes. Elige otro tipo de recepción o reintenta más tarde.',
     ORDER_NOTHING_PENDING: 'La orden ya no tiene saldo pendiente por recibir.',
     ORDER_LINE_HINT: 'Saldo pendiente:',
+    ORDER_REFERENCE: (captured: string, base: string) => `En la orden: ${captured} ${base}`,
     ORDER_QTY_OVER: 'No puedes recibir más que el saldo pendiente de la orden.',
     ORDER_BALANCE: 'saldo',
     ORDER_STATES: { APROBADA: 'Aprobada', PARCIAL: 'Parcial' } as Readonly<Record<string, string>>,

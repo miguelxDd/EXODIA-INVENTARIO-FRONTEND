@@ -14,11 +14,12 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { PROMOCIONES_UI } from '@core/constants';
 import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
-import { Venta } from '@core/models';
+import { LineaVenta, Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { lineIssues } from './line-checks';
+import { baseEquivalence, optionBody, optionKey, quantityText } from '@core/utils/unidad-opcion';
 import {
-  AccionVenta, ProductoCacheService, SessionService, VentaService,
+  AccionVenta, EquivalenciaCacheService, ProductoCacheService, SessionService, VentaService,
 } from '@core/services';
 import { DtePrintComponent } from '@shared/components/dte-print/dte-print.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -30,7 +31,7 @@ import { UiError, serverDetail } from './venta-utils';
 @Component({
   selector: 'app-venta-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ConfirmationService, MessageService],
+  providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
@@ -141,7 +142,9 @@ import { UiError, serverDetail } from './venta-utils';
                     </small>
                   }
                 </td>
-                <td class="num">{{ line.cantidad | number: '1.0-4' }}</td>
+                <td class="num">{{ quantityText(line.cantidad, line.unidadNombre) }}
+                  @if (equivalence(line); as text) { <small class="muted promo">{{ text }}</small> }
+                </td>
                 <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
                 <td class="num">{{ (line.descuento ?? 0) + (line.descuentoPromocion ?? 0) | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                 <td class="num">{{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
@@ -240,6 +243,8 @@ export class VentaDetailPageComponent {
   private readonly toast = inject(MessageService);
   private readonly router = inject(Router);
   readonly session = inject(SessionService);
+  private readonly units = inject(EquivalenciaCacheService);
+  readonly quantityText = quantityText;
 
   readonly ui = VENTAS_UI.DETAIL;
   readonly common = VENTAS_UI.COMMON;
@@ -369,6 +374,7 @@ export class VentaDetailPageComponent {
     this.checking.set(true);
     forkJoin(sale.lineas.map((line, index) => this.ventas.preparacion({
       productoId: line.productoId,
+      ...optionBody(line),
       clienteId: sale.clienteId,
       bodegaId: sale.bodegaId,
       tipoDocumento: sale.tipoDocumento,
@@ -376,15 +382,26 @@ export class VentaDetailPageComponent {
     }).pipe(
       map(data => {
         const label = `Línea ${index + 1} (${data.sku ?? data.nombre}):`;
-        const unit = data.unidadId === line.unidadId ? [] : [this.lineUi.WRONG_UNIT];
-        const issues = lineIssues(data, line.cantidad).filter(i => i.blocksConfirm).map(i => i.text);
+        const sellable = !data.opciones || data.opciones.some(o => optionKey(o) === optionKey(line));
+        const unit = sellable ? [] : [this.lineUi.WRONG_UNIT];
+        const requested = sale.lineas.filter(l => l.productoId === line.productoId)
+          .reduce((sum, l) => sum + (l.cantidadBase ?? l.cantidad), 0);
+        const issues = lineIssues(data, requested).filter(i => i.blocksConfirm).map(i => i.text);
         return [...unit, ...issues].map(text => `${label} ${text}`);
       }),
-      catchError(() => { this.checkFailed.set(true); return of([] as string[]); }),
+      catchError((err: UiError) => {
+        if (err.status === 422) return of([`Línea ${index + 1}: ${this.lineUi.WRONG_UNIT}`]);
+        this.checkFailed.set(true);
+        return of([] as string[]);
+      }),
     ))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(results => {
       this.blockers.set(results.flat());
       this.checking.set(false);
     });
+  }
+
+  equivalence(line: LineaVenta): string | null {
+    return baseEquivalence(line, this.units.baseName(line.productoId));
   }
 
   openPdf(code: string): void {
@@ -472,5 +489,6 @@ export class VentaDetailPageComponent {
 
   private resolveNames(sale: Venta): void {
     this.productCache.ensure(sale.lineas.map(l => l.productoId));
+    this.units.ensure(sale.lineas.filter(l => l.factor != null && l.factor !== 1).map(l => l.productoId));
   }
 }

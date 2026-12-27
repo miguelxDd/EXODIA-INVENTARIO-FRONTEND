@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { PreparacionLinea } from '@core/models';
+import { PreparacionLinea, UnidadSeleccion } from '@core/models';
 import { BodegaService, ProductoService, VentaService } from '@core/services';
 import { VentaFormPageComponent } from './venta-form-page.component';
 
@@ -81,6 +81,50 @@ describe('VentaFormPageComponent', () => {
     component.form.controls.cupon.setValue(' dos ');
     const request = component.calculationRequest()!;
     expect(request.cupon).toBe('dos');
-    expect(request.lineas).toEqual([{ productoId: 2, cantidad: 3, precioUnitario: 2.5, descuento: 0 }]);
+    expect(request.lineas).toEqual([{ productoId: 2, unidadId: 3, cantidad: 3, precioUnitario: 2.5, descuento: 0 }]);
+  });
+
+  const unit = (patch: Partial<UnidadSeleccion>): UnidadSeleccion =>
+    ({ nombre: 'Blíster ×10', factor: 10, decimales: 0, cantidadBase: 30, error: null, ...patch });
+
+  it('prices the line again when another presentation is chosen', () => {
+    const component = create();
+    add(component, 1);
+    const line = component.lines.at(0);
+    component.onUnit(line, unit({ unidadId: 3, factor: 1, cantidadBase: 1 }));
+    line.controls.precioUnitario.setValue(9);
+    line.controls.precioUnitario.markAsDirty();
+    ventas.preparacion.and.returnValue(of({ ...data, unidadId: null, presentacionId: 7, precioSugerido: 25 }));
+    component.onUnit(line, unit({ presentacionId: 7 }));
+    expect(ventas.preparacion.calls.mostRecent().args[0].presentacionId).toBe(7);
+    expect(line.controls.precioUnitario.value).toBe(25);
+    expect(line.controls.unidadId.value).toBeNull();
+    expect(component.calculationRequest()!.lineas[0].presentacionId).toBe(7);
+  });
+
+  it('compares the stock in base units', () => {
+    const component = create();
+    add(component, 3);
+    component.onUnit(component.lines.at(0), unit({ presentacionId: 7 }));
+    expect(component.blocked()).toBeTrue();
+  });
+
+  it('does not save while a unit is still being calculated', () => {
+    const component = create();
+    component.form.patchValue({ clienteId: 1, bodegaId: 1 });
+    add(component, 1);
+    component.onUnit(component.lines.at(0), null);
+    component.save();
+    expect(ventas.crear).not.toHaveBeenCalled();
+    expect(component.saveError()).toBeTruthy();
+  });
+
+  it('warns only when the requested option is replaced on the first answer', () => {
+    const component = create();
+    add(component, 1);
+    const line = component.lines.at(0);
+    component.onUnit(line, unit({ unidadId: 3, factor: 1, cantidadBase: 1 }));
+    component.onUnit(line, unit({ presentacionId: 7, cantidadBase: 10 }));
+    expect(component.views()[0]!.unitChanged).toBeFalse();
   });
 });

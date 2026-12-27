@@ -12,6 +12,7 @@ export interface DteLineaResponse {
   sku: string | null;
   unidadBaseId: number | null;
   tratamientoIva: string | null;
+  unidadNombre?: string | null;
 }
 
 export interface DteResponse {

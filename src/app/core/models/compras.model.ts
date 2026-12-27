@@ -20,10 +20,20 @@ export interface OrdenCompraResumen {
 export interface LineaOrdenCompra {
   id: number;
   productoId: number;
+  unidadId?: number | null;
+  presentacionId?: number | null;
+  unidadNombre?: string | null;
+  factor?: number;
+  unidadBaseId?: number;
   cantidad: number;
+  cantidadBase?: number;
   precioUnitario: number;
+  precioBase?: number;
   cantidadRecibida: number;
+  recibidaBase?: number;
   saldo: number;
+  // Pending in the base unit: what a reception declares.
+  saldoBase?: number;
 }
 
 export interface OrdenCompra extends OrdenCompraResumen {
@@ -37,6 +47,8 @@ export interface OrdenCompra extends OrdenCompraResumen {
 
 export interface LineaOrdenCompraRequest {
   productoId: number;
+  unidadId?: number;
+  presentacionId?: number;
   cantidad: number;
   precioUnitario: number;
 }

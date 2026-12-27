@@ -131,7 +131,7 @@
           <tr>
             <td>{{ l.numItem }}</td>
             <td>{{ l.descripcion }}</td>
-            <td class="num">{{ l.cantidad }}</td>
+            <td class="num">{{ l.cantidad }}@if (l.unidadNombre) { {{ l.unidadNombre }} }</td>
             <td class="num">{{ l.precioUnitario | currency: 'USD' }}</td>
             <td class="num">{{ l.ventaGravada | currency: 'USD' }}</td>
             <td class="num">{{ l.ventaExenta | currency: 'USD' }}</td>

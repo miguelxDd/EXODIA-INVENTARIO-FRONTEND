@@ -8,6 +8,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
@@ -15,11 +16,13 @@ import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { map, startWith } from 'rxjs';
 import { COMPRAS_UI, SCAN_UI } from '@core/constants';
-import { BodegaResponse, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback } from '@core/models';
+import { BodegaResponse, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, UnidadSeleccion } from '@core/models';
 import { BodegaService, OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
+import { optionBody } from '@core/utils/unidad-opcion';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { UiError, fromIsoDate, roundQuantity, serverDetail, toIsoDate } from './orden-utils';
@@ -29,6 +32,8 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
+  unidadId: FormControl<number | null>;
+  presentacionId: FormControl<number | null>;
   cantidad: FormControl<number | null>;
   precioUnitario: FormControl<number | null>;
 }>;
@@ -44,6 +49,8 @@ type OrderForm = FormGroup<{
 
 const newLine = (): LineForm => new FormGroup({
   productoId: new FormControl<number | null>(null, Validators.required),
+  unidadId: new FormControl<number | null>(null),
+  presentacionId: new FormControl<number | null>(null),
   cantidad: new FormControl<number | null>(null, [Validators.required, Validators.min(0.0001)]),
   precioUnitario: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
 });
@@ -63,9 +70,9 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
   selector: 'app-orden-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, FormSectionComponent, 
-    ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, MessageModule, ProgressSpinnerModule,
+    ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
-    ScanScopeBarComponent, ScanInputDirective,
+    ScanScopeBarComponent, ScanInputDirective, UnidadPickerComponent,
   ],
   template: `
     <div class="page-header">
@@ -133,10 +140,19 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
                 <app-form-field class="product" [label]="ui.PRODUCT" [for]="'oc-prod-' + i" [control]="line.controls.productoId">
                   <app-producto-picker formControlName="productoId" [inputId]="'oc-prod-' + i" />
                 </app-form-field>
+                <div class="form-field">
+                  <label [for]="'oc-uni-' + i">{{ ui.UNIT }}</label>
+                  @if (line.controls.productoId.value !== null) {
+                    <app-unidad-picker [inputId]="'oc-uni-' + i" [productoId]="line.controls.productoId.value" uso="compra"
+                      [cantidad]="line.controls.cantidad.value" [initial]="initialOf(line)" (selectionChange)="onUnit(line, $event)" />
+                  } @else {
+                    <input pInputText class="unit" [id]="'oc-uni-' + i" [value]="ui.UNIT_PENDING" readonly />
+                  }
+                </div>
                 <app-form-field [label]="ui.QUANTITY" [for]="'oc-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
                   <p-inputNumber [inputId]="'oc-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
                 </app-form-field>
-                <app-form-field [label]="ui.UNIT_PRICE" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
+                <app-form-field [label]="priceLabel(line)" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
                   <p-inputNumber [inputId]="'oc-precio-' + i" formControlName="precioUnitario" [min]="0"
                     mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
                 </app-form-field>
@@ -175,11 +191,12 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
       grid-template-columns: 1fr;
     }
     .subtotal { justify-content: center; }
+    .unit { width: 100%; background: var(--p-content-hover-background); }
     .total-row {
       display: flex; justify-content: flex-end; gap: 1rem; align-items: baseline; margin-top: 1rem; font-size: 1.1rem;
     }
-    @container (min-width: 48rem) {
-      .line { grid-template-columns: minmax(14rem, 3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+    @container (min-width: 60rem) {
+      .line { grid-template-columns: minmax(12rem, 2.4fr) minmax(10rem, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .9fr) auto; }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
     }
@@ -219,7 +236,7 @@ export class OrdenFormPageComponent {
     fechaEmision: new FormControl<Date | null>(new Date(), Validators.required),
     fechaEntregaEsperada: new FormControl<Date | null>(null),
     observaciones: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
-    lineas: new FormArray<LineForm>([newLine()], { validators: [Validators.required, uniqueProducts] }),
+    lineas: new FormArray<LineForm>([], { validators: [Validators.required, uniqueProducts] }),
   }, { validators: [datesInOrder] });
 
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
@@ -232,6 +249,9 @@ export class OrdenFormPageComponent {
     this.value().lineas.map(l => roundQuantity((l.cantidad ?? 0) * (l.precioUnitario ?? 0))));
   readonly total = computed(() => roundQuantity(this.subtotals().reduce((sum, s) => sum + s, 0)));
 
+  private readonly selections = signal<ReadonlyMap<LineForm, UnidadSeleccion | null>>(new Map());
+  private readonly initialOptions = new WeakMap<LineForm, OpcionUnidad>();
+
   // New key per unique body: the same key is only reused when retrying an identical submission.
   private idempotencyKey = crypto.randomUUID();
   private lastSubmitted = '';
@@ -239,13 +259,56 @@ export class OrdenFormPageComponent {
   constructor() {
     this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
+    this.addLine();
     if (this.orderId !== null) { this.loadOrder(); }
   }
 
-  addLine(): void { this.lines.push(newLine()); }
+  addLine(): void { this.lines.push(this.watched(newLine())); }
+
+  initialOf(line: LineForm): OpcionUnidad | null { return this.initialOptions.get(line) ?? null; }
+
+  onUnit(line: LineForm, selection: UnidadSeleccion | null): void {
+    this.selections.update(current => new Map(current).set(line, selection));
+    if (!selection) return;
+    line.controls.unidadId.setValue(selection.unidadId ?? null);
+    line.controls.presentacionId.setValue(selection.presentacionId ?? null);
+  }
+
+  priceLabel(line: LineForm): string {
+    const name = this.selections().get(line)?.nombre;
+    return name ? this.ui.UNIT_PRICE_PER(name) : this.ui.UNIT_PRICE;
+  }
+
+  private useOption(line: LineForm, option: OpcionUnidad | null): void {
+    if (option) { this.initialOptions.set(line, option); } else { this.initialOptions.delete(line); }
+    line.controls.unidadId.setValue(option?.unidadId ?? null);
+    line.controls.presentacionId.setValue(option?.presentacionId ?? null);
+    this.selections.update(current => new Map(current).set(line, null));
+  }
+
+  private watched(line: LineForm): LineForm {
+    line.controls.productoId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.useOption(line, null));
+    return line;
+  }
+
+  private unitsNotReady(): boolean {
+    return this.lines.controls.some(line => {
+      const selection = this.selections().get(line);
+      return line.controls.productoId.value !== null && (!selection || !!selection.error);
+    });
+  }
   private addScanned(product: ProductoResponse): ScanFeedback {
+    const presentation = product.presentacion;
+    if (presentation && !presentation.activo) {
+      return { severity: 'warn', text: SCAN_UI.SCOPE.INACTIVE(`${product.sku} · ${presentation.nombre}`) };
+    }
     const existing = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
     if (existing >= 0) {
+      const { unidadId, presentacionId } = this.lines.at(existing).getRawValue();
+      const sameOption = presentation ? presentacionId === presentation.id
+        : presentacionId === null && (unidadId === null || unidadId === product.unidadBaseId);
+      if (!sameOption) return { severity: 'warn', text: this.ui.OTHER_UNIT(product.sku) };
       const quantity = (this.lines.at(existing).controls.cantidad.value ?? 0) + 1;
       this.lines.at(existing).controls.cantidad.setValue(quantity);
       focusFieldAfterRender(this.injector, `oc-cant-${existing}`);
@@ -253,9 +316,14 @@ export class OrdenFormPageComponent {
     }
     let index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
     if (index < 0) { this.addLine(); index = this.lines.length - 1; }
-    this.lines.at(index).patchValue({ productoId: product.id, cantidad: 1 });
+    const line = this.lines.at(index);
+    line.patchValue({ productoId: product.id, cantidad: 1 });
+    if (presentation) { this.useOption(line, { presentacionId: presentation.id }); }
     focusFieldAfterRender(this.injector, `oc-cant-${index}`);
-    return { severity: 'success', text: SCAN_UI.SCOPE.ADDED(product.sku) };
+    return {
+      severity: 'success',
+      text: SCAN_UI.SCOPE.ADDED(presentation ? `${product.sku} · ${presentation.nombre}` : product.sku),
+    };
   }
 
   removeLine(index: number): void { this.lines.removeAt(index); }
@@ -290,6 +358,7 @@ export class OrdenFormPageComponent {
     this.saveError.set(null);
     this.form.markAllAsTouched();
     if (this.form.invalid) { focusFirstError(this.injector); return; }
+    if (this.unitsNotReady()) { this.saveError.set(this.ui.UNIT_NOT_READY); return; }
     const request = this.toRequest();
     const current = this.order();
     this.saving.set(true);
@@ -340,15 +409,19 @@ export class OrdenFormPageComponent {
       fechaEmision: toIsoDate(v.fechaEmision!),
       fechaEntregaEsperada: v.fechaEntregaEsperada ? toIsoDate(v.fechaEntregaEsperada) : null,
       observaciones: v.observaciones.trim() || null,
-      lineas: v.lineas.map(l => ({ productoId: l.productoId!, cantidad: l.cantidad!, precioUnitario: l.precioUnitario! })),
+      lineas: v.lineas.map(l => ({
+        productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad!, precioUnitario: l.precioUnitario!,
+      })),
     };
   }
 
   private fill(order: OrdenCompra): void {
     this.lines.clear();
     for (const line of order.lineas) {
-      const group = newLine();
-      group.setValue({ productoId: line.productoId, cantidad: line.cantidad, precioUnitario: line.precioUnitario });
+      const group = this.watched(newLine());
+      group.patchValue({ productoId: line.productoId, cantidad: line.cantidad, precioUnitario: line.precioUnitario });
+      this.useOption(group, line.presentacionId != null ? { presentacionId: line.presentacionId }
+        : line.unidadId != null ? { unidadId: line.unidadId } : null);
       this.lines.push(group);
     }
     this.form.patchValue({

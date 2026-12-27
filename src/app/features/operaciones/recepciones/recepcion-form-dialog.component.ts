@@ -12,13 +12,14 @@ import { TextareaModule } from 'primeng/textarea';
 import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
 import { INVENTARIO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
-  BodegaResponse, CrearRecepcionRequest, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
+  BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
   RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse,
 } from '@core/models';
 import {
   BodegaService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService,
   ScanScopeService, SessionService, UbicacionService, UnidadService, WarehouseCacheService } from '@core/services';
 import { locationOptionLabel } from '@core/utils/location-path';
+import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -130,11 +131,11 @@ const toIsoDate = (d: Date): string =>
                     <p-select [inputId]="'rec-ubi-' + i" formControlName="ubicacionId" [options]="locationOptions()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
                       [placeholder]="ui.LOCATION_PLACEHOLDER" appendTo="body" />
                   </app-form-field>
-                  <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [control]="line.controls.cantidad" [messages]="balanceOf(line) ? { required: common.POSITIVE, min: common.POSITIVE, max: ui.ORDER_QTY_OVER } : { required: common.POSITIVE, min: common.POSITIVE }" [hint]="balanceOf(line) ? ui.ORDER_LINE_HINT + ' ' + balanceOf(line) : null">
-                    <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" />
+                  <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [control]="line.controls.cantidad" [messages]="balanceOf(line) ? { required: common.POSITIVE, min: common.POSITIVE, max: ui.ORDER_QTY_OVER } : { required: common.POSITIVE, min: common.POSITIVE }" [hint]="balanceHint(line)">
+                    <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
                   </app-form-field>
                   <app-form-field [label]="ui.UNIT_PRICE" [for]="'rec-price-' + i" [control]="line.controls.precioUnitario">
-                    <p-inputNumber [inputId]="'rec-price-' + i" formControlName="precioUnitario" [min]="0" [maxFractionDigits]="4" />
+                    <p-inputNumber [inputId]="'rec-price-' + i" formControlName="precioUnitario" [min]="0" [maxFractionDigits]="6" />
                   </app-form-field>
                   <app-form-field [label]="ui.LOT" [for]="'rec-lot-' + i" [control]="line.controls.numeroLote">
                     <input pInputText [id]="'rec-lot-' + i" formControlName="numeroLote" maxlength="100" />
@@ -282,7 +283,23 @@ export class RecepcionFormDialogComponent {
   balanceOf(line: LineGroup): number | null {
     const order = this.order();
     if (!order) return null;
-    return order.lineas.find(l => l.productoId === line.controls.productoId.value)?.saldo ?? null;
+    const found = this.orderLine(line);
+    return found ? found.saldoBase ?? found.saldo : null;
+  }
+
+  // «Saldo pendiente: 48 Unidad», plus how the order captured it when it was in another unit.
+  balanceHint(line: LineGroup): string | null {
+    const found = this.orderLine(line);
+    if (!found) return null;
+    const unit = this.unidades().find(u => u.id === found.unidadBaseId)?.nombre;
+    const hint = `${UI.ORDER_LINE_HINT} ${quantityText(found.saldoBase ?? found.saldo, unit)}`;
+    const equivalence = baseEquivalence({ cantidad: found.saldo, factor: found.factor, cantidadBase: found.saldoBase },
+      unit ?? null);
+    return equivalence ? `${hint}. ${UI.ORDER_REFERENCE(quantityText(found.saldo, found.unidadNombre), equivalence)}` : hint;
+  }
+
+  private orderLine(line: LineGroup): LineaOrdenCompra | undefined {
+    return this.order()?.lineas.find(l => l.productoId === line.controls.productoId.value);
   }
 
   submit(): void {
@@ -445,11 +462,17 @@ export class RecepcionFormDialogComponent {
     for (const line of order.lineas.filter(l => l.saldo > 0)) {
       this.addLine();
       const group = this.lines.at(this.lines.length - 1);
+      // Orders are received in the base unit, whatever unit they were captured in.
+      if (line.unidadBaseId != null) {
+        group.controls.unidadId.setValue(line.unidadBaseId);
+        group.controls.unidadId.disable({ emitEvent: false });
+      }
       group.controls.productoId.setValue(line.productoId);
       group.controls.productoId.disable({ emitEvent: false });
-      group.controls.cantidad.setValue(line.saldo);
-      group.controls.cantidad.addValidators(Validators.max(line.saldo));
-      group.controls.precioUnitario.setValue(line.precioUnitario);
+      const balance = line.saldoBase ?? line.saldo;
+      group.controls.cantidad.setValue(balance);
+      group.controls.cantidad.addValidators(Validators.max(balance));
+      group.controls.precioUnitario.setValue(line.precioBase ?? line.precioUnitario);
     }
   }
 

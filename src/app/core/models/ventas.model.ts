@@ -24,7 +24,15 @@ export interface VentaResumen {
 export interface LineaVenta {
   id: number;
   productoId: number;
-  unidadId: number;
+  unidadId: number | null;
+  presentacionId?: number | null;
+  unidadNombre?: string | null;
+  factor?: number | null;
+  cantidadBase?: number | null;
+  unidadBaseId?: number | null;
+  unidadMedidaMh?: number | null;
+  precioLista?: number | null;
+  precioListaSugerido?: boolean;
   descripcion: string | null;
   cantidad: number;
   precioUnitario: number;
@@ -62,7 +70,8 @@ export interface Venta extends VentaResumen {
 
 export interface LineaVentaRequest {
   productoId: number;
-  unidadId: number;
+  unidadId?: number;
+  presentacionId?: number;
   descripcion: string | null;
   cantidad: number;
   precioUnitario: number;
@@ -96,8 +105,13 @@ export interface PreparacionLinea {
   sku: string | null;
   nombre: string;
   activo: boolean;
-  unidadId: number;
+  unidadId: number | null;
+  presentacionId?: number | null;
   unidadNombre: string | null;
+  factor?: number;
+  unidadBaseId?: number;
+  precioListaSugerido?: boolean;
+  opciones?: OpcionVenta[];
   manejaLote: boolean;
   manejaVencimiento: boolean;
   tratamientoIva: TratamientoIvaVenta | null;
@@ -109,8 +123,18 @@ export interface PreparacionLinea {
   ahorro?: number;
 }
 
+export interface OpcionVenta {
+  unidadId: number | null;
+  presentacionId: number | null;
+  nombre: string | null;
+  factor: number;
+  decimales: number | null;
+}
+
 export interface PreparacionLineaFiltros {
   productoId: number;
+  unidadId?: number | null;
+  presentacionId?: number | null;
   clienteId?: number | null;
   bodegaId?: number | null;
   tipoDocumento?: TipoDocumentoVenta;
@@ -118,6 +142,7 @@ export interface PreparacionLineaFiltros {
 }
 
 export interface ProblemaVenta {
+  // 1-based position of the line in the sale.
   linea: number | null;
   productoId: number | null;
   mensaje: string;
@@ -126,7 +151,8 @@ export interface ProblemaVenta {
 export interface PrecioVenta {
   id: number;
   productoId: number;
-  unidadId: number;
+  unidadId: number | null;
+  presentacionId?: number | null;
   precio: number;
   incluyeIva: boolean;
   vigenteDesde: string;
@@ -143,6 +169,8 @@ export interface PrecioVentaCambio {
 
 export interface PrecioVentaAlta extends PrecioVentaCambio {
   productoId: number;
+  unidadId?: number;
+  presentacionId?: number;
 }
 
 export interface PromocionAplicada {
@@ -163,6 +191,8 @@ export interface ComponenteVenta {
 
 export interface LineaCalculoRequest {
   productoId: number;
+  unidadId?: number;
+  presentacionId?: number;
   cantidad: number;
   precioUnitario: number;
   descuento: number;

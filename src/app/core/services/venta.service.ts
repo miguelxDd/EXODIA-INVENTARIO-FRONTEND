@@ -45,6 +45,8 @@ export class VentaService extends BaseApiService {
   preparacion(filtros: PreparacionLineaFiltros): Observable<PreparacionLinea> {
     return this.get<PreparacionLinea>(`${API.VENTAS}/preparacion-linea`, {
       productoId: filtros.productoId,
+      unidadId: filtros.unidadId ?? undefined,
+      presentacionId: filtros.presentacionId ?? undefined,
       clienteId: filtros.clienteId ?? undefined,
       bodegaId: filtros.bodegaId ?? undefined,
       tipoDocumento: filtros.tipoDocumento,

@@ -11,12 +11,15 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { VENTAS_UI } from '@core/constants';
-import { PrecioVenta } from '@core/models';
-import { ProductoCacheService, SessionService, VentaService } from '@core/services';
+import { OpcionUnidad, PrecioVenta, UnidadSeleccion } from '@core/models';
+import { EquivalenciaCacheService, ProductoCacheService, SessionService, VentaService } from '@core/services';
+import { optionBody } from '@core/utils/unidad-opcion';
+import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
@@ -29,11 +32,11 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-precios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ConfirmationService, MessageService],
+  providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
   imports: [
     ReactiveFormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DatePickerModule, DialogModule,
-    InputNumberModule, MessageModule, TableModule, ToastModule, TooltipModule, CurrencyPipe, IsoDatePipe,
-    FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
+    InputNumberModule, MessageModule, TableModule, SkeletonModule, ToastModule, TooltipModule, CurrencyPipe, IsoDatePipe,
+    FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent, UnidadPickerComponent,
   ],
   template: `
     <p-toast />
@@ -63,6 +66,7 @@ const PAGE_SIZE = 20;
       <ng-template #header>
         <tr>
           <th>{{ ui.PRODUCT }}</th>
+          <th>{{ ui.UNIT }}</th>
           <th class="num">{{ ui.PRICE }}</th>
           <th>{{ ui.VAT_COLUMN }}</th>
           <th>{{ ui.FROM }}</th>
@@ -73,6 +77,12 @@ const PAGE_SIZE = 20;
       <ng-template #body let-row>
         <tr>
           <td><app-producto-label [id]="row.productoId" /></td>
+          <td>
+            @switch (units.state(row.productoId).status) {
+              @case ('loading') { <p-skeleton width="6rem" /> }
+              @default { {{ unitName(row) ?? ui.UNIT_UNKNOWN }} }
+            }
+          </td>
           <td class="num">{{ row.precio | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
           <td>{{ row.incluyeIva ? ui.WITH_VAT : ui.WITHOUT_VAT }}</td>
           <td>{{ row.vigenteDesde | isoDate }}</td>
@@ -86,7 +96,7 @@ const PAGE_SIZE = 20;
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="6" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
+        <tr><td colspan="7" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
       </ng-template>
     </p-table>
 
@@ -97,10 +107,18 @@ const PAGE_SIZE = 20;
         <div class="form-grid form-grid--1">
           @if (editing(); as price) {
             <div class="form-field"><span class="field-label">{{ ui.PRODUCT }}</span><app-producto-label [id]="price.productoId" /></div>
+            <div class="form-field"><span class="field-label">{{ ui.UNIT }}</span><span>{{ unitName(price) ?? ui.UNIT_UNKNOWN }}</span></div>
           } @else {
             <app-form-field [label]="ui.PRODUCT" for="pr-producto" [control]="form.controls.productoId">
               <app-producto-picker formControlName="productoId" inputId="pr-producto" />
             </app-form-field>
+            @if (form.controls.productoId.value !== null) {
+              <div class="form-field">
+                <label for="pr-unidad">{{ ui.UNIT }}</label>
+                <app-unidad-picker inputId="pr-unidad" [productoId]="form.controls.productoId.value" uso="venta"
+                  (selectionChange)="unit.set($event)" />
+              </div>
+            }
           }
           <app-form-field [label]="ui.PRICE" for="pr-precio" [control]="form.controls.precio">
             <p-inputNumber inputId="pr-precio" formControlName="precio" mode="currency" currency="USD" locale="en-US"
@@ -155,6 +173,8 @@ export class PreciosPageComponent {
   readonly loadError = signal<string | null>(null);
   readonly visible = signal(false);
   readonly editing = signal<PrecioVenta | null>(null);
+  readonly units = inject(EquivalenciaCacheService);
+  readonly unit = signal<UnidadSeleccion | null>(null);
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
 
@@ -180,6 +200,7 @@ export class PreciosPageComponent {
     this.ventas.precios(this.first() / PAGE_SIZE, PAGE_SIZE).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.products.ensure(page.contenido.map(p => p.productoId));
+        this.units.ensure(page.contenido.map(p => p.productoId));
         this.rows.set(page.contenido);
         this.total.set(page.total);
         this.loading.set(false);
@@ -191,8 +212,14 @@ export class PreciosPageComponent {
     });
   }
 
+  unitName(price: PrecioVenta): string | null {
+    const option: OpcionUnidad = price;
+    return this.units.optionName(price.productoId, option);
+  }
+
   open(price: PrecioVenta | null = null): void {
     this.editing.set(price);
+    this.unit.set(null);
     this.saveError.set(null);
     this.form.reset({
       productoId: price?.productoId ?? null,
@@ -211,7 +238,10 @@ export class PreciosPageComponent {
       focusFirstError(this.injector);
       return;
     }
+    const unit = this.unit();
+    if (!this.editing() && !unit) { this.saveError.set(this.ui.UNIT_NOT_READY); return; }
     const value = this.form.getRawValue();
+    const option = unit ? optionBody(unit) : {};
     const change = {
       precio: value.precio!,
       incluyeIva: value.incluyeIva,
@@ -219,14 +249,14 @@ export class PreciosPageComponent {
       vigenteHasta: value.vigenteHasta ? toIsoDate(value.vigenteHasta) : null,
     };
     const current = this.editing();
-    const body = JSON.stringify([value.productoId, change]);
+    const body = JSON.stringify([value.productoId, option, change]);
     if (body !== this.lastSubmitted) {
       this.idempotencyKey = crypto.randomUUID();
       this.lastSubmitted = body;
     }
     const request = current
       ? this.ventas.actualizarPrecio(current.id, current.version, change)
-      : this.ventas.crearPrecio({ productoId: value.productoId!, ...change }, this.idempotencyKey);
+      : this.ventas.crearPrecio({ productoId: value.productoId!, ...option, ...change }, this.idempotencyKey);
     this.saving.set(true);
     this.saveError.set(null);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
