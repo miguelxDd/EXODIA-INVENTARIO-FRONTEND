@@ -1,15 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import type { UsuarioResponse } from '@core/models';
 import { SessionService, UsuarioService } from '@core/services';
 import { UsuariosPageComponent } from './usuarios-page.component';
 
 describe('UsuariosPageComponent invitations', () => {
   let service: jasmine.SpyObj<UsuarioService>;
 
-  function create() {
+  function create(users: UsuarioResponse[] = []) {
     service = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['list', 'grantableModules', 'invite']);
-    service.list.and.returnValue(of([]));
+    service.list.and.returnValue(of(users));
     service.grantableModules.and.returnValue(of([]));
     service.invite.and.returnValue(of({ empresaId: 7, codigo: 'secreto', expiraEn: '2026-12-27T10:00:00Z' }));
     TestBed.configureTestingModule({
@@ -54,5 +55,12 @@ describe('UsuariosPageComponent invitations', () => {
       component.invite();
     }
     expect(service.invite).not.toHaveBeenCalled();
+  });
+
+  it('should name every icon button of a user row', async () => {
+    const component = create([{ usuarioId: 2, empresaId: 7, usuario: 'ana', activo: true, administrador: false, modulos: [] }]);
+    await component.render();
+    const names = Array.from(document.querySelectorAll('.row-actions button'), b => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Ver actividad: ana', 'Permisos: ana', 'Desactivar: ana', 'Cerrar sesiones: ana']);
   });
 });

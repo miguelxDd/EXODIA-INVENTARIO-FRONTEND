@@ -295,7 +295,7 @@ export const ADMINISTRACION_UI = {
       SENT: (email: string) => `Se envió la invitación a ${email}.`,
       SENT_HELP: 'El código vale 10 minutos. Si el correo no llega, genera otra invitación sin correo y entrégala a mano.',
       CODE: 'Código de invitación',
-      EXPIRES: (hour: string) => `Válido hasta las ${hour}. Compártelo solo con la persona invitada; no se vuelve a mostrar.`,
+      EXPIRES: (hour: string) => `Compártelo solo con la persona invitada; no se vuelve a mostrar. Válido hasta las ${hour}`,
       LINK: 'Enlace para aceptar',
       COPY: 'Copiar código',
       COPY_LINK: 'Copiar enlace',

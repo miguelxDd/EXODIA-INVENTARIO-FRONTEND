@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { palette } from '@primeuix/themes';
+import { palette, useTheme } from '@primeuix/themes';
 import { APPEARANCE_DEFAULTS } from '@core/constants';
 import type { AparienciaResponse } from '@core/models';
 import { AppearanceService } from './appearance.service';
@@ -26,6 +26,9 @@ describe('AppearanceService', () => {
   let service: AppearanceService;
   let http: HttpTestingController;
   const root = () => document.documentElement;
+
+  // Patching the preset without PrimeNG leaves a global theme without options, which breaks later specs.
+  afterAll(() => useTheme({ preset: {} }));
 
   beforeEach(() => {
     localStorage.clear();

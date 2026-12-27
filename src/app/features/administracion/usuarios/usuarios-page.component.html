@@ -13,7 +13,7 @@
 </div>
 
 <div class="page-toolbar">
-  <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH"
+  <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [ariaLabel]="ui.SEARCH"
     [value]="search()" (input)="onSearch($event)" />
 </div>
 
@@ -56,15 +56,15 @@
               [pTooltip]="ui.ACTIONS.ACTIVITY" [ariaLabel]="ui.ACTIONS.ACTIVITY + ': ' + u.usuario"
               routerLink="/administracion/auditoria" [queryParams]="{ usuarioId: u.usuarioId }" />
             <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary"
-              [pTooltip]="ui.ACTIONS.PERMISSIONS" [attr.aria-label]="ui.ACTIONS.PERMISSIONS + ': ' + u.usuario"
+              [pTooltip]="ui.ACTIONS.PERMISSIONS" [ariaLabel]="ui.ACTIONS.PERMISSIONS + ': ' + u.usuario"
               [disabled]="busyId() === u.usuarioId" (onClick)="openPermissions(u)" />
             <p-button [icon]="u.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
               [severity]="u.activo ? 'danger' : 'success'"
               [pTooltip]="u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE"
-              [attr.aria-label]="(u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE) + ': ' + u.usuario"
+              [ariaLabel]="(u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE) + ': ' + u.usuario"
               [disabled]="u.self || busyId() === u.usuarioId" [loading]="busyId() === u.usuarioId" (onClick)="confirmToggle(u)" />
             <p-button icon="pi pi-sign-out" [text]="true" [rounded]="true" severity="danger"
-              [pTooltip]="ui.ACTIONS.SESSIONS" [attr.aria-label]="ui.ACTIONS.SESSIONS + ': ' + u.usuario"
+              [pTooltip]="ui.ACTIONS.SESSIONS" [ariaLabel]="ui.ACTIONS.SESSIONS + ': ' + u.usuario"
               [disabled]="u.self || busyId() === u.usuarioId" (onClick)="confirmCloseSessions(u)" />
           </div>
         </td>
