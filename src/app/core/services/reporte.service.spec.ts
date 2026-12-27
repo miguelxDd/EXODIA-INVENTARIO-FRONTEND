@@ -57,10 +57,16 @@ describe('ReporteService', () => {
     report.flush({ exito: true, datos: {} });
   });
 
-  it('should restore the inheritance of a report scope', () => {
-    service.restablecerPlantilla('registro-control-inventarios').subscribe();
+  it('should restore the company scope without query when there is no version', () => {
+    service.restablecerPlantilla(null, null).subscribe();
 
-    const request = http.expectOne(`${templates}?reporte=registro-control-inventarios`);
+    http.expectOne(templates).flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('should restore the inheritance of a report scope with the version it read', () => {
+    service.restablecerPlantilla('registro-control-inventarios', 3).subscribe();
+
+    const request = http.expectOne(`${templates}?reporte=registro-control-inventarios&version=3`);
 
     expect(request.request.method).toBe('DELETE');
     request.flush(null, { status: 204, statusText: 'No Content' });

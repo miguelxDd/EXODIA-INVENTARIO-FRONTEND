@@ -13,11 +13,13 @@ export const emptyTemplate = (extra: Partial<PlantillaReporte> = {}): PlantillaR
   version: null, ...extra,
 });
 
+const SYSTEM = emptyTemplate({
+  mostrarLogo: true, mostrarDatosEmpresa: true, tamanoPagina: 'CARTA', orientacion: 'HORIZONTAL',
+  mostrarFechaGeneracion: true, numerarPaginas: true,
+});
+
 export const resolved = (extra: Partial<PlantillaReporteResuelta> = {}): PlantillaReporteResuelta => ({
   reporte: null, personalizable: true, propia: null, origen: {}, columnasDisponibles: [], version: null,
-  efectiva: emptyTemplate({
-    mostrarLogo: true, mostrarDatosEmpresa: true, tamanoPagina: 'CARTA', orientacion: 'VERTICAL',
-    mostrarFechaGeneracion: true, numerarPaginas: true,
-  }),
+  efectiva: SYSTEM, heredada: SYSTEM,
   ...extra,
 });

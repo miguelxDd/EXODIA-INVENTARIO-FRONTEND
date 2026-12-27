@@ -82,17 +82,27 @@
               </app-form-field>
             </div>
             <div class="switches">
-              @for (flag of headerFlags; track flag.field) {
+              @for (flag of headerSwitches(); track flag.field) {
                 <div class="switch-field">
                   <div class="switch-row">
-                    <p-toggleswitch [inputId]="flag.id" [ngModel]="v[flag.field].value ?? false"
-                      [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(flag.field, $event)" />
+                    @if (flag.lock) {
+                      <p-toggleswitch [inputId]="flag.id" [ngModel]="true" [ngModelOptions]="{ standalone: true }"
+                        [disabled]="true" />
+                    } @else {
+                      <p-toggleswitch [inputId]="flag.id" [ngModel]="v[flag.field].value ?? false"
+                        [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(flag.field, $event)" />
+                    }
                     <div>
                       <label [for]="flag.id">{{ flag.label }}</label>
                       @if (flag.hint) { <small class="field-hint">{{ flag.hint }}</small> }
+                      @if (flag.lock) {
+                        <small class="locked"><i class="pi pi-lock" aria-hidden="true"></i>{{ flag.lock }}</small>
+                      }
                     </div>
                   </div>
-                  <app-plantilla-origen [view]="v[flag.field]" [field]="flag.label" (reset)="resetField(flag.field)" />
+                  @if (!flag.lock) {
+                    <app-plantilla-origen [view]="v[flag.field]" [field]="flag.label" (reset)="resetField(flag.field)" />
+                  }
                 </div>
               }
             </div>

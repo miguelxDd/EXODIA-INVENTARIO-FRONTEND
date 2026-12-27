@@ -1,7 +1,7 @@
 import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import type {
-  CampoPlantilla, FirmaReporte, OrientacionPagina, OrigenPlantilla, PlantillaReporte, PlantillaReporteResuelta,
-  ReporteColumna, TamanoPagina,
+  AjustesPlantilla, CampoPlantilla, FirmaReporte, OrientacionPagina, OrigenPlantilla, PlantillaReporte,
+  PlantillaReporteResuelta, ReporteColumna, TamanoPagina,
 } from '@core/models';
 import { notBlank } from '@shared/forms/form-validators';
 
@@ -23,31 +23,16 @@ export interface ColumnRow extends ReporteColumna {
   visible: boolean;
 }
 
-type FieldKind = 'text' | 'flag' | 'choice' | 'list';
-
-const FIELD_KINDS: Record<CampoPlantilla, FieldKind> = {
-  titulo: 'text',
-  mensajeEncabezado: 'text',
-  mensajePie: 'text',
-  mostrarLogo: 'flag',
-  mostrarDatosEmpresa: 'flag',
-  tamanoPagina: 'choice',
-  orientacion: 'choice',
-  columnas: 'list',
-  firmas: 'list',
-  mostrarFechaGeneracion: 'flag',
-  numerarPaginas: 'flag',
-};
-
-export const TEMPLATE_FIELDS = Object.keys(FIELD_KINDS) as CampoPlantilla[];
+export const TEMPLATE_FIELDS: readonly CampoPlantilla[] = [
+  'titulo', 'mensajeEncabezado', 'mensajePie', 'mostrarLogo', 'mostrarDatosEmpresa', 'tamanoPagina', 'orientacion',
+  'columnas', 'firmas', 'mostrarFechaGeneracion', 'numerarPaginas',
+];
 
 type Value<K extends CampoPlantilla> = NonNullable<PlantillaReporte[K]>;
 
 export interface InheritedValue<K extends CampoPlantilla = CampoPlantilla> {
   value: Value<K> | null;
   origin: Exclude<OrigenPlantilla, 'PROPIA'>;
-  /** False when the scope overrides a system value the API does not expose. */
-  known: boolean;
 }
 
 export type Inheritance = { [K in CampoPlantilla]: InheritedValue<K> };
@@ -56,7 +41,6 @@ export interface FieldView<K extends CampoPlantilla = CampoPlantilla> {
   value: Value<K> | null;
   own: boolean;
   origin: OrigenPlantilla;
-  canReset: boolean;
 }
 
 export type TemplateViews = { [K in CampoPlantilla]: FieldView<K> };
@@ -99,7 +83,7 @@ export type TemplateForm = ReturnType<typeof templateForm>;
 export type TemplateValue = ReturnType<TemplateForm['getRawValue']>;
 
 /** Loads the scope's own values; everything else stays empty and is inherited. */
-export function fillTemplateForm(form: TemplateForm, own: PlantillaReporte | null, available: readonly ReporteColumna[]): void {
+export function fillTemplateForm(form: TemplateForm, own: AjustesPlantilla | null, available: readonly ReporteColumna[]): void {
   form.controls.firmas.clear({ emitEvent: false });
   for (const signature of own?.firmas ?? []) form.controls.firmas.push(signatureForm(signature), { emitEvent: false });
   form.reset({
@@ -143,24 +127,18 @@ export function toTemplateRequest(value: TemplateValue, reporte: string | null, 
 const isSet = (value: unknown) => value !== null && value !== undefined && !(Array.isArray(value) && value.length === 0);
 
 /**
- * What each field would show without this scope's own value. A report inherits from the company scope;
- * the company scope inherits from the system.
+ * The value each field returns to when restored, and the scope it comes from. The API resolves the value;
+ * a report learns whether it comes from the company from the company scope's own origin.
  */
 export function inheritance(scope: PlantillaReporteResuelta, company: PlantillaReporteResuelta | null): Inheritance {
   const entries = TEMPLATE_FIELDS.map(field => {
-    const origin = scope.origen[field] ?? 'SISTEMA';
-    if (origin !== 'PROPIA') return [field, inherited(scope.efectiva[field], origin, true)];
-    if (scope.reporte && company) {
-      const parent = company.origen[field] ?? 'SISTEMA';
-      return [field, inherited(company.efectiva[field], parent === 'SISTEMA' ? 'SISTEMA' : 'EMPRESA', true)];
-    }
-    return [field, inherited(null, 'SISTEMA', false)];
+    const current = scope.origen[field] ?? 'SISTEMA';
+    const origin = current !== 'PROPIA' ? current
+      : scope.reporte && company?.origen[field] === 'PROPIA' ? 'EMPRESA' : 'SISTEMA';
+    const value = scope.heredada[field];
+    return [field, { value: isSet(value) ? value : null, origin }];
   });
   return Object.fromEntries(entries) as Inheritance;
-}
-
-function inherited(value: unknown, origin: Exclude<OrigenPlantilla, 'PROPIA'>, known: boolean): InheritedValue {
-  return { value: isSet(value) ? value as InheritedValue['value'] : null, origin, known };
 }
 
 export function fieldViews(request: PlantillaReporte, inheritedValues: Inheritance): TemplateViews {
@@ -171,8 +149,6 @@ export function fieldViews(request: PlantillaReporte, inheritedValues: Inheritan
       own,
       value: own ? request[field] as FieldView['value'] : parent.value,
       origin: own ? 'PROPIA' : parent.origin,
-      // A switch cannot show a value the API did not send, so it keeps its own value until saved.
-      canReset: own && (parent.known || FIELD_KINDS[field] !== 'flag'),
     };
     return [field, view];
   });

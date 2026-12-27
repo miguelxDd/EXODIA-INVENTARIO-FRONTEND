@@ -30,13 +30,16 @@ export class ReporteService extends BaseApiService {
     return this.get<PlantillaReporteResuelta>(API.REPORTES_PLANTILLAS, { reporte: reporte ?? undefined });
   }
 
-  guardarPlantilla(plantilla: PlantillaReporte): Observable<PlantillaReporte> {
-    return this.put<PlantillaReporte>(API.REPORTES_PLANTILLAS, plantilla);
+  guardarPlantilla(plantilla: PlantillaReporte): Observable<PlantillaReporteResuelta> {
+    return this.put<PlantillaReporteResuelta>(API.REPORTES_PLANTILLAS, plantilla);
   }
 
-  restablecerPlantilla(reporte: string | null): Observable<void> {
-    const query = reporte ? `?${new URLSearchParams({ reporte })}` : '';
-    return this.delete(`${API.REPORTES_PLANTILLAS}${query}`);
+  restablecerPlantilla(reporte: string | null, version: number | null): Observable<void> {
+    const query = new URLSearchParams();
+    if (reporte) query.set('reporte', reporte);
+    if (version !== null) query.set('version', String(version));
+    const params = query.toString();
+    return this.delete(params ? `${API.REPORTES_PLANTILLAS}?${params}` : API.REPORTES_PLANTILLAS);
   }
 
   vistaPrevia(plantilla: PlantillaReporte, formato: FormatoVistaPrevia): Observable<Blob> {

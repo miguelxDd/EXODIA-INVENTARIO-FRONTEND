@@ -14,6 +14,8 @@
 .switch-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
 .switch-row { display: flex; align-items: flex-start; gap: .75rem; }
 .switch-row label { font-size: .875rem; font-weight: 600; cursor: pointer; }
+.locked { display: flex; align-items: flex-start; gap: .35rem; margin-top: .2rem; color: var(--p-text-muted-color); font-size: .8rem; }
+.locked .pi { margin-top: .15rem; }
 
 .choice { display: inline-flex; align-items: center; gap: .5rem; }
 .page-icon { display: inline-block; flex: none; width: .8rem; height: 1.05rem; border: 2px solid currentColor; border-radius: 2px; }

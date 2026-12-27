@@ -12,7 +12,7 @@ import type { FieldView } from './plantilla-reporte.form';
     <span class="origin" [class.origin--own]="view().own">
       <i [class]="icon()" aria-hidden="true"></i>{{ originLabel() }}
     </span>
-    @if (view().canReset) {
+    @if (view().own) {
       <p-button [label]="ui.RESET_FIELD" icon="pi pi-undo" size="small" [text]="true" severity="secondary"
         [ariaLabel]="resetLabel()" (onClick)="reset.emit()" />
     }

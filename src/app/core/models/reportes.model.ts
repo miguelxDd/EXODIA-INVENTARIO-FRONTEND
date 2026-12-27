@@ -85,11 +85,15 @@ export interface PlantillaReporte {
 
 export type CampoPlantilla = Exclude<keyof PlantillaReporte, 'reporte' | 'version'>;
 
+export type AjustesPlantilla = Pick<PlantillaReporte, CampoPlantilla>;
+
 export interface PlantillaReporteResuelta {
   reporte: string | null;
   personalizable: boolean;
-  propia: PlantillaReporte | null;
-  efectiva: PlantillaReporte;
+  propia: AjustesPlantilla | null;
+  efectiva: AjustesPlantilla;
+  /** What would apply without this scope's own template. */
+  heredada: AjustesPlantilla;
   origen: Partial<Record<CampoPlantilla, OrigenPlantilla>>;
   columnasDisponibles: ReporteColumna[];
   version: number | null;

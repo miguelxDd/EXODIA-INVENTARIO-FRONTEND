@@ -67,9 +67,13 @@ export const REPORTE_COLUMNA_OBLIGATORIA_MOTIVO: Readonly<Record<string, string>
   'registro-control-inventarios': 'Exigida por el art. 142-A del Código Tributario',
 };
 
+export const REPORTE_DATOS_EMPRESA_OBLIGATORIOS_MOTIVO: Readonly<Record<string, string>> = {
+  'registro-control-inventarios': 'Exigidos por el art. 142-A: el registro lleva nombre, NIT y NRC del contribuyente',
+};
+
 export const TAMANO_PAGINA_OPTIONS: readonly { value: TamanoPagina; label: string; hint: string }[] = [
   { value: 'CARTA', label: 'Carta', hint: '21,6 × 27,9 cm' },
-  { value: 'OFICIO', label: 'Oficio', hint: '21,6 × 33 cm' },
+  { value: 'OFICIO', label: 'Oficio', hint: '21,6 × 33 cm (8,5 × 13 in)' },
   { value: 'A4', label: 'A4', hint: '21 × 29,7 cm' },
 ];
 
@@ -170,7 +174,7 @@ export const REPORTES_UI = {
       FOOTER: 'Mensaje de pie de página',
       LOGO: 'Mostrar el logo',
       COMPANY_DATA: 'Mostrar los datos de la empresa',
-      COMPANY_DATA_HINT: 'Nombre, NIT, NRC y dirección de la empresa.',
+      COMPANY_DATA_HINT: 'Nombre, NIT, NRC, dirección y teléfono de la empresa.',
       PAGE_SIZE: 'Tamaño de página',
       ORIENTATION: 'Orientación',
       GENERATED_AT: 'Mostrar la fecha de generación',
@@ -184,7 +188,7 @@ export const REPORTES_UI = {
       EMPRESA: 'Heredado de la empresa',
       SISTEMA: 'Heredado del sistema',
     },
-    SYSTEM_VALUE: 'Valor del sistema',
+    NO_MESSAGE: 'Sin mensaje',
     RESET_FIELD: 'Restablecer',
     RESET_FIELD_ARIA: (field: string) => `Restablecer ${field} al valor heredado`,
     COUNTER: (used: number, max: number) => `${used} de ${max} caracteres`,

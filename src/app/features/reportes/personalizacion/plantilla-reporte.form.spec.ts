@@ -7,59 +7,66 @@ import {
 describe('report template form', () => {
   describe('inheritance', () => {
     const company = resolved({
-      propia: emptyTemplate({ mensajePie: 'Pie de la empresa', version: 3 }),
+      propia: emptyTemplate({ mensajePie: 'Pie de la empresa' }),
       efectiva: emptyTemplate({ mensajePie: 'Pie de la empresa', mostrarLogo: true, tamanoPagina: 'CARTA' }),
       origen: { mensajePie: 'PROPIA', mostrarLogo: 'SISTEMA', tamanoPagina: 'SISTEMA' },
+      version: 3,
     });
 
-    it('should take what the report does not set from its own resolved values', () => {
+    it('should take the inherited value from the API and the origin of each field', () => {
       const report = resolved({
         reporte: 'kardex',
-        efectiva: emptyTemplate({ mensajePie: 'Pie de la empresa', tamanoPagina: 'CARTA' }),
+        heredada: emptyTemplate({ titulo: 'Kardex', mensajePie: 'Pie de la empresa', tamanoPagina: 'CARTA' }),
         origen: { mensajePie: 'EMPRESA', tamanoPagina: 'SISTEMA' },
       });
 
       const inherited = inheritance(report, company);
 
-      expect(inherited.mensajePie).toEqual({ value: 'Pie de la empresa', origin: 'EMPRESA', known: true });
-      expect(inherited.tamanoPagina).toEqual({ value: 'CARTA', origin: 'SISTEMA', known: true });
+      expect(inherited.mensajePie).toEqual({ value: 'Pie de la empresa', origin: 'EMPRESA' });
+      expect(inherited.tamanoPagina).toEqual({ value: 'CARTA', origin: 'SISTEMA' });
+      expect(inherited.titulo).toEqual({ value: 'Kardex', origin: 'SISTEMA' });
     });
 
-    it('should show what the company would give when the report overrides a field', () => {
+    it('should tell whether a value the report overrides comes from the company', () => {
       const report = resolved({
         reporte: 'kardex',
-        propia: emptyTemplate({ reporte: 'kardex', mensajePie: 'Pie del kardex', mostrarLogo: false }),
-        efectiva: emptyTemplate({ mensajePie: 'Pie del kardex', mostrarLogo: false }),
+        propia: emptyTemplate({ mensajePie: 'Pie del kardex', mostrarLogo: false }),
+        heredada: emptyTemplate({ mensajePie: 'Pie de la empresa', mostrarLogo: true }),
         origen: { mensajePie: 'PROPIA', mostrarLogo: 'PROPIA' },
       });
 
       const inherited = inheritance(report, company);
 
-      expect(inherited.mensajePie).toEqual({ value: 'Pie de la empresa', origin: 'EMPRESA', known: true });
-      expect(inherited.mostrarLogo).toEqual({ value: true, origin: 'SISTEMA', known: true });
+      expect(inherited.mensajePie).toEqual({ value: 'Pie de la empresa', origin: 'EMPRESA' });
+      expect(inherited.mostrarLogo).toEqual({ value: true, origin: 'SISTEMA' });
     });
 
-    it('should not invent the system value the company scope overrides', () => {
-      const inherited = inheritance(resolved({ origen: { mostrarLogo: 'PROPIA' } }), null);
+    it('should restore what the company overrides to the system value', () => {
+      const scope = resolved({
+        propia: emptyTemplate({ mostrarLogo: false }),
+        heredada: emptyTemplate({ mostrarLogo: true }),
+        origen: { mostrarLogo: 'PROPIA' },
+      });
 
-      expect(inherited.mostrarLogo).toEqual({ value: null, origin: 'SISTEMA', known: false });
+      expect(inheritance(scope, null).mostrarLogo).toEqual({ value: true, origin: 'SISTEMA' });
     });
 
-    it('should mark own fields and let only known values be restored on switches', () => {
+    it('should mark own fields and show the inherited value of the rest', () => {
       const scope = resolved({ origen: { mostrarLogo: 'PROPIA', mensajePie: 'PROPIA' } });
       const request = emptyTemplate({ mostrarLogo: false, mensajePie: 'Propio' });
 
       const views = fieldViews(request, inheritance(scope, null));
 
-      expect(views.mostrarLogo).toEqual({ value: false, own: true, origin: 'PROPIA', canReset: false });
-      expect(views.mensajePie).toEqual({ value: 'Propio', own: true, origin: 'PROPIA', canReset: true });
-      expect(views.tamanoPagina).toEqual({ value: 'CARTA', own: false, origin: 'SISTEMA', canReset: false });
+      expect(views.mostrarLogo).toEqual({ value: false, own: true, origin: 'PROPIA' });
+      expect(views.mensajePie).toEqual({ value: 'Propio', own: true, origin: 'PROPIA' });
+      expect(views.orientacion).toEqual({ value: 'HORIZONTAL', own: false, origin: 'SISTEMA' });
     });
 
-    it('should treat empty lists as inherited', () => {
+    it('should treat empty lists and blank texts as inherited', () => {
       const views = fieldViews(emptyTemplate({ firmas: [] }), inheritance(resolved(), null));
 
       expect(views.firmas.own).toBeFalse();
+      expect(views.mensajeEncabezado).toEqual({ value: null, own: false, origin: 'SISTEMA' });
     });
   });
 

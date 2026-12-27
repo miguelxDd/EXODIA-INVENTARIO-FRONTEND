@@ -18,29 +18,36 @@ const report = (codigo: string, nombre: string, personalizable: boolean): Report
   personalizable, columnas: personalizable ? COLUMNS : [],
 });
 
-const REPORTS = [report('kardex', 'Kardex', true), report('f983-inventario-fisico', 'Inventario físico (F-983)', false)];
+const REPORTS = [
+  report('kardex', 'Kardex', true),
+  report('registro-control-inventarios', 'Registro de control de inventarios', true),
+  report('f983-inventario-fisico', 'Inventario físico (F-983)', false),
+];
+
+const SYSTEM = emptyTemplate({
+  mostrarLogo: true, mostrarDatosEmpresa: true, tamanoPagina: 'CARTA', orientacion: 'HORIZONTAL',
+  mostrarFechaGeneracion: true, numerarPaginas: true,
+});
 
 const COMPANY = resolved({
-  propia: emptyTemplate({ mensajePie: 'Pie de la empresa', version: 2 }),
-  efectiva: emptyTemplate({
-    mensajePie: 'Pie de la empresa', mostrarLogo: true, mostrarDatosEmpresa: true, tamanoPagina: 'CARTA',
-    orientacion: 'VERTICAL', mostrarFechaGeneracion: true, numerarPaginas: true,
-  }),
+  propia: emptyTemplate({ mensajePie: 'Pie de la empresa' }),
+  efectiva: { ...SYSTEM, mensajePie: 'Pie de la empresa' },
+  heredada: SYSTEM,
   origen: { mensajePie: 'PROPIA' },
   version: 2,
 });
 
-const kardex = (version = 4): PlantillaReporteResuelta => resolved({
-  reporte: 'kardex',
+const scopeOf = (reporte: string, titulo: string, version = 4): PlantillaReporteResuelta => resolved({
+  reporte,
   columnasDisponibles: COLUMNS,
-  propia: emptyTemplate({ reporte: 'kardex', titulo: 'Kardex de bodega', version }),
-  efectiva: emptyTemplate({
-    titulo: 'Kardex de bodega', mensajePie: 'Pie de la empresa', mostrarLogo: true, mostrarDatosEmpresa: true,
-    tamanoPagina: 'CARTA', orientacion: 'VERTICAL', mostrarFechaGeneracion: true, numerarPaginas: true,
-  }),
+  propia: emptyTemplate({ titulo: `${titulo} de bodega` }),
+  efectiva: { ...SYSTEM, titulo: `${titulo} de bodega`, mensajePie: 'Pie de la empresa' },
+  heredada: { ...SYSTEM, titulo, mensajePie: 'Pie de la empresa' },
   origen: { titulo: 'PROPIA', mensajePie: 'EMPRESA' },
   version,
 });
+
+const kardex = (version = 4) => scopeOf('kardex', 'Kardex', version);
 
 describe('ReportesPersonalizacionPageComponent', () => {
   let service: jasmine.SpyObj<ReporteService>;
@@ -66,7 +73,8 @@ describe('ReportesPersonalizacionPageComponent', () => {
     service = jasmine.createSpyObj<ReporteService>('ReporteService',
       ['catalogo', 'plantilla', 'guardarPlantilla', 'restablecerPlantilla', 'vistaPrevia']);
     service.catalogo.and.returnValue(of(REPORTS));
-    service.plantilla.and.callFake(code => of(code ? kardex() : COMPANY));
+    service.plantilla.and.callFake(code => of(code === 'registro-control-inventarios'
+      ? scopeOf(code, 'Registro de control') : code ? kardex() : COMPANY));
     TestBed.configureTestingModule({
       imports: [ReportesPersonalizacionPageComponent],
       providers: [
@@ -104,7 +112,7 @@ describe('ReportesPersonalizacionPageComponent', () => {
   }));
 
   it('should save only the scope values with the loaded version', fakeAsync(() => {
-    service.guardarPlantilla.and.returnValue(of(emptyTemplate()));
+    service.guardarPlantilla.and.returnValue(of(kardex(5)));
     create();
     form().controls.mensajeEncabezado.setValue('Inventario al cierre');
 
@@ -114,10 +122,13 @@ describe('ReportesPersonalizacionPageComponent', () => {
     expect(service.guardarPlantilla).toHaveBeenCalledOnceWith(emptyTemplate({
       reporte: 'kardex', titulo: 'Kardex de bodega', mensajeEncabezado: 'Inventario al cierre', version: 4,
     }));
+    expect(page['scope']()?.version).toBe(5);
+    expect(service.plantilla).toHaveBeenCalledTimes(2);
+    expect(form().pristine).toBeTrue();
   }));
 
   it('should keep what was typed when reloading after a version conflict', fakeAsync(() => {
-    service.guardarPlantilla.and.returnValues(throwError(() => ({ status: 409 })), of(emptyTemplate()));
+    service.guardarPlantilla.and.returnValues(throwError(() => ({ status: 409 })), of(kardex(6)));
     create();
     form().controls.mensajeEncabezado.setValue('Texto nuevo');
     page['save']();
@@ -212,7 +223,40 @@ describe('ReportesPersonalizacionPageComponent', () => {
     button(ui.RESET_ALL)!.click();
     settle();
 
-    expect(service.restablecerPlantilla).toHaveBeenCalledOnceWith('kardex');
+    expect(service.restablecerPlantilla).toHaveBeenCalledOnceWith('kardex', 4);
     expect(service.plantilla.calls.mostRecent().args).toEqual(['kardex']);
+  }));
+
+  it('should offer a conflict reload when restoring a scope that changed', fakeAsync(() => {
+    service.restablecerPlantilla.and.returnValue(throwError(() => ({ status: 409 })));
+    create();
+    const confirmation = fixture.debugElement.injector.get(ConfirmationService);
+    spyOn(confirmation, 'confirm').and.callFake(options => {
+      options.accept?.();
+      return confirmation;
+    });
+
+    button(ui.RESET_ALL)!.click();
+    settle();
+
+    expect(text()).toContain(ui.CONFLICT);
+    expect(button(ui.CONFLICT_RELOAD)).toBeDefined();
+  }));
+
+  it('should keep the company data on the control register and say why', fakeAsync(() => {
+    create('registro-control-inventarios');
+
+    const companyData = host().querySelector<HTMLInputElement>('#tpl-company');
+
+    expect(companyData?.disabled).toBeTrue();
+    expect(companyData?.checked).toBeTrue();
+    expect(text()).toContain('art. 142-A');
+    expect(host().querySelector<HTMLInputElement>('#tpl-logo')?.disabled).toBeFalse();
+  }));
+
+  it('should show the empty inherited message as a placeholder', fakeAsync(() => {
+    create();
+
+    expect(host().querySelector<HTMLTextAreaElement>('#tpl-header')?.placeholder).toBe(ui.NO_MESSAGE);
   }));
 });

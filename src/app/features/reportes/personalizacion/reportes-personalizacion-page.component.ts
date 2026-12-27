@@ -16,8 +16,8 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import {
-  ORIENTACION_OPTIONS, REPORTES_UI, REPORTE_COLUMNA_OBLIGATORIA_MOTIVO, REPORTE_NO_PERSONALIZABLE_MOTIVO,
-  TAMANO_PAGINA_OPTIONS,
+  ORIENTACION_OPTIONS, REPORTES_UI, REPORTE_COLUMNA_OBLIGATORIA_MOTIVO, REPORTE_DATOS_EMPRESA_OBLIGATORIOS_MOTIVO,
+  REPORTE_NO_PERSONALIZABLE_MOTIVO, TAMANO_PAGINA_OPTIONS,
 } from '@core/constants';
 import type {
   CampoPlantilla, FormatoVistaPrevia, PlantillaReporte, PlantillaReporteResuelta, ReporteDefinicion,
@@ -81,6 +81,10 @@ export class ReportesPersonalizacionPageComponent {
     { field: 'mostrarLogo', id: 'tpl-logo', label: this.fields.LOGO, hint: null },
     { field: 'mostrarDatosEmpresa', id: 'tpl-company', label: this.fields.COMPANY_DATA, hint: this.fields.COMPANY_DATA_HINT },
   ] as const;
+  protected readonly headerSwitches = computed(() => {
+    const lock = REPORTE_DATOS_EMPRESA_OBLIGATORIOS_MOTIVO[this.scopeCode() ?? ''] ?? null;
+    return this.headerFlags.map(flag => ({ ...flag, lock: flag.field === 'mostrarDatosEmpresa' ? lock : null }));
+  });
   protected readonly pageFlags = [
     { field: 'mostrarFechaGeneracion', id: 'tpl-generated', label: this.fields.GENERATED_AT, hint: null },
     { field: 'numerarPaginas', id: 'tpl-numbers', label: this.fields.PAGE_NUMBERS, hint: null },
@@ -132,12 +136,8 @@ export class ReportesPersonalizacionPageComponent {
   });
   protected readonly placeholders = computed(() => {
     const inherited = this.inherited();
-    const text = (field: TextField) => !inherited ? ''
-      : inherited[field].known ? inherited[field].value ?? '' : this.ui.SYSTEM_VALUE;
-    const code = this.scopeCode();
-    // The company scope has no title, so a report falls back to its catalog name.
-    const title = text('titulo') || (code ? this.reportName(code) : '');
-    return { titulo: title, mensajeEncabezado: text('mensajeEncabezado'), mensajePie: text('mensajePie') };
+    const text = (field: TextField) => inherited?.[field].value ?? this.ui.NO_MESSAGE;
+    return { titulo: inherited?.titulo.value ?? '', mensajeEncabezado: text('mensajeEncabezado'), mensajePie: text('mensajePie') };
   });
   protected readonly lengths = computed(() => {
     const value = this.value();
@@ -265,18 +265,18 @@ export class ReportesPersonalizacionPageComponent {
       return;
     }
     const code = this.scopeCode();
-    const version = scope.version ?? scope.propia?.version ?? null;
+    const version = scope.version;
     this.saving.set(true);
     this.saveError.set('');
     this.conflict.set(false);
     this.service.guardarPlantilla(toTemplateRequest(this.form.getRawValue(), code, version))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: saved => {
           this.saving.set(false);
-          this.form.markAsPristine();
+          if (code === null) this.company.set(saved);
+          this.apply(code, saved);
           this.messages.add({ severity: 'success', summary: this.ui.SAVED });
-          this.open(code, code === null);
         },
         error: (err: UiError) => {
           this.saving.set(false);
@@ -316,9 +316,10 @@ export class ReportesPersonalizacionPageComponent {
 
   private removeTemplate(): void {
     const code = this.scopeCode();
+    const scope = this.scope();
     this.saving.set(true);
     this.saveError.set('');
-    this.service.restablecerPlantilla(code).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.service.restablecerPlantilla(code, scope?.version ?? null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
         this.form.markAsPristine();
@@ -327,7 +328,8 @@ export class ReportesPersonalizacionPageComponent {
       },
       error: (err: UiError) => {
         this.saving.set(false);
-        this.saveError.set(loadErrorMessage(err, this.ui.RESET_ALL_ERROR));
+        if (err.status === 409) this.conflict.set(true);
+        else this.saveError.set(loadErrorMessage(err, this.ui.RESET_ALL_ERROR));
       },
     });
   }
