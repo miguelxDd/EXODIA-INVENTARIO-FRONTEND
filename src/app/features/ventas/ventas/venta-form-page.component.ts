@@ -40,6 +40,7 @@ import { LineIssue, lineIssues } from './line-checks';
 import { forbiddenText } from '@core/utils/api-error';
 import { Gs1Data } from '@core/utils/gs1';
 import { gs1Summary } from '@core/utils/gs1-summary';
+import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -379,7 +380,7 @@ export class VentaFormPageComponent {
   readonly warehouses = signal<BodegaResponse[]>([]);
   readonly warehousesLoading = signal(true);
   readonly warehousesFailed = signal(false);
-  readonly warehouseOptions = computed(() => this.warehouses().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
+  readonly warehouseOptions = computed(() => toWarehouseOptions(this.warehouses()));
   private readonly states = signal<ReadonlyMap<LineForm, LineState>>(new Map());
   private readonly problems = signal<readonly ProblemaVenta[]>([]);
   private readonly selections = signal<ReadonlyMap<LineForm, UnidadSeleccion | null>>(new Map());

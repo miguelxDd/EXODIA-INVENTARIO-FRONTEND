@@ -27,6 +27,7 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UiError, serverDetail } from '../ventas/venta-utils';
 import { toPromocionRequest } from './promocion-utils';
+import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 
 const product = (id: number | null = null) => new FormControl<number | null>(id);
 const component = (productoId: number | null = null, cantidad: number | null = 1) => new FormGroup({
@@ -331,7 +332,7 @@ export class PromocionFormPageComponent {
   readonly result = signal<SimulacionPromocion | null>(null);
   readonly previewError = signal<string | null>(null);
   readonly warehouses = signal<BodegaResponse[]>([]);
-  readonly warehouseOptions = computed(() => this.warehouses().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
+  readonly warehouseOptions = computed(() => toWarehouseOptions(this.warehouses()));
 
   readonly form = new FormGroup({
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120)] }),

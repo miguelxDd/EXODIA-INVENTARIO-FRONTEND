@@ -30,6 +30,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { forbiddenText } from '@core/utils/api-error';
+import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -230,7 +231,7 @@ export class OrdenFormPageComponent {
   readonly warehouses = signal<BodegaResponse[]>([]);
   readonly warehousesLoading = signal(true);
   readonly warehousesFailed = signal(false);
-  readonly warehouseOptions = computed(() => this.warehouses().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
+  readonly warehouseOptions = computed(() => toWarehouseOptions(this.warehouses()));
 
   readonly form: OrderForm = new FormGroup({
     proveedorId: new FormControl<number | null>(null, Validators.required),

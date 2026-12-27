@@ -31,6 +31,7 @@ import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { warehouseOptions } from '@core/utils/warehouse-branch';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
 
@@ -422,7 +423,8 @@ export class RecepcionFormDialogComponent {
     forkJoin({ bodegas: this.bodegaService.listar(), unidades: this.unidadService.listar() })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: ({ bodegas, unidades }) => {
-          this.bodegas.set(bodegas.map(b => ({ ...b, label: `${b.codigo} · ${b.nombre}` })));
+          const labels = new Map(warehouseOptions(bodegas).map(o => [o.id, o.label]));
+          this.bodegas.set(bodegas.map(b => ({ ...b, label: labels.get(b.id)! })));
           this.unidades.set(unidades.map(u => ({ ...u, label: `${u.codigo} · ${u.nombre}` })));
           this.loadingOptions.set(false);
         },

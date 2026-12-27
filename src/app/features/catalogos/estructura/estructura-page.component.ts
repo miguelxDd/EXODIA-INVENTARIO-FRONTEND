@@ -24,6 +24,7 @@ import { StructureGeneratorDialogComponent } from './structure-generator-dialog.
 import { StructureLocationDialogComponent } from './structure-location-dialog.component';
 import { StructureNodeDetailComponent } from './structure-node-detail.component';
 import { StructureNodeDialogComponent } from './structure-node-dialog.component';
+import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 
 const UI = ESTRUCTURA_UI;
 
@@ -165,7 +166,7 @@ export class EstructuraPageComponent implements OnInit {
   readonly bodegaId = signal<number | null>(null);
   readonly warehouses = signal<BodegaResponse[]>([]);
   readonly warehousesLoading = signal(false);
-  readonly warehouseOptions = computed(() => this.warehouses().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
+  readonly warehouseOptions = computed(() => toWarehouseOptions(this.warehouses()));
   readonly warehousesError = signal<string | null>(null);
 
   readonly includeInactive = signal(false);

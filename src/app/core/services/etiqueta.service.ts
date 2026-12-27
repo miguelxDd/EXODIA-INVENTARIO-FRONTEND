@@ -4,7 +4,7 @@ import { API } from '@core/constants';
 import { EtiquetaLoteRequest, LabelSource, LabelSymbology, LabelTemplate, LabelTemplateChoice } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
-type LabelKind = 'contenedores' | 'lotes' | 'ubicaciones' | 'nodos';
+type LabelKind = 'bodegas' | 'contenedores' | 'lotes' | 'ubicaciones' | 'nodos';
 type LabelFormat = 'svg' | 'png' | 'zpl';
 
 const BASIC: readonly LabelSymbology[] = ['CODE_128', 'QR'];
@@ -21,6 +21,8 @@ export class EtiquetaService extends BaseApiService {
   lote(id: number, fileName: string, productId?: number | null): LabelSource {
     return { ...this.source('lotes', id, fileName, ARTICLE), templates: [LOT_GS1], productId };
   }
+
+  bodega(id: number, fileName: string): LabelSource { return this.source('bodegas', id, fileName, BASIC); }
 
   ubicacion(id: number, fileName: string): LabelSource { return this.source('ubicaciones', id, fileName, BASIC); }
 

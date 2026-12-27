@@ -7,8 +7,12 @@ import { BaseApiService } from './base-api.service';
 @Injectable({ providedIn: 'root' })
 export class BodegaService extends BaseApiService {
 
-  listar(): Observable<BodegaResponse[]> {
-    return this.get<BodegaResponse[]>(API.BODEGAS);
+  /**
+   * Active warehouses of the company. Filtering by the head office also returns those without a branch.
+   * With a filter the server answers 503 INV-SUC-003 if it cannot read the branches.
+   */
+  listar(sucursalId?: number): Observable<BodegaResponse[]> {
+    return this.get<BodegaResponse[]>(API.BODEGAS, { sucursalId });
   }
 
   obtenerPorId(id: number): Observable<BodegaResponse> {

@@ -1,6 +1,6 @@
 export { LoteResponse, ActualizarLoteRequest } from './lote.model';
 export { ApiResponse, PaginaResponse } from './api-response.model';
-export { BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest } from './bodega.model';
+export { BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest, SucursalBodega } from './bodega.model';
 export { UbicacionResponse, CrearUbicacionRequest, ActualizarUbicacionRequest } from './ubicacion.model';
 export * from './unidad.model';
 export * from './presentacion.model';

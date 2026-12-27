@@ -6,6 +6,7 @@ import { StructureService } from './structure.service';
 import { BodegaService } from './bodega.service';
 import { SessionService } from './session.service';
 import { UbicacionService } from './ubicacion.service';
+import { warehouseOptions } from '@core/utils/warehouse-branch';
 
 @Injectable({ providedIn: 'root' })
 export class WarehouseCacheService {
@@ -28,7 +29,7 @@ export class WarehouseCacheService {
   readonly locationsByBodega = signal<ReadonlyMap<number, readonly UbicacionResponse[]>>(new Map());
 
   readonly bodegaById = computed(() => new Map(this.bodegas().map(b => [b.id, b])));
-  readonly bodegaOptions = computed(() => this.bodegas().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
+  readonly bodegaOptions = computed(() => warehouseOptions(this.bodegas()));
 
   // undefined while the bodega's locations are loading or when the location is not among them.
   locationPathOf(ubicacionId: number, bodegaId: number): readonly PathSegment[] | undefined {

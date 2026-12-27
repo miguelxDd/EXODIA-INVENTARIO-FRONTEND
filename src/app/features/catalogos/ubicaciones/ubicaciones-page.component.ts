@@ -26,6 +26,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { warehouseOptions } from '@core/utils/warehouse-branch';
 
 type UbicacionForm = FormGroup<{
   codigo: FormControl<string>;
@@ -300,7 +301,7 @@ export class UbicacionesPageComponent implements OnInit {
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly selectBodegaMessage = UI_MESSAGES.SELECT_BODEGA;
   readonly bodegas = signal<BodegaResponse[]>([]);
-  readonly bodegaOptions = computed(() => this.bodegas().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
+  readonly bodegaOptions = computed(() => warehouseOptions(this.bodegas()));
   readonly ubicaciones = signal<UbicacionResponse[]>([]);
   readonly rows = computed<UbicacionRow[]>(() =>
     this.ubicaciones().map(item => ({

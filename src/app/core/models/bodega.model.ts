@@ -1,3 +1,14 @@
+/**
+ * Branch (sucursal) a warehouse belongs to. When `asignada` is false the warehouse has no branch of its own and
+ * counts as the head office; `id` and `nombre` are then the head office's, and may be missing while
+ * Configuración is unreachable.
+ */
+export interface SucursalBodega {
+  id?: number;
+  nombre?: string;
+  asignada: boolean;
+}
+
 export interface BodegaResponse {
   id: number;
   codigo: string;
@@ -22,11 +33,15 @@ export interface BodegaResponse {
   horarioOperacion?: string;
   regimenTemperatura?: string;
   tipoOperacion?: string;
+  /** Always sent by the API. */
+  sucursal?: SucursalBodega;
 }
 
 export interface CrearBodegaRequest {
   codigo: string;
   nombre: string;
+  /** Omitted: the server assigns the head office. */
+  sucursalId?: number;
   direccion?: string;
   ciudad?: string;
   pais?: string;
@@ -50,6 +65,11 @@ export interface CrearBodegaRequest {
 
 export interface ActualizarBodegaRequest {
   nombre?: string;
+  /**
+   * The first assignment is free. Changing an assigned branch requires an empty warehouse with no open work
+   * (409 INV-SUC-002); sending the current one does nothing.
+   */
+  sucursalId?: number;
   direccion?: string;
   ciudad?: string;
   pais?: string;

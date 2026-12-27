@@ -16,9 +16,13 @@ import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { BodegaService } from '@core/services';
+import { Subscription } from 'rxjs';
+import { BodegaService, EstructuraEmpresaService, EtiquetaService, WarehouseCacheService } from '@core/services';
 import { COUNTRY_SUGGESTIONS, UI_MESSAGES, ALMACENES_UI } from '@core/constants';
-import { ActualizarBodegaRequest, BodegaResponse, CrearBodegaRequest } from '@core/models';
+import { ActualizarBodegaRequest, BodegaResponse, CrearBodegaRequest, LabelSource, Sucursal } from '@core/models';
+import { readApiError } from '@core/utils/api-error';
+import { warehouseBranchName } from '@core/utils/warehouse-branch';
+import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 
@@ -27,6 +31,7 @@ import { notBlank } from '@shared/forms/form-validators';
 
 type BodegaForm = FormGroup<{
   codigo: FormControl<string>;
+  sucursalId: FormControl<number | null>;
   nombre: FormControl<string>;
   direccion: FormControl<string>;
   ciudad: FormControl<string>;
@@ -51,6 +56,11 @@ type BodegaRow = BodegaResponse & {
   paisLabel: string;
   productoTerminadoLabel: string;
   consignacionLabel: string;
+  sucursalLabel: string;
+  sucursalCode: string | null;
+  editLabel: string;
+  labelLabel: string;
+  deactivateLabel: string;
 };
 
 const BODEGA_LIMITS = {
@@ -69,7 +79,7 @@ const BODEGA_LIMITS = {
   selector: 'app-bodegas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, 
+  imports: [FormFieldComponent, FormSectionComponent, LabelPreviewDialogComponent,
     ReactiveFormsModule, TableModule, ButtonModule, ConfirmDialogModule, DialogModule,
     InputTextModule, InputNumberModule, SelectModule, CheckboxModule,
     ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
@@ -87,17 +97,29 @@ const BODEGA_LIMITS = {
       <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="abrirDialogo()" />
     </div>
 
+    <div class="page-toolbar">
+      <p-select class="branch-filter" [ariaLabel]="branch.FILTER_LABEL" [formControl]="branchFilter" [options]="branchOptions()"
+        optionLabel="label" optionValue="id" [placeholder]="branch.FILTER_ALL" [showClear]="true" [filter]="true" filterBy="label"
+        [loading]="branchesLoading()" appendTo="body" />
+      @if (branchesFailed()) {
+        <p-message severity="warn" [text]="branch.LOAD_ERROR" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargarSucursales()" />
+      }
+    </div>
+
     @if (cargando()) {
       <div class="loading-center"><p-progressSpinner strokeWidth="3" /></div>
     } @else if (error()) {
       <p-message severity="error" [text]="error()!" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargar()" />
     } @else {
       <div class="surface-panel">
-        <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm">
+        <p-table [value]="rows()" [rowHover]="true" [scrollable]="true" styleClass="p-datatable-sm" [attr.aria-label]="ui.LIST_LABEL">
           <ng-template pTemplate="header">
             <tr>
               <th>{{ common.CODE }}</th>
               <th>{{ common.NAME }}</th>
+              <th>{{ branch.COLUMN }}</th>
               <th>{{ ui.ADDRESS }}</th>
               <th>{{ ui.CITY }}</th>
               <th>{{ ui.COUNTRY }}</th>
@@ -109,13 +131,17 @@ const BODEGA_LIMITS = {
                 {{ ui.CONSIGNMENT }}
                 <i class="pi pi-info-circle info-icon" [pTooltip]="ui.CONSIGNMENT_TOOLTIP" tooltipPosition="top"></i>
               </th>
-              <th style="width: 6rem"></th>
+              <th style="width: 9rem"></th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-b>
             <tr>
               <td><code>{{ b.codigo }}</code></td>
               <td>{{ b.nombre }}</td>
+              <td>
+                {{ b.sucursalLabel }}
+                @if (b.sucursalCode) { <code class="branch-code">{{ b.sucursalCode }}</code> }
+              </td>
               <td>{{ b.direccionLabel }}</td>
               <td>{{ b.ciudadLabel }}</td>
               <td>{{ b.paisLabel }}</td>
@@ -124,7 +150,18 @@ const BODEGA_LIMITS = {
               <td>
                 <div class="action-buttons">
                   <p-button
+                    icon="pi pi-qrcode"
+                    [text]="true"
+                    [rounded]="true"
+                    severity="secondary"
+                    [ariaLabel]="b.labelLabel"
+                    [pTooltip]="ui.LABEL_ACTION"
+                    tooltipPosition="top"
+                    (onClick)="abrirEtiqueta(b)"
+                  />
+                  <p-button
                     icon="pi pi-pencil"
+                    [ariaLabel]="b.editLabel"
                     [text]="true"
                     [rounded]="true"
                     severity="secondary"
@@ -134,6 +171,7 @@ const BODEGA_LIMITS = {
                   />
                   <p-button
                     icon="pi pi-trash"
+                    [ariaLabel]="b.deactivateLabel"
                     [text]="true"
                     [rounded]="true"
                     severity="danger"
@@ -146,11 +184,13 @@ const BODEGA_LIMITS = {
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+            <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
           </ng-template>
         </p-table>
       </div>
     }
+
+    <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
 
     <p-dialog
       [header]="editingId() ? ui.EDIT_TITLE : ui.NEW_TITLE"
@@ -175,6 +215,18 @@ const BODEGA_LIMITS = {
             <app-form-field [label]="common.NAME" for="bodega-nombre" [control]="form.controls.nombre">
               <input id="bodega-nombre" pInputText formControlName="nombre" maxlength="200" [placeholder]="ui.PLACEHOLDERS.NAME" />
             </app-form-field>
+            <app-form-field class="span-full" [label]="branch.COLUMN" for="bodega-sucursal" [control]="form.controls.sucursalId"
+              [hint]="branchHint()" [error]="branchError()">
+              <p-select inputId="bodega-sucursal" formControlName="sucursalId" [options]="dialogBranchOptions()" optionLabel="label"
+                optionValue="id" [placeholder]="branchPlaceholder()" [filter]="true" filterBy="label" [loading]="branchesLoading()"
+                appendTo="body" (onChange)="branchError.set(null)" />
+            </app-form-field>
+            @if (branchesFailed()) {
+              <div class="span-full branch-failed">
+                <p-message severity="warn" [text]="branchFallback()" />
+                <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargarSucursales()" />
+              </div>
+            }
             <app-form-field [label]="ui.OPERATION_TYPE" for="bodega-tipo-operacion">
               <p-select inputId="bodega-tipo-operacion" formControlName="tipoOperacion" [options]="tipoOperacionOpciones"
                 optionLabel="label" optionValue="value" [placeholder]="common.UNDEFINED" [showClear]="true" appendTo="body" />
@@ -258,6 +310,10 @@ const BODEGA_LIMITS = {
     </p-dialog>
   `,
   styles: [`
+    .branch-filter { min-width: min(18rem, 100%); }
+    td code { white-space: nowrap; }
+    .branch-code { margin-left: 0.4rem; color: var(--p-text-muted-color); }
+    .branch-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
     .info-icon { font-size: 0.8rem; color: var(--p-text-muted-color); cursor: help; margin-left: 0.3rem; }
   `],
 })
@@ -265,7 +321,12 @@ export class BodegasPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly ui = ALMACENES_UI.BODEGAS;
   readonly common = ALMACENES_UI.COMMON;
+  readonly branch = ALMACENES_UI.BODEGAS.BRANCH;
   private readonly bodegaService = inject(BodegaService);
+  private readonly structure = inject(EstructuraEmpresaService);
+  private readonly labels = inject(EtiquetaService);
+  private readonly warehouseCache = inject(WarehouseCacheService);
+  private listRequest?: Subscription;
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
 
@@ -277,16 +338,52 @@ export class BodegasPageComponent implements OnInit {
   readonly countrySuggestions = [...COUNTRY_SUGGESTIONS];
   readonly filteredCountrySuggestions = signal<string[]>([...COUNTRY_SUGGESTIONS]);
   readonly bodegas = signal<BodegaResponse[]>([]);
-  readonly rows = computed<BodegaRow[]>(() =>
-    this.bodegas().map(item => ({
+  readonly branches = signal<Sucursal[]>([]);
+  readonly branchesLoading = signal(false);
+  readonly branchesFailed = signal(false);
+  readonly branchOptions = computed(() => this.branches().map(s => ({ id: s.id, label: `${s.nombre} · ${s.codEstable}` })));
+  private readonly editing = signal<BodegaResponse | null>(null);
+  // An assigned branch that is no longer active must still be shown as the current one.
+  readonly dialogBranchOptions = computed(() => {
+    const current = this.editing()?.sucursal;
+    const options = this.branchOptions();
+    if (!current?.asignada || current.id == null || options.some(o => o.id === current.id)) return options;
+    return [{ id: current.id, label: warehouseBranchName(current) }, ...options];
+  });
+  readonly branchHint = computed(() => {
+    const bodega = this.editing();
+    if (!bodega) return this.branch.CREATE_HINT;
+    return bodega.sucursal?.asignada ? this.branch.CHANGE_HINT : this.branch.FIRST_HINT;
+  });
+  readonly branchPlaceholder = computed(() => {
+    const bodega = this.editing();
+    return bodega && !bodega.sucursal?.asignada ? this.branch.UNASSIGNED : this.branch.PLACEHOLDER;
+  });
+  readonly branchFallback = computed(() =>
+    `${this.branch.LOAD_ERROR} ${this.editing() ? this.branch.EDIT_FALLBACK : this.branch.CREATE_FALLBACK}`);
+  readonly branchError = signal<string | null>(null);
+  readonly filteredBranch = signal<number | null>(null);
+  readonly emptyText = computed(() => this.filteredBranch() == null ? this.ui.EMPTY : this.branch.EMPTY_FILTERED);
+  readonly branchFilter = new FormControl<number | null>(null);
+  readonly labelVisible = signal(false);
+  readonly labelSource = signal<LabelSource | null>(null);
+  readonly labelTitle = signal('');
+  readonly rows = computed<BodegaRow[]>(() => {
+    const codes = new Map(this.branches().map(s => [s.id, s.codEstable]));
+    return this.bodegas().map(item => ({
       ...item,
+      sucursalLabel: warehouseBranchName(item.sucursal),
+      sucursalCode: item.sucursal?.asignada && item.sucursal.id != null ? codes.get(item.sucursal.id) ?? null : null,
+      editLabel: this.ui.ROW_ACTION(this.common.EDIT, `${item.codigo} · ${item.nombre}`),
+      labelLabel: this.ui.ROW_ACTION(this.ui.LABEL_ACTION, `${item.codigo} · ${item.nombre}`),
+      deactivateLabel: this.ui.ROW_ACTION(this.common.DEACTIVATE, `${item.codigo} · ${item.nombre}`),
       direccionLabel: item.direccion || this.emptyValue,
       ciudadLabel: item.ciudad || this.emptyValue,
       paisLabel: item.pais || this.emptyValue,
       productoTerminadoLabel: item.esProductoTerminado ? this.common.YES : this.common.NO,
       consignacionLabel: item.esConsignacion ? this.common.YES : this.common.NO,
-    })),
-  );
+    }));
+  });
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly guardando = signal(false);
@@ -297,6 +394,7 @@ export class BodegasPageComponent implements OnInit {
   dialogoVisible = false;
 
   readonly form: BodegaForm = new FormGroup({
+    sucursalId: new FormControl<number | null>(null),
     codigo: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(BODEGA_LIMITS.CODE)],
@@ -326,19 +424,47 @@ export class BodegasPageComponent implements OnInit {
   readonly tipoOperacionOpciones = [...ALMACENES_UI.BODEGAS.OPERATION_TYPE_OPTIONS];
 
   ngOnInit(): void {
+    this.branchFilter.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
+      this.filteredBranch.set(id);
+      this.cargar();
+    });
+    this.cargarSucursales();
     this.cargar();
+  }
+
+  cargarSucursales(): void {
+    this.branchesLoading.set(true);
+    this.branchesFailed.set(false);
+    this.structure.list(false).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.branches.set(list);
+        this.branchesLoading.set(false);
+        this.selectHeadOffice();
+      },
+      error: () => {
+        this.branchesFailed.set(true);
+        this.branchesLoading.set(false);
+      },
+    });
+  }
+
+  abrirEtiqueta(bodega: BodegaResponse): void {
+    this.labelTitle.set(this.ui.LABEL_TITLE(`${bodega.codigo} · ${bodega.nombre}`));
+    this.labelSource.set(this.labels.bodega(bodega.id, `bodega-${bodega.codigo}`));
+    this.labelVisible.set(true);
   }
 
   cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
-    this.bodegaService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.listRequest?.unsubscribe();
+    this.listRequest = this.bodegaService.listar(this.filteredBranch() ?? undefined).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: data => {
         this.bodegas.set(data);
         this.cargando.set(false);
       },
-      error: (err: any) => {
-        this.error.set(err?.userMessage ?? UI_MESSAGES.LOAD_BODEGAS);
+      error: (err: unknown) => {
+        this.error.set(readApiError(err).mensajeServidor ?? UI_MESSAGES.LOAD_BODEGAS);
         this.cargando.set(false);
       },
     });
@@ -346,7 +472,7 @@ export class BodegasPageComponent implements OnInit {
 
   abrirDialogo(): void {
     this.resetDialog();
-    this.editingId.set(null);
+    this.selectHeadOffice();
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.dialogoVisible = true;
   }
@@ -354,7 +480,10 @@ export class BodegasPageComponent implements OnInit {
   abrirEdicion(bodega: BodegaResponse): void {
     this.resetDialog();
     this.editingId.set(bodega.id);
+    this.editing.set(bodega);
     this.form.patchValue({
+      // Left empty when unassigned, so an unrelated edit does not assign a branch.
+      sucursalId: bodega.sucursal?.asignada ? bodega.sucursal.id ?? null : null,
       codigo: bodega.codigo,
       nombre: bodega.nombre,
       direccion: bodega.direccion ?? '',
@@ -380,6 +509,7 @@ export class BodegasPageComponent implements OnInit {
   guardar(): void {
     this.submitted.set(true);
     this.saveError.set(null);
+    this.branchError.set(null);
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -397,12 +527,10 @@ export class BodegasPageComponent implements OnInit {
           this.guardando.set(false);
           this.messageService.add({ severity: 'success', summary: this.ui.UPDATED, detail: UI_MESSAGES.UPDATE_BODEGA_SUCCESS });
           this.resetDialog();
+          this.warehouseCache.loadBodegas(true);
           this.cargar();
         },
-        error: (err: any) => {
-          this.saveError.set(err?.userMessage ?? UI_MESSAGES.UPDATE_BODEGA);
-          this.guardando.set(false);
-        },
+        error: (err: unknown) => this.showSaveError(err, UI_MESSAGES.UPDATE_BODEGA),
       });
     } else {
       this.bodegaService.crear(this.buildCreateRequest()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -411,12 +539,10 @@ export class BodegasPageComponent implements OnInit {
           this.guardando.set(false);
           this.messageService.add({ severity: 'success', summary: this.ui.CREATED, detail: UI_MESSAGES.CREATE_BODEGA_SUCCESS });
           this.resetDialog();
+          this.warehouseCache.loadBodegas(true);
           this.cargar();
         },
-        error: (err: any) => {
-          this.saveError.set(err?.userMessage ?? UI_MESSAGES.CREATE_BODEGA);
-          this.guardando.set(false);
-        },
+        error: (err: unknown) => this.showSaveError(err, UI_MESSAGES.CREATE_BODEGA),
       });
     }
   }
@@ -435,7 +561,7 @@ export class BodegasPageComponent implements OnInit {
 
   resetDialog(): void {
     this.form.reset({
-      codigo: '', nombre: '', direccion: '', ciudad: '', pais: '',
+      sucursalId: null, codigo: '', nombre: '', direccion: '', ciudad: '', pais: '',
       esProductoTerminado: false, esConsignacion: false,
       regimenTemperatura: '', tipoOperacion: '',
       capacidadAreaM2: null, capacidadVolumenM3: null, capacidadPesoKg: null, muellesCarga: null,
@@ -446,7 +572,9 @@ export class BodegasPageComponent implements OnInit {
     this.form.markAsUntouched();
     this.submitted.set(false);
     this.saveError.set(null);
+    this.branchError.set(null);
     this.editingId.set(null);
+    this.editing.set(null);
   }
 
   normalizeCode(): void {
@@ -475,6 +603,7 @@ export class BodegasPageComponent implements OnInit {
     this.bodegaService.desactivar(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.messageService.add({ severity: 'success', summary: this.ui.DEACTIVATED, detail: UI_MESSAGES.DEACTIVATE_BODEGA_SUCCESS });
+        this.warehouseCache.loadBodegas(true);
         this.cargar();
       },
       error: (err: any) => {
@@ -483,10 +612,35 @@ export class BodegasPageComponent implements OnInit {
     });
   }
 
+  private selectHeadOffice(): void {
+    const control = this.form.controls.sucursalId;
+    if (this.editingId() || control.value != null) return;
+    control.setValue(this.branches().find(s => s.esCasaMatriz)?.id ?? null);
+  }
+
+  // INV-SUC-001 and 002 are about the chosen branch, so they show on its field.
+  private showSaveError(err: unknown, fallback: string): void {
+    const { codigo, mensaje, mensajeServidor } = readApiError(err);
+    if (codigo === 'INV-SUC-001' || codigo === 'INV-SUC-002') {
+      this.branchError.set(mensaje);
+      document.getElementById('bodega-sucursal')?.focus();
+    } else {
+      this.saveError.set(mensajeServidor ? mensaje : fallback);
+    }
+    this.guardando.set(false);
+  }
+
+  private changedBranch(): number | undefined {
+    const value = this.form.controls.sucursalId.value;
+    const current = this.editing()?.sucursal;
+    return value == null || (current?.asignada && current.id === value) ? undefined : value;
+  }
+
   private buildCreateRequest(): CrearBodegaRequest {
     const v = this.form.getRawValue();
     return {
       codigo: v.codigo.trim().toUpperCase(),
+      sucursalId: v.sucursalId ?? undefined,
       nombre: v.nombre.trim(),
       direccion: this.opt(v.direccion), ciudad: this.opt(v.ciudad), pais: this.opt(v.pais),
       esProductoTerminado: v.esProductoTerminado, esConsignacion: v.esConsignacion,
@@ -506,6 +660,7 @@ export class BodegasPageComponent implements OnInit {
   private buildUpdateRequest(): ActualizarBodegaRequest {
     const v = this.form.getRawValue();
     return {
+      sucursalId: this.changedBranch(),
       nombre: v.nombre.trim(),
       direccion: this.opt(v.direccion), ciudad: this.opt(v.ciudad), pais: this.opt(v.pais),
       esProductoTerminado: v.esProductoTerminado, esConsignacion: v.esConsignacion,
