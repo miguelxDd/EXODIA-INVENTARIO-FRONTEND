@@ -107,8 +107,8 @@ export const REPORTES_UI = {
     EXPIRES: 'Caduca',
     ROWS: 'Filas',
     DOWNLOAD: 'Descargar',
-    DOWNLOAD_ARIA: (id: number) => `Descargar el reporte ${id}`,
-    RETRY_ARIA: (id: number) => `Reintentar el reporte ${id}`,
+    DOWNLOAD_ARIA: (report: string) => `Descargar ${report}`,
+    RETRY_ARIA: (report: string) => `Volver a generar ${report}`,
     WARNINGS: 'Revisa estos avisos antes de usar el archivo',
     EXPIRED: 'El archivo venció. Genera el reporte de nuevo.',
     FAILED: 'No se pudo generar el reporte.',
@@ -117,6 +117,5 @@ export const REPORTES_UI = {
     RETRIED: 'Volvimos a solicitar el reporte.',
     RETRY_ERROR: 'No se pudo volver a solicitar el reporte.',
     GENERATE_AGAIN: 'Generar de nuevo',
-    NUMBERED: (id: number) => `Solicitud ${id}`,
   },
 } as const;

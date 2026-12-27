@@ -1,4 +1,4 @@
-import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { DatePipe, formatDate, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal,
 } from '@angular/core';
@@ -11,7 +11,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
 import { Subscription, timer } from 'rxjs';
 import {
-  REPORTES_UI, REPORTE_FORMATO_LABELS, REPORTE_PARAMETRO_LABELS, TRABAJO_ESTADO_LABELS, TRABAJO_ESTADO_SEVERITY,
+  REFERENCE_UI, REPORTES_UI, REPORTE_FORMATO_LABELS, REPORTE_PARAMETRO_LABELS, TRABAJO_ESTADO_LABELS, TRABAJO_ESTADO_SEVERITY,
 } from '@core/constants';
 import { TrabajoReporte } from '@core/models';
 import { ProductoCacheService, ReporteService, WarehouseCacheService } from '@core/services';
@@ -67,7 +67,7 @@ const MAX_POLL_FAILURES = 3;
             <div class="job-head">
               <div>
                 <h2>{{ row.name }}</h2>
-                <span class="muted">{{ ui.NUMBERED(row.job.id) }} · {{ row.format }}</span>
+                <span class="muted">{{ row.format }}</span>
               </div>
               <p-tag [value]="row.statusLabel" [severity]="row.severity" />
             </div>
@@ -93,14 +93,14 @@ const MAX_POLL_FAILURES = 3;
 
             @if (row.job.estado === 'FALLIDO') {
               <p-message severity="error" [text]="row.job.mensaje ?? ui.FAILED" />
-              <p-button [label]="common.RETRY" icon="pi pi-replay" [ariaLabel]="ui.RETRY_ARIA(row.job.id)"
+              <p-button [label]="common.RETRY" icon="pi pi-replay" [ariaLabel]="ui.RETRY_ARIA(row.title)"
                 [loading]="busy() === row.job.id" (onClick)="retry(row.job)" />
             } @else if (row.job.disponible) {
-              <p-button [label]="ui.DOWNLOAD" icon="pi pi-download" [ariaLabel]="ui.DOWNLOAD_ARIA(row.job.id)"
+              <p-button [label]="ui.DOWNLOAD" icon="pi pi-download" [ariaLabel]="ui.DOWNLOAD_ARIA(row.title)"
                 [loading]="busy() === row.job.id" (onClick)="download(row.job)" />
             } @else if (row.job.estado === 'LISTO') {
               <p class="muted">{{ ui.EXPIRED }}</p>
-              <p-button [label]="ui.GENERATE_AGAIN" icon="pi pi-replay" severity="secondary" [ariaLabel]="ui.RETRY_ARIA(row.job.id)"
+              <p-button [label]="ui.GENERATE_AGAIN" icon="pi pi-replay" severity="secondary" [ariaLabel]="ui.RETRY_ARIA(row.title)"
                 [loading]="busy() === row.job.id" (onClick)="retry(row.job)" />
             }
           </li>
@@ -161,6 +161,7 @@ export class ReportesTrabajosPageComponent {
   readonly rows = computed(() => this.jobs().map(job => ({
     job,
     name: this.names().get(job.reporte) ?? job.reporte,
+    title: `${this.names().get(job.reporte) ?? job.reporte}, ${formatDate(job.creadoEn, 'dd/MM/yyyy HH:mm', 'en-US')}`,
     format: REPORTE_FORMATO_LABELS[job.formato],
     statusLabel: TRABAJO_ESTADO_LABELS[job.estado],
     severity: TRABAJO_ESTADO_SEVERITY[job.estado],
@@ -282,9 +283,14 @@ export class ReportesTrabajosPageComponent {
   private parameterValue(name: string, value: string): string {
     if (name === 'productoId') {
       const product = this.products.entries().get(Number(value));
-      return product ? `${product.sku} · ${product.nombre}` : `#${value}`;
+      if (product) return `${product.sku} · ${product.nombre}`;
+      return product === null ? REFERENCE_UI.PRODUCT_UNAVAILABLE : REFERENCE_UI.LOADING;
     }
-    if (name === 'bodegaId') return this.warehouses.bodegaLabel(Number(value));
+    if (name === 'bodegaId') {
+      const bodega = this.warehouses.bodegaById().get(Number(value));
+      if (bodega) return `${bodega.codigo} · ${bodega.nombre}`;
+      return this.warehouses.bodegasLoading() ? REFERENCE_UI.LOADING : REFERENCE_UI.BODEGA_UNAVAILABLE;
+    }
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : value;
   }
 }

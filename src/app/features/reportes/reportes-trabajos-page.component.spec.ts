@@ -23,7 +23,7 @@ describe('ReportesTrabajosPageComponent', () => {
         provideRouter([]),
         { provide: ReporteService, useValue: service },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined, entries: () => new Map() } },
-        { provide: WarehouseCacheService, useValue: { loadBodegas: () => undefined, bodegaLabel: () => '' } },
+        { provide: WarehouseCacheService, useValue: { loadBodegas: () => undefined, bodegaById: () => new Map(), bodegasLoading: () => false } },
       ],
     });
   });

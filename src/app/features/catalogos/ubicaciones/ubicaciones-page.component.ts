@@ -119,7 +119,7 @@ type UbicacionRow = UbicacionResponse & {
           <ng-template pTemplate="body" let-u>
             <tr [class.focused-row]="u.id === focusedId()">
               <td><code>{{ u.codigo }}</code></td>
-              <td>{{ u.nombre }}</td>
+              <td>{{ u.nombre === u.codigo ? emptyValue : u.nombre }}</td>
               <td>{{ u.codigoBarrasLabel }}</td>
               <td>{{ u.tipoUbicacionLabel }}</td>
               <td><app-location-path [segments]="u.ruta" /></td>
@@ -305,7 +305,8 @@ export class UbicacionesPageComponent implements OnInit {
   readonly rows = computed<UbicacionRow[]>(() =>
     this.ubicaciones().map(item => ({
       ...item,
-      ruta: this.warehouses.pathOfLocation(item),
+      // The warehouse is already chosen and the location itself has its own columns.
+      ruta: this.warehouses.pathOfLocation(item).slice(1, -1),
       codigoBarrasLabel: item.codigoBarras || this.emptyValue,
       tipoUbicacionLabel: item.tipoUbicacion || 'GENERAL',
     })),

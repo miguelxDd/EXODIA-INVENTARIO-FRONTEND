@@ -21,6 +21,7 @@ import { BodegaResponse, Promocion, SimulacionPromocion, TipoDocumentoVenta, Tip
 import { BodegaService, PromocionService, SessionService, VentaService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -48,7 +49,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
   imports: [
     ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, InputNumberModule, InputTextModule,
     MessageModule, MultiSelectModule, ProgressSpinnerModule, SelectModule, TextareaModule, CurrencyPipe,
-    FormFieldComponent, FormSectionComponent, ProductoPickerComponent, TerceroPickerComponent,
+    FormFieldComponent, FormSectionComponent, ProductoLabelComponent, ProductoPickerComponent, TerceroPickerComponent,
   ],
   template: `
     <div class="page-header">
@@ -207,7 +208,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
               <p-multiSelect inputId="pm-dias" formControlName="diasSemana" [options]="days" optionLabel="label" optionValue="value" [placeholder]="ui.DAYS_ALL" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="ui.WAREHOUSE" for="pm-bodega" [control]="form.controls.bodegaId">
-              <p-select inputId="pm-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="nombre" optionValue="id" [showClear]="true" [placeholder]="ui.WAREHOUSE_ALL" appendTo="body" />
+              <p-select inputId="pm-bodega" formControlName="bodegaId" [options]="warehouseOptions()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.WAREHOUSE_ALL" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="ui.CUSTOMER" for="pm-cliente" [control]="form.controls.clienteId">
               <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" inputId="pm-cliente" />
@@ -272,7 +273,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
               <ul>
                 @for (line of r.lineas; track line.productoId; let i = $index) {
                   <li>
-                    {{ i + 1 }}. {{ line.cantidad }} × {{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}:
+                    {{ i + 1 }}. <app-producto-label [id]="line.productoId" />: {{ line.cantidad }} × {{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}:
                     {{ ui.SAVINGS }} {{ line.descuentoPromocion ?? 0 | currency: 'USD' : 'symbol' : '1.2-2' }},
                     {{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}
                   </li>
@@ -330,6 +331,7 @@ export class PromocionFormPageComponent {
   readonly result = signal<SimulacionPromocion | null>(null);
   readonly previewError = signal<string | null>(null);
   readonly warehouses = signal<BodegaResponse[]>([]);
+  readonly warehouseOptions = computed(() => this.warehouses().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
 
   readonly form = new FormGroup({
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120)] }),

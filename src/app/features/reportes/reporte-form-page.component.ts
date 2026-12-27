@@ -90,8 +90,8 @@ function toField(parameter: ReporteParametro): Field {
                     }
                     @case ('warehouse') {
                       <p-select [inputId]="'param-' + field.name" [formControlName]="field.name"
-                        [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id" [filter]="true"
-                        filterBy="nombre,codigo" [loading]="warehouses.bodegasLoading()" [showClear]="true"
+                        [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id" [filter]="true"
+                        filterBy="label" [loading]="warehouses.bodegasLoading()" [showClear]="true"
                         [placeholder]="ui.SELECT_WAREHOUSE" appendTo="body" fluid />
                     }
                     @default {
