@@ -6,6 +6,7 @@
   "/api/v1/unidades-mh": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/unidades-estandar": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/unidades": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
+  "/api/v1/cambios-unidad": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/productos": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/terceros": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/validaciones": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },

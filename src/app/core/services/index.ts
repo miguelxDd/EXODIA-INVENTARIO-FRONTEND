@@ -18,6 +18,7 @@ export { PickingService } from './picking.service';
 export { ConteoFisicoService } from './conteo-fisico.service';
 export { MovimientoService } from './movimiento.service';
 export { ProductoService } from './producto.service';
+export { CambioUnidadService } from './cambio-unidad.service';
 export { TerceroService } from './tercero.service';
 export { EmpresaService } from './empresa.service';
 export { BrandingService } from './branding.service';

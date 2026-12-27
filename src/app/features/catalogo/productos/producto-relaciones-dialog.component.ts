@@ -20,6 +20,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { ProductoPresentacionesComponent } from './producto-presentaciones.component';
+import { ProductoCambiosUnidadComponent } from './cambio-unidad/producto-cambios-unidad.component';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -34,17 +35,19 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
   imports: [
     ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
     SelectModule, TableModule, TabsModule, TagModule, FormFieldComponent, ProductoPickerComponent, TerceroPickerComponent,
-    ProductoPresentacionesComponent,
+    ProductoPresentacionesComponent, ProductoCambiosUnidadComponent,
   ],
   template: `
     <p-dialog [header]="title()" [visible]="!!producto()" (visibleChange)="close()" [modal]="true" [draggable]="false"
       styleClass="dialog-xl">
       @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
+      @if (producto(); as product) { <app-producto-cambios-unidad mode="notice" [producto]="product" /> }
       <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))">
         <p-tablist>
           <p-tab value="presentations">{{ presentationsTab }}</p-tab>
           <p-tab value="suppliers">{{ ui.SUPPLIERS_TAB }}</p-tab>
           @if (isKit()) { <p-tab value="components">{{ ui.COMPONENTS_TAB }}</p-tab> }
+          <p-tab value="unit-changes">{{ unitChangesTab }}</p-tab>
         </p-tablist>
         <p-tabpanels>
           <p-tabpanel value="presentations">
@@ -113,6 +116,12 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
             }
           </p-tabpanel>
 
+          <p-tabpanel value="unit-changes">
+            @if (tab() === 'unit-changes' && producto()) {
+              <app-producto-cambios-unidad [producto]="producto()!" [units]="units()" />
+            }
+          </p-tabpanel>
+
           @if (isKit()) {
             <p-tabpanel value="components">
               @if (lines().length === 0) { <p class="empty-msg">{{ ui.NO_COMPONENTS }}</p> }
@@ -167,8 +176,9 @@ export class ProductoRelacionesDialogComponent {
 
   readonly ui = CATALOGO_UI.PRODUCTS.RELATIONS;
   readonly presentationsTab = CATALOGO_UI.PRESENTATIONS.TAB;
+  readonly unitChangesTab = CATALOGO_UI.UNIT_CHANGE.HISTORY_TAB;
   readonly common = CATALOGO_UI.COMMON;
-  readonly tab = signal<'presentations' | 'suppliers' | 'components'>('presentations');
+  readonly tab = signal<'presentations' | 'suppliers' | 'components' | 'unit-changes'>('presentations');
   readonly suppliers = signal<ProductoProveedorResponse[]>([]);
   readonly lines = signal<ReturnType<typeof componentLine>[]>([]);
   readonly editing = signal<ProductoProveedorResponse | null>(null);

@@ -1,4 +1,4 @@
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -26,6 +26,8 @@ import { ProductoRelacionesDialogComponent } from './producto-relaciones-dialog.
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { barcodeValidator, normalizeBarcode } from './barcode-format';
+import { canChangeBaseUnit } from './cambio-unidad/cambio-unidad.utils';
+import { ProductoCambiosUnidadComponent } from './cambio-unidad/producto-cambios-unidad.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -53,7 +55,7 @@ type ProductoForm = FormGroup<{
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
-    ScanInputDirective, LabelPreviewDialogComponent, ProductoRelacionesDialogComponent,
+    ScanInputDirective, LabelPreviewDialogComponent, ProductoRelacionesDialogComponent, ProductoCambiosUnidadComponent,
   ],
   template: `
     <p-toast />
@@ -122,6 +124,10 @@ type ProductoForm = FormGroup<{
             <p-button icon="pi pi-tag" [text]="true" [rounded]="true" severity="secondary"
               [pTooltip]="ui.LABEL.ACTION" [ariaLabel]="ui.LABEL.ACTION" (onClick)="openLabel(p)" />
             @if (canWrite()) {
+              @if (canChangeUnit() && p.tipo !== 'KIT' && p.activo) {
+                <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" [rounded]="true" severity="secondary"
+                  [pTooltip]="unitChange.ACTION" [ariaLabel]="unitChange.ACTION" (onClick)="openUnitChange(p)" />
+              }
               <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
                 [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(p)" />
               <p-button [icon]="p.activo ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [rounded]="true"
@@ -146,6 +152,7 @@ type ProductoForm = FormGroup<{
       <form class="form" [formGroup]="form" (ngSubmit)="save()" id="producto-form" novalidate>
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
         @if (unitsError()) { <p-message severity="warn" [text]="ui.UNITS_ERROR" /> }
+        @if (editing(); as product) { <app-producto-cambios-unidad mode="notice" [producto]="product" /> }
         <app-form-section [heading]="ui.SECTIONS.IDENTITY">
           <div class="form-grid">
             <app-form-field [label]="ui.FIELDS.SKU" for="prod-sku" [control]="form.controls.sku" [hint]="ui.SKU_HINT" [messages]="{ pattern: common.INVALID_FORMAT }">
@@ -206,7 +213,7 @@ type ProductoForm = FormGroup<{
   `,
   styles: `
     .search-input { width: min(22rem, 100%); }
-    .actions-col { width: 11rem; text-align: right; white-space: nowrap; }
+    .actions-col { width: 13.5rem; text-align: right; white-space: nowrap; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); color: var(--p-text-color); padding: 0.15em 0.4em; border-radius: 4px; }
     .note { margin-bottom: 1rem; }
@@ -216,6 +223,7 @@ export class ProductosPageComponent {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly productos = inject(ProductoService);
   private readonly unidades = inject(UnidadService);
   private readonly confirm = inject(ConfirmationService);
@@ -234,6 +242,8 @@ export class ProductosPageComponent {
   ];
 
   readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canChangeUnit = computed(() => canChangeBaseUnit(this.session));
+  readonly unitChange = CATALOGO_UI.UNIT_CHANGE;
   readonly items = signal<ProductoResponse[]>([]);
   readonly total = signal(0);
   readonly first = signal(0);
@@ -332,6 +342,10 @@ export class ProductosPageComponent {
     this.labelTitle.set(`${this.ui.LABEL.TITLE} · ${p.sku}`);
     this.labelSource.set(this.productos.etiquetaFuente(p));
     this.labelVisible.set(true);
+  }
+
+  openUnitChange(p: ProductoResponse): void {
+    void this.router.navigate(['/catalogo', 'productos', p.id, 'cambiar-unidad']);
   }
 
   onLazy(event: TableLazyLoadEvent): void {

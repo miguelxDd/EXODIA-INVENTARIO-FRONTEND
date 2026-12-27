@@ -8,6 +8,12 @@ export default [
     loadComponent: () => import('./productos/productos-page.component').then(m => m.ProductosPageComponent),
   },
   {
+    path: 'productos/:id/cambiar-unidad',
+    title: 'Cambiar unidad base | Exodia',
+    data: { navId: 'catalog-products' },
+    loadComponent: () => import('./productos/cambio-unidad/cambio-unidad-page.component').then(m => m.CambioUnidadPageComponent),
+  },
+  {
     path: 'terceros',
     title: 'Clientes y proveedores | Exodia',
     data: { navId: 'catalog-parties' },

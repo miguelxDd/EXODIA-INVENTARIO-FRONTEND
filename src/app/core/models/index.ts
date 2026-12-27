@@ -34,6 +34,7 @@ export {
 export { MermaResponse } from './merma.model';
 export { ReservaResponse } from './reserva.model';
 export * from './catalogo.model';
+export * from './cambio-unidad.model';
 export * from './compras.model';
 export * from './ventas.model';
 export * from './importacion.model';
