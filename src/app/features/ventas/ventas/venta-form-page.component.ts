@@ -31,7 +31,7 @@ import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-p
 import { optionBody, optionKey } from '@core/utils/unidad-opcion';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
-import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate } from './venta-utils';
+import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate, PRICE_MESSAGES } from './venta-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -201,7 +201,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                   <p-inputNumber [inputId]="'ve-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false"
                     (keydown.enter)="focusQuick(); $event.preventDefault()" />
                 </app-form-field>
-                <app-form-field [label]="priceLabel()" [for]="'ve-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
+                <app-form-field [label]="priceLabel()" [for]="'ve-precio-' + i" [control]="line.controls.precioUnitario" [messages]="priceMessages">
                   <p-inputNumber [inputId]="'ve-precio-' + i" formControlName="precioUnitario" [min]="0"
                     mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
                 </app-form-field>
@@ -333,6 +333,7 @@ export class VentaFormPageComponent {
   readonly scanUi = SCAN_UI.SCOPE;
   readonly promoUi = PROMOCIONES_UI.SALE;
   readonly ui = VENTAS_UI.FORM;
+  readonly priceMessages = PRICE_MESSAGES;
   readonly common = VENTAS_UI.COMMON;
   readonly lineUi = VENTAS_UI.LINE;
   readonly documentOptions = (Object.keys(TIPO_DOCUMENTO_LABELS) as TipoDocumentoVenta[])

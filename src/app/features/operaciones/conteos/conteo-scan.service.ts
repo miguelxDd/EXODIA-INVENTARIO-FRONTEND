@@ -1,13 +1,20 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
-import { ConteoFisicoResponse } from '@core/models';
+import { CATALOGO_UI } from '@core/constants';
+import { ContenedorStockResponse, ConteoFisicoResponse, ProductoResponse } from '@core/models';
 import {
   ContenedorCacheService, InventoryScanService, ProductScanLookupService, SessionService,
+  UnidadService,
 } from '@core/services';
 import { isUnknownCodeError } from '@core/services/scan/scan-errors';
 
 export type CountReading =
-  | { readonly status: 'container'; readonly containerId: number; readonly code: string }
+  | {
+    readonly status: 'container'; readonly containerId: number; readonly code: string;
+    readonly presentation?: { readonly name: string; readonly factor: number; readonly unit: string };
+  }
+  | { readonly status: 'other-unit'; readonly code: string; readonly presentation: string }
+  | { readonly status: 'inactive'; readonly label: string }
   | { readonly status: 'registered'; readonly code: string }
   | { readonly status: 'other-warehouse'; readonly code: string }
   | { readonly status: 'no-stock'; readonly sku: string }
@@ -22,6 +29,7 @@ export class CountScanService {
   private readonly products = inject(ProductScanLookupService);
   private readonly containers = inject(ContenedorCacheService);
   private readonly session = inject(SessionService);
+  private readonly units = inject(UnidadService);
 
   read(code: string, count: ConteoFisicoResponse): Observable<CountReading> {
     return this.inventory.read(code).pipe(
@@ -42,13 +50,34 @@ export class CountScanService {
     return this.products.find(code).pipe(switchMap((result): Observable<CountReading> => {
       if (result.status === 'failed') return of({ status: 'failed' });
       if (result.status !== 'found') return of({ status: 'unsupported' });
-      const { sku, id } = result.product;
-      return this.containers.load(count.bodegaId, id).pipe(map((list): CountReading => {
-        if (list.length === 0) return { status: 'no-stock', sku };
-        if (list.length > 1) return { status: 'many', sku, total: list.length };
-        return this.container(list[0].contenedorId, list[0].codigoBarras, count);
+      const { sku, id, presentacion } = result.product;
+      if (presentacion && !presentacion.activo) return of({ status: 'inactive', label: `${sku} · ${presentacion.nombre}` });
+      return this.containers.load(count.bodegaId, id).pipe(switchMap((list): Observable<CountReading> => {
+        if (list.length === 0) return of({ status: 'no-stock', sku });
+        if (list.length > 1) return of({ status: 'many', sku, total: list.length });
+        const reading = this.container(list[0].contenedorId, list[0].codigoBarras, count);
+        return presentacion && reading.status === 'container'
+          ? this.inBaseUnits(reading, list[0], result.product)
+          : of(reading);
       }));
     }));
+  }
+
+  // A container is counted in its own unit: the factor only applies when that unit is the base one.
+  private inBaseUnits(
+    reading: CountReading & { status: 'container' }, stock: ContenedorStockResponse, product: ProductoResponse,
+  ): Observable<CountReading> {
+    const { nombre: name, factor } = product.presentacion!;
+    if (stock.unidadId !== product.unidadBaseId) {
+      return of({ status: 'other-unit', code: reading.code, presentation: name });
+    }
+    return this.units.listar().pipe(
+      map(units => units.find(u => u.id === product.unidadBaseId)?.nombre),
+      catchError(() => of(undefined)),
+      map((unit): CountReading => ({
+        ...reading, presentation: { name, factor, unit: unit ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK },
+      })),
+    );
   }
 
   private container(containerId: number, code: string, count: ConteoFisicoResponse): CountReading {

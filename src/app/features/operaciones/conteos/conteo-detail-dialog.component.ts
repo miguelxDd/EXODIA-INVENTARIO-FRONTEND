@@ -13,6 +13,7 @@ import { ConteoFisicoResponse, ScanScopeVerdict } from '@core/models';
 import { Observable, catchError, concatMap, from, map, of, takeWhile } from 'rxjs';
 import { ConteoFisicoService, ScanHandlerService, ScanScopeService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { quantityText, roundQuantity } from '@core/utils/unidad-opcion';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
@@ -239,13 +240,19 @@ export class ConteoDetailDialogComponent {
       switch (reading.status) {
         case 'container': {
           const current = this.pending().find(item => item.containerId === reading.containerId);
-          const quantity = (current?.quantity ?? 0) + 1;
+          const { presentation } = reading;
+          const quantity = roundQuantity((current?.quantity ?? 0) + (presentation?.factor ?? 1));
           this.pending.update(list => current
             ? list.map(item => item === current ? { ...item, quantity } : item)
             : [...list, { containerId: reading.containerId, code: reading.code, quantity }]);
-          notify('success', SCAN_UI.SCOPE.COUNT_ADDED(reading.code, quantity));
+          notify('success', presentation
+            ? SCAN_UI.SCOPE.COUNT_PRESENTATION(reading.code, presentation.name,
+              quantityText(presentation.factor, presentation.unit), quantity)
+            : SCAN_UI.SCOPE.COUNT_ADDED(reading.code, quantity));
           break;
         }
+        case 'other-unit': notify('warn', SCAN_UI.SCOPE.COUNT_OTHER_UNIT(reading.code, reading.presentation)); break;
+        case 'inactive': notify('warn', SCAN_UI.SCOPE.INACTIVE(reading.label)); break;
         case 'registered': notify('warn', SCAN_UI.SCOPE.COUNT_REGISTERED(reading.code)); break;
         case 'other-warehouse': notify('warn', SCAN_UI.SCOPE.COUNT_OTHER_WAREHOUSE(reading.code)); break;
         case 'no-stock': notify('warn', SCAN_UI.SCOPE.COUNT_NO_STOCK(reading.sku)); break;

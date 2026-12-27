@@ -10,7 +10,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
-import { INVENTARIO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
+import { CATALOGO_UI, INVENTARIO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
   RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse,
@@ -19,7 +19,7 @@ import {
   BodegaService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService,
   ScanScopeService, SessionService, UbicacionService, UnidadService, WarehouseCacheService } from '@core/services';
 import { locationOptionLabel } from '@core/utils/location-path';
-import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
+import { baseEquivalence, quantityText, roundQuantity } from '@core/utils/unidad-opcion';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -244,24 +244,36 @@ export class RecepcionFormDialogComponent {
   }
 
   private addScanned(product: ProductoResponse): ScanFeedback {
-    const existing = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
+    const presentation = product.presentacion;
+    if (presentation && !presentation.activo) {
+      return { severity: 'warn', text: SCAN_UI.SCOPE.INACTIVE(`${product.sku} · ${presentation.nombre}`) };
+    }
     const order = this.order();
     if (order) {
-      if (existing < 0) return { severity: 'warn', text: SCAN_UI.SCOPE.NOT_IN_ORDER(product.sku) };
-      focusFieldAfterRender(this.injector, `rec-qty-${existing}`);
+      const found = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
+      if (found < 0) return { severity: 'warn', text: SCAN_UI.SCOPE.NOT_IN_ORDER(product.sku) };
+      focusFieldAfterRender(this.injector, `rec-qty-${found}`);
       return { severity: 'info', text: SCAN_UI.SCOPE.ORDER_LINE(product.sku) };
     }
-    if (existing >= 0) {
-      const quantity = (this.lines.at(existing).controls.cantidad.value ?? 0) + 1;
-      this.lines.at(existing).controls.cantidad.setValue(quantity);
-      focusFieldAfterRender(this.injector, `rec-qty-${existing}`);
-      return { severity: 'success', text: SCAN_UI.SCOPE.INCREASED(product.sku, quantity) };
-    }
-    let index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
+    // A read counts in the base unit, so a line captured in another unit is left alone.
+    let index = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id
+      && (line.controls.unidadId.value ?? product.unidadBaseId) === product.unidadBaseId);
+    const added = index < 0;
+    if (added) index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
     if (index < 0) { this.addLine(); index = this.lines.length - 1; }
-    this.lines.at(index).patchValue({ unidadId: product.unidadBaseId, productoId: product.id, cantidad: 1 });
+    const line = this.lines.at(index);
+    const read = presentation?.factor ?? 1;
+    const total = added ? read : roundQuantity((line.controls.cantidad.value ?? 0) + read);
+    line.patchValue({ unidadId: product.unidadBaseId, productoId: product.id, cantidad: total });
     focusFieldAfterRender(this.injector, `rec-qty-${index}`);
-    return { severity: 'success', text: SCAN_UI.SCOPE.ADDED(product.sku) };
+    if (presentation) {
+      const unit = this.unidades().find(u => u.id === product.unidadBaseId)?.nombre ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK;
+      return {
+        severity: 'success',
+        text: SCAN_UI.SCOPE.PRESENTATION_ADDED(product.sku, presentation.nombre, quantityText(read, unit), total),
+      };
+    }
+    return { severity: 'success', text: added ? SCAN_UI.SCOPE.ADDED(product.sku) : SCAN_UI.SCOPE.INCREASED(product.sku, total) };
   }
 
   removeLine(index: number): void {
@@ -427,7 +439,7 @@ export class RecepcionFormDialogComponent {
   }
 
   private orderLabel(o: OrdenCompraResumen): string {
-    return `${o.numero} · ${UI.ORDER_STATES[o.estado] ?? o.estado} · ${UI.ORDER_BALANCE} ${o.saldoPendiente}`;
+    return `${o.numero} · ${UI.ORDER_STATES[o.estado] ?? o.estado}`;
   }
 
   private loadOrder(id: number): void {

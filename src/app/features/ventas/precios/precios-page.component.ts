@@ -25,7 +25,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
-import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
+import { PRICE_MESSAGES, UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
 
 const PAGE_SIZE = 20;
 
@@ -120,7 +120,7 @@ const PAGE_SIZE = 20;
               </div>
             }
           }
-          <app-form-field [label]="ui.PRICE" for="pr-precio" [control]="form.controls.precio">
+          <app-form-field [label]="ui.PRICE" for="pr-precio" [control]="form.controls.precio" [messages]="priceMessages">
             <p-inputNumber inputId="pr-precio" formControlName="precio" mode="currency" currency="USD" locale="en-US"
               [min]="0" [minFractionDigits]="2" [maxFractionDigits]="6" />
           </app-form-field>
@@ -162,6 +162,7 @@ export class PreciosPageComponent {
   readonly session = inject(SessionService);
 
   readonly ui = VENTAS_UI.PRICES;
+  readonly priceMessages = PRICE_MESSAGES;
   readonly back = VENTAS_UI.COMMON.BACK;
   readonly retry = VENTAS_UI.COMMON.RETRY;
   readonly pageSize = PAGE_SIZE;

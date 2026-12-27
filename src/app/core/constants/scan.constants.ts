@@ -46,15 +46,21 @@ export const SCAN_UI = {
     FAILED: (code: string) => `No se pudo buscar el código «${code}». Intenta de nuevo.`,
     ADDED: (sku: string) => `Se agregó ${sku} con cantidad 1.`,
     INCREASED: (sku: string, quantity: number) => `${sku}: cantidad ${quantity}.`,
+    PRESENTATION_ADDED: (sku: string, presentation: string, equivalence: string, total: number) =>
+      `${sku}: +1 ${presentation} (${equivalence}). Cantidad: ${total}.`,
     NOT_IN_ORDER: (sku: string) => `El producto ${sku} no pertenece a la orden y no se agregó.`,
     COUNT_ADDED: (code: string, quantity: number) => `Contenedor ${code}: ${quantity} por registrar.`,
+    COUNT_PRESENTATION: (code: string, presentation: string, equivalence: string, quantity: number) =>
+      `Contenedor ${code}: +1 ${presentation} (${equivalence}). ${quantity} por registrar.`,
+    COUNT_OTHER_UNIT: (code: string, presentation: string) =>
+      `El contenedor ${code} no está en la unidad base: cuenta «${presentation}» a mano.`,
     COUNT_REGISTERED: (code: string) => `El contenedor ${code} ya tiene una línea en este conteo.`,
     COUNT_OTHER_WAREHOUSE: (code: string) => `El contenedor ${code} pertenece a otra bodega.`,
     COUNT_NO_STOCK: (sku: string) => `El producto ${sku} no tiene contenedores con stock en esta bodega.`,
     COUNT_MANY: (sku: string, total: number) => `El producto ${sku} está en ${total} contenedores: lee el código del contenedor que vas a contar.`,
     COUNT_UNSUPPORTED: (code: string) => `El código «${code}» no es un contenedor ni un producto.`,
     COUNT_PENDING_TITLE: 'Lecturas por registrar',
-    COUNT_PENDING_HINT: 'Cada lectura suma 1 al contenedor. Ajusta la cantidad si hace falta y regístralas en el conteo.',
+    COUNT_PENDING_HINT: 'Cada lectura suma 1 al contenedor, o las unidades de la presentación leída. Ajusta la cantidad si hace falta y regístralas en el conteo.',
     COUNT_REGISTER_ALL: 'Registrar lecturas',
     COUNT_REMOVE: 'Quitar la lectura',
     COUNT_PARTIAL_ERROR: (code: string) => `No se pudo registrar el contenedor ${code}. Las lecturas anteriores sí quedaron registradas.`,

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ConteoFisicoResponse, ContenedorStockResponse, InventoryScanResponse, ProductoResponse } from '@core/models';
 import {
-  ContenedorCacheService, InventoryScanService, ProductScanLookupService, SessionService,
+  ContenedorCacheService, InventoryScanService, ProductScanLookupService, SessionService, UnidadService,
 } from '@core/services';
 import { CountReading, CountScanService } from './conteo-scan.service';
 
@@ -28,6 +28,7 @@ describe('CountScanService', () => {
       { provide: ProductScanLookupService, useValue: products },
       { provide: ContenedorCacheService, useValue: containers },
       { provide: SessionService, useValue: { canReadCatalog: () => true } },
+      { provide: UnidadService, useValue: { listar: () => of([{ id: 2, nombre: 'Unidad' }]) } },
     ] });
   });
 
@@ -60,6 +61,26 @@ describe('CountScanService', () => {
     containers.load.and.returnValue(of([container(61)]));
     expect(read()).toEqual({ status: 'container', containerId: 61, code: 'C-61' });
     expect(containers.load).toHaveBeenCalledWith(3, 7);
+  });
+
+  const box = {
+    id: 7, sku: 'MART-16', unidadBaseId: 2, presentacion: { id: 4, nombre: 'Caja ×24', factor: 24, activo: true },
+  } as ProductoResponse;
+  const readBox = (containerUnit: number): CountReading | undefined => {
+    inventory.read.and.returnValue(throwError(() => ({ status: 404 })));
+    products.find.and.returnValue(of({ status: 'found', product: box }));
+    containers.load.and.returnValue(of([{ ...container(61), unidadId: containerUnit }]));
+    return read();
+  };
+
+  it('counts the factor of a presentation when the container is in the base unit', () => {
+    expect(readBox(2)).toEqual({
+      status: 'container', containerId: 61, code: 'C-61', presentation: { name: 'Caja ×24', factor: 24, unit: 'Unidad' },
+    });
+  });
+
+  it('does not convert a presentation into a container kept in another unit', () => {
+    expect(readBox(8)).toEqual({ status: 'other-unit', code: 'C-61', presentation: 'Caja ×24' });
   });
 
   it('asks for the container when the product sits in several', () => {

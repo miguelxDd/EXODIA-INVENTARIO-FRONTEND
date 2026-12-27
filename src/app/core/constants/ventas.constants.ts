@@ -94,6 +94,7 @@ export const VENTAS_UI = {
     LINES_REQUIRED: 'Agrega al menos una línea con producto, unidad, cantidad y precio.',
     LINES_DUPLICATED: 'Hay dos líneas del mismo producto en la misma unidad o presentación. Suma las cantidades en una o cambia la unidad.',
     QUANTITY_POSITIVE: 'La cantidad debe ser mayor que cero.',
+    PRICE_REQUIRED: 'El precio es obligatorio.',
     PRICE_NON_NEGATIVE: 'El precio no puede ser negativo.',
     DISCOUNT_INVALID: 'El descuento no puede ser negativo ni superar cantidad × precio.',
     INVALID_SUMMARY: 'Revisa los campos marcados antes de guardar.',

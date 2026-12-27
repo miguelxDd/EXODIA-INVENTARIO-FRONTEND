@@ -65,7 +65,6 @@ export const INVENTARIO_UI = {
     ORDER_LINE_HINT: 'Saldo pendiente:',
     ORDER_REFERENCE: (captured: string, base: string) => `En la orden: ${captured} ${base}`,
     ORDER_QTY_OVER: 'No puedes recibir más que el saldo pendiente de la orden.',
-    ORDER_BALANCE: 'saldo',
     ORDER_STATES: { APROBADA: 'Aprobada', PARCIAL: 'Parcial' } as Readonly<Record<string, string>>,
     ORDER_LOCKED: 'Proveedor y productos vienen de la orden.',
     CREATED_NUMBER: (number: string) => `Recepción ${number} registrada.`,

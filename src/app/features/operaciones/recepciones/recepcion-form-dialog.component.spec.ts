@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { EMPTY, of } from 'rxjs';
-import { OrdenCompra } from '@core/models';
+import { OrdenCompra, ProductoResponse } from '@core/models';
 import {
   BodegaService, OrdenCompraService, ProductoService, RecepcionService, SessionService, UbicacionService, UnidadService,
   WarehouseCacheService,
@@ -43,5 +43,37 @@ describe('RecepcionFormDialogComponent', () => {
     expect(line.getRawValue().precioUnitario).toBe(1);
     expect(component.balanceOf(line)).toBe(48);
     expect(component.balanceHint(line)).toContain('2 Caja ×24 = 48 Unidad');
+  });
+
+  it('adds the factor of a presentation in base units on each read', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: UnidadService, useValue: { listar: () => of([{ id: 2, codigo: 'UND', nombre: 'Unidad' }]) } },
+        { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
+        { provide: OrdenCompraService, useValue: {} },
+        { provide: UbicacionService, useValue: {} },
+        { provide: RecepcionService, useValue: {} },
+        { provide: WarehouseCacheService, useValue: {} },
+        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
+    const fixture = TestBed.createComponent(RecepcionFormDialogComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const product = {
+      id: 9, sku: 'CLAV-2', unidadBaseId: 2, presentacion: { id: 4, nombre: 'Caja ×24', factor: 24, activo: true },
+    } as ProductoResponse;
+
+    const first = component['addScanned'](product);
+    component['addScanned'](product);
+    component['addScanned']({ ...product, presentacion: undefined });
+
+    expect(first.text).toBe('CLAV-2: +1 Caja ×24 (24 Unidad). Cantidad: 24.');
+    expect(component.lines.length).toBe(1);
+    expect(component.lines.at(0).getRawValue().unidadId).toBe(2);
+    expect(component.lines.at(0).getRawValue().cantidad).toBe(49);
   });
 });

@@ -25,3 +25,6 @@ export const baseEquivalence = (line: CantidadCapturada, baseName: string | null
   line.factor != null && line.factor !== 1 && line.cantidadBase != null
     ? `= ${quantityText(line.cantidadBase, baseName ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK)}`
     : null;
+
+// Quantities keep the six decimals the API stores, so float sums do not drift.
+export const roundQuantity = (value: number): number => Math.round(value * 1e6) / 1e6;

@@ -1,6 +1,6 @@
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,7 +20,7 @@ import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/rece
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
-import { UiError } from './orden-utils';
+import { UiError, pendingText, summarizePending } from './orden-utils';
 
 @Component({
   selector: 'app-orden-detail-page',
@@ -28,7 +28,7 @@ import { UiError } from './orden-utils';
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule,
-    ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DecimalPipe, IsoDatePipe, OrdenEstadoTagComponent,
+    ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent,
   ],
   template: `
@@ -83,7 +83,7 @@ import { UiError } from './orden-utils';
           <div><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ o.fechaEmision | isoDate }}</dd></div>
           <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
           <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
-          <div><dt>{{ ui.PENDING_TOTAL }}</dt><dd><strong>{{ pending() | number: '1.0-4' }}</strong></dd></div>
+          <div><dt>{{ ui.PENDING_TOTAL }}</dt><dd><strong>{{ pending() }}</strong></dd></div>
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ o.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
 
@@ -171,13 +171,17 @@ export class OrdenDetailPageComponent {
 
   readonly receiptVisible = signal(false);
 
-  readonly pending = computed(() => (this.order()?.lineas ?? []).reduce((sum, line) => sum + line.saldo, 0));
+  private readonly pendingSummary = computed(() => summarizePending(this.order()?.lineas ?? []));
+  readonly pending = computed(() => {
+    const summary = this.pendingSummary();
+    return pendingText(summary, summary.productoId === null ? null : this.units.baseName(summary.productoId));
+  });
   readonly hasReceipts = computed(() => (this.order()?.lineas ?? []).some(line => line.cantidadRecibida > 0));
   readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR');
   readonly canApprove = computed(() => this.order()?.estado === 'BORRADOR' && this.session.isAdmin());
   readonly receivable = computed(() => {
     const state = this.order()?.estado;
-    return (state === 'APROBADA' || state === 'PARCIAL') && this.pending() > 0;
+    return (state === 'APROBADA' || state === 'PARCIAL') && this.pendingSummary().lines > 0;
   });
   readonly canReceive = computed(() => this.receivable() && this.session.can('inventario'));
   readonly canCancel = computed(() => {
@@ -286,6 +290,8 @@ export class OrdenDetailPageComponent {
 
   private resolveNames(order: OrdenCompra): void {
     this.productCache.ensure(order.lineas.map(l => l.productoId));
-    this.units.ensure(order.lineas.filter(l => l.factor != null && l.factor !== 1).map(l => l.productoId));
+    const { productoId } = summarizePending(order.lineas);
+    const captured = order.lineas.filter(l => l.factor != null && l.factor !== 1).map(l => l.productoId);
+    this.units.ensure(productoId === null ? captured : [...captured, productoId]);
   }
 }

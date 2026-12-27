@@ -1,8 +1,15 @@
+import { VENTAS_UI } from '@core/constants';
 import type { TipoDocumentoVenta } from '@core/models';
+import type { ErrorMessages } from '@shared/forms/form-errors';
 export { fromIsoDate, roundQuantity, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
 export type { UiError } from '../../compras/ordenes/orden-utils';
 
 export const IVA_RATE = 0.13;
+
+export const PRICE_MESSAGES: ErrorMessages = {
+  required: VENTAS_UI.FORM.PRICE_REQUIRED,
+  min: VENTAS_UI.FORM.PRICE_NON_NEGATIVE,
+};
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 

@@ -55,7 +55,6 @@ export const COMPRAS_UI = {
       TOTAL: 'Total',
       PENDING: 'Saldo pendiente',
     },
-    PENDING_UNITS: 'uds.',
   },
   FORM: {
     NEW_TITLE: 'Nueva orden de compra',
@@ -95,6 +94,12 @@ export const COMPRAS_UI = {
     SAVE_ERROR: 'No se pudo guardar la orden. Revisa los datos e inténtalo de nuevo.',
     CONFLICT_HINT: 'La orden cambió desde que la abriste (versión o estado) o la clave de envío ya se usó con otros datos. Vuelve al detalle, recárgala y repite la edición.',
     CATALOG_HINT: 'Catálogo no reconoció el proveedor o algún producto, o ya no están activos. Elígelos de nuevo.',
+  },
+  PENDING: {
+    NONE: 'Sin saldo',
+    LINES: (lines: number) => lines === 1 ? '1 línea con saldo' : `${lines} líneas con saldo`,
+    BASE_UNIT: 'en unidad base',
+    UNAVAILABLE: 'Ver en el detalle',
   },
   DETAIL: {
     TITLE: 'Orden',

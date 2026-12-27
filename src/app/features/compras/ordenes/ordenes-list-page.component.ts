@@ -1,6 +1,6 @@
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,14 +9,16 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
+import { SkeletonModule } from 'primeng/skeleton';
 import { Observable, Subscription, catchError, expand, map, of, reduce } from 'rxjs';
 import { COMPRAS_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
 import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen } from '@core/models';
-import { OrdenCompraService, SessionService } from '@core/services';
+import { EquivalenciaCacheService, OrdenCompraService, SessionService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
-import { UiError } from './orden-utils';
+import { OrdenSaldoCacheService } from './orden-saldo-cache.service';
+import { UiError, pendingText } from './orden-utils';
 
 const PAGE_SIZE = 20;
 const SCAN_PAGE_SIZE = 100;
@@ -25,9 +27,10 @@ const SCAN_MAX_PAGES = 10;
 @Component({
   selector: 'app-ordenes-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [OrdenSaldoCacheService, EquivalenciaCacheService],
   imports: [TerceroLabelComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule,
-    CurrencyPipe, DecimalPipe, IsoDatePipe, OrdenEstadoTagComponent, TerceroPickerComponent,
+    CurrencyPipe, SkeletonModule, IsoDatePipe, OrdenEstadoTagComponent, TerceroPickerComponent,
   ],
   template: `
     <div class="page-header">
@@ -92,7 +95,11 @@ const SCAN_MAX_PAGES = 10;
             {{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}
           </td>
           <td class="num">
-            {{ row.saldoPendiente | number: '1.0-4' }} <small class="muted">{{ ui.PENDING_UNITS }}</small>
+            @if (row.pending === null) {
+              <p-skeleton width="5rem" />
+            } @else {
+              {{ row.pending }}
+            }
           </td>
           <td class="actions-col">
             <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
@@ -126,9 +133,12 @@ export class OrdenesListPageComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly balances = inject(OrdenSaldoCacheService);
+  private readonly units = inject(EquivalenciaCacheService);
 
   readonly ui = COMPRAS_UI.LIST;
   readonly common = COMPRAS_UI.COMMON;
+  private readonly pendingUi = COMPRAS_UI.PENDING;
   readonly pageSize = PAGE_SIZE;
   readonly stateOptions = (Object.keys(ORDEN_ESTADO_LABELS) as EstadoOrdenCompra[])
     .map(value => ({ value, label: ORDEN_ESTADO_LABELS[value] }));
@@ -148,15 +158,17 @@ export class OrdenesListPageComponent {
 
   readonly hasFilters = computed(() =>
     this.filters().state !== null || this.filters().supplier !== null || this.numberFilter() !== '');
-  readonly rows = computed(() => this.items().map(order => ({
-    ...order,
-  })));
+  readonly rows = computed(() => this.items().map(order => ({ ...order, pending: this.pendingOf(order) })));
 
   private request?: Subscription;
 
   constructor() {
     this.state.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.supplier.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    effect(() => {
+      const products = [...this.balances.entries().values()].flatMap(s => s?.productoId != null ? [s.productoId] : []);
+      untracked(() => this.units.ensure(products));
+    });
   }
 
   onLazy(event: TableLazyLoadEvent): void {
@@ -185,6 +197,7 @@ export class OrdenesListPageComponent {
     this.loadError.set(null);
     this.request = this.fetchPage().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
+        this.balances.ensure(page.contenido.filter(o => o.saldoPendiente > 0).map(o => o.id));
         this.items.set(page.contenido);
         this.total.set(page.total);
         this.loading.set(false);
@@ -214,6 +227,16 @@ export class OrdenesListPageComponent {
       map(all => all.filter(o => o.numero.toLowerCase().includes(wanted))),
       map(found => ({ contenido: found, pagina: 0, tamano: found.length, total: found.length })),
     );
+  }
+
+  // Null while the lines of the order are loading.
+  private pendingOf(order: OrdenCompraResumen): string | null {
+    if (order.saldoPendiente <= 0) return this.pendingUi.NONE;
+    const state = this.balances.state(order.id);
+    if (state.status === 'loading') return null;
+    if (state.status !== 'ready') return this.pendingUi.UNAVAILABLE;
+    const { productoId } = state.value;
+    return pendingText(state.value, productoId === null ? null : this.units.baseName(productoId));
   }
 
   private openSingleMatch(found: OrdenCompraResumen[]): void {
