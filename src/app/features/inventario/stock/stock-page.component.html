@@ -25,9 +25,9 @@
       <app-producto-picker [formControl]="productoControl" />
     </div>
   }
-  <input pInputText [placeholder]="ui.BARCODE_PLACEHOLDER" [formControl]="codigoBarrasControl" [attr.aria-label]="ui.BARCODE_ARIA"
-    scanInput (scanned)="scanBarcode($event)" (keyup.enter)="filter()" />
   @if (view() === 'containers') {
+    <input pInputText [placeholder]="ui.BARCODE_PLACEHOLDER" [formControl]="codigoBarrasControl" [attr.aria-label]="ui.BARCODE_ARIA"
+      scanInput (scanned)="scanBarcode($event)" (keyup.enter)="filter()" />
     <app-destination-location class="filter-location" inputId="stock-location" [control]="ubicacionControl" [bodegaId]="bodegaId()"
       [label]="ui.FILTER_LOCATION" [placeholder]="ui.FILTER_LOCATION" [needsWarehouse]="ui.FILTER_LOCATION" [hint]="false"
       (changed)="filter()" />
