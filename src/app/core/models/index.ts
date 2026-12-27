@@ -9,7 +9,7 @@ export { ContenedorStockResponse, ProductoBodegaStockResponse, TotalStockRespons
 export { OperacionResponse } from './operacion.model';
 export {
   RecepcionResponse, RecepcionLineaResponse,
-  CrearRecepcionRequest, RecepcionLineaRequest, MovimientoBloqueResponse
+  CrearRecepcionRequest, RecepcionLineaRequest
 } from './recepcion.model';
 export {
   TransferenciaResponse, TransferenciaLineaResponse, TransferenciaContenedorResponse,
