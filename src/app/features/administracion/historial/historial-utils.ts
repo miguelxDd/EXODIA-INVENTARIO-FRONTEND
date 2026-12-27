@@ -1,7 +1,6 @@
 import { ADMINISTRACION_UI } from '@core/constants/administracion.constants';
 import type { CambioCampo, HistorialItem, Sucursal, UbicacionesMh } from '@core/models';
 
-const UI = ADMINISTRACION_UI.HISTORY;
 const NONE = ADMINISTRACION_UI.COMMON.NO_VALUE;
 
 export interface HistoryContext {
@@ -16,7 +15,7 @@ export interface ChangeView {
   after: string;
 }
 
-/** Turns MH codes and flags of the log into words; unknown values are shown as sent. */
+/** Turns MH codes of the log into words; anything else, booleans included, already arrives readable. */
 export function changeViews(item: HistorialItem, context: HistoryContext): ChangeView[] {
   const departments = item.cambios.find(change => change.campo === 'departamento');
   const current = item.entidad === 'SUCURSAL'
@@ -43,7 +42,6 @@ function word(change: CambioCampo, value: string | undefined, department: string
     case 'departamento': return catalog?.departamentos.find(item => item.codigo === value)?.nombre ?? value;
     case 'municipio': return within(catalog?.municipios) ?? value;
     case 'distrito': return within(catalog?.distritos) ?? value;
-    case 'codigosVerificados': return value === 'true' ? UI.YES : UI.NO;
     default: return value;
   }
 }

@@ -95,6 +95,16 @@ describe('HistorialPanelComponent', () => {
     expect(service.history).not.toHaveBeenCalled();
   });
 
+  it('should show the flags as the server words them', () => {
+    service.history.and.returnValue(of(page([item({
+      cambios: [{ campo: 'codigosVerificados', etiqueta: 'Códigos verificados', anterior: 'No', nuevo: 'Sí' }],
+    })])));
+
+    const [change] = create().componentInstance.rows()[0].changes;
+
+    expect([change.before, change.after]).toEqual(['No', 'Sí']);
+  });
+
   it('should say when there is nothing to show', () => {
     service.history.and.returnValue(of(page([])));
 

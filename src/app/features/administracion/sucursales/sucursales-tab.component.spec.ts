@@ -50,6 +50,10 @@ describe('SucursalesTabComponent', () => {
     expect(labels(fixture)).toContain(UI.ACTION_ON(UI.NEW_REGISTER, 'Casa matriz'));
   });
 
+  it('should name the button that folds each branch', () => {
+    expect(labels(create())).toContain(UI.TOGGLE('Sucursal 02'));
+  });
+
   it('should never offer to deactivate the head office', () => {
     expect(labels(create())).not.toContain(UI.ACTION_ON(UI.DEACTIVATE, 'Casa matriz'));
   });

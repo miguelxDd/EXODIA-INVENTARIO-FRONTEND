@@ -310,6 +310,7 @@ export const ADMINISTRACION_UI = {
     TREE_LABEL: 'Estructura de la empresa',
     COMPANY_FALLBACK: 'Tu empresa',
     NEW_BRANCH: 'Nueva sucursal',
+    TOGGLE: (name: string) => `Mostrar u ocultar ${name}`,
     NEW_REGISTER: 'Nueva caja',
     VIEW: 'Ver ficha',
     EDIT: 'Editar',
@@ -439,7 +440,5 @@ export const ADMINISTRACION_UI = {
     BEFORE: 'Antes',
     AFTER: 'Después',
     FIELD: 'Campo',
-    YES: 'Sí',
-    NO: 'No',
   },
 } as const;

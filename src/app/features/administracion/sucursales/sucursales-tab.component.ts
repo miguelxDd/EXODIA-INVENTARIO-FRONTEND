@@ -63,7 +63,7 @@ export class SucursalesTabComponent {
     branch,
     status: status(branch),
     codes: [UI.ESTABLISHMENT(branch.codEstable), UI.ESTABLISHMENT_TYPES[branch.tipoEstablecimiento]].join(' · '),
-    toggle: { 'aria-label': branch.nombre },
+    toggle: { ariaLabel: UI.TOGGLE(branch.nombre) },
     registers: branch.puntosVenta.map(register => ({
       register,
       point: UI.POINT(register.codPuntoVenta),
