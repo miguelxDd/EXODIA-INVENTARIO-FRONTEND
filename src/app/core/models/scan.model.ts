@@ -1,3 +1,5 @@
+import type { Gs1Data } from '@core/utils/gs1';
+
 export type InventoryScanType = 'CONTENEDOR' | 'UBICACION' | 'RECEPCION' | 'TRANSFERENCIA' | 'PICKING' | 'CONTEO'
   | 'ZONA' | 'PASILLO' | 'ESTANTE' | 'NIVEL' | 'BODEGA' | 'LOTE';
 
@@ -14,6 +16,7 @@ export interface ScanDestination {
   readonly commands: readonly (string | number)[];
   readonly queryParams?: Readonly<Record<string, string | number>>;
   readonly label: string;
+  readonly data?: Gs1Data;
 }
 
 export type ScanSource = 'laser' | 'camera';

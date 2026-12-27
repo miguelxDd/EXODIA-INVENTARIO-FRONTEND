@@ -49,9 +49,13 @@ class ZxingEngine implements CameraScanEngine {
 
   async start(stream: MediaStream, video: HTMLVideoElement, onCode: (code: string) => void): Promise<void> {
     this.stopped = false;
-    const { BrowserMultiFormatReader } = await import('@zxing/browser');
+    const [{ BrowserMultiFormatReader }, { DecodeHintType }] = await Promise.all([
+      import('@zxing/browser'), import('@zxing/library'),
+    ]);
+    // Keeps the FNC1 separators of GS1 codes, which zxing drops otherwise.
+    const hints = new Map([[DecodeHintType.ASSUME_GS1, true]]);
     if (this.stopped) return;
-    const controls = await new BrowserMultiFormatReader().decodeFromStream(stream, video, result => {
+    const controls = await new BrowserMultiFormatReader(hints).decodeFromStream(stream, video, result => {
       if (result && !this.stopped) onCode(result.getText());
     });
     if (this.stopped) controls.stop(); else this.controls = controls;

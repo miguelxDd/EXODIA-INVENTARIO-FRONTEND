@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { AUTH_MESSAGES } from '@core/constants';
 import { SessionService } from '@core/services/session.service';
+import { safeReturnUrl } from '@core/utils/erp-link';
 
 @Component({
   selector: 'app-login',
@@ -61,6 +62,7 @@ import { SessionService } from '@core/services/session.service';
 export class LoginComponent {
   protected readonly auth = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly submitted = signal(false);
   protected readonly loading = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -110,6 +112,9 @@ export class LoginComponent {
     this.submitted.set(false);
     this.form.markAsUntouched();
     this.loading.set(false);
-    if (success) await this.router.navigateByUrl('/inicio', { replaceUrl: true });
+    if (success) {
+      const back = safeReturnUrl(this.route.snapshot.queryParamMap.get('volver'));
+      await this.router.navigateByUrl(back ?? '/inicio', { replaceUrl: true });
+    }
   }
 }

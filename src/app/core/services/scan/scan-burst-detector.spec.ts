@@ -1,4 +1,4 @@
-import { ScanBurstDetector } from './scan-burst-detector';
+import { ScanBurstDetector, burstKey } from './scan-burst-detector';
 
 describe('ScanBurstDetector', () => {
   const config = { maxIntervalMs: 50, minLength: 4, confirmAfter: 2 };
@@ -63,5 +63,24 @@ describe('ScanBurstDetector', () => {
     detector.push('Backspace', 25);
     expect(detector.pending).toBe(0);
     expect(detector.push('Enter', 30)).toEqual({ consume: false });
+  });
+});
+
+describe('burstKey', () => {
+  const event = (key: string, extra: Partial<KeyboardEvent> = {}) =>
+    ({ key, code: '', ctrlKey: false, altKey: false, metaKey: false, ...extra } as KeyboardEvent);
+
+  it('keeps Ctrl+] inside the burst as the GS separator', () => {
+    const detector = new ScanBurstDetector({ maxIntervalMs: 50, minLength: 4, confirmAfter: 2 });
+    const events = [...'10A12'].map(char => event(char));
+    events.push(event('Control', { ctrlKey: true }), event(']', { ctrlKey: true }), event('2'), event('1'));
+    events.forEach((e, i) => detector.push(burstKey(e)!, i * 5));
+    expect(detector.push('Enter', events.length * 5).code).toBe('10A12\u001d21');
+  });
+
+  it('recognises the physical key on other layouts and rejects other shortcuts', () => {
+    expect(burstKey(event('+', { ctrlKey: true, code: 'BracketRight' }))).toBe('\u001d');
+    expect(burstKey(event('k', { ctrlKey: true }))).toBeNull();
+    expect(burstKey(event(']', { ctrlKey: true, altKey: true }))).toBeNull();
   });
 });

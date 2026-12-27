@@ -1,0 +1,862 @@
+{
+  "descripcion": "Casos compartidos entre LectorGs1 (com.exodia.codigos.gs1) y parseGs1 del frontend. Las fechas de dos cifras se resuelven con fechaReferencia como día actual. Orden de comprobación de un valor: vacío, juego de caracteres, longitud y regla (dígito de control o fecha). gs1=false: la lectura no tiene forma GS1 y el lector debe probar otros formatos.",
+  "fechaReferencia": "2026-06-15",
+  "casos": [
+    {
+      "nombre": "Paréntesis: GTIN, vencimiento y lote",
+      "entrada": "(01)07501234567893(17)271231(10)A12",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "17",
+          "valor": "271231"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        }
+      ],
+      "legible": "(01)07501234567893(17)271231(10)A12",
+      "datos": "01075012345678931727123110A12",
+      "gtin": "07501234567893",
+      "vencimiento": "2027-12-31",
+      "lote": "A12"
+    },
+    {
+      "nombre": "GS1-128 con ]C1 y separador GS tras el lote",
+      "entrada": "]C101075012345678931727123110A12\u001d21SERIE01",
+      "gs1": true,
+      "valido": true,
+      "prefijo": "]C1",
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "17",
+          "valor": "271231"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        },
+        {
+          "ia": "21",
+          "valor": "SERIE01"
+        }
+      ],
+      "legible": "(01)07501234567893(17)271231(10)A12(21)SERIE01",
+      "datos": "01075012345678931727123110A12\u001d21SERIE01",
+      "gtin": "07501234567893",
+      "vencimiento": "2027-12-31",
+      "lote": "A12",
+      "serie": "SERIE01"
+    },
+    {
+      "nombre": "GS1 DataMatrix con ]d2",
+      "entrada": "]d201075012345678931727123110LOTE/7\u001d21X-9",
+      "gs1": true,
+      "valido": true,
+      "prefijo": "]d2",
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "17",
+          "valor": "271231"
+        },
+        {
+          "ia": "10",
+          "valor": "LOTE/7"
+        },
+        {
+          "ia": "21",
+          "valor": "X-9"
+        }
+      ],
+      "legible": "(01)07501234567893(17)271231(10)LOTE/7(21)X-9",
+      "datos": "01075012345678931727123110LOTE/7\u001d21X-9",
+      "gtin": "07501234567893",
+      "vencimiento": "2027-12-31",
+      "lote": "LOTE/7",
+      "serie": "X-9"
+    },
+    {
+      "nombre": "Data Matrix leído sin AIM: GS inicial por el FNC1",
+      "entrada": "\u001d010750123456789310A12\u001d17271231",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        },
+        {
+          "ia": "17",
+          "valor": "271231"
+        }
+      ],
+      "legible": "(01)07501234567893(10)A12(17)271231",
+      "datos": "010750123456789310A12\u001d17271231",
+      "gtin": "07501234567893",
+      "lote": "A12",
+      "vencimiento": "2027-12-31"
+    },
+    {
+      "nombre": "GS1 QR con ]Q3 y campos en el orden recibido",
+      "entrada": "]Q3010750123456789310LOTE-7\u001d17271231",
+      "gs1": true,
+      "valido": true,
+      "prefijo": "]Q3",
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "10",
+          "valor": "LOTE-7"
+        },
+        {
+          "ia": "17",
+          "valor": "271231"
+        }
+      ],
+      "legible": "(01)07501234567893(10)LOTE-7(17)271231",
+      "datos": "010750123456789310LOTE-7\u001d17271231",
+      "gtin": "07501234567893",
+      "lote": "LOTE-7",
+      "vencimiento": "2027-12-31"
+    },
+    {
+      "nombre": "GS1 DataBar con ]e0 y peso neto (3103)",
+      "entrada": "]e001950123456789033103000123",
+      "gs1": true,
+      "valido": true,
+      "prefijo": "]e0",
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "95012345678903"
+        },
+        {
+          "ia": "3103",
+          "valor": "000123"
+        }
+      ],
+      "legible": "(01)95012345678903(3103)000123",
+      "datos": "01950123456789033103000123",
+      "gtin": "95012345678903",
+      "pesoNetoKg": "0.123"
+    },
+    {
+      "nombre": "Sin marca: empieza por (01) y se lee completa",
+      "entrada": "01075012345678931727123110A12",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "17",
+          "valor": "271231"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        }
+      ],
+      "legible": "(01)07501234567893(17)271231(10)A12",
+      "datos": "01075012345678931727123110A12",
+      "gtin": "07501234567893",
+      "vencimiento": "2027-12-31",
+      "lote": "A12"
+    },
+    {
+      "nombre": "Sustituto ~ en lugar de GS",
+      "entrada": "010750123456789310A12~21XYZ",
+      "sustituto": "~",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        },
+        {
+          "ia": "21",
+          "valor": "XYZ"
+        }
+      ],
+      "legible": "(01)07501234567893(10)A12(21)XYZ",
+      "datos": "010750123456789310A12\u001d21XYZ",
+      "gtin": "07501234567893",
+      "lote": "A12",
+      "serie": "XYZ"
+    },
+    {
+      "nombre": "SSCC",
+      "entrada": "(00)106141411234567897",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "00",
+          "valor": "106141411234567897"
+        }
+      ],
+      "legible": "(00)106141411234567897",
+      "datos": "00106141411234567897",
+      "sscc": "106141411234567897"
+    },
+    {
+      "nombre": "Unidad logística: SSCC, GTIN del contenido, unidades y lote",
+      "entrada": "]C10010614141123456789702075012345678933724\u001d10L-001",
+      "gs1": true,
+      "valido": true,
+      "prefijo": "]C1",
+      "elementos": [
+        {
+          "ia": "00",
+          "valor": "106141411234567897"
+        },
+        {
+          "ia": "02",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "37",
+          "valor": "24"
+        },
+        {
+          "ia": "10",
+          "valor": "L-001"
+        }
+      ],
+      "legible": "(00)106141411234567897(02)07501234567893(37)24(10)L-001",
+      "datos": "0010614141123456789702075012345678933724\u001d10L-001",
+      "sscc": "106141411234567897",
+      "gtinContenido": "07501234567893",
+      "unidadesContenidas": 24,
+      "lote": "L-001"
+    },
+    {
+      "nombre": "Día 00: último día del mes",
+      "entrada": "(01)07501234567893(17)270200",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "17",
+          "valor": "270200"
+        }
+      ],
+      "legible": "(01)07501234567893(17)270200",
+      "datos": "010750123456789317270200",
+      "gtin": "07501234567893",
+      "vencimiento": "2027-02-28"
+    },
+    {
+      "nombre": "Día 00 en año bisiesto",
+      "entrada": "(01)07501234567893(17)280200",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "17",
+          "valor": "280200"
+        }
+      ],
+      "legible": "(01)07501234567893(17)280200",
+      "datos": "010750123456789317280200",
+      "gtin": "07501234567893",
+      "vencimiento": "2028-02-29"
+    },
+    {
+      "nombre": "Siglo: 51 años por delante es el siglo anterior",
+      "entrada": "(01)07501234567893(11)770101",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "11",
+          "valor": "770101"
+        }
+      ],
+      "legible": "(01)07501234567893(11)770101",
+      "datos": "010750123456789311770101",
+      "gtin": "07501234567893",
+      "produccion": "1977-01-01"
+    },
+    {
+      "nombre": "Siglo: 50 años por delante sigue en el siglo actual",
+      "entrada": "(01)07501234567893(17)760101",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "17",
+          "valor": "760101"
+        }
+      ],
+      "legible": "(01)07501234567893(17)760101",
+      "datos": "010750123456789317760101",
+      "gtin": "07501234567893",
+      "vencimiento": "2076-01-01"
+    },
+    {
+      "nombre": "Consumo preferente (15)",
+      "entrada": "(01)07501234567893(15)261130",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "15",
+          "valor": "261130"
+        }
+      ],
+      "legible": "(01)07501234567893(15)261130",
+      "datos": "010750123456789315261130",
+      "gtin": "07501234567893",
+      "consumoPreferente": "2026-11-30"
+    },
+    {
+      "nombre": "Cantidad variable (30) con GTIN de empaque",
+      "entrada": "(01)17501234567890(30)12",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "17501234567890"
+        },
+        {
+          "ia": "30",
+          "valor": "12"
+        }
+      ],
+      "legible": "(01)17501234567890(30)12",
+      "datos": "01175012345678903012",
+      "gtin": "17501234567890",
+      "cantidad": 12
+    },
+    {
+      "nombre": "Paréntesis dentro del lote que no encierran un identificador",
+      "entrada": "(01)07501234567893(10)A(1)2",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "10",
+          "valor": "A(1)2"
+        }
+      ],
+      "legible": "(01)07501234567893(10)A(1)2",
+      "datos": "010750123456789310A(1)2",
+      "gtin": "07501234567893",
+      "lote": "A(1)2"
+    },
+    {
+      "nombre": "Espacios entre elementos escritos a mano",
+      "entrada": "(01) 07501234567893 (10) A12",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        }
+      ],
+      "legible": "(01)07501234567893(10)A12",
+      "datos": "010750123456789310A12",
+      "gtin": "07501234567893",
+      "lote": "A12"
+    },
+    {
+      "nombre": "Salto de línea final del escáner",
+      "entrada": "]C1010750123456789310A12\r\n",
+      "gs1": true,
+      "valido": true,
+      "prefijo": "]C1",
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        }
+      ],
+      "legible": "(01)07501234567893(10)A12",
+      "datos": "010750123456789310A12",
+      "gtin": "07501234567893",
+      "lote": "A12"
+    },
+    {
+      "nombre": "GS al final",
+      "entrada": "]C1010750123456789310A12\u001d",
+      "gs1": true,
+      "valido": true,
+      "prefijo": "]C1",
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "10",
+          "valor": "A12"
+        }
+      ],
+      "legible": "(01)07501234567893(10)A12",
+      "datos": "010750123456789310A12",
+      "gtin": "07501234567893",
+      "lote": "A12"
+    },
+    {
+      "nombre": "Uso interno (91) y (92)",
+      "entrada": "(01)07501234567893(91)ABC-1(92)xyz",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "07501234567893"
+        },
+        {
+          "ia": "91",
+          "valor": "ABC-1"
+        },
+        {
+          "ia": "92",
+          "valor": "xyz"
+        }
+      ],
+      "legible": "(01)07501234567893(91)ABC-1(92)xyz",
+      "datos": "010750123456789391ABC-1\u001d92xyz",
+      "gtin": "07501234567893"
+    },
+    {
+      "nombre": "Orden de compra y GLN de ubicación",
+      "entrada": "(400)OC-000123(414)0614141000005",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "400",
+          "valor": "OC-000123"
+        },
+        {
+          "ia": "414",
+          "valor": "0614141000005"
+        }
+      ],
+      "legible": "(400)OC-000123(414)0614141000005",
+      "datos": "400OC-000123\u001d4140614141000005"
+    },
+    {
+      "nombre": "GTIN del ejemplo de dígito de control de GS1 (629104150021 → 3)",
+      "entrada": "(01)06291041500213",
+      "gs1": true,
+      "valido": true,
+      "prefijo": null,
+      "elementos": [
+        {
+          "ia": "01",
+          "valor": "06291041500213"
+        }
+      ],
+      "legible": "(01)06291041500213",
+      "datos": "0106291041500213",
+      "gtin": "06291041500213"
+    },
+    {
+      "nombre": "Dígito de control del GTIN",
+      "entrada": "(01)07501234567894",
+      "gs1": true,
+      "valido": false,
+      "error": "El dígito de control de (01) es 4 y debería ser 3"
+    },
+    {
+      "nombre": "Dígito de control del SSCC",
+      "entrada": "(00)106141411234567890",
+      "gs1": true,
+      "valido": false,
+      "error": "El dígito de control de (00) es 0 y debería ser 7"
+    },
+    {
+      "nombre": "GTIN corto",
+      "entrada": "(01)0750123456789",
+      "gs1": true,
+      "valido": false,
+      "error": "(01) requiere 14 dígitos; se recibieron 13"
+    },
+    {
+      "nombre": "GTIN corto antes del GS",
+      "entrada": "]C1010750123456789\u001d10A12",
+      "gs1": true,
+      "valido": false,
+      "error": "(01) requiere 14 dígitos; se recibieron 13"
+    },
+    {
+      "nombre": "Mes 13",
+      "entrada": "(01)07501234567893(17)271331",
+      "gs1": true,
+      "valido": false,
+      "error": "(17) no es una fecha AAMMDD válida: 271331"
+    },
+    {
+      "nombre": "30 de febrero",
+      "entrada": "(01)07501234567893(17)270230",
+      "gs1": true,
+      "valido": false,
+      "error": "(17) no es una fecha AAMMDD válida: 270230"
+    },
+    {
+      "nombre": "Fecha incompleta",
+      "entrada": "(17)2712",
+      "gs1": true,
+      "valido": false,
+      "error": "(17) requiere 6 dígitos; se recibieron 4"
+    },
+    {
+      "nombre": "Carácter fuera del juego de 82",
+      "entrada": "(01)07501234567893(10)A#1",
+      "gs1": true,
+      "valido": false,
+      "error": "(10) no admite el carácter '#' en la posición 2; admite el juego de 82 caracteres de GS1"
+    },
+    {
+      "nombre": "Lote de 21 caracteres",
+      "entrada": "(10)AAAAAAAAAAAAAAAAAAAAA",
+      "gs1": true,
+      "valido": false,
+      "error": "(10) admite hasta 20 caracteres; se recibieron 21"
+    },
+    {
+      "nombre": "Cantidad con letras",
+      "entrada": "(30)12A",
+      "gs1": true,
+      "valido": false,
+      "error": "(30) solo admite dígitos"
+    },
+    {
+      "nombre": "Cantidad de 9 dígitos",
+      "entrada": "(30)123456789",
+      "gs1": true,
+      "valido": false,
+      "error": "(30) admite hasta 8 dígitos; se recibieron 9"
+    },
+    {
+      "nombre": "Valor vacío",
+      "entrada": "(10)(17)271231",
+      "gs1": true,
+      "valido": false,
+      "error": "(10) está vacío"
+    },
+    {
+      "nombre": "Identificador no admitido entre paréntesis",
+      "entrada": "(7003)2712311200",
+      "gs1": true,
+      "valido": false,
+      "error": "Identificador de aplicación no admitido: (7003)"
+    },
+    {
+      "nombre": "Peso con 6 decimales",
+      "entrada": "(3106)000123",
+      "gs1": true,
+      "valido": false,
+      "error": "Identificador de aplicación no admitido: (3106)"
+    },
+    {
+      "nombre": "Identificador no admitido en la cadena cruda",
+      "entrada": "]C170032712311200",
+      "gs1": true,
+      "valido": false,
+      "error": "No se reconoce el identificador de aplicación que empieza por 7003"
+    },
+    {
+      "nombre": "Identificador repetido",
+      "entrada": "(10)A12(10)B34",
+      "gs1": true,
+      "valido": false,
+      "error": "El identificador de aplicación (10) aparece dos veces"
+    },
+    {
+      "nombre": "(01) y (02) juntos",
+      "entrada": "(01)07501234567893(02)07501234567893",
+      "gs1": true,
+      "valido": false,
+      "error": "(01) y (02) no pueden ir en la misma cadena"
+    },
+    {
+      "nombre": "Dos pesos netos",
+      "entrada": "(3103)000123(3102)001230",
+      "gs1": true,
+      "valido": false,
+      "error": "(3102) y (3103) no pueden ir en la misma cadena"
+    },
+    {
+      "nombre": "Falta el paréntesis de cierre",
+      "entrada": "(01",
+      "gs1": true,
+      "valido": false,
+      "error": "Falta el paréntesis de cierre del identificador de aplicación"
+    },
+    {
+      "nombre": "Prefijo GS1 sin datos",
+      "entrada": "]C1",
+      "gs1": true,
+      "valido": false,
+      "error": "La cadena GS1 no tiene datos"
+    },
+    {
+      "nombre": "GS dentro del formato con paréntesis",
+      "entrada": "(10)A\u001d1",
+      "gs1": true,
+      "valido": false,
+      "error": "(10) no admite el carácter U+001D en la posición 2; admite el juego de 82 caracteres de GS1"
+    },
+    {
+      "nombre": "Código interno",
+      "entrada": "PROD-0001",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura no es una cadena GS1"
+    },
+    {
+      "nombre": "EAN-13 sin marca",
+      "entrada": "4006381333931",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura no es una cadena GS1"
+    },
+    {
+      "nombre": "EAN-13 con su identificador de simbología",
+      "entrada": "]E04006381333931",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura no es una cadena GS1"
+    },
+    {
+      "nombre": "Code 128 sin FNC1",
+      "entrada": "]C0PROD-0001",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura no es una cadena GS1"
+    },
+    {
+      "nombre": "GTIN-14 suelto que empieza por 01",
+      "entrada": "01234567890128",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura no es una cadena GS1"
+    },
+    {
+      "nombre": "Sin marca y con dígito de control erróneo",
+      "entrada": "0107501234567894",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura no es una cadena GS1"
+    },
+    {
+      "nombre": "Enlace de un QR del ERP",
+      "entrada": "https://erp.ejemplo.test/e/UB-0001",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura no es una cadena GS1"
+    },
+    {
+      "nombre": "Vacía",
+      "entrada": "  ",
+      "gs1": false,
+      "valido": false,
+      "error": "La lectura está vacía"
+    }
+  ],
+  "gtin": [
+    {
+      "entrada": "96385074",
+      "valido": true,
+      "gtin14": "00000096385074",
+      "indicador": 0
+    },
+    {
+      "entrada": "036000291452",
+      "valido": true,
+      "gtin14": "00036000291452",
+      "indicador": 0
+    },
+    {
+      "entrada": "6291041500213",
+      "valido": true,
+      "gtin14": "06291041500213",
+      "indicador": 0
+    },
+    {
+      "entrada": "4006381333931",
+      "valido": true,
+      "gtin14": "04006381333931",
+      "indicador": 0
+    },
+    {
+      "entrada": "17501234567890",
+      "valido": true,
+      "gtin14": "17501234567890",
+      "indicador": 1
+    },
+    {
+      "entrada": "95012345678903",
+      "valido": true,
+      "gtin14": "95012345678903",
+      "indicador": 9
+    },
+    {
+      "entrada": "6291041500214",
+      "valido": false,
+      "error": "El dígito de control del GTIN es 4 y debería ser 3"
+    },
+    {
+      "entrada": "1234567890",
+      "valido": false,
+      "error": "El GTIN tiene 8, 12, 13 o 14 dígitos; se recibieron 10"
+    },
+    {
+      "entrada": "75012345678A",
+      "valido": false,
+      "error": "El GTIN solo admite dígitos"
+    }
+  ],
+  "extraerGtin": [
+    {
+      "entrada": "7501234567893",
+      "gtin14": "07501234567893"
+    },
+    {
+      "entrada": "(01)07501234567893(10)A12",
+      "gtin14": "07501234567893"
+    },
+    {
+      "entrada": "]C1010750123456789310A12",
+      "gtin14": "07501234567893"
+    },
+    {
+      "entrada": "(00)106141411234567897",
+      "gtin14": null
+    },
+    {
+      "entrada": "PROD-0001",
+      "gtin14": null
+    },
+    {
+      "entrada": "(01)07501234567894",
+      "gtin14": null
+    }
+  ],
+  "sscc": [
+    {
+      "extension": 1,
+      "prefijo": "0614141",
+      "serie": 123456789,
+      "valido": true,
+      "sscc": "106141411234567897"
+    },
+    {
+      "extension": 0,
+      "prefijo": "7501234",
+      "serie": 1,
+      "valido": true,
+      "sscc": "075012340000000017"
+    },
+    {
+      "extension": 3,
+      "prefijo": "750123400000",
+      "serie": 1,
+      "valido": true,
+      "sscc": "375012340000000018"
+    },
+    {
+      "extension": 0,
+      "prefijo": "7501234",
+      "serie": 1234567890,
+      "valido": false,
+      "error": "La referencia serial no cabe en el SSCC: con un prefijo de 7 dígitos admite hasta 9 dígitos"
+    },
+    {
+      "extension": 10,
+      "prefijo": "7501234",
+      "serie": 1,
+      "valido": false,
+      "error": "El dígito de extensión del SSCC va de 0 a 9"
+    },
+    {
+      "extension": 0,
+      "prefijo": "123",
+      "serie": 1,
+      "valido": false,
+      "error": "El prefijo de empresa GS1 tiene de 4 a 12 dígitos"
+    }
+  ]
+}

@@ -10,9 +10,22 @@ export interface ScanBurstStep {
   readonly consume: boolean;
 }
 
-const IGNORED_KEYS = new Set(['Shift', 'CapsLock', 'AltGraph', 'Dead', 'Unidentified']);
+const IGNORED_KEYS = new Set(['Shift', 'Control', 'CapsLock', 'AltGraph', 'Dead', 'Unidentified']);
 const TERMINATORS = new Set(['Enter', 'Tab']);
 const PASS: ScanBurstStep = { consume: false };
+const GROUP_SEPARATOR = '\u001d';
+
+type BurstEvent = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'altKey' | 'metaKey'>;
+
+// The key to feed the detector, or null for a shortcut. A keyboard-wedge reader types GS as Ctrl+].
+export function burstKey(event: BurstEvent): string | null {
+  if (event.key === 'Control') return event.key;
+  if (event.altKey || event.metaKey) return null;
+  if (!event.ctrlKey) return event.key;
+  // By physical key too: other layouts print a different character there.
+  const separator = event.key === ']' || event.key === GROUP_SEPARATOR || event.code === 'BracketRight';
+  return separator ? GROUP_SEPARATOR : null;
+}
 
 export class ScanBurstDetector {
   private buffer = '';

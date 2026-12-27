@@ -21,11 +21,18 @@ interface SessionInfo {
   nombreEmpresa: string | null;
 }
 
+export interface CompanyMembership {
+  id: number;
+  codigo?: string;
+  nombre?: string;
+}
+
 interface ActiveSession {
   token: string;
   username: string;
   companyId: number;
   companyName: string;
+  companyCode?: string;
   admin: boolean;
   modules: readonly string[];
   expiresAt: number;
@@ -89,7 +96,8 @@ export class SessionService {
       this.clear();
       this.current.set({
         username: username.trim(), token, companyId: info.empresaId, expiresAt,
-        companyName: info.nombreEmpresa ?? '', admin: info.administrador === true, modules: [...info.modulos],
+        companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
+        admin: info.administrador === true, modules: [...info.modulos],
       });
       this.timer = setTimeout(() => this.expire(result.datos.token), expiresAt - Date.now());
       if (previous && previous !== token) void this.revoke(previous);
@@ -113,9 +121,17 @@ export class SessionService {
     return credentialsStep && error?.status === 401 ? AUTH_MESSAGES.INVALID : AUTH_MESSAGES.UNAVAILABLE;
   }
 
-  companies(): Promise<number[]> {
-    return firstValueFrom(this.http.get<ApiResponse<number[]>>(`${API.ACCESS}/empresas`))
-      .then(response => response.datos ?? []);
+  // Older Accesos ignores `detalle` and answers bare ids.
+  companies(): Promise<CompanyMembership[]> {
+    return firstValueFrom(this.http.get<ApiResponse<(number | CompanyMembership)[]>>(
+      `${API.ACCESS}/empresas`, { params: { detalle: true } },
+    )).then(response => (response.datos ?? []).map(item => typeof item === 'number' ? { id: item } : item));
+  }
+
+  // Whether a label link names a company other than the active one.
+  isForeignCompany(code: string | null): boolean {
+    const own = this.current()?.companyCode;
+    return !!code && !!own && code.toLowerCase() !== own.toLowerCase();
   }
 
   // The API closes every session of the account, so the user signs in again.

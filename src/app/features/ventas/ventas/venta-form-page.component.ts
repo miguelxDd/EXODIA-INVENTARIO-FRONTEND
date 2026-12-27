@@ -38,6 +38,8 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { LineIssue, lineIssues } from './line-checks';
 import { forbiddenText } from '@core/utils/api-error';
+import { Gs1Data } from '@core/utils/gs1';
+import { gs1Summary } from '@core/utils/gs1-summary';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -486,7 +488,7 @@ export class VentaFormPageComponent {
   private readonly latestRequest = new WeakMap<LineForm, number>();
 
   constructor() {
-    this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
+    this.scanScopes.bind(this.scanFactory.create((product, data) => this.addScanned(product, data)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
     this.promociones.configuracion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: config => this.maxDiscount.set(config.descuentoMaximo),
@@ -663,7 +665,7 @@ export class VentaFormPageComponent {
     return { index, total: quantity, added: true };
   }
 
-  private addScanned(product: ProductoResponse): ScanFeedback {
+  private addScanned(product: ProductoResponse, data?: Gs1Data): ScanFeedback {
     const presentation = product.presentacion;
     if (presentation && !presentation.activo) {
       return { severity: 'warn', text: SCAN_UI.SCOPE.INACTIVE(`${product.sku} · ${presentation.nombre}`) };
@@ -671,10 +673,13 @@ export class VentaFormPageComponent {
     const { index, total, added } = this.addProduct(product.id, 1, presentation?.id);
     focusFieldAfterRender(this.injector, `ve-cant-${index}`);
     const label = presentation ? `${product.sku} · ${presentation.nombre}` : product.sku;
-    return {
+    const feedback: ScanFeedback = {
       severity: 'success',
       text: added ? SCAN_UI.SCOPE.ADDED(label) : SCAN_UI.SCOPE.INCREASED(label, total),
     };
+    const lot = gs1Summary(data && { batch: data.batch, expiry: data.expiry });
+    // A sale line has no batch field yet: say what was read instead of dropping it silently.
+    return lot ? { severity: 'info', text: `${feedback.text} ${lot}. ${SCAN_UI.GS1.BATCH_NOT_APPLIED}` } : feedback;
   }
 
   // The suggested price only fills a price the user has not typed.

@@ -14,6 +14,7 @@ import { Observable, catchError, concatMap, from, map, of, takeWhile } from 'rxj
 import { ConteoFisicoService, ScanHandlerService, ScanScopeService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { quantityText, roundQuantity } from '@core/utils/unidad-opcion';
+import { gs1Summary } from '@core/utils/gs1-summary';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
@@ -245,10 +246,12 @@ export class ConteoDetailDialogComponent {
           this.pending.update(list => current
             ? list.map(item => item === current ? { ...item, quantity } : item)
             : [...list, { containerId: reading.containerId, code: reading.code, quantity }]);
-          notify('success', presentation
-            ? SCAN_UI.SCOPE.COUNT_PRESENTATION(reading.code, presentation.name,
-              quantityText(presentation.factor, presentation.unit), quantity)
-            : SCAN_UI.SCOPE.COUNT_ADDED(reading.code, quantity));
+          const added = presentation ? quantityText(presentation.factor, presentation.unit) : '';
+          const text = !presentation ? SCAN_UI.SCOPE.COUNT_ADDED(reading.code, quantity)
+            : presentation.name ? SCAN_UI.SCOPE.COUNT_PRESENTATION(reading.code, presentation.name, added, quantity)
+              : SCAN_UI.SCOPE.COUNT_QUANTITY(reading.code, added, quantity);
+          const lot = gs1Summary(reading.data && { batch: reading.data.batch, expiry: reading.data.expiry });
+          this.scanScopes.notify('success', lot ? `${text} ${lot}.` : text);
           break;
         }
         case 'other-unit': notify('warn', SCAN_UI.SCOPE.COUNT_OTHER_UNIT(reading.code, reading.presentation)); break;
@@ -256,6 +259,7 @@ export class ConteoDetailDialogComponent {
         case 'registered': notify('warn', SCAN_UI.SCOPE.COUNT_REGISTERED(reading.code)); break;
         case 'other-warehouse': notify('warn', SCAN_UI.SCOPE.COUNT_OTHER_WAREHOUSE(reading.code)); break;
         case 'no-stock': notify('warn', SCAN_UI.SCOPE.COUNT_NO_STOCK(reading.sku)); break;
+        case 'no-batch': notify('warn', SCAN_UI.SCOPE.COUNT_NO_BATCH(reading.sku, reading.batch)); break;
         case 'many': notify('warn', SCAN_UI.SCOPE.COUNT_MANY(reading.sku, reading.total)); break;
         case 'unsupported': notify('warn', SCAN_UI.SCOPE.COUNT_UNSUPPORTED(code)); break;
         case 'failed': notify('error', SCAN_UI.SCOPE.FAILED(code)); break;

@@ -5,6 +5,7 @@ import {
   CatalogoFiltros, CatalogoPagina, ComponenteKitLinea, ComponentesKitResponse, LabelSource,
   ProductoProveedorRequest, ProductoProveedorResponse, ProductoRequest, ProductoResponse,
 } from '@core/models';
+import { productCode } from '@core/utils/gs1';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -24,7 +25,7 @@ export class ProductoService extends BaseApiService {
   }
 
   porCodigo(codigo: string): Observable<ProductoResponse> {
-    return this.get<ProductoResponse>(`${API.PRODUCTOS}/por-codigo/${encodeURIComponent(codigo)}`);
+    return this.get<ProductoResponse>(`${API.PRODUCTOS}/por-codigo/${encodeURIComponent(productCode(codigo))}`);
   }
 
   crear(request: ProductoRequest, idempotencyKey: string): Observable<ProductoResponse> {

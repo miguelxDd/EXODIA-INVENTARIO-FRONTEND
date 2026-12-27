@@ -21,6 +21,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inicio/inicio-page.component').then(m => m.InicioPageComponent),
       },
       {
+        path: 'e/:codigo',
+        title: 'Abrir código | Exodia',
+        loadComponent: () => import('./features/enlace/enlace-codigo.component').then(m => m.EnlaceCodigoComponent),
+      },
+      {
         path: 'inventario',
         canMatch: [moduleGuard('inventario')],
         loadChildren: () => import('./features/inventario/inventario.routes'),

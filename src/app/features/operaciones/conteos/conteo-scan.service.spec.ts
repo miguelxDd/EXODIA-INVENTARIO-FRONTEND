@@ -107,4 +107,25 @@ describe('CountScanService', () => {
     inventory.read.and.returnValue(throwError(() => ({ status: 503 })));
     expect(read()?.status).toBe('failed');
   });
+
+  it('counts the container of the batch in a GS1 reading, with its quantity', () => {
+    products.find.and.returnValue(of({ status: 'found', product: { id: 9, sku: 'A', unidadBaseId: 2 } as ProductoResponse }));
+    containers.load.and.returnValue(of([
+      { ...container(60), unidadId: 2, numeroLote: 'A11' }, { ...container(61), unidadId: 2, numeroLote: 'A12' },
+    ]));
+    let reading: CountReading | undefined;
+    TestBed.inject(CountScanService).read('(01)07501234567893(30)5(10)A12', count).subscribe(r => reading = r);
+    expect(reading).toEqual(jasmine.objectContaining({
+      status: 'container', containerId: 61, presentation: { factor: 5, unit: 'Unidad' },
+    }));
+    expect(inventory.read).not.toHaveBeenCalled();
+  });
+
+  it('says when no container holds the batch read', () => {
+    products.find.and.returnValue(of({ status: 'found', product: { id: 9, sku: 'A' } as ProductoResponse }));
+    containers.load.and.returnValue(of([{ ...container(60), numeroLote: 'A11' }]));
+    let reading: CountReading | undefined;
+    TestBed.inject(CountScanService).read('(01)07501234567893(10)A12', count).subscribe(r => reading = r);
+    expect(reading).toEqual({ status: 'no-batch', sku: 'A', batch: 'A12' });
+  });
 });

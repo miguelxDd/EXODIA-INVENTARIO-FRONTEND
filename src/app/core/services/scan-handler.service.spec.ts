@@ -5,6 +5,7 @@ import { ScanOutcome, ScanScopeVerdict } from '@core/models';
 import { ScanHandlerService } from './scan-handler.service';
 import { ScanResolutionService } from './scan-resolution.service';
 import { ScanScopeService } from './scan/scan-scope.service';
+import { SessionService } from './session.service';
 
 describe('ScanHandlerService', () => {
   const resolved: ScanOutcome = {
@@ -23,6 +24,7 @@ describe('ScanHandlerService', () => {
     TestBed.configureTestingModule({ providers: [
       { provide: Router, useValue: router },
       { provide: ScanResolutionService, useValue: resolution },
+      { provide: SessionService, useValue: { isForeignCompany: (em: string | null) => em === 'OTRA', companyName: () => 'Demo' } },
     ] });
     scopes = TestBed.inject(ScanScopeService);
     handler = TestBed.inject(ScanHandlerService);
@@ -32,6 +34,17 @@ describe('ScanHandlerService', () => {
     handler.handle('OC-000001');
     expect(resolution.resolve).toHaveBeenCalledWith('OC-000001');
     expect(router.navigate).toHaveBeenCalledWith(['/compras', 'ordenes'], { queryParams: { numero: 'OC-000001' } });
+  });
+
+  it('reads the code inside a label link', () => {
+    handler.handle('https://erp.ejemplo.test/e/UB-0001?em=DEMO');
+    expect(resolution.resolve).toHaveBeenCalledWith('UB-0001');
+  });
+
+  it('sends the link of another company to its own page without resolving it', () => {
+    handler.handle('https://erp.ejemplo.test/e/UB-0001?em=OTRA');
+    expect(router.navigate).toHaveBeenCalledWith(['/e', 'UB-0001'], { queryParams: { em: 'OTRA' } });
+    expect(resolution.resolve).not.toHaveBeenCalled();
   });
 
   it('keeps the reading inside the open document', () => {

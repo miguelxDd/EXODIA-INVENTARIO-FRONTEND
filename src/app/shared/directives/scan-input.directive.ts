@@ -3,6 +3,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { DestroyRef, Directive, ElementRef, PLATFORM_ID, inject, input, output } from '@angular/core';
 import { BarcodeScannerService } from '@core/services/barcode-scanner.service';
+import { burstKey } from '@core/services/scan/scan-burst-detector';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -27,7 +28,8 @@ export class ScanInputDirective {
   }
 
   private onKeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.altKey || event.metaKey) {
+    const key = burstKey(event);
+    if (key === null) {
       this.detector.reset();
       return;
     }
@@ -37,7 +39,7 @@ export class ScanInputDirective {
       return;
     }
     if (this.detector.pending === 0 && field) this.valueBeforeBurst = field.value;
-    const step = this.detector.push(event.key, event.timeStamp);
+    const step = this.detector.push(key, event.timeStamp);
     if (step.consume) {
       event.preventDefault();
       event.stopPropagation();

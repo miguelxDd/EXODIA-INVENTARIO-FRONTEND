@@ -6,18 +6,22 @@ import {
   ContenedorCacheService, InventoryScanService, ProductScanLookupService, SessionService,
   UnidadService,
 } from '@core/services';
+import { Gs1Data, gs1Data, parseGs1 } from '@core/utils/gs1';
 import { isUnknownCodeError } from '@core/services/scan/scan-errors';
 
 export type CountReading =
   | {
     readonly status: 'container'; readonly containerId: number; readonly code: string;
-    readonly presentation?: { readonly name: string; readonly factor: number; readonly unit: string };
+    // Units the reading adds: those of a presentation (named) or the GS1 quantity.
+    readonly presentation?: { readonly name?: string; readonly factor: number; readonly unit: string };
+    readonly data?: Gs1Data;
   }
   | { readonly status: 'other-unit'; readonly code: string; readonly presentation: string }
   | { readonly status: 'inactive'; readonly label: string }
   | { readonly status: 'registered'; readonly code: string }
   | { readonly status: 'other-warehouse'; readonly code: string }
   | { readonly status: 'no-stock'; readonly sku: string }
+  | { readonly status: 'no-batch'; readonly sku: string; readonly batch: string }
   | { readonly status: 'many'; readonly sku: string; readonly total: number }
   | { readonly status: 'unsupported' }
   | { readonly status: 'failed' };
@@ -32,33 +36,43 @@ export class CountScanService {
   private readonly units = inject(UnidadService);
 
   read(code: string, count: ConteoFisicoResponse): Observable<CountReading> {
-    return this.inventory.read(code).pipe(
-      map((reading): CountReading => {
-        if (reading.tipo !== 'CONTENEDOR') return { status: 'unsupported' };
-        if (reading.bodegaId !== undefined && reading.bodegaId !== count.bodegaId) {
-          return { status: 'other-warehouse', code: reading.codigo };
-        }
-        return this.container(reading.id, reading.codigo, count);
-      }),
-      catchError(error => isUnknownCodeError(error) ? this.readProduct(code, count) : throwError(() => error)),
-      catchError((): Observable<CountReading> => of({ status: 'failed' })),
-    );
+    const gs1 = parseGs1(code);
+    // A GTIN names a product: there is no container to ask Inventario for.
+    const reading$ = gs1?.gtin
+      ? this.readProduct(code, count, gs1Data(gs1))
+      : this.inventory.read(gs1?.sscc ?? code).pipe(
+        map((reading): CountReading => {
+          if (reading.tipo !== 'CONTENEDOR') return { status: 'unsupported' };
+          if (reading.bodegaId !== undefined && reading.bodegaId !== count.bodegaId) {
+            return { status: 'other-warehouse', code: reading.codigo };
+          }
+          return this.container(reading.id, reading.codigo, count);
+        }),
+        catchError(error => isUnknownCodeError(error) ? this.readProduct(code, count) : throwError(() => error)),
+      );
+    return reading$.pipe(catchError((): Observable<CountReading> => of({ status: 'failed' })));
   }
 
-  private readProduct(code: string, count: ConteoFisicoResponse): Observable<CountReading> {
+  private readProduct(code: string, count: ConteoFisicoResponse, data?: Gs1Data): Observable<CountReading> {
     if (!this.session.canReadCatalog()) return of({ status: 'unsupported' });
     return this.products.find(code).pipe(switchMap((result): Observable<CountReading> => {
       if (result.status === 'failed') return of({ status: 'failed' });
       if (result.status !== 'found') return of({ status: 'unsupported' });
       const { sku, id, presentacion } = result.product;
       if (presentacion && !presentacion.activo) return of({ status: 'inactive', label: `${sku} · ${presentacion.nombre}` });
-      return this.containers.load(count.bodegaId, id).pipe(switchMap((list): Observable<CountReading> => {
-        if (list.length === 0) return of({ status: 'no-stock', sku });
+      return this.containers.load(count.bodegaId, id).pipe(switchMap((all): Observable<CountReading> => {
+        const batch = data?.batch;
+        const list = batch === undefined ? all : all.filter(c => c.numeroLote === batch);
+        if (all.length === 0) return of({ status: 'no-stock', sku });
+        if (list.length === 0) return of({ status: 'no-batch', sku, batch: batch! });
         if (list.length > 1) return of({ status: 'many', sku, total: list.length });
-        const reading = this.container(list[0].contenedorId, list[0].codigoBarras, count);
-        return presentacion && reading.status === 'container'
-          ? this.inBaseUnits(reading, list[0], result.product)
-          : of(reading);
+        const found = this.container(list[0].contenedorId, list[0].codigoBarras, count);
+        if (found.status !== 'container') return of(found);
+        const reading = data ? { ...found, data } : found;
+        const factor = data?.quantity ?? presentacion?.factor;
+        return factor === undefined
+          ? of(reading)
+          : this.inBaseUnits(reading, list[0], result.product, factor);
       }));
     }));
   }
@@ -66,16 +80,17 @@ export class CountScanService {
   // A container is counted in its own unit: the factor only applies when that unit is the base one.
   private inBaseUnits(
     reading: CountReading & { status: 'container' }, stock: ContenedorStockResponse, product: ProductoResponse,
+    factor: number,
   ): Observable<CountReading> {
-    const { nombre: name, factor } = product.presentacion!;
+    const name = product.presentacion?.nombre;
     if (stock.unidadId !== product.unidadBaseId) {
-      return of({ status: 'other-unit', code: reading.code, presentation: name });
+      return of({ status: 'other-unit', code: reading.code, presentation: name ?? product.sku });
     }
     return this.units.listar().pipe(
       map(units => units.find(u => u.id === product.unidadBaseId)?.nombre),
       catchError(() => of(undefined)),
       map((unit): CountReading => ({
-        ...reading, presentation: { name, factor, unit: unit ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK },
+        ...reading, presentation: { ...(name && { name }), factor, unit: unit ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK },
       })),
     );
   }

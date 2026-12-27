@@ -20,7 +20,7 @@ function scopeDestination(type: ScopeType, reading: InventoryScanResponse): Scan
   };
 }
 
-const DESTINATIONS: Readonly<Record<InventoryScanType, DestinationFactory>> = {
+export const INVENTORY_DESTINATIONS: Readonly<Record<InventoryScanType, DestinationFactory>> = {
   CONTENEDOR: reading => ({
     commands: ['/inventario', 'stock'],
     queryParams: { codigoBarras: reading.codigo },
@@ -47,6 +47,6 @@ export class InventoryCodeResolver implements ScanResolver {
   isAvailable(): boolean { return this.session.can('inventario'); }
 
   resolve(code: string): Observable<ScanDestination | null> {
-    return this.lookup.read(code).pipe(map(reading => DESTINATIONS[reading.tipo]?.(reading) ?? null));
+    return this.lookup.read(code).pipe(map(reading => INVENTORY_DESTINATIONS[reading.tipo]?.(reading) ?? null));
   }
 }

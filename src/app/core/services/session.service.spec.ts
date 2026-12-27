@@ -35,9 +35,14 @@ describe('Inventory sessions', () => {
     requests.verify();
   });
 
-  function guard() {
-    return TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+  function guard(url = '/inventario') {
+    return TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot));
   }
+
+  it('remembers a scanned link, and only that, across the sign-in', () => {
+    guard('/e/UB-1?em=ACME');
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/login'], { queryParams: { volver: '/e/UB-1?em=ACME' } });
+  });
 
   async function login(modules = ['inventario']): Promise<boolean> {
     const result = auth.login('usuario', 'prueba');

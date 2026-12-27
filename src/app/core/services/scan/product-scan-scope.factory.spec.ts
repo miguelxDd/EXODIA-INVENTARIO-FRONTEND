@@ -28,7 +28,7 @@ describe('ProductScanScopeFactory', () => {
   it('hands an active product to the document and shows its feedback', () => {
     const onProduct = jasmine.createSpy('onProduct').and.returnValue({ severity: 'success', text: 'Agregado' });
     const { verdict } = read({ status: 'found', product }, onProduct);
-    expect(onProduct).toHaveBeenCalledWith(product);
+    expect(onProduct).toHaveBeenCalledWith(product, undefined);
     expect(scopes.feedback()).toEqual({ severity: 'success', text: 'Agregado' });
     expect(verdict).toBe('handled');
   });

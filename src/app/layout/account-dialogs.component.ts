@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, model, signal, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -113,6 +113,8 @@ export class SwitchCompanyDialogComponent {
   private readonly router = inject(Router);
   readonly ui = SHELL_UI;
   readonly visible = model(false);
+  readonly preferred = input<number | null>(null);
+  readonly returnUrl = input('/inicio');
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -128,7 +130,11 @@ export class SwitchCompanyDialogComponent {
     try {
       const current = this.session.companyId();
       const companies = await this.session.companies();
-      this.options.set(companies.filter(id => id !== current).map((id, i) => ({ label: this.ui.OTHER_COMPANY(i + 1), value: id })));
+      this.options.set(companies.filter(c => c.id !== current).map((c, i) => ({
+        label: c.codigo && c.nombre ? `${c.codigo} · ${c.nombre}` : this.ui.OTHER_COMPANY(i + 1), value: c.id,
+      })));
+      const preferred = this.preferred();
+      if (preferred !== null) this.form.controls.company.setValue(preferred);
     } catch {
       this.error.set(this.ui.SWITCH_LOADING_ERROR);
     } finally {
@@ -147,7 +153,7 @@ export class SwitchCompanyDialogComponent {
       return;
     }
     this.close();
-    await this.router.navigateByUrl('/inicio', { replaceUrl: true });
+    await this.router.navigateByUrl(this.returnUrl(), { replaceUrl: true });
   }
 
   close(): void {

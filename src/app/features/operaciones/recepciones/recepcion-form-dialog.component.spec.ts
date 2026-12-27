@@ -76,4 +76,34 @@ describe('RecepcionFormDialogComponent', () => {
     expect(component.lines.at(0).getRawValue().unidadId).toBe(2);
     expect(component.lines.at(0).getRawValue().cantidad).toBe(49);
   });
+
+  it('preloads batch, expiry and quantity of a GS1 reading and keeps each batch on its own line', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: UnidadService, useValue: { listar: () => of([]) } },
+        { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
+        { provide: OrdenCompraService, useValue: {} },
+        { provide: UbicacionService, useValue: {} },
+        { provide: RecepcionService, useValue: {} },
+        { provide: WarehouseCacheService, useValue: {} },
+        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
+    const fixture = TestBed.createComponent(RecepcionFormDialogComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const product = { id: 9, sku: 'CLAV-2', unidadBaseId: 2 } as ProductoResponse;
+
+    const first = component['addScanned'](product, { batch: 'A12', expiry: '2027-12-31', quantity: 5 });
+    component['addScanned'](product, { batch: 'B7' });
+    component['addScanned'](product, { batch: 'A12' });
+
+    expect(first.text).toContain('Lote A12 · vence 31/12/2027 · cantidad 5.');
+    expect(component.lines.controls.map(line => [line.controls.numeroLote.value, line.controls.cantidad.value]))
+      .toEqual([['A12', 6], ['B7', 1]]);
+    expect(component.lines.at(0).controls.fechaVencimiento.value).toEqual(new Date(2027, 11, 31));
+  });
 });

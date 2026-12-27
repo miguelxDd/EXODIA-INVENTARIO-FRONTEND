@@ -2,7 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SCAN_BURST } from '@core/constants';
-import { ScanBurstDetector } from './scan/scan-burst-detector';
+import { ScanBurstDetector, burstKey } from './scan/scan-burst-detector';
 import { isEditableTarget } from './scan/editable-target';
 
 // HID laser scanners type the code as a burst of fast keys ended by Enter or Tab.
@@ -16,11 +16,12 @@ export class BarcodeScannerService {
     if (!this.browser) return undefined;
     const detector = this.createDetector();
     const onKeydown = (event: KeyboardEvent): void => {
-      if (event.ctrlKey || event.altKey || event.metaKey || isEditableTarget(event.target)) {
+      const key = burstKey(event);
+      if (key === null || isEditableTarget(event.target)) {
         detector.reset();
         return;
       }
-      const step = detector.push(event.key, event.timeStamp);
+      const step = detector.push(key, event.timeStamp);
       if (step.consume) event.preventDefault();
       if (step.code) subscriber.next(step.code);
     };

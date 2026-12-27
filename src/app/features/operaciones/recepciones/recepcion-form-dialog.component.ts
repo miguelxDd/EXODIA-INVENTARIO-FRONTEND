@@ -21,6 +21,8 @@ import {
 import { locationOptionLabel } from '@core/utils/location-path';
 import { baseEquivalence, quantityText, roundQuantity } from '@core/utils/unidad-opcion';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { Gs1Data } from '@core/utils/gs1';
+import { gs1Summary, withSummary } from '@core/utils/gs1-summary';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
@@ -45,6 +47,11 @@ function lineGroup(fb: NonNullableFormBuilder) {
 }
 
 type LineGroup = ReturnType<typeof lineGroup>;
+
+const toLocalDate = (iso: string): Date => {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
 
 const toIsoDate = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -217,7 +224,7 @@ export class RecepcionFormDialogComponent {
 
   constructor() {
     this.scanScopes.bind(
-      this.scanFactory.create(product => this.addScanned(product)),
+      this.scanFactory.create((product, data) => this.addScanned(product, data)),
       () => this.visible() && this.catalogoAvailable && !this.optionsError(),
     );
     effect(() => {
@@ -243,37 +250,50 @@ export class RecepcionFormDialogComponent {
     this.lineSubscriptions.set(group, subscription);
   }
 
-  private addScanned(product: ProductoResponse): ScanFeedback {
+  private addScanned(product: ProductoResponse, data?: Gs1Data): ScanFeedback {
     const presentation = product.presentacion;
     if (presentation && !presentation.activo) {
       return { severity: 'warn', text: SCAN_UI.SCOPE.INACTIVE(`${product.sku} · ${presentation.nombre}`) };
     }
+    const batch = data?.batch;
+    const lot = {
+      ...(batch !== undefined && { numeroLote: batch }),
+      ...(data?.expiry !== undefined && { fechaVencimiento: toLocalDate(data.expiry) }),
+    };
+    const loaded = gs1Summary(data);
+    const sameLot = (line: LineGroup): boolean => batch === undefined || line.controls.numeroLote.value.trim() === batch;
     const order = this.order();
     if (order) {
-      const found = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id);
-      if (found < 0) return { severity: 'warn', text: SCAN_UI.SCOPE.NOT_IN_ORDER(product.sku) };
-      focusFieldAfterRender(this.injector, `rec-qty-${found}`);
-      return { severity: 'info', text: SCAN_UI.SCOPE.ORDER_LINE(product.sku) };
+      const own = this.lines.controls.filter(line => line.controls.productoId.value === product.id);
+      if (!own.length) return { severity: 'warn', text: SCAN_UI.SCOPE.NOT_IN_ORDER(product.sku) };
+      const target = own.find(sameLot) ?? own.find(line => !line.controls.numeroLote.value.trim());
+      focusFieldAfterRender(this.injector, `rec-qty-${this.lines.controls.indexOf(target ?? own[0])}`);
+      if (!target) return { severity: 'warn', text: SCAN_UI.GS1.BATCH_CONFLICT(product.sku, batch!) };
+      target.patchValue(lot);
+      return withSummary({ severity: 'info', text: SCAN_UI.SCOPE.ORDER_LINE(product.sku) }, loaded);
     }
     // A read counts in the base unit, so a line captured in another unit is left alone.
     let index = this.lines.controls.findIndex(line => line.controls.productoId.value === product.id
-      && (line.controls.unidadId.value ?? product.unidadBaseId) === product.unidadBaseId);
+      && (line.controls.unidadId.value ?? product.unidadBaseId) === product.unidadBaseId
+      // A line without quantity yet takes the batch; another batch gets its own line.
+      && (sameLot(line) || (line.controls.cantidad.value === null && !line.controls.numeroLote.value.trim())));
     const added = index < 0;
     if (added) index = this.lines.controls.findIndex(line => line.controls.productoId.value === null);
     if (index < 0) { this.addLine(); index = this.lines.length - 1; }
     const line = this.lines.at(index);
-    const read = presentation?.factor ?? 1;
+    const read = data?.quantity ?? presentation?.factor ?? 1;
     const total = added ? read : roundQuantity((line.controls.cantidad.value ?? 0) + read);
-    line.patchValue({ unidadId: product.unidadBaseId, productoId: product.id, cantidad: total });
+    line.patchValue({ unidadId: product.unidadBaseId, productoId: product.id, cantidad: total, ...lot });
     focusFieldAfterRender(this.injector, `rec-qty-${index}`);
     if (presentation) {
       const unit = this.unidades().find(u => u.id === product.unidadBaseId)?.nombre ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK;
-      return {
+      return withSummary({
         severity: 'success',
         text: SCAN_UI.SCOPE.PRESENTATION_ADDED(product.sku, presentation.nombre, quantityText(read, unit), total),
-      };
+      }, loaded);
     }
-    return { severity: 'success', text: added ? SCAN_UI.SCOPE.ADDED(product.sku) : SCAN_UI.SCOPE.INCREASED(product.sku, total) };
+    const plain = added && read === 1 ? SCAN_UI.SCOPE.ADDED(product.sku) : SCAN_UI.SCOPE.INCREASED(product.sku, total);
+    return withSummary({ severity: 'success', text: plain }, loaded);
   }
 
   removeLine(index: number): void {
