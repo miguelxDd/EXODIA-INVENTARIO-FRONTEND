@@ -335,8 +335,9 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
     .preview .grand { font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--p-content-border-color); padding-top: 0.5rem; }
     @container (min-width: 60rem) {
       .line {
-        grid-template-columns: minmax(10rem, 2fr) minmax(11rem, 1.9fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(12rem, 1.5fr) minmax(0, .9fr) auto;
+        grid-template-columns: minmax(11rem, 1.9fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(12rem, 1.5fr) minmax(0, .9fr) auto;
       }
+      .product { grid-column: 1 / -1; }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
     }
