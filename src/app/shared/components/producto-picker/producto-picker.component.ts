@@ -22,7 +22,9 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
   selector: 'app-producto-picker',
   styles: [`
     .picker, .picker-option { display: flex; align-items: center; gap: 0.5rem; }
+    .picker { container-type: inline-size; }
     .picker p-autocomplete { flex: 1; min-width: 0; }
+    @container (max-width: 20rem) { .picker-thumb { display: none; } }
     .picker-option span { white-space: normal; }
     .picker-scan-message { display: block; margin-top: 0.25rem; color: var(--p-text-muted-color); }
   `],
@@ -30,9 +32,9 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
   imports: [ReactiveFormsModule, AutoCompleteModule, ScanInputDirective, ProductoImagenComponent],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ProductoPickerComponent), multi: true }],
   template: `
-    <div class="picker">
+    <div class="picker" [attr.title]="selected()?.label ?? null">
     @if (selected(); as option) {
-      <app-producto-imagen [image]="option.image" [size]="32" [alt]="option.label" />
+      <app-producto-imagen class="picker-thumb" [image]="option.image" [size]="32" [alt]="option.label" />
     }
     <p-autoComplete
       [formControl]="control"
@@ -53,7 +55,7 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
       (scanned)="selectByCode($event)"
       styleClass="w-full"
       [style]="{ width: '100%' }"
-      [inputStyle]="{ width: '100%' }"
+      [inputStyle]="{ width: '100%', textOverflow: 'ellipsis' }"
     >
       <ng-template let-option #item>
         <span class="picker-option">
