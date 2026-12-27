@@ -16,4 +16,8 @@ export interface LoteResponse {
 export interface ActualizarLoteRequest {
   estado?: string;
   notas?: string;
+  /** Correcting the number or the expiry requires `motivo`. */
+  numeroLote?: string;
+  fechaVencimiento?: string;
+  motivo?: string;
 }

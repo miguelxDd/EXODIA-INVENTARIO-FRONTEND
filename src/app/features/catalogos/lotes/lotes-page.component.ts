@@ -17,7 +17,10 @@ import { RouterLink } from '@angular/router';
 import { ExistenciasLoteService, LoteService } from '@core/services';
 import { ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { availableByLot } from '../../inventario/lotes/lot-view';
-import { LoteResponse, ActualizarLoteRequest } from '@core/models';
+import { LoteResponse } from '@core/models';
+import { InventorySettingsService } from '@core/services/inventory-settings.service';
+import { notBlank } from '@shared/forms/form-validators';
+import { lotChange } from './lot-change';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
@@ -25,6 +28,7 @@ type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
 type LoteRow = LoteResponse & {
   estadoSeverity: TagSeverity;
+  estadoLabel: string;
   fechaVencimientoLabel: string;
   proximoAVencer: boolean;
 };
@@ -32,6 +36,9 @@ type LoteRow = LoteResponse & {
 type EditForm = FormGroup<{
   estado: FormControl<string>;
   notas: FormControl<string>;
+  numeroLote: FormControl<string>;
+  fechaVencimiento: FormControl<string>;
+  motivo: FormControl<string>;
 }>;
 
 const SEVERITY_MAP: Record<string, TagSeverity> = {
@@ -42,7 +49,6 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
   CONSUMIDO: 'secondary',
 };
 
-const DIAS_ALERTA = 30;
 
 @Component({
   selector: 'app-lotes-page',
@@ -65,12 +71,12 @@ const DIAS_ALERTA = 30;
       </div>
       <div class="header-actions">
         <p-button
-          [label]="soloVencer() ? ui.SHOW_ALL : ui.EXPIRING(DIAS_ALERTA)"
+          [label]="soloVencer() ? ui.SHOW_ALL : ui.EXPIRING(alertDays())"
           [icon]="soloVencer() ? 'pi pi-list' : 'pi pi-clock'"
           [severity]="soloVencer() ? 'secondary' : 'warn'"
           [outlined]="true"
           (onClick)="toggleFiltroVencer()"
-          [pTooltip]="ui.EXPIRING_TOOLTIP(DIAS_ALERTA)"
+          [pTooltip]="ui.EXPIRING_TOOLTIP(alertDays())"
           tooltipPosition="left"
         />
         <p-button
@@ -104,7 +110,7 @@ const DIAS_ALERTA = 30;
     } @else if (rows().length === 0 && !error()) {
       <p-message
         severity="info"
-        [text]="soloVencer() ? ui.EMPTY_EXPIRING(DIAS_ALERTA) : ui.EMPTY"
+        [text]="soloVencer() ? ui.EMPTY_EXPIRING(alertDays()) : ui.EMPTY"
       />
     } @else {
       <div class="surface-panel">
@@ -146,7 +152,7 @@ const DIAS_ALERTA = 30;
                 }
               </td>
               <td>
-                <p-tag [value]="l.estado" [severity]="l.estadoSeverity" />
+                <p-tag [value]="l.estadoLabel" [severity]="l.estadoSeverity" />
               </td>
               <td class="notes-cell">{{ l.notas || '—' }}</td>
               <td>
@@ -183,10 +189,16 @@ const DIAS_ALERTA = 30;
           <p-message class="form-alert" severity="error" [text]="saveError()!" />
         }
         <div class="form-grid form-grid--1">
-          <div class="form-field">
-            <span class="field-label">{{ ui.NUMBER_COLUMN }}</span>
-            <span>{{ editingLote()?.numeroLote }}</span>
-          </div>
+          <app-form-field [label]="ui.NUMBER_LABEL" for="lote-numero" [control]="form.controls.numeroLote">
+            <input id="lote-numero" pInputText formControlName="numeroLote" maxlength="100" autocomplete="off" />
+          </app-form-field>
+          <app-form-field [label]="ui.EXPIRY_LABEL" for="lote-vence" [control]="form.controls.fechaVencimiento">
+            <input id="lote-vence" pInputText type="date" formControlName="fechaVencimiento" />
+          </app-form-field>
+          <app-form-field [label]="ui.REASON" for="lote-motivo" [control]="form.controls.motivo" [hint]="ui.REASON_HINT"
+            [error]="reasonMissing() ? ui.REASON_REQUIRED : null">
+            <textarea id="lote-motivo" pTextarea formControlName="motivo" rows="2" maxlength="500"></textarea>
+          </app-form-field>
           <app-form-field [label]="ui.STATUS" for="lote-estado" [control]="form.controls.estado"
             [hint]="ui.STATUS_HELP">
             <p-select inputId="lote-estado" formControlName="estado" [options]="estadoOpciones" optionLabel="label"
@@ -228,7 +240,10 @@ export class LotesPageComponent implements OnInit {
   readonly balances = signal<ReadonlyMap<number, string> | null>(null);
   readonly balancesFailed = signal(false);
 
-  readonly DIAS_ALERTA = DIAS_ALERTA;
+  // The company's own threshold; 90 is the server default until it arrives.
+  readonly alertDays = signal(90);
+  readonly reasonMissing = signal(false);
+  private readonly settings = inject(InventorySettingsService);
   readonly estadoOpciones = [...ALMACENES_UI.LOTES.STATUS_OPTIONS];
 
   readonly lotes = signal<LoteResponse[]>([]);
@@ -242,13 +257,14 @@ export class LotesPageComponent implements OnInit {
   readonly rows = computed<LoteRow[]>(() =>
     this.lotes().map(l => {
       const hoy = new Date();
-      const limiteAlerta = new Date(hoy.getTime() + DIAS_ALERTA * 86_400_000);
+      const limiteAlerta = new Date(hoy.getTime() + this.alertDays() * 86_400_000);
       const fechaVenc = l.fechaVencimiento ? new Date(l.fechaVencimiento) : null;
       const proximoAVencer = !!fechaVenc && fechaVenc <= limiteAlerta && l.estado !== 'VENCIDO' && l.estado !== 'CONSUMIDO';
 
       return {
         ...l,
         estadoSeverity: SEVERITY_MAP[l.estado] ?? 'secondary',
+        estadoLabel: this.ui.STATE_LABELS[l.estado] ?? l.estado,
         fechaVencimientoLabel: l.fechaVencimiento?.split('-').reverse().join('/') ?? '—',
         proximoAVencer,
       };
@@ -260,9 +276,20 @@ export class LotesPageComponent implements OnInit {
   readonly form: EditForm = new FormGroup({
     estado: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     notas: new FormControl('', { nonNullable: true }),
+    numeroLote: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(100)] }),
+    fechaVencimiento: new FormControl('', { nonNullable: true }),
+    motivo: new FormControl('', { nonNullable: true }),
   });
 
   ngOnInit(): void {
+    this.settings.settings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: settings => {
+        this.alertDays.set(settings.diasAlertaVencimiento);
+        if (this.soloVencer()) this.cargar();
+      },
+      // The filter keeps the server default.
+      error: () => undefined,
+    });
     this.cargar();
     this.loadBalances();
   }
@@ -280,7 +307,7 @@ export class LotesPageComponent implements OnInit {
     this.error.set(null);
 
     const request$ = this.soloVencer()
-      ? this.loteService.listarPorVencer(DIAS_ALERTA)
+      ? this.loteService.listarPorVencer(this.alertDays())
       : this.loteService.listarPorEmpresa();
 
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -306,6 +333,8 @@ export class LotesPageComponent implements OnInit {
     this.form.patchValue({
       estado: lote.estado,
       notas: lote.notas ?? '',
+      numeroLote: lote.numeroLote,
+      fechaVencimiento: lote.fechaVencimiento ?? '',
     });
     this.dialogoVisible = true;
   }
@@ -321,12 +350,11 @@ export class LotesPageComponent implements OnInit {
     const id = this.editingLote()?.id;
     if (!id) { return; }
 
-    this.guardando.set(true);
     const v = this.form.getRawValue();
-    const request: ActualizarLoteRequest = {
-      estado: v.estado || undefined,
-      notas: v.notas || undefined,
-    };
+    const request = lotChange(v, this.editingLote()!);
+    this.reasonMissing.set(!!(request.numeroLote || request.fechaVencimiento) && !request.motivo);
+    if (this.reasonMissing()) return;
+    this.guardando.set(true);
 
     this.loteService.actualizarEstado(id, request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
@@ -344,7 +372,8 @@ export class LotesPageComponent implements OnInit {
   }
 
   resetDialog(): void {
-    this.form.reset({ estado: '', notas: '' });
+    this.form.reset({ estado: '', notas: '', numeroLote: '', fechaVencimiento: '', motivo: '' });
+    this.reasonMissing.set(false);
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.saveError.set(null);
