@@ -33,7 +33,8 @@ export class UsuarioService extends BaseApiService {
     return this.delete(`${ACCESS_PATH}/usuarios/${id}/sesiones`);
   }
 
-  invite(username: string): Observable<InvitacionResponse> {
-    return this.post<InvitacionResponse>(`${ACCESS_PATH}/usuarios/invitaciones`, { usuario: username });
+  invite(username: string, email?: string): Observable<InvitacionResponse> {
+    return this.post<InvitacionResponse>(`${ACCESS_PATH}/usuarios/invitaciones`,
+      { usuario: username, ...(email ? { correo: email } : {}) });
   }
 }

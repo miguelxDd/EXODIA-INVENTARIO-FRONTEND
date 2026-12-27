@@ -1107,3 +1107,17 @@ html.app-dark .drawer-theme-toggle:hover {
   font-size: 0.75rem;
   white-space: nowrap;
 }
+
+// ── Sign-in and invitation pages ────────────────────────────
+.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-md); }
+.auth-card {
+  width: min(100%, 26rem); min-width: 0; padding: clamp(1.25rem, 5vw, 2.25rem);
+  background: var(--panel-background); border: 1px solid var(--panel-border);
+  box-shadow: var(--panel-shadow); border-radius: var(--radius-lg);
+}
+.auth-brand {
+  display: flex; align-items: center; font-weight: 800; gap: .65rem;
+
+  i { padding: .6rem; background: var(--brand-primary); color: var(--p-primary-contrast-color); border-radius: var(--radius-sm); }
+  span { font-weight: 500; font-size: .92rem; color: var(--p-text-muted-color); border-left: 1px solid var(--panel-border); padding-left: .65rem; }
+}

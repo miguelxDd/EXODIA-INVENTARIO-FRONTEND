@@ -154,25 +154,40 @@
 <p-dialog [header]="ui.INVITE_DIALOG.TITLE" [(visible)]="inviteVisible" [modal]="true" [draggable]="false" styleClass="dialog-sm"
   (onHide)="closeInvite()">
   <div class="form">
-    @if (invitation(); as inv) {
+    @if (sentTo()) {
+      <div class="form-field" role="status">
+        <p-message severity="success" [text]="ui.INVITE_DIALOG.SENT(sentTo())" />
+        <small class="field-hint">{{ ui.INVITE_DIALOG.SENT_HELP }}</small>
+      </div>
+    } @else if (invitation(); as inv) {
       <div class="form-field" role="status">
         <span class="field-label">{{ ui.INVITE_DIALOG.CODE }}</span>
         <code class="invite-code">{{ inv.codigo }}</code>
         <small class="field-hint">{{ inviteExpiry() }}</small>
       </div>
+      <div class="form-field">
+        <span class="field-label">{{ ui.INVITE_DIALOG.LINK }}</span>
+        <code class="invite-link">{{ inviteLink() }}</code>
+      </div>
     } @else {
       <form class="form" (ngSubmit)="invite()" novalidate>
         <p class="field-hint">{{ ui.INVITE_DIALOG.HELP }}</p>
         @if (inviteError()) { <p-message class="form-alert" severity="error" [text]="inviteError()" /> }
-        <app-form-field [label]="ui.INVITE_DIALOG.USERNAME" for="invite-user" [control]="inviteUser" [messages]="{ pattern: ui.CREATE.USERNAME_INVALID }">
+        <app-form-field [label]="ui.INVITE_DIALOG.USERNAME" for="invite-user" [control]="inviteUser" [hint]="ui.INVITE_DIALOG.USERNAME_HELP" [messages]="{ pattern: ui.CREATE.USERNAME_INVALID }">
           <input id="invite-user" pInputText [formControl]="inviteUser" maxlength="120" autocomplete="off" />
+        </app-form-field>
+        <app-form-field [label]="ui.INVITE_DIALOG.EMAIL" for="invite-email" [control]="inviteEmail" [hint]="ui.INVITE_DIALOG.EMAIL_HELP" [messages]="{ pattern: emailError }">
+          <input id="invite-email" pInputText type="email" [formControl]="inviteEmail" maxlength="254" autocomplete="off" />
         </app-form-field>
         <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.INVITE_DIALOG.SUBMIT }}</button>
       </form>
     }
   </div>
   <ng-template #footer>
-    @if (invitation()) {
+    @if (sentTo()) {
+      <p-button type="button" [label]="ui.INVITE_DIALOG.CLOSE" (onClick)="inviteVisible.set(false)" />
+    } @else if (invitation()) {
+      <p-button type="button" [label]="ui.INVITE_DIALOG.COPY_LINK" icon="pi pi-link" severity="secondary" [outlined]="true" (onClick)="copyLink()" />
       <p-button type="button" [label]="ui.INVITE_DIALOG.COPY" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="copyCode()" />
       <p-button type="button" [label]="ui.INVITE_DIALOG.CLOSE" (onClick)="inviteVisible.set(false)" />
     } @else {

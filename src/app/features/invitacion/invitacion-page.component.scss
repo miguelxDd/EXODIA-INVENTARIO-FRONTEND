@@ -1,0 +1,12 @@
+h1 { margin: 2rem 0 .4rem; font: 700 1.7rem var(--font-display); }
+p { margin: 0 0 .75rem; line-height: 1.5; color: var(--p-text-muted-color); font-size: .92rem; }
+.form { --form-section-gap: var(--form-gap); }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-sm); margin: var(--space-md) 0; }
+.link { display: inline-block; margin-top: var(--space-md); color: var(--p-primary-color); }
+.countdown { margin: 0; font-variant-numeric: tabular-nums; }
+.meter { display: grid; gap: .25rem; margin-top: calc(var(--form-gap) * -.5); }
+.meter p-progressbar { --p-progressbar-height: .4rem; }
+.meter--short { --p-progressbar-value-background: var(--p-red-500); }
+.meter--fair { --p-progressbar-value-background: var(--p-orange-500); }
+.meter--good, .meter--strong { --p-progressbar-value-background: var(--p-green-500); }
+.action { display: flex; justify-content: center; text-decoration: none; }

@@ -37,4 +37,14 @@ describe('UsuarioService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('should send the email only when there is one', () => {
+    service.invite('ana', 'ana@ejemplo.com').subscribe();
+    service.invite('beto', '').subscribe();
+    const [withEmail, without] = http.match(r => r.url.endsWith('/api/v1/accesos/usuarios/invitaciones'));
+    expect(withEmail.request.body).toEqual({ usuario: 'ana', correo: 'ana@ejemplo.com' });
+    expect(without.request.body).toEqual({ usuario: 'beto' });
+    withEmail.flush({ exito: true, datos: {} });
+    without.flush({ exito: true, datos: {} });
+  });
 });

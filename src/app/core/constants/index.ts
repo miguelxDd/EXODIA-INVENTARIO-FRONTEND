@@ -26,6 +26,7 @@ export { SCAN_UI, SCAN_BURST } from './scan.constants';
 export { LABEL_PREVIEW_UI } from './label-preview.constants';
 export { APPEARANCE_DEFAULTS, APPEARANCE_RADIUS, APPEARANCE_DENSITY } from './appearance.constants';
 export { FORM_UI } from './form.constants';
+export { INVITACION_UI } from './invitacion.constants';
 export { SV_ADDRESS_UI } from './sv-address.constants';
 export * from './almacenes.constants';
 export { PRINT_FORMAT_LABELS, PRINT_FORMAT_OPTIONS, PREVIEW_UI, DOCUMENTS_UI, FONT_OPTIONS } from './impresion.constants';

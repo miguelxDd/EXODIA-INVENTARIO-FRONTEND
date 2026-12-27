@@ -10,6 +10,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent),
   },
   {
+    path: 'invitacion',
+    title: 'Invitación | Exodia',
+    loadComponent: () => import('./features/invitacion/invitacion-page.component').then(m => m.InvitacionPageComponent),
+  },
+  {
     path: '',
     loadComponent: () => import('./layout/layout.component').then(m => m.LayoutComponent),
     canActivate: [authGuard],

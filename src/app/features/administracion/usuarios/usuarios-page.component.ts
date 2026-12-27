@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -14,12 +15,13 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { ADMIN_MODULES, ADMINISTRACION_UI, PASSWORD_RULES } from '@core/constants';
+import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES } from '@core/constants';
 import type { InvitacionResponse, UsuarioResponse } from '@core/models';
 import { SessionService, UsuarioService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { trimmedPattern } from '@shared/forms/form-validators';
 
 type CreateForm = FormGroup<{
   usuario: FormControl<string>;
@@ -41,6 +43,7 @@ interface UserRow extends UsuarioResponse {
 const PAGE_SIZE = 50;
 const USERNAME = /^[a-zA-Z0-9_.@-]{1,120}$/;
 const PASSWORD = /^[^\r\n\0]+$/;
+const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
 const nonNull = { nonNullable: true } as const;
 const MODULE_LABELS: ReadonlyMap<string, string> = new Map(ADMIN_MODULES.map(m => [m.value, m.label]));
 
@@ -62,6 +65,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
 })
 export class UsuariosPageComponent implements OnInit {
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
   private readonly service = inject(UsuarioService);
   private readonly session = inject(SessionService);
   private readonly confirmation = inject(ConfirmationService);
@@ -71,6 +75,7 @@ export class UsuariosPageComponent implements OnInit {
   readonly ui = ADMINISTRACION_UI.USERS;
   readonly common = ADMINISTRACION_UI.COMMON;
   readonly passwordRules = PASSWORD_RULES;
+  readonly emailError = FORM_UI.ERRORS.EMAIL;
 
   readonly users = signal<UsuarioResponse[]>([]);
   readonly grantable = signal<readonly string[] | null>(null);
@@ -129,6 +134,12 @@ export class UsuariosPageComponent implements OnInit {
   readonly inviteError = signal('');
   readonly invitation = signal<InvitacionResponse | null>(null);
   readonly inviteUser = new FormControl('', { ...nonNull, validators: [Validators.required, Validators.pattern(USERNAME)] });
+  readonly inviteEmail = new FormControl('', { ...nonNull, validators: [Validators.maxLength(254), trimmedPattern(EMAIL)] });
+  readonly sentTo = signal('');
+  readonly inviteLink = computed(() => {
+    const invitation = this.invitation();
+    return invitation ? new URL(`invitacion?empresa=${invitation.empresaId}`, this.document.baseURI).href : '';
+  });
   readonly inviteExpiry = computed(() => {
     const invitation = this.invitation();
     return invitation
@@ -283,24 +294,27 @@ export class UsuariosPageComponent implements OnInit {
 
   // Invite
   openInvite(): void {
-    this.inviteUser.reset('');
-    this.invitation.set(null);
+    this.resetInvite();
     this.inviteError.set('');
     this.inviteVisible.set(true);
   }
 
   invite(): void {
     if (this.inviting()) return;
-    if (this.inviteUser.invalid) {
+    if (this.inviteUser.invalid || this.inviteEmail.invalid) {
       this.inviteUser.markAsTouched();
+      this.inviteEmail.markAsTouched();
       focusFirstError(this.injector);
       return;
     }
     this.inviting.set(true);
     this.inviteError.set('');
-    this.service.invite(this.inviteUser.value.trim()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const email = this.inviteEmail.value.trim();
+    this.service.invite(this.inviteUser.value.trim(), email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: invitation => {
-        this.invitation.set(invitation);
+        // With an email the code travels by mail only, so it is not kept on screen.
+        if (email) this.sentTo.set(email);
+        else this.invitation.set(invitation);
         this.inviting.set(false);
       },
       error: error => {
@@ -310,20 +324,33 @@ export class UsuariosPageComponent implements OnInit {
     });
   }
 
-  async copyCode(): Promise<void> {
-    const code = this.invitation()?.codigo;
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      this.messages.add({ severity: 'info', summary: this.ui.INVITE_DIALOG.COPIED, life: 2500 });
-    } catch {
-      // The code stays visible so it can be copied by hand.
-    }
+  copyCode(): Promise<void> {
+    return this.copy(this.invitation()?.codigo, this.ui.INVITE_DIALOG.COPIED);
+  }
+
+  copyLink(): Promise<void> {
+    return this.copy(this.inviteLink(), this.ui.INVITE_DIALOG.LINK_COPIED);
   }
 
   closeInvite(): void {
+    this.resetInvite();
+  }
+
+  private resetInvite(): void {
     this.invitation.set(null);
+    this.sentTo.set('');
     this.inviteUser.reset('');
+    this.inviteEmail.reset('');
+  }
+
+  private async copy(text: string | undefined, copied: string): Promise<void> {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      this.messages.add({ severity: 'info', summary: copied, life: 2500 });
+    } catch {
+      // The text stays visible so it can be copied by hand.
+    }
   }
 
   private toggle(user: UsuarioResponse, active: boolean): void {

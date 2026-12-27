@@ -1,0 +1,88 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="title">
+    <header class="auth-brand"><i class="pi pi-box" aria-hidden="true"></i> EXODIA <span>ERP</span></header>
+
+    @if (companyId === null) {
+      <h1 id="title">{{ ui.TITLE }}</h1>
+      <p-message severity="error" role="alert">{{ ui.BROKEN_LINK }}</p-message>
+      <a class="link" routerLink="/login">{{ ui.SIGN_IN }}</a>
+    } @else if (registered()) {
+      <h1 id="title">{{ ui.REGISTERED_TITLE }}</h1>
+      <p role="status">{{ ui.REGISTERED }}</p>
+      <a pButton class="action" [label]="ui.SIGN_IN" routerLink="/login"></a>
+    } @else if (accepted() !== null) {
+      <h1 id="title">{{ ui.ACCEPTED_TITLE }}</h1>
+      <p role="status">{{ accepted() ? ui.ACCEPTED(accepted()!) : ui.ACCEPTED_UNNAMED }}</p>
+      <p>{{ ui.ACCEPTED_NEXT }}</p>
+      <a pButton class="action" [label]="ui.HOME" routerLink="/inicio"></a>
+    } @else {
+      <h1 id="title">{{ ui.TITLE }}</h1>
+      <p>{{ ui.INTRO }}</p>
+
+      @if (!signedIn()) {
+        <div class="modes" role="group" [attr.aria-label]="ui.MODE_LABEL">
+          <button pButton type="button" [label]="ui.MODE_NEW" [class.p-button-outlined]="mode() !== 'new'"
+            [attr.aria-pressed]="mode() === 'new'" [disabled]="sending()" (click)="choose('new')"></button>
+          <button pButton type="button" [label]="ui.MODE_EXISTING" [class.p-button-outlined]="mode() !== 'existing'"
+            [attr.aria-pressed]="mode() === 'existing'" [disabled]="sending()" (click)="choose('existing')"></button>
+        </div>
+      }
+
+      @if (mode() === 'new') {
+        <form class="form" [formGroup]="registerForm" (ngSubmit)="register()" [attr.aria-busy]="sending()" novalidate>
+          <app-form-field [label]="ui.USERNAME" for="invite-username" [control]="registerForm.controls.username"
+            [hint]="ui.USERNAME_HELP" [messages]="{ pattern: ui.USERNAME_INVALID }">
+            <input pInputText id="invite-username" formControlName="username" autocomplete="username"
+              maxlength="120" autocapitalize="off" spellcheck="false" />
+          </app-form-field>
+          <app-form-field [label]="ui.CODE" for="invite-code" [control]="registerForm.controls.code"
+            [hint]="ui.CODE_HELP" [messages]="{ pattern: ui.CODE_INVALID }">
+            <input pInputText id="invite-code" formControlName="code" autocomplete="one-time-code"
+              maxlength="64" autocapitalize="off" spellcheck="false" />
+          </app-form-field>
+          <app-form-field [label]="ui.PASSWORD" for="invite-password" [control]="registerForm.controls.password"
+            [hint]="ui.PASSWORD_HELP">
+            <p-password inputId="invite-password" formControlName="password" [feedback]="false" [toggleMask]="true"
+              autocomplete="new-password" [maxlength]="256" [fluid]="true" />
+          </app-form-field>
+          <div class="meter" [class]="'meter meter--' + meter().level">
+            <p-progressbar [value]="meter().percent" [showValue]="false" [attr.aria-label]="ui.STRENGTH_LABEL" />
+            <small class="field-hint" aria-live="polite">{{ meter().label }}</small>
+          </div>
+          <app-form-field [label]="ui.PASSWORD_CONFIRM" for="invite-confirm" [control]="registerForm.controls.confirm"
+            [messages]="{ mismatch: ui.PASSWORD_MISMATCH }">
+            <p-password inputId="invite-confirm" formControlName="confirm" [feedback]="false" [toggleMask]="true"
+              autocomplete="new-password" [maxlength]="256" [fluid]="true" />
+          </app-form-field>
+          <ng-container [ngTemplateOutlet]="alerts" />
+          <p-button type="submit" [label]="ui.REGISTER" [fluid]="true" [loading]="sending()"
+            [disabled]="sending() || !!wait()" />
+        </form>
+      } @else if (signedIn()) {
+        <form class="form" [formGroup]="acceptForm" (ngSubmit)="accept()" [attr.aria-busy]="sending()" novalidate>
+          <p>{{ ui.SIGNED_IN_AS(auth.username()) }}</p>
+          <app-form-field [label]="ui.CODE" for="accept-code" [control]="code" [hint]="ui.CODE_HELP"
+            [messages]="{ pattern: ui.CODE_INVALID }">
+            <input pInputText id="accept-code" formControlName="code" autocomplete="one-time-code"
+              maxlength="64" autocapitalize="off" spellcheck="false" />
+          </app-form-field>
+          <ng-container [ngTemplateOutlet]="alerts" />
+          <p-button type="submit" [label]="ui.ACCEPT" [fluid]="true" [loading]="sending()"
+            [disabled]="sending() || !!wait()" />
+        </form>
+      } @else {
+        <p>{{ ui.SIGN_IN_FIRST }}</p>
+        <a pButton class="action" [label]="ui.SIGN_IN" routerLink="/login" [queryParams]="loginParams"></a>
+      }
+    }
+  </section>
+</main>
+
+<ng-template #alerts>
+  @if (wait(); as blocked) {
+    <p-message severity="error" role="alert">{{ blocked.message }}</p-message>
+    <p class="countdown" aria-hidden="true">{{ blocked.countdown }}</p>
+  } @else if (error()) {
+    <p-message severity="error" role="alert">{{ error() }}</p-message>
+  }
+</ng-template>

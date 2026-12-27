@@ -118,6 +118,18 @@ export interface PermisosRequest {
   modulos: string[];
 }
 
+export interface RegistroRequest {
+  empresaId: number;
+  usuario: string;
+  codigo: string;
+  clave: string;
+}
+
+export interface AceptarInvitacionRequest {
+  empresaId: number;
+  codigo: string;
+}
+
 export interface InvitacionResponse {
   empresaId: number;
   codigo: string;

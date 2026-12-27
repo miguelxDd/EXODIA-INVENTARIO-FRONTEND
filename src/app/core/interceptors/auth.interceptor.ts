@@ -8,7 +8,6 @@ import { SessionService } from '@core/services/session.service';
 const PUBLIC_ACCESS_PATHS: readonly string[] = [
   '/api/v1/accesos/login',
   '/api/v1/accesos/registro',
-  '/api/v1/accesos/invitaciones/aceptar',
 ];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {

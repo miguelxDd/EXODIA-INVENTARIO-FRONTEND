@@ -56,12 +56,20 @@ describe('authInterceptor', () => {
 
   it('keeps public Accesos endpoints free of credentials', async () => {
     startSession();
-    for (const path of ['/login', '/registro', '/invitaciones/aceptar']) {
+    for (const path of ['/login', '/registro']) {
       const { req, done } = await send(API.ACCESS + path, 'POST');
       expect(req.request.headers.has('Authorization')).toBeFalse();
       expect(req.request.headers.has('X-Empresa-Id')).toBeFalse();
       await done();
     }
+  });
+
+  it('signs the acceptance of an invitation with the session and no company header', async () => {
+    startSession();
+    const { req, done } = await send(API.ACCESS + '/invitaciones/aceptar', 'POST');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer ' + token);
+    expect(req.request.headers.has('X-Empresa-Id')).toBeFalse();
+    await done();
   });
 
   it('sends nothing without an active session', async () => {

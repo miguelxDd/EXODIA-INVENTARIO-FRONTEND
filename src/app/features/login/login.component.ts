@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -7,15 +7,16 @@ import { MessageModule } from 'primeng/message';
 import { AUTH_MESSAGES } from '@core/constants';
 import { SessionService } from '@core/services/session.service';
 import { safeReturnUrl } from '@core/utils/erp-link';
+import { retryCountdown } from '@shared/utils/retry-countdown';
 
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, InputTextModule, ButtonModule, MessageModule],
   template: `
-    <main>
-      <section aria-labelledby="title">
-        <header><i class="pi pi-box" aria-hidden="true"></i> EXODIA <span>ERP</span></header>
+    <main class="auth-page">
+      <section class="auth-card" aria-labelledby="title">
+        <header class="auth-brand"><i class="pi pi-box" aria-hidden="true"></i> EXODIA <span>ERP</span></header>
         <h1 id="title">Iniciar sesión</h1>
         <p>Usa la cuenta que te asignó tu empresa.</p>
         <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="loading()">
@@ -40,17 +41,8 @@ import { safeReturnUrl } from '@core/utils/erp-link';
     </main>
   `,
   styles: [`
-    main { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-md); }
-    section {
-      width: min(100%, 26rem); min-width: 0; padding: clamp(1.25rem, 5vw, 2.25rem);
-      background: var(--panel-background); border: 1px solid var(--panel-border);
-      box-shadow: var(--panel-shadow); border-radius: var(--radius-lg);
-    }
-    header { display: flex; align-items: center; font-weight: 800; gap: .65rem; }
-    header i { padding: .6rem; background: var(--brand-primary); color: var(--p-primary-contrast-color); border-radius: var(--radius-sm); }
-    header span { font-weight: 500; border-left: 1px solid var(--panel-border); padding-left: .65rem; }
     h1 { margin: 2rem 0 .4rem; font: 700 1.7rem var(--font-display); }
-    p, header span { color: var(--p-text-muted-color); font-size: .92rem; }
+    p { color: var(--p-text-muted-color); font-size: .92rem; }
     p { margin: 0 0 .75rem; line-height: 1.5; }
     form { display: grid; grid-template-columns: minmax(0,1fr); gap: .5rem; }
     label { font-size: .9rem; font-weight: 600; margin-top: .85rem; }
@@ -70,33 +62,10 @@ export class LoginComponent {
     password: ['', [Validators.required, Validators.maxLength(256)]],
   });
 
-  private readonly now = signal(Date.now());
-  protected readonly wait = computed(() => {
-    const seconds = Math.ceil((this.auth.retryAt() - this.now()) / 1000);
-    if (seconds <= 0) return null;
-    return {
-      message: AUTH_MESSAGES.RATE_LIMITED(Math.ceil(seconds / 60)),
-      countdown: AUTH_MESSAGES.RETRY_IN(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`),
-    };
+  protected readonly wait = retryCountdown(this.auth.retryAt, () => {
+    this.auth.retryAt.set(0);
+    this.auth.notice.set('');
   });
-  private timer?: ReturnType<typeof setInterval>;
-
-  constructor() {
-    effect(() => {
-      const until = this.auth.retryAt();
-      clearInterval(this.timer);
-      this.now.set(Date.now());
-      if (until <= Date.now()) return;
-      this.timer = setInterval(() => {
-        this.now.set(Date.now());
-        if (Date.now() < until) return;
-        clearInterval(this.timer);
-        this.auth.retryAt.set(0);
-        this.auth.notice.set('');
-      }, 1000);
-    });
-    inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
-  }
 
   protected async submit(): Promise<void> {
     if (this.loading() || this.auth.closing() || this.wait()) return;
