@@ -50,3 +50,7 @@ export interface RecepcionLineaRequest {
   proveedorId?: number;
   codigoBarras?: string;
 }
+
+export interface MovimientoBloqueResponse {
+  total: number;
+}

@@ -23,6 +23,7 @@ export const API = {
   PICKING: '/api/v1/picking',
   CONTEOS: '/api/v1/conteos',
   MOVIMIENTOS: '/api/v1/movimientos/contenedores',
+  MOVIMIENTOS_BLOQUE: '/api/v1/movimientos/lotes',
 
   RESERVAS: '/api/v1/reservas',
   MERMAS: '/api/v1/mermas',

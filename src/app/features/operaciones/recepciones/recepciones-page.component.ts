@@ -9,7 +9,9 @@ import { MessageModule } from 'primeng/message';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
-import { RecepcionService } from '@core/services';
+import { EtiquetaService, RecepcionService } from '@core/services';
+import { downloadBlob } from '@shared/utils/download-blob';
+import { RecepcionUbicarDialogComponent } from './recepcion-ubicar-dialog.component';
 import { RecepcionResponse, PaginaResponse } from '@core/models';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -29,7 +31,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -46,6 +48,17 @@ const PAGE_SIZE = 20;
 
     @if (feedback()) {
       <p-message severity="success" [text]="feedback()!" />
+    }
+    @if (actionError()) {
+      <p-message severity="error" [text]="actionError()!" />
+    }
+    @if (lastCreated(); as recent) {
+      <div class="next-steps" role="group" [attr.aria-label]="ui.NEXT_STEPS">
+        <p-button type="button" [label]="ui.PRINT_ALL" icon="pi pi-print" severity="secondary" size="small"
+          [loading]="printing() === recent.id" (onClick)="printAll(recent)" />
+        <p-button type="button" [label]="ui.PUT_AWAY" icon="pi pi-arrow-right-arrow-left" severity="secondary" size="small"
+          (onClick)="askPutAway(recent)" />
+      </div>
     }
 
     @if (focus.error()) {
@@ -97,6 +110,10 @@ const PAGE_SIZE = 20;
             <td>{{ r.lineCount }}</td>
             <td>{{ r.creadoEn | date:'short' }}</td>
             <td class="actions">
+              <p-button icon="pi pi-print" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PRINT_ALL" [ariaLabel]="ui.PRINT_ALL"
+                [loading]="printing() === r.id" (onClick)="printAll(r)" />
+              <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PUT_AWAY"
+                [ariaLabel]="ui.PUT_AWAY" (onClick)="askPutAway(r)" />
               <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
                 [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(r)" />
             </td>
@@ -137,12 +154,14 @@ const PAGE_SIZE = 20;
       </p-table>
 
       <app-recepcion-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
+      <app-recepcion-ubicar-dialog [(visible)]="putAwayVisible" [recepcion]="puttingAway()" (moved)="onMoved($event)" />
       <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .actions { white-space: nowrap; }
+    .next-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
     .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .lines-table th, .lines-table td { text-align: left; padding: 0.25rem 0.75rem; }
     .lines-table .num { text-align: right; }
@@ -151,6 +170,7 @@ const PAGE_SIZE = 20;
 export class RecepcionesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly recepcionService = inject(RecepcionService);
+  private readonly etiquetas = inject(EtiquetaService);
 
   readonly ui = INVENTARIO_UI.RECEPCIONES;
   readonly common = INVENTARIO_UI.COMMON;
@@ -176,6 +196,11 @@ export class RecepcionesPageComponent implements OnInit {
   readonly attaching = signal<MovimientoSinDocumento | null>(null);
   readonly respaldoUi = RESPALDO_UI;
   readonly feedback = signal<string | null>(null);
+  readonly actionError = signal<string | null>(null);
+  readonly lastCreated = signal<RecepcionResponse | null>(null);
+  readonly printing = signal<number | null>(null);
+  readonly putAwayVisible = signal(false);
+  readonly puttingAway = signal<RecepcionResponse | null>(null);
   private readonly source = computed(() => {
     const focused = this.focus.document();
     return focused ? [focused] : this.datos().contenido;
@@ -216,7 +241,37 @@ export class RecepcionesPageComponent implements OnInit {
 
   onCreated(recepcion: RecepcionResponse): void {
     this.feedback.set(this.ui.CREATED_NUMBER(recepcion.numeroRecepcion));
+    this.actionError.set(null);
+    this.lastCreated.set(recepcion);
     this.cargar(0);
+  }
+
+  printAll(recepcion: RecepcionResponse): void {
+    if (this.printing() !== null) return;
+    this.printing.set(recepcion.id);
+    this.actionError.set(null);
+    this.etiquetas.batchZpl({ recepcionId: recepcion.id }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        this.printing.set(null);
+        downloadBlob(blob, this.ui.PRINT_ALL_FILE(recepcion.numeroRecepcion));
+        this.feedback.set(this.ui.PRINT_ALL_DONE(recepcion.numeroRecepcion));
+      },
+      error: err => {
+        this.printing.set(null);
+        this.actionError.set(inventarioErrorMessage(err, this.ui.PRINT_ALL_ERROR));
+      },
+    });
+  }
+
+  askPutAway(recepcion: RecepcionResponse): void {
+    this.actionError.set(null);
+    this.puttingAway.set(recepcion);
+    this.putAwayVisible.set(true);
+  }
+
+  onMoved(message: string): void {
+    this.feedback.set(message);
+    this.cargar(this.currentPage());
   }
 
   askAttach(item: RecepcionResponse): void {

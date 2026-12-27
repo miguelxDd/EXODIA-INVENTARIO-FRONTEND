@@ -5,6 +5,7 @@ import { AjusteService } from './ajuste.service';
 import { ConteoFisicoService } from './conteo-fisico.service';
 import { EtiquetaService } from './etiqueta.service';
 import { PickingService } from './picking.service';
+import { RecepcionService } from './recepcion.service';
 import { TransferenciaService } from './transferencia.service';
 
 describe('Inventory commands', () => {
@@ -43,6 +44,13 @@ describe('Inventory commands', () => {
     const request = http.expectOne(r => r.url.endsWith('/api/v1/transferencias/4/cierre-forzado')).request;
     expect(request.method).toBe('PATCH');
     expect(request.headers.get('Idempotency-Key')).toBe('x1');
+  });
+
+  it('puts away a whole receipt under an Idempotency-Key', () => {
+    TestBed.inject(RecepcionService).ubicarTodo(8, 3, 'u1').subscribe();
+    const request = http.expectOne(r => r.url.endsWith('/api/v1/movimientos/lotes')).request;
+    expect(request.headers.get('Idempotency-Key')).toBe('u1');
+    expect(request.body).toEqual({ recepcionId: 8, ubicacionDestinoId: 3 });
   });
 
   it('builds label sources per kind and format', () => {
