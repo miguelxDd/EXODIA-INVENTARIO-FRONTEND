@@ -1,3 +1,4 @@
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -8,10 +9,10 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
-import { Observable, Subscription, catchError, expand, forkJoin, map, of, reduce } from 'rxjs';
+import { Observable, Subscription, catchError, expand, map, of, reduce } from 'rxjs';
 import { COMPRAS_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
 import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen } from '@core/models';
-import { OrdenCompraService, SessionService, TerceroService } from '@core/services';
+import { OrdenCompraService, SessionService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
@@ -24,7 +25,7 @@ const SCAN_MAX_PAGES = 10;
 @Component({
   selector: 'app-ordenes-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TerceroLabelComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, OrdenEstadoTagComponent, TerceroPickerComponent,
   ],
@@ -83,7 +84,7 @@ const SCAN_MAX_PAGES = 10;
         <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero"
           (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
           <td><strong>{{ row.numero }}</strong></td>
-          <td>{{ row.proveedor }}</td>
+          <td><app-tercero-label [id]="row.proveedorId" /></td>
           <td>{{ row.fechaEmision | isoDate }}</td>
           <td>{{ row.fechaEntregaEsperada | isoDate }}</td>
           <td><app-orden-estado-tag [estado]="row.estado" /></td>
@@ -122,7 +123,6 @@ const SCAN_MAX_PAGES = 10;
 export class OrdenesListPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
-  private readonly terceros = inject(TerceroService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -142,7 +142,6 @@ export class OrdenesListPageComponent {
   readonly first = signal(0);
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
-  private readonly supplierNames = signal<Record<number, string>>({});
   readonly numberFilter = signal(this.route.snapshot.queryParamMap.get('numero')?.trim() ?? '');
   private readonly filters = signal({ state: null as EstadoOrdenCompra | null, supplier: null as number | null });
   private autoOpen = this.numberFilter() !== '';
@@ -151,7 +150,6 @@ export class OrdenesListPageComponent {
     this.filters().state !== null || this.filters().supplier !== null || this.numberFilter() !== '');
   readonly rows = computed(() => this.items().map(order => ({
     ...order,
-    proveedor: this.supplierNames()[order.proveedorId] ?? `#${order.proveedorId}`,
   })));
 
   private request?: Subscription;
@@ -190,7 +188,6 @@ export class OrdenesListPageComponent {
         this.items.set(page.contenido);
         this.total.set(page.total);
         this.loading.set(false);
-        this.enrich(page.contenido);
         this.openSingleMatch(page.contenido);
       },
       error: (err: UiError) => {
@@ -230,16 +227,5 @@ export class OrdenesListPageComponent {
   open(id: number, event?: Event): void {
     event?.stopPropagation();
     void this.router.navigate(['/compras/ordenes', id]);
-  }
-
-  private enrich(orders: OrdenCompraResumen[]): void {
-    const missing = [...new Set(orders.map(o => o.proveedorId))].filter(id => !this.supplierNames()[id]);
-    if (missing.length === 0) { return; }
-    forkJoin(missing.map(id => this.terceros.obtenerPorId(id).pipe(catchError(() => of(null)))))
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(parties => {
-        const names: Record<number, string> = {};
-        for (const party of parties) { if (party) { names[party.id] = party.nombre; } }
-        this.supplierNames.update(current => ({ ...current, ...names }));
-      });
   }
 }

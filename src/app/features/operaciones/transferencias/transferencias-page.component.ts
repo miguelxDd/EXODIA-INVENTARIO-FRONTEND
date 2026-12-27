@@ -9,6 +9,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -26,8 +27,6 @@ type TransferenciaRow = TransferenciaResponse & {
   estadoSeverity: TagSeverity;
   estadoLabel: string;
   tipoLabel: string;
-  origenLabel: string;
-  destinoLabel: string;
   lineCount: number;
   canConfirm: boolean;
   canDispatch: boolean;
@@ -48,7 +47,7 @@ const SEVERITY: Record<string, TagSeverity> = {
 @Component({
   selector: 'app-transferencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [BodegaLabelComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ProductoLabelComponent, TransferenciaFormDialogComponent, TransferenciaReceiveDialogComponent,
   ],
@@ -118,8 +117,8 @@ const SEVERITY: Record<string, TagSeverity> = {
             </td>
             <td><code>{{ t.numeroTransferencia }}</code></td>
             <td>{{ t.tipoLabel }}</td>
-            <td>{{ t.origenLabel }}</td>
-            <td>{{ t.destinoLabel }}</td>
+            <td><app-bodega-label [id]="t.bodegaOrigenId" /></td>
+            <td><app-bodega-label [id]="t.bodegaDestinoId" /></td>
             <td><p-tag [value]="t.estadoLabel" [severity]="t.estadoSeverity" /></td>
             <td>{{ t.lineCount }}</td>
             <td>{{ t.creadoEn | date:'short' }}</td>
@@ -230,8 +229,6 @@ export class TransferenciasPageComponent implements OnInit {
         estadoSeverity: SEVERITY[state] ?? 'secondary',
         estadoLabel: this.ui.STATE_LABELS[state] ?? state,
         tipoLabel: this.ui.TYPE_LABELS[item.tipoTransferencia] ?? item.tipoTransferencia,
-        origenLabel: this.warehouses.bodegaLabel(item.bodegaOrigenId),
-        destinoLabel: this.warehouses.bodegaLabel(item.bodegaDestinoId),
         lineCount: item.lineas?.length ?? 0,
         canConfirm: state === 'BORRADOR',
         canDispatch: state === 'CONFIRMADO',

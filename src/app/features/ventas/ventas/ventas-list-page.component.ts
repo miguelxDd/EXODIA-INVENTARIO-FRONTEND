@@ -1,3 +1,4 @@
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,10 +11,10 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subscription, catchError, debounceTime, forkJoin, merge, of } from 'rxjs';
+import { Subscription, catchError, debounceTime, merge, of } from 'rxjs';
 import { TIPO_DOCUMENTO_LABELS, VENTAS_UI, VENTA_ESTADO_LABELS } from '@core/constants';
 import { EstadoVenta, VentaResumen } from '@core/models';
-import { SessionService, TerceroService, VentaService } from '@core/services';
+import { SessionService, VentaService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
@@ -24,7 +25,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ventas-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TerceroLabelComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule, DatePickerModule,
     InputTextModule, CurrencyPipe, IsoDatePipe, VentaEstadoTagComponent, TerceroPickerComponent,
   ],
@@ -88,7 +89,7 @@ const PAGE_SIZE = 20;
         <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero"
           (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
           <td><strong>{{ row.numero }}</strong></td>
-          <td>{{ row.cliente }}</td>
+          <td><app-tercero-label [id]="row.clienteId" /></td>
           <td>{{ row.fecha | isoDate }}</td>
           <td>{{ row.documento }}</td>
           <td><app-venta-estado-tag [estado]="row.estado" /></td>
@@ -122,7 +123,6 @@ const PAGE_SIZE = 20;
 export class VentasListPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
-  private readonly terceros = inject(TerceroService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -147,11 +147,9 @@ export class VentasListPageComponent {
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly hasFilters = signal(false);
-  private readonly customerNames = signal<Record<number, string>>({});
 
   readonly rows = computed(() => this.items().map(sale => ({
     ...sale,
-    cliente: this.customerNames()[sale.clienteId] ?? `#${sale.clienteId}`,
     documento: TIPO_DOCUMENTO_LABELS[sale.tipoDocumento],
   })));
 
@@ -208,7 +206,6 @@ export class VentasListPageComponent {
         this.items.set(page.contenido);
         this.total.set(page.total);
         this.loading.set(false);
-        this.enrich(page.contenido);
         this.openScanned(page.contenido);
       },
       error: (err: UiError) => {
@@ -233,16 +230,5 @@ export class VentasListPageComponent {
   open(id: number, event?: Event): void {
     event?.stopPropagation();
     void this.router.navigate(['/ventas/ventas', id]);
-  }
-
-  private enrich(sales: VentaResumen[]): void {
-    const missing = [...new Set(sales.map(s => s.clienteId))].filter(id => !this.customerNames()[id]);
-    if (missing.length === 0 || !this.session.canReadCatalog()) { return; }
-    forkJoin(missing.map(id => this.terceros.obtenerPorId(id).pipe(catchError(() => of(null)))))
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(parties => {
-        const names: Record<number, string> = {};
-        for (const party of parties) { if (party) { names[party.id] = party.nombre; } }
-        this.customerNames.update(current => ({ ...current, ...names }));
-      });
   }
 }

@@ -58,7 +58,7 @@ const positiveId = (value: string | null): number | null => {
     </div>
 
     <div class="page-toolbar">
-      <p-select [options]="warehouses()" [formControl]="bodegaControl" optionLabel="nombre" optionValue="id" [filter]="warehouses().length > 8"
+      <p-select [options]="warehouseOptions()" [formControl]="bodegaControl" optionLabel="label" filterBy="label" optionValue="id" [filter]="warehouses().length > 8"
         [placeholder]="ui.WAREHOUSE_PLACEHOLDER" [ariaLabel]="ui.WAREHOUSE_ARIA" [loading]="warehousesLoading()" />
       <div class="check">
         <p-checkbox inputId="show-inactive" [ngModel]="includeInactive()" (ngModelChange)="toggleInactive($event)" [binary]="true" [disabled]="!bodegaId()" />
@@ -72,7 +72,7 @@ const positiveId = (value: string | null): number | null => {
       <p-message severity="info" [text]="ui.SELECT_WAREHOUSE" />
     } @else {
       <div class="layout">
-        <section class="tree-pane" [attr.aria-label]="ui.TREE_ARIA">
+        <section class="tree-pane surface-panel" [attr.aria-label]="ui.TREE_ARIA">
           @if (loading()) {
             <div class="loading-center"><p-progress-spinner strokeWidth="3" /></div>
           } @else if (error()) {
@@ -83,25 +83,23 @@ const positiveId = (value: string | null): number | null => {
           } @else {
             <div class="table-scroll">
               <p-treeTable [value]="nodes()" selectionMode="single" [selection]="selectedTreeNode()" [metaKeySelection]="false"
-                [tableStyle]="{ 'min-width': '34rem' }" styleClass="p-treetable-sm"
+                [tableStyle]="{ 'min-width': '17rem' }" styleClass="p-treetable-sm"
                 (onNodeSelect)="onNodeSelect($event)" (onNodeExpand)="onExpand($event)" (onNodeCollapse)="onCollapse($event)">
                 <ng-template #header>
                   <tr>
-                    <th class="code-col">{{ ui.COLUMNS.CODE }}</th><th>{{ ui.COLUMNS.NAME }}</th>
-                    <th class="count-col">{{ ui.COLUMNS.LOCATIONS }}</th>
+                    <th>{{ ui.COLUMNS.NAME }}</th><th class="count-col">{{ ui.COLUMNS.LOCATIONS }}</th>
                   </tr>
                 </ng-template>
                 <ng-template #body let-rowNode let-row="rowData">
                   <tr [ttRow]="rowNode" [ttSelectableRow]="rowNode">
                     <td>
-                      <span class="code-cell">
+                      <span class="code-cell" [title]="row.node.codigo">
                         <p-treeTableToggler [rowNode]="rowNode" />
                         <p-tag [value]="row.typeLabel" [severity]="row.typeSeverity" />
-                        <code>{{ row.node.codigo }}</code>
+                        <strong>{{ row.name }}</strong>
                         @if (!row.node.activo) { <p-tag [value]="ui.INACTIVE" severity="danger" /> }
                       </span>
                     </td>
-                    <td class="name-cell">{{ row.node.nombre }}</td>
                     <td class="count-col">{{ row.locations }}</td>
                   </tr>
                 </ng-template>
@@ -110,13 +108,13 @@ const positiveId = (value: string | null): number | null => {
           }
         </section>
 
-        <section class="detail-pane">
+        <section class="detail-pane surface-panel">
           @if (selectionMissing()) {
             <p-message severity="warn" [text]="ui.SCAN.NOT_FOUND" />
           }
           @if (selectedId(); as id) {
             <app-structure-node-detail [nodeId]="id" [refreshToken]="refreshToken()"
-              (select)="selectNode($event)" (addChild)="openChildDialog($event)" (addLocation)="openLocationDialog($event)"
+              (select)="selectNode($event)" (clearSelection)="clearSelection()" (addChild)="openChildDialog($event)" (addLocation)="openLocationDialog($event)"
               (edit)="openEditDialog($event)" (deactivate)="confirmDeactivate($event)" (label)="openNodeLabel($event)"
               (batchLabels)="openBatchLabels($event)" (locationLabel)="openLocationLabel($event)" />
           } @else if (!loading() && tree().length) {
@@ -139,14 +137,15 @@ const positiveId = (value: string | null): number | null => {
   styles: `
     .header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .check { display: flex; align-items: center; gap: 0.5rem; }
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-    @media (min-width: 1200px) { .layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
-    .table-scroll { overflow-x: auto; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+    .tree-pane { padding: 0.75rem; }
+    .table-scroll { overflow: auto; max-height: 18rem; }
+    @media (min-width: 1024px) {
+      .layout { grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); }
+      .table-scroll { max-height: none; }
+    }
     .code-cell { display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
-    .code-col { width: 20rem; }
-    .count-col { width: 7rem; text-align: right; }
-    .name-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    code { white-space: nowrap; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
+    .count-col { width: 6.5rem; text-align: right; }
   `,
 })
 export class EstructuraPageComponent implements OnInit {
@@ -166,6 +165,7 @@ export class EstructuraPageComponent implements OnInit {
   readonly bodegaId = signal<number | null>(null);
   readonly warehouses = signal<BodegaResponse[]>([]);
   readonly warehousesLoading = signal(false);
+  readonly warehouseOptions = computed(() => this.warehouses().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
   readonly warehousesError = signal<string | null>(null);
 
   readonly includeInactive = signal(false);
@@ -262,6 +262,7 @@ export class EstructuraPageComponent implements OnInit {
   }
 
   selectNode(id: number): void { this.navigate({ bodegaId: this.bodegaId(), nodoId: id }); }
+  clearSelection(): void { this.navigate({ bodegaId: this.bodegaId(), nodoId: null }); }
 
   onNodeSelect(event: TreeTableNodeSelectEvent): void {
     const id = Number(event.node?.key);

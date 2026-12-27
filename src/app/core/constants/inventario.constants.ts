@@ -21,10 +21,6 @@ export const INVENTARIO_UI = {
     LOCATION_TITLE: (code: string) => `Etiqueta de la ubicación ${code}`,
     FORBIDDEN: 'Tu cuenta no tiene permiso de inventario para generar etiquetas.',
   },
-  PRODUCT_LABEL: {
-    LOADING: 'Cargando producto',
-    NOT_FOUND: 'Producto no encontrado en el catálogo',
-  },
   RECEPCIONES: {
     TITLE: 'Recepciones',
     SUBTITLE: 'Recepción de inventario en bodegas',
@@ -72,8 +68,8 @@ export const INVENTARIO_UI = {
     ORDER_STATES: { APROBADA: 'Aprobada', PARCIAL: 'Parcial' } as Readonly<Record<string, string>>,
     ORDER_LOCKED: 'Proveedor y productos vienen de la orden.',
     CREATED_NUMBER: (number: string) => `Recepción ${number} registrada.`,
-    LINE_COLUMNS: { PRODUCT: 'Producto', QUANTITY: 'Cantidad', LOT: 'Lote', BARCODE: 'Código de barras' },
-    BODEGAS_ERROR: 'No se pudieron cargar los nombres de las bodegas; se muestran sus identificadores.',
+    LINE_COLUMNS: { PRODUCT: 'Producto', QUANTITY: 'Cantidad', LOT: 'Lote', BARCODE: 'Código de barras', LOCATION: 'Ubicación' },
+    BODEGAS_ERROR: 'No se pudieron cargar las bodegas. Reintenta en unos segundos.',
     TYPES: [
       { value: 'MANUAL', label: 'Manual' },
       { value: 'ORDEN_COMPRA', label: 'Orden de compra' },
@@ -105,6 +101,7 @@ export const INVENTARIO_UI = {
     BARCODE_ARIA: 'Buscar por código de barras',
     COLUMNS: {
       DATE: 'Fecha', TYPE: 'Tipo', BARCODE: 'Código de barras', PRODUCT: 'Producto', BODEGA: 'Bodega',
+      LOCATION: 'Ubicación',
       QUANTITY: 'Cantidad', PRICE: 'Precio', LOT: 'Lote', REFERENCE: 'Referencia',
     },
     TYPE_LABELS: {
@@ -121,11 +118,11 @@ export const INVENTARIO_UI = {
       ORDEN_PRODUCCION: 'Orden de producción', CONTEO_FISICO: 'Conteo físico',
     } as Readonly<Record<string, string>>,
     EMPTY: 'Aún no hay operaciones en el kardex. Se generan al recibir, transferir, ajustar o despachar mercadería.',
-    BODEGAS_ERROR: 'No se pudieron cargar los nombres de las bodegas; se muestran sus identificadores.',
+    BODEGAS_ERROR: 'No se pudieron cargar las bodegas. Reintenta en unos segundos.',
   },
   WAREHOUSE: {
-    BODEGAS_ERROR: 'No se pudieron cargar los nombres de las bodegas; se muestran sus identificadores.',
-    LOCATIONS_ERROR: 'No se pudieron cargar las ubicaciones; se muestran sus identificadores.',
+    BODEGAS_ERROR: 'No se pudieron cargar las bodegas. Reintenta en unos segundos.',
+    LOCATIONS_ERROR: 'No se pudieron cargar las ubicaciones. Reintenta en unos segundos.',
   },
   CONTENEDOR_PICKER: {
     PLACEHOLDER: 'Selecciona un contenedor',
@@ -240,7 +237,7 @@ export const INVENTARIO_UI = {
     NEW: 'Nueva orden',
     NEW_TITLE: 'Nueva orden de picking',
     EMPTY: 'Aún no hay órdenes de picking. Usa «Nueva orden» para crear la primera.',
-    COLUMNS: { NUMBER: 'Número', TYPE: 'Tipo', BODEGA: 'Bodega', STATE: 'Estado', LINES: 'Líneas', DATE: 'Fecha' },
+    COLUMNS: { NUMBER: 'Número', TYPE: 'Tipo', REFERENCE: 'Referencia', BODEGA: 'Bodega', STATE: 'Estado', LINES: 'Líneas', DATE: 'Fecha' },
     TYPES: [
       { value: 'GENERAL', label: 'General' },
       { value: 'REQUISICION', label: 'Requisición' },
@@ -252,7 +249,10 @@ export const INVENTARIO_UI = {
     TYPE: 'Tipo de picking',
     REFERENCE_TYPE: 'Referencia (opcional)',
     REFERENCE_NONE: 'Sin referencia',
-    REFERENCE_ID: 'Id de la referencia',
+    REFERENCE_DOCUMENT: 'Documento de referencia',
+    REFERENCE_DOCUMENT_PLACEHOLDER: 'Busca por número',
+    REFERENCE_DOCUMENT_EMPTY: 'No hay documentos disponibles para esa bodega.',
+    REFERENCE_LOAD_ERROR: 'No se pudieron cargar los documentos.',
     LINES: 'Líneas de la orden',
     CONTAINER_OPTIONAL: 'Contenedor (opcional)',
     CONTAINER_HINT: 'Sin contenedor, el sistema asigna por la política de salida del producto.',

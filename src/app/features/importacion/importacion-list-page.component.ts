@@ -58,7 +58,6 @@ const PAGE_SIZE = 20;
       [showCurrentPageReport]="true">
       <ng-template #header>
         <tr>
-          <th>{{ ui.COLUMNS.ID }}</th>
           <th>{{ ui.COLUMNS.TYPE }}</th>
           <th>{{ ui.COLUMNS.FILE }}</th>
           <th>{{ ui.COLUMNS.STATE }}</th>
@@ -68,9 +67,8 @@ const PAGE_SIZE = 20;
         </tr>
       </ng-template>
       <ng-template #body let-row>
-        <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.id"
+        <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.nombreArchivo"
           (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
-          <td><strong>{{ row.id }}</strong></td>
           <td>{{ typeLabel(row.tipo) }}</td>
           <td class="file-cell">{{ row.nombreArchivo }}</td>
           <td><app-importacion-estado-tag [estado]="row.estado" /></td>
@@ -86,7 +84,7 @@ const PAGE_SIZE = 20;
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="7" class="empty-msg">
+        <tr><td colspan="6" class="empty-msg">
           @if (!loadError()) {
             <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
           }

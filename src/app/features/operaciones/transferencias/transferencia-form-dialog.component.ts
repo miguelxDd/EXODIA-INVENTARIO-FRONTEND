@@ -54,17 +54,18 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
         <p-message severity="warn" [text]="form_.NEEDS_CATALOGO" />
       } @else if (optionsError() || warehouses.bodegasFailed()) {
         <p-message severity="error" [text]="optionsError() ?? form_.LOAD_OPTIONS_ERROR" />
+        <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadOptions()" />
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" id="transferencia-form" class="form" novalidate>
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <app-form-section heading="Datos de la transferencia">
             <div class="form-grid form-grid--3">
               <app-form-field [label]="ui.ORIGIN" for="tr-origen" [control]="form.controls.bodegaOrigenId">
-                <p-select inputId="tr-origen" formControlName="bodegaOrigenId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                <p-select inputId="tr-origen" formControlName="bodegaOrigenId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
               <app-form-field [label]="ui.DESTINATION" for="tr-destino" [control]="form.controls.bodegaDestinoId" [error]="sameBodega() ? ui.SAME_BODEGA : null">
-                <p-select inputId="tr-destino" formControlName="bodegaDestinoId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                <p-select inputId="tr-destino" formControlName="bodegaDestinoId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
               <app-form-field [label]="ui.TYPE" for="tr-tipo" [hint]="ui.TYPE_CHANGE_NOTE">
@@ -251,8 +252,12 @@ export class TransferenciaFormDialogComponent {
     this.resetLines();
     this.submitError.set(null);
     this.optionsError.set(null);
-    if (!this.catalogoAvailable) return;
-    this.warehouses.loadBodegas();
+    if (this.catalogoAvailable) this.loadOptions();
+  }
+
+  loadOptions(): void {
+    this.optionsError.set(null);
+    this.warehouses.loadBodegas(this.warehouses.bodegasFailed());
     this.loadingOptions.set(true);
     this.unidadService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: unidades => {

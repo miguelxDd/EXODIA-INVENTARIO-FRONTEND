@@ -32,7 +32,7 @@ const FORM = INVENTARIO_UI.FORM;
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <div class="form-grid form-grid--1">
             <app-form-field [label]="form_.BODEGA" for="ct-bodega" [control]="form.controls.bodegaId">
-              <p-select inputId="ct-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+              <p-select inputId="ct-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                 [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="form_.COMMENTS" for="ct-comentarios" [control]="form.controls.comentarios">

@@ -1,37 +1,42 @@
-// Uso: <app-producto-label [id]="row.productoId" /> (muestra «SKU · nombre»; sin módulo de catálogo o sin resolver, muestra #id).
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { INVENTARIO_UI } from '@core/constants';
-import { ProductoCacheService } from '@core/services';
+// Uso: <app-producto-label [id]="row.productoId" /> (muestra «SKU · nombre»).
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { INVENTARIO_UI, REFERENCE_UI } from '@core/constants';
+import { ProductoCacheService, ProductoRef, RefState } from '@core/services';
+import { RefTextComponent } from '../ref-text/ref-text.component';
 
 @Component({
   selector: 'app-producto-label',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span [attr.title]="hint()">{{ text() }}</span>`,
+  imports: [RefTextComponent],
+  template: `
+    @if (id() == null) {
+      {{ empty }}
+    } @else {
+      <app-ref-text [state]="state()" [what]="ui.PRODUCT" [unavailable]="ui.PRODUCT_UNAVAILABLE" (retry)="retry()">{{ text() }}</app-ref-text>
+    }
+  `,
 })
 export class ProductoLabelComponent {
   private readonly cache = inject(ProductoCacheService);
 
   readonly id = input.required<number | null | undefined>();
 
+  protected readonly ui = REFERENCE_UI;
+  protected readonly empty = INVENTARIO_UI.COMMON.EMPTY_VALUE;
+  protected readonly state = computed<RefState<ProductoRef>>(() => this.cache.state(this.id()!));
   protected readonly text = computed(() => {
-    const id = this.id();
-    if (id == null) return INVENTARIO_UI.COMMON.EMPTY_VALUE;
-    const entry = this.cache.entries().get(id);
-    return entry ? `${entry.sku} · ${entry.nombre}` : `#${id}`;
-  });
-
-  protected readonly hint = computed(() => {
-    const id = this.id();
-    if (id == null || !this.cache.available) return null;
-    const entry = this.cache.entries().get(id);
-    if (entry === undefined) return INVENTARIO_UI.PRODUCT_LABEL.LOADING;
-    return entry === null ? INVENTARIO_UI.PRODUCT_LABEL.NOT_FOUND : null;
+    const state = this.state();
+    return state.status === 'ready' ? `${state.value.sku} · ${state.value.nombre}` : '';
   });
 
   constructor() {
     effect(() => {
       const id = this.id();
-      if (id != null) this.cache.ensure([id]);
+      if (id != null) untracked(() => this.cache.ensure([id]));
     });
+  }
+
+  protected retry(): void {
+    this.cache.retry(this.id()!);
   }
 }

@@ -9,6 +9,8 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
+import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -25,7 +27,6 @@ type PickingRow = OrdenPickingResponse & {
   estadoSeverity: TagSeverity;
   estadoLabel: string;
   tipoLabel: string;
-  bodegaLabel: string;
   lineCount: number;
   canAct: boolean;
   executeLoading: boolean;
@@ -39,7 +40,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent],
+  imports: [BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent],
   providers: [ConfirmationService],
   template: `
     <div class="page-header">
@@ -91,6 +92,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             <th>{{ ui.COLUMNS.NUMBER }}</th>
             <th>{{ ui.COLUMNS.TYPE }}</th>
             <th>{{ ui.COLUMNS.BODEGA }}</th>
+            <th>{{ ui.COLUMNS.REFERENCE }}</th>
             <th>{{ ui.COLUMNS.STATE }}</th>
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
@@ -105,7 +107,8 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             </td>
             <td><code>{{ p.numeroOrden }}</code></td>
             <td>{{ p.tipoLabel }}</td>
-            <td>{{ p.bodegaLabel }}</td>
+            <td><app-bodega-label [id]="p.bodegaId" /></td>
+            <td><app-document-ref [type]="p.tipoReferencia" [id]="p.referenciaId" /></td>
             <td><p-tag [value]="p.estadoLabel" [severity]="p.estadoSeverity" /></td>
             <td>{{ p.lineCount }}</td>
             <td>{{ p.creadoEn | date:'short' }}</td>
@@ -122,7 +125,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
         <ng-template pTemplate="expandedrow" let-p>
           <tr>
             <td></td>
-            <td colspan="7">
+            <td colspan="8">
               <table class="lines-table">
                 <thead>
                   <tr>
@@ -145,7 +148,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -200,7 +203,6 @@ export class PickingPageComponent implements OnInit {
       estadoSeverity: SEVERITY[item.estado] ?? 'info',
       estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
       tipoLabel: this.ui.TYPE_LABELS[item.tipoPicking] ?? item.tipoPicking,
-      bodegaLabel: this.warehouses.bodegaLabel(item.bodegaId),
       lineCount: item.lineas?.length ?? 0,
       canAct: item.estado === 'PENDIENTE',
       executeLoading: active?.id === item.id && active.type === 'execute',

@@ -1,0 +1,132 @@
+@if (loading()) {
+  <div class="loading-center"><p-progress-spinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
+} @else if (error()) {
+  <p-message severity="error" [text]="error()!" />
+  <p-button type="button" [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="reload()" />
+} @else if (detail(); as d) {
+  <article class="detail" [attr.aria-label]="identity()?.title">
+    <header class="head">
+      <app-location-path [segments]="path()" [navigable]="true" (segmentSelected)="openSegment($event)" />
+      <div class="title-row">
+        <div>
+          <p-tag [value]="typeLabel()" [severity]="typeSeverity()" />
+          <h2>{{ identity()?.title }}</h2>
+          <p class="muted">
+            <code>{{ d.nodo.codigo }}</code>
+            @if (identity()?.name; as name) { <span>{{ name }}</span> }
+            @if (!d.nodo.activo) { <p-tag severity="danger" [value]="inactiveLabel" /> }
+          </p>
+        </div>
+        <a pButton class="stock-link" [routerLink]="['/inventario/existencias']" [queryParams]="{ tipo: d.nodo.tipo, id: d.nodo.id }">
+          <i class="pi pi-box" aria-hidden="true"></i><span pButtonLabel>{{ ui.VIEW_STOCK }}</span>
+        </a>
+      </div>
+      <div class="actions">
+        <p-button type="button" [label]="ui.ADD_CHILD" icon="pi pi-plus" size="small" severity="secondary" [outlined]="true"
+          [disabled]="!canAddChild()" [title]="canAddChild() ? '' : ui.NO_CHILD_TYPES" (onClick)="addChild.emit(d.nodo)" />
+        <p-button type="button" [label]="ui.ADD_LOCATION" icon="pi pi-map-marker" size="small" severity="secondary" [outlined]="true"
+          [disabled]="!d.nodo.activo" (onClick)="addLocation.emit(d.nodo)" />
+        <p-button type="button" [label]="ui.LABEL" icon="pi pi-tag" size="small" severity="secondary" [outlined]="true"
+          (onClick)="label.emit(d.nodo)" />
+        <p-button type="button" [label]="batchLabel" icon="pi pi-print" size="small" severity="secondary" [outlined]="true"
+          (onClick)="batchLabels.emit(d.nodo)" />
+        <p-button type="button" [label]="ui.EDIT" icon="pi pi-pencil" size="small" severity="secondary" [text]="true"
+          [disabled]="!d.nodo.activo" (onClick)="edit.emit(d.nodo)" />
+        <p-button type="button" [label]="ui.DEACTIVATE" icon="pi pi-trash" size="small" severity="danger" [text]="true"
+          [disabled]="!d.nodo.activo" (onClick)="deactivate.emit(d.nodo)" />
+      </div>
+    </header>
+
+    <section [attr.aria-label]="ui.SUMMARY">
+      <h3>{{ ui.SUMMARY }}</h3>
+      <dl class="stats">
+        <div>
+          <dt>{{ ui.PRODUCTS }}</dt>
+          <dd>@if (sheet() === undefined) { <p-skeleton width="2rem" /> } @else { {{ sheet()?.totales?.productos ?? '—' }} }</dd>
+        </div>
+        <div>
+          <dt>{{ ui.LOTS }}</dt>
+          <dd>@if (sheet() === undefined) { <p-skeleton width="2rem" /> } @else { {{ sheet()?.totales?.lotes ?? '—' }} }</dd>
+        </div>
+        <div>
+          <dt>{{ ui.CONTAINERS }}</dt>
+          <dd>@if (sheet() === undefined) { <p-skeleton width="2rem" /> } @else { {{ sheet()?.totales?.contenedores ?? '—' }} }</dd>
+        </div>
+        <div><dt>{{ ui.LOCATIONS }}</dt><dd>{{ d.resumen.ubicaciones }}</dd></div>
+      </dl>
+      @if (sheet() === null && d.nodo.activo) { <p class="muted" role="alert">{{ ui.STOCK_UNAVAILABLE }}</p> }
+    </section>
+
+    <section [attr.aria-label]="ui.CHILDREN">
+      <h3>{{ ui.CHILDREN }}</h3>
+      <ul class="children">
+        @for (child of children(); track child.id) {
+          <li>
+            <button type="button" class="child" (click)="select.emit(child.id)" [attr.aria-label]="ui.OPEN_CHILD(child.title)">
+              <strong>{{ child.title }}</strong>
+              @if (child.name) { <span>{{ child.name }}</span> }
+              @if (child.counts) { <span class="muted">{{ child.counts }}</span> }
+            </button>
+          </li>
+        } @empty {
+          <li class="muted">{{ ui.NO_CHILDREN }}</li>
+        }
+      </ul>
+    </section>
+
+    <section [attr.aria-label]="ui.LOCATIONS_TITLE">
+      <div class="locations-head">
+        <h3>{{ ui.LOCATIONS_TITLE }}</h3>
+        <div class="check">
+          <p-checkbox inputId="detail-descendants" [ngModel]="descendants()" (ngModelChange)="setDescendants($event)" [binary]="true" />
+          <label for="detail-descendants">{{ ui.DESCENDANTS_TOGGLE }}</label>
+        </div>
+      </div>
+      @if (locationsError()) {
+        <p-message severity="error" [text]="locationsError()!" />
+        <p-button type="button" [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="reload()" />
+      } @else {
+        <p-table [value]="rows()" [loading]="locationsLoading()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '30rem' }"
+          [paginator]="rows().length > 10" [rows]="10">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.LOCATION_COLUMNS.LOCATION }}</th><th class="num">{{ ui.LOCATION_COLUMNS.CONTAINERS }}</th>
+              <th class="num">{{ ui.LOCATION_COLUMNS.PRODUCTS }}</th><th></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>
+                <div class="route">
+                  <span>{{ row.route }}</span>
+                  @if (!row.route.endsWith(row.location.codigo)) { <code>{{ row.location.codigo }}</code> }
+                  @if (row.name) { <span class="muted">{{ row.name }}</span> }
+                </div>
+              </td>
+              <td class="num">{{ row.stock?.containers ?? '—' }}</td>
+              <td class="num">{{ row.stock?.products ?? '—' }}</td>
+              <td>
+                <div class="row-actions">
+                  <p-button type="button" icon="pi pi-tag" [text]="true" [rounded]="true" severity="secondary"
+                    [ariaLabel]="ui.LABEL_LOCATION(row.location.codigo)" (onClick)="locationLabel.emit(row.location)" />
+                  <a class="icon-link" routerLink="/inventario/existencias" [queryParams]="{ tipo: 'UBICACION', id: row.location.id }"
+                    [attr.aria-label]="ui.VIEW_STOCK + ' ' + row.location.codigo" [title]="ui.VIEW_STOCK">
+                    <i class="pi pi-box" aria-hidden="true"></i>
+                  </a>
+                  <a class="icon-link" routerLink="/catalogos/ubicaciones"
+                    [queryParams]="{ bodegaId: row.location.bodegaId, id: row.location.id }"
+                    [attr.aria-label]="ui.OPEN_LOCATIONS + ' ' + row.location.codigo" [title]="ui.OPEN_LOCATIONS">
+                    <i class="pi pi-external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="4" class="muted">{{ ui.NO_LOCATIONS }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
+    </section>
+  </article>
+}

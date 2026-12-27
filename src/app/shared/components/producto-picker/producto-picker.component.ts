@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
-import { CATALOGO_UI, SCAN_UI } from '@core/constants';
+import { CATALOGO_UI, REFERENCE_UI, SCAN_UI } from '@core/constants';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoResponse } from '@core/models';
 import { ProductoService } from '@core/services';
@@ -99,10 +99,10 @@ export class ProductoPickerComponent implements ControlValueAccessor {
     if (id == null) {
       this.control.setValue(null, { emitEvent: false });
     } else if (typeof current !== 'object' || current?.id !== id) {
-      this.control.setValue({ id, label: `#${id}` }, { emitEvent: false });
+      this.control.setValue({ id, label: REFERENCE_UI.LOADING }, { emitEvent: false });
       this.productos.obtenerPorId(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: p => this.control.setValue(toOption(p), { emitEvent: false }),
-        error: () => undefined,
+        error: () => this.control.setValue({ id, label: REFERENCE_UI.PICKER_LOAD_ERROR }, { emitEvent: false }),
       });
     }
   }

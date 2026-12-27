@@ -14,18 +14,17 @@ import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
-import { StockService, BodegaService, EtiquetaService, SessionService, WarehouseCacheService } from '@core/services';
+import { StockService, EtiquetaService, SessionService, WarehouseCacheService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
-import { ContenedorStockResponse, BodegaResponse, LabelSource, PaginaResponse } from '@core/models';
+import { ContenedorStockResponse, LabelSource, PaginaResponse } from '@core/models';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
 type StockRow = ContenedorStockResponse & {
   estadoSeverity: TagSeverity;
   estadoLabel: string;
-  bodegaLabel: string;
-  ubicacionLabel: string;
   numeroLoteLabel: string;
   fechaVencimientoLabel: string;
   cantidadReservadaLabel: number;
@@ -37,7 +36,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
+  imports: [ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -48,9 +47,11 @@ const PAGE_SIZE = 20;
 
     <div class="filters">
       <p-select
-        [options]="bodegas()"
+        [options]="warehouses.bodegaOptions()"
         [formControl]="bodegaControl"
-        optionLabel="nombre"
+        optionLabel="label"
+        [filter]="true"
+        filterBy="label"
         optionValue="id"
         [placeholder]="ui.FILTER_BODEGA"
         [showClear]="true"
@@ -76,6 +77,10 @@ const PAGE_SIZE = 20;
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
     }
+    @if (warehouses.bodegasFailed()) {
+      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+      <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="warehouses.loadBodegas(true)" />
+    }
 
     <p-table
       [value]="rows()"
@@ -95,7 +100,6 @@ const PAGE_SIZE = 20;
           <tr>
             <th>{{ ui.COLUMNS.BARCODE }}</th>
             <th>{{ ui.COLUMNS.PRODUCT }}</th>
-            <th>{{ ui.COLUMNS.BODEGA }}</th>
             <th>{{ ui.COLUMNS.LOCATION }}</th>
             <th>{{ ui.COLUMNS.LOT }}</th>
             <th>{{ ui.COLUMNS.EXPIRY }}</th>
@@ -110,8 +114,7 @@ const PAGE_SIZE = 20;
           <tr>
             <td><code>{{ item.codigoBarras }}</code></td>
             <td><app-producto-label [id]="item.productoId" /></td>
-            <td>{{ item.bodegaLabel }}</td>
-            <td>{{ item.ubicacionLabel }}</td>
+            <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" /></td>
             <td>{{ item.numeroLoteLabel }}</td>
             <td>{{ item.fechaVencimientoLabel }}</td>
             <td><p-tag [value]="item.estadoLabel" [severity]="item.estadoSeverity" /></td>
@@ -125,7 +128,7 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="11" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="10" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
     </p-table>
 
@@ -142,8 +145,7 @@ export class StockPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly stockService = inject(StockService);
-  private readonly bodegaService = inject(BodegaService);
-  private readonly warehouses = inject(WarehouseCacheService);
+  readonly warehouses = inject(WarehouseCacheService);
   private readonly estadoSeverityMap: Record<string, TagSeverity> = {
     DISPONIBLE: 'success',
     RESERVADO: 'info',
@@ -156,14 +158,14 @@ export class StockPageComponent implements OnInit {
   private readonly etiquetas = inject(EtiquetaService);
 
   readonly ui = INVENTARIO_UI.STOCK;
+  readonly common = INVENTARIO_UI.COMMON;
+  readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
   readonly labelUi = INVENTARIO_UI.LABELS;
   readonly labelVisible = signal(false);
   readonly labelTitle = signal('');
   readonly labelSource = signal<LabelSource | null>(null);
   readonly pageSize = PAGE_SIZE;
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
-  readonly bodegas = signal<BodegaResponse[]>([]);
-  readonly bodegaNames = computed(() => new Map(this.bodegas().map(b => [b.id, `${b.codigo} · ${b.nombre}`])));
   readonly datos = signal<PaginaResponse<ContenedorStockResponse>>({
     contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
@@ -172,8 +174,6 @@ export class StockPageComponent implements OnInit {
       ...item,
       estadoSeverity: this.estadoSeverityMap[item.estadoCodigo] ?? 'secondary',
       estadoLabel: this.ui.STATE_LABELS[item.estadoCodigo] ?? item.estadoCodigo,
-      bodegaLabel: this.bodegaNames().get(item.bodegaId) ?? `#${item.bodegaId}`,
-      ubicacionLabel: this.warehouses.locationLabel(item.ubicacionId),
       numeroLoteLabel: item.numeroLote || this.emptyValue,
       fechaVencimientoLabel: item.fechaVencimiento || this.emptyValue,
       cantidadReservadaLabel: item.cantidadReservada ?? 0,
@@ -219,10 +219,7 @@ export class StockPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cargar());
-    this.bodegaService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: bodegas => this.bodegas.set(bodegas),
-      error: err => this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_BODEGAS)),
-    });
+    this.warehouses.loadBodegas();
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.productoControl.setValue(this.numberParam(params.get('productoId')), { emitEvent: false });

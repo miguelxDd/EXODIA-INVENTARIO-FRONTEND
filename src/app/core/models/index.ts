@@ -46,3 +46,4 @@ export { DepartamentoMh, DivisionMh, UbicacionesMh } from './ubicacion-mh.model'
 export * from './impresion.model';
 export * from './promocion.model';
 export * from './reportes.model';
+export * from './existencias.model';

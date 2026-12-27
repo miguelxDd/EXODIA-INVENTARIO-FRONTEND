@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, Injector, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,8 +17,8 @@ import {
 } from '@core/models';
 import {
   BodegaService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService,
-  ScanScopeService, SessionService, UbicacionService, UnidadService,
-} from '@core/services';
+  ScanScopeService, SessionService, UbicacionService, UnidadService, WarehouseCacheService } from '@core/services';
+import { locationOptionLabel } from '@core/utils/location-path';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -69,6 +69,7 @@ const toIsoDate = (d: Date): string =>
         <p-message severity="warn" [text]="ui.NEEDS_CATALOGO" />
       } @else if (optionsError()) {
         <p-message severity="error" [text]="optionsError()!" />
+        <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="retryOptions()" />
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" id="recepcion-form" class="form" novalidate
           scanInput scanEditableOnly (scanned)="scanHandler.handle($event)">
@@ -126,7 +127,7 @@ const toIsoDate = (d: Date): string =>
                       [placeholder]="ui.UNIT_PLACEHOLDER" appendTo="body" />
                   </app-form-field>
                   <app-form-field [label]="ui.LOCATION" [for]="'rec-ubi-' + i" [control]="line.controls.ubicacionId">
-                    <p-select [inputId]="'rec-ubi-' + i" formControlName="ubicacionId" [options]="locations()" optionLabel="label" optionValue="id"
+                    <p-select [inputId]="'rec-ubi-' + i" formControlName="ubicacionId" [options]="locationOptions()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
                       [placeholder]="ui.LOCATION_PLACEHOLDER" appendTo="body" />
                   </app-form-field>
                   <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [control]="line.controls.cantidad" [messages]="balanceOf(line) ? { required: common.POSITIVE, min: common.POSITIVE, max: ui.ORDER_QTY_OVER } : { required: common.POSITIVE, min: common.POSITIVE }" [hint]="balanceOf(line) ? ui.ORDER_LINE_HINT + ' ' + balanceOf(line) : null">
@@ -177,13 +178,16 @@ export class RecepcionFormDialogComponent {
   readonly created = output<RecepcionResponse>();
 
   readonly ui = UI;
+  private readonly warehouses = inject(WarehouseCacheService);
   readonly common = INVENTARIO_UI.COMMON;
   readonly types = [...UI.TYPES];
   readonly catalogoAvailable = inject(SessionService).canReadCatalog();
 
   readonly bodegas = signal<(BodegaResponse & { label: string })[]>([]);
   readonly unidades = signal<(UnidadResponse & { label: string })[]>([]);
-  readonly locations = signal<(UbicacionResponse & { label: string })[]>([]);
+  readonly locations = signal<UbicacionResponse[]>([]);
+  readonly locationOptions = computed(() => this.locations()
+    .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })));
   readonly locationsReady = signal(false);
   readonly loadingOptions = signal(false);
   readonly optionsError = signal<string | null>(null);
@@ -355,6 +359,16 @@ export class RecepcionFormDialogComponent {
     this.lastBody = '';
     if (!this.catalogoAvailable) return;
     if (fixedOrderId != null) this.loadOrder(fixedOrderId);
+    this.loadOptions();
+  }
+
+  retryOptions(): void {
+    this.optionsError.set(null);
+    this.loadOptions();
+    this.loadLocations(this.form.controls.bodegaId.value);
+  }
+
+  private loadOptions(): void {
     this.loadingOptions.set(true);
     forkJoin({ bodegas: this.bodegaService.listar(), unidades: this.unidadService.listar() })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -454,8 +468,10 @@ export class RecepcionFormDialogComponent {
     this.lines.controls.forEach(l => l.controls.ubicacionId.setValue(null));
     this.locationsReady.set(bodegaId != null);
     if (bodegaId == null) return;
+    this.warehouses.loadBodegas();
+    this.warehouses.ensureLocations([bodegaId]);
     this.ubicacionService.listarPorBodega(bodegaId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: list => this.locations.set(list.map(u => ({ ...u, label: `${u.codigo} · ${u.nombre}` }))),
+      next: list => this.locations.set(list),
       error: err => this.optionsError.set(inventarioErrorMessage(err, UI.LOAD_OPTIONS_ERROR)),
     });
   }

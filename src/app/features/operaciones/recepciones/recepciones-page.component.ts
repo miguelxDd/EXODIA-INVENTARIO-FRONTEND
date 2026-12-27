@@ -6,9 +6,11 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
+import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
-import { BodegaService, RecepcionService } from '@core/services';
-import { BodegaResponse, RecepcionResponse, PaginaResponse } from '@core/models';
+import { RecepcionService } from '@core/services';
+import { RecepcionResponse, PaginaResponse } from '@core/models';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -16,7 +18,6 @@ import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component'
 
 type RecepcionRow = RecepcionResponse & {
   lineCount: number;
-  bodegaLabel: string;
   tipoLabel: string;
   estadoLabel: string;
 };
@@ -26,7 +27,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -39,9 +40,6 @@ const PAGE_SIZE = 20;
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
       <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
-    }
-    @if (bodegasError()) {
-      <p-message severity="warn" [text]="bodegasError()!" />
     }
 
     @if (focus.error()) {
@@ -87,7 +85,7 @@ const PAGE_SIZE = 20;
             </td>
             <td><code>{{ r.numeroRecepcion }}</code></td>
             <td>{{ r.tipoLabel }}</td>
-            <td>{{ r.bodegaLabel }}</td>
+            <td><app-bodega-label [id]="r.bodegaId" /></td>
             <td><p-tag [value]="r.estadoLabel" severity="info" /></td>
             <td>{{ r.lineCount }}</td>
             <td>{{ r.creadoEn | date:'short' }}</td>
@@ -104,6 +102,7 @@ const PAGE_SIZE = 20;
                     <th class="num">{{ ui.LINE_COLUMNS.QUANTITY }}</th>
                     <th>{{ ui.LINE_COLUMNS.LOT }}</th>
                     <th>{{ ui.LINE_COLUMNS.BARCODE }}</th>
+                    <th>{{ ui.LINE_COLUMNS.LOCATION }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -113,6 +112,7 @@ const PAGE_SIZE = 20;
                       <td class="num">{{ l.cantidad }}</td>
                       <td>{{ l.numeroLote || emptyValue }}</td>
                       <td><code>{{ l.codigoBarras }}</code></td>
+                      <td><app-location-label [bodegaId]="r.bodegaId" [ubicacionId]="l.ubicacionId" /></td>
                     </tr>
                   }
                 </tbody>
@@ -138,7 +138,6 @@ const PAGE_SIZE = 20;
 export class RecepcionesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly recepcionService = inject(RecepcionService);
-  private readonly bodegaService = inject(BodegaService);
 
   readonly ui = INVENTARIO_UI.RECEPCIONES;
   readonly common = INVENTARIO_UI.COMMON;
@@ -147,8 +146,6 @@ export class RecepcionesPageComponent implements OnInit {
   private readonly requests = new Subject<number>();
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly formVisible = signal(false);
-  readonly bodegas = signal<BodegaResponse[]>([]);
-  readonly bodegaNames = computed(() => new Map(this.bodegas().map(b => [b.id, `${b.codigo} · ${b.nombre}`])));
   readonly datos = signal<PaginaResponse<RecepcionResponse>>({
     contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
@@ -158,7 +155,6 @@ export class RecepcionesPageComponent implements OnInit {
       lineCount: item.lineas?.length ?? 0,
       tipoLabel: this.typeLabels.get(item.tipoRecepcion) ?? item.tipoRecepcion,
       estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
-      bodegaLabel: this.bodegaNames().get(item.bodegaId) ?? `#${item.bodegaId}`,
     }))
   );
   readonly focus = focusedDocument(id => this.recepcionService.obtenerPorId(id));
@@ -174,7 +170,6 @@ export class RecepcionesPageComponent implements OnInit {
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
-  readonly bodegasError = signal<string | null>(null);
 
   constructor() {
     this.requests.pipe(
@@ -195,10 +190,6 @@ export class RecepcionesPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.bodegaService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: b => this.bodegas.set(b),
-      error: () => this.bodegasError.set(this.ui.BODEGAS_ERROR),
-    });
     this.cargar();
   }
 

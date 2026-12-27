@@ -9,6 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { INVENTARIO_UI } from '@core/constants';
 import { RecibirTransferenciaRequest, TransferenciaResponse } from '@core/models';
+import { locationOptionLabel } from '@core/utils/location-path';
 import { TransferenciaService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -39,6 +40,7 @@ type RowGroup = ReturnType<typeof receiveRow>;
       @if (transferencia()) {
         @if (warehouses.locationsFailed()) {
           <p-message severity="error" [text]="warehouseUi.LOCATIONS_ERROR" />
+          <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="retryLocations()" />
         }
         @if (rows.length === 0) {
           <p-message severity="info" [text]="ui.RECEIVE_NOTHING" />
@@ -47,7 +49,7 @@ type RowGroup = ReturnType<typeof receiveRow>;
             @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
             <app-form-field [label]="ui.RECEIVE_LOCATION" for="rc-ubicacion" [control]="form.controls.ubicacionDestinoId">
               <p-select inputId="rc-ubicacion" formControlName="ubicacionDestinoId" [options]="locations()" optionLabel="label" optionValue="id"
-                [placeholder]="ui.RECEIVE_LOCATION_PLACEHOLDER" [emptyMessage]="ui.RECEIVE_NO_LOCATIONS" appendTo="body" />
+                [placeholder]="ui.RECEIVE_LOCATION_PLACEHOLDER" [filter]="true" filterBy="label" [emptyMessage]="ui.RECEIVE_NO_LOCATIONS" appendTo="body" />
             </app-form-field>
             <app-form-section [heading]="ui.RECEIVE_CONTAINERS">
               <div formArrayName="contenedores" class="form-lines">
@@ -94,7 +96,8 @@ export class TransferenciaReceiveDialogComponent {
 
   readonly title = computed(() => `${UI.RECEIVE_TITLE} ${this.transferencia()?.numeroTransferencia ?? ''}`.trim());
   readonly locations = computed(() =>
-    this.warehouses.locationsOf(this.transferencia()?.bodegaDestinoId).map(u => ({ id: u.id, label: `${u.codigo} · ${u.nombre}` })));
+    this.warehouses.locationsOf(this.transferencia()?.bodegaDestinoId)
+      .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })));
 
   readonly form = this.fb.group({
     ubicacionDestinoId: new FormControl<number | null>(null, Validators.required),
@@ -115,6 +118,10 @@ export class TransferenciaReceiveDialogComponent {
         this.warehouses.ensureLocations([transfer.bodegaDestinoId], true);
       });
     });
+  }
+
+  retryLocations(): void {
+    this.warehouses.ensureLocations([this.transferencia()?.bodegaDestinoId], true);
   }
 
   submit(): void {

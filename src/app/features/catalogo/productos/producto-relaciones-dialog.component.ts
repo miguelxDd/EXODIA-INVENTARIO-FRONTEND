@@ -13,7 +13,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
 import { TagModule } from 'primeng/tag';
-import { CATALOGO_UI } from '@core/constants';
+import { CATALOGO_UI, REFERENCE_UI } from '@core/constants';
 import { ProductoProveedorRequest, ProductoProveedorResponse, ProductoResponse, UnidadResponse } from '@core/models';
 import { ProductoService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -188,7 +188,7 @@ export class ProductoRelacionesDialogComponent {
     });
   }
 
-  unitLabel(id: number): string { return this.units().find(u => u.id === id)?.label ?? `#${id}`; }
+  unitLabel(id: number): string { return this.units().find(u => u.id === id)?.label ?? REFERENCE_UI.UNIT_UNAVAILABLE; }
 
   close(): void { this.producto.set(null); }
 

@@ -1,3 +1,5 @@
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +14,7 @@ import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
 import { COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
 import { OrdenCompra, RecepcionResponse } from '@core/models';
-import { BodegaService, OrdenCompraService, ProductoCacheService, SessionService, TerceroService } from '@core/services';
+import { OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from './iso-date.pipe';
@@ -23,7 +25,7 @@ import { UiError } from './orden-utils';
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DecimalPipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent,
@@ -75,8 +77,8 @@ import { UiError } from './orden-utils';
         @if (cancelBlocked()) { <small class="muted">{{ ui.CANCEL_BLOCKED }}</small> }
 
         <dl class="summary">
-          <div><dt>{{ ui.SUPPLIER }}</dt><dd>{{ supplierName() }}</dd></div>
-          <div><dt>{{ ui.WAREHOUSE }}</dt><dd>{{ warehouseName() }}</dd></div>
+          <div><dt>{{ ui.SUPPLIER }}</dt><dd><app-tercero-label [id]="o.proveedorId" /></dd></div>
+          <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-bodega-label [id]="o.bodegaDestinoId" /></dd></div>
           <div><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ o.fechaEmision | isoDate }}</dd></div>
           <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
           <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
@@ -135,8 +137,6 @@ import { UiError } from './orden-utils';
 export class OrdenDetailPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
-  private readonly terceros = inject(TerceroService);
-  private readonly bodegas = inject(BodegaService);
   private readonly productCache = inject(ProductoCacheService);
   private readonly confirm = inject(ConfirmationService);
   private readonly toast = inject(MessageService);
@@ -153,8 +153,6 @@ export class OrdenDetailPageComponent {
   readonly loadError = signal<string | null>(null);
   readonly acting = signal(false);
   readonly actionError = signal<string | null>(null);
-  readonly supplierName = signal<string>(COMPRAS_UI.COMMON.NO_VALUE);
-  readonly warehouseName = signal<string>(COMPRAS_UI.COMMON.NO_VALUE);
 
   readonly receiptVisible = signal(false);
 
@@ -268,20 +266,5 @@ export class OrdenDetailPageComponent {
 
   private resolveNames(order: OrdenCompra): void {
     this.productCache.ensure(order.lineas.map(l => l.productoId));
-    const supplierId = `#${order.proveedorId}`;
-    this.supplierName.set(supplierId);
-    this.warehouseName.set(`#${order.bodegaDestinoId}`);
-    if (this.session.canReadCatalog()) {
-      this.terceros.obtenerPorId(order.proveedorId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: t => this.supplierName.set(`${t.numDocumento} · ${t.nombre}`),
-        error: () => undefined,
-      });
-    }
-    if (this.session.can('inventario')) {
-      this.bodegas.obtenerPorId(order.bodegaDestinoId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: b => this.warehouseName.set(b.nombre),
-        error: () => undefined,
-      });
-    }
   }
 }

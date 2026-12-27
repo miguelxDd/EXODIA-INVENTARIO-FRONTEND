@@ -1,0 +1,30 @@
+.detail { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.detail > section { min-width: 0; padding-top: 1.25rem; border-top: 1px solid var(--p-content-border-color); }
+.head { display: flex; flex-direction: column; gap: 0.75rem; }
+.title-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
+h2 { margin: 0.35rem 0 0.25rem; font-size: 1.4rem; }
+h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+.muted { margin: 0; color: var(--p-text-muted-color); font-size: 0.875rem; }
+p.muted { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+a.p-button { text-decoration: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.75rem; margin: 0; }
+.stats div { padding: 0.75rem; border: 1px solid var(--p-content-border-color); border-radius: 8px; }
+.stats dt { color: var(--p-text-muted-color); font-size: 0.8rem; }
+.stats dd { margin: 0.25rem 0 0; font-size: 1.3rem; font-weight: 600; }
+.children { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.child {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; width: 100%; height: 100%; padding: 0.75rem;
+  border: 1px solid var(--p-content-border-color); border-radius: 8px; background: transparent; color: var(--p-text-color);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.child:hover { background: var(--p-content-hover-background); border-color: var(--p-primary-color); }
+.child:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
+.locations-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.check { display: flex; align-items: center; gap: 0.5rem; }
+.route { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+code { font-size: 0.8rem; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
+.num { text-align: right; }
+.row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem; }
+.icon-link { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: var(--p-text-muted-color); }
+.icon-link:hover { background: var(--p-content-hover-background); }

@@ -9,6 +9,8 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
+import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -24,9 +26,7 @@ type Feedback = { severity: 'success' | 'error'; text: string };
 type ConteoRow = ConteoFisicoResponse & {
   estadoSeverity: TagSeverity;
   estadoLabel: string;
-  bodegaLabel: string;
   lineCount: number;
-  ajusteGeneradoLabel: string;
   inProgress: boolean;
   applyLoading: boolean;
   cancelLoading: boolean;
@@ -39,7 +39,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 @Component({
   selector: 'app-conteos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [BodegaLabelComponent, DocumentRefComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ConteoFormDialogComponent, ConteoDetailDialogComponent,
   ],
@@ -95,10 +95,10 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
         <ng-template pTemplate="body" let-c>
           <tr>
             <td><code>{{ c.numeroConteo }}</code></td>
-            <td>{{ c.bodegaLabel }}</td>
+            <td><app-bodega-label [id]="c.bodegaId" /></td>
             <td><p-tag [value]="c.estadoLabel" [severity]="c.estadoSeverity" /></td>
             <td>{{ c.lineCount }}</td>
-            <td>{{ c.ajusteGeneradoLabel }}</td>
+            <td><app-document-ref [type]="c.ajusteGeneradoId ? 'AJUSTE' : null" [id]="c.ajusteGeneradoId" /></td>
             <td>{{ c.fechaConteo | date:'short' }}</td>
             <td class="actions">
               <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
@@ -157,9 +157,7 @@ export class ConteosPageComponent implements OnInit {
       ...item,
       estadoSeverity: SEVERITY[item.estado] ?? 'info',
       estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
-      bodegaLabel: this.warehouses.bodegaLabel(item.bodegaId),
       lineCount: item.lineas?.length ?? 0,
-      ajusteGeneradoLabel: item.ajusteGeneradoId ? `#${item.ajusteGeneradoId}` : UI_MESSAGES.EMPTY_VALUE,
       inProgress: item.estado === 'EN_PROGRESO',
       applyLoading: active?.id === item.id && active.type === 'apply',
       cancelLoading: active?.id === item.id && active.type === 'cancel',

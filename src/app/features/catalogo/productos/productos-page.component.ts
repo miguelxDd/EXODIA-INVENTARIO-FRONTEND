@@ -17,7 +17,7 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
-import { CATALOGO_UI } from '@core/constants';
+import { CATALOGO_UI, REFERENCE_UI } from '@core/constants';
 import {
   CategoriaInventario, LabelSource, ProductoRequest, ProductoResponse, TratamientoIva, UnidadesMh, UnidadResponse,
 } from '@core/models';
@@ -314,7 +314,7 @@ export class ProductosPageComponent {
     return this.categories.find(c => c.value === value)?.label ?? '—';
   }
 
-  unitLabel(id: number): string { return this.unitNames().get(id) ?? `#${id}`; }
+  unitLabel(id: number): string { return this.unitNames().get(id) ?? REFERENCE_UI.UNIT_UNAVAILABLE; }
   ivaLabel(value: TratamientoIva): string { return this.ivaOptions.find(o => o.value === value)?.label ?? value; }
   invalid(name: keyof ProductoForm['controls']): boolean {
     const c = this.form.controls[name];

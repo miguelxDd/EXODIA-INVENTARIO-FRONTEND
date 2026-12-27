@@ -92,62 +92,64 @@ const BODEGA_LIMITS = {
     } @else if (error()) {
       <p-message severity="error" [text]="error()!" />
     } @else {
-      <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>{{ common.CODE }}</th>
-            <th>{{ common.NAME }}</th>
-            <th>{{ ui.ADDRESS }}</th>
-            <th>{{ ui.CITY }}</th>
-            <th>{{ ui.COUNTRY }}</th>
-            <th>
-              {{ ui.FINISHED_PRODUCT_SHORT }}
-              <i class="pi pi-info-circle info-icon" [pTooltip]="ui.FINISHED_PRODUCT_TOOLTIP" tooltipPosition="top"></i>
-            </th>
-            <th>
-              {{ ui.CONSIGNMENT }}
-              <i class="pi pi-info-circle info-icon" [pTooltip]="ui.CONSIGNMENT_TOOLTIP" tooltipPosition="top"></i>
-            </th>
-            <th style="width: 6rem"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-b>
-          <tr>
-            <td><code>{{ b.codigo }}</code></td>
-            <td>{{ b.nombre }}</td>
-            <td>{{ b.direccionLabel }}</td>
-            <td>{{ b.ciudadLabel }}</td>
-            <td>{{ b.paisLabel }}</td>
-            <td>{{ b.productoTerminadoLabel }}</td>
-            <td>{{ b.consignacionLabel }}</td>
-            <td>
-              <div class="action-buttons">
-                <p-button
-                  icon="pi pi-pencil"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="secondary"
-                  [pTooltip]="common.EDIT"
-                  tooltipPosition="top"
-                  (onClick)="abrirEdicion(b)"
-                />
-                <p-button
-                  icon="pi pi-trash"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="danger"
-                  [pTooltip]="common.DEACTIVATE"
-                  tooltipPosition="top"
-                  (onClick)="confirmarDesactivar(b)"
-                />
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr>
-        </ng-template>
-      </p-table>
+      <div class="surface-panel">
+        <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>{{ common.CODE }}</th>
+              <th>{{ common.NAME }}</th>
+              <th>{{ ui.ADDRESS }}</th>
+              <th>{{ ui.CITY }}</th>
+              <th>{{ ui.COUNTRY }}</th>
+              <th>
+                {{ ui.FINISHED_PRODUCT_SHORT }}
+                <i class="pi pi-info-circle info-icon" [pTooltip]="ui.FINISHED_PRODUCT_TOOLTIP" tooltipPosition="top"></i>
+              </th>
+              <th>
+                {{ ui.CONSIGNMENT }}
+                <i class="pi pi-info-circle info-icon" [pTooltip]="ui.CONSIGNMENT_TOOLTIP" tooltipPosition="top"></i>
+              </th>
+              <th style="width: 6rem"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-b>
+            <tr>
+              <td><code>{{ b.codigo }}</code></td>
+              <td>{{ b.nombre }}</td>
+              <td>{{ b.direccionLabel }}</td>
+              <td>{{ b.ciudadLabel }}</td>
+              <td>{{ b.paisLabel }}</td>
+              <td>{{ b.productoTerminadoLabel }}</td>
+              <td>{{ b.consignacionLabel }}</td>
+              <td>
+                <div class="action-buttons">
+                  <p-button
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    [rounded]="true"
+                    severity="secondary"
+                    [pTooltip]="common.EDIT"
+                    tooltipPosition="top"
+                    (onClick)="abrirEdicion(b)"
+                  />
+                  <p-button
+                    icon="pi pi-trash"
+                    [text]="true"
+                    [rounded]="true"
+                    severity="danger"
+                    [pTooltip]="common.DEACTIVATE"
+                    tooltipPosition="top"
+                    (onClick)="confirmarDesactivar(b)"
+                  />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
     }
 
     <p-dialog

@@ -16,6 +16,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { LoteService } from '@core/services';
 import { ALMACENES_UI, UI_MESSAGES } from '@core/constants';
 import { LoteResponse, ActualizarLoteRequest } from '@core/models';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
@@ -45,7 +46,7 @@ const DIAS_ALERTA = 30;
   selector: 'app-lotes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, 
+  imports: [FormFieldComponent, ProductoLabelComponent, 
     ReactiveFormsModule,
     TableModule, TagModule, ButtonModule, SelectModule, DialogModule,
     ConfirmDialogModule, InputTextModule, TextareaModule,
@@ -97,57 +98,59 @@ const DIAS_ALERTA = 30;
         [text]="soloVencer() ? ui.EMPTY_EXPIRING(DIAS_ALERTA) : ui.EMPTY"
       />
     } @else {
-      <p-table
-        [value]="rows()"
-        [rowHover]="true"
-        styleClass="p-datatable-sm"
-        sortField="fechaVencimiento"
-        [sortOrder]="1"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th pSortableColumn="numeroLote">{{ ui.NUMBER_COLUMN }} <p-sortIcon field="numeroLote" /></th>
-            <th>{{ ui.PRODUCT_COLUMN }}</th>
-            <th pSortableColumn="fechaVencimiento">{{ ui.EXPIRY_COLUMN }} <p-sortIcon field="fechaVencimiento" /></th>
-            <th>{{ ui.STATUS }}</th>
-            <th>{{ ui.NOTES }}</th>
-            <th style="width: 5rem"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-l>
-          <tr [class.row-alert]="l.proximoAVencer">
-            <td><code>{{ l.numeroLote }}</code></td>
-            <td>{{ l.productoId }}</td>
-            <td>
-              <span [class.text-warn]="l.proximoAVencer">
-                {{ l.fechaVencimientoLabel }}
-                @if (l.proximoAVencer) {
-                  <i class="pi pi-exclamation-triangle" style="margin-left: 0.3rem; color: var(--p-orange-500)"></i>
-                }
-              </span>
-            </td>
-            <td>
-              <p-tag [value]="l.estado" [severity]="l.estadoSeverity" />
-            </td>
-            <td class="notes-cell">{{ l.notas || '—' }}</td>
-            <td>
-              <p-button
-                icon="pi pi-pencil"
-                [text]="true"
-                [rounded]="true"
-                severity="secondary"
-                [pTooltip]="ui.EDIT_ACTION"
-                [ariaLabel]="ui.EDIT_ACTION"
-                tooltipPosition="top"
-                (onClick)="abrirEdicion(l)"
-              />
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr>
-        </ng-template>
-      </p-table>
+      <div class="surface-panel">
+        <p-table
+          [value]="rows()"
+          [rowHover]="true"
+          styleClass="p-datatable-sm"
+          sortField="fechaVencimiento"
+          [sortOrder]="1"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th pSortableColumn="numeroLote">{{ ui.NUMBER_COLUMN }} <p-sortIcon field="numeroLote" /></th>
+              <th>{{ ui.PRODUCT_COLUMN }}</th>
+              <th pSortableColumn="fechaVencimiento">{{ ui.EXPIRY_COLUMN }} <p-sortIcon field="fechaVencimiento" /></th>
+              <th>{{ ui.STATUS }}</th>
+              <th>{{ ui.NOTES }}</th>
+              <th style="width: 5rem"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-l>
+            <tr [class.row-alert]="l.proximoAVencer">
+              <td><code>{{ l.numeroLote }}</code></td>
+              <td><app-producto-label [id]="l.productoId" /></td>
+              <td>
+                <span [class.text-warn]="l.proximoAVencer">
+                  {{ l.fechaVencimientoLabel }}
+                  @if (l.proximoAVencer) {
+                    <i class="pi pi-exclamation-triangle" style="margin-left: 0.3rem; color: var(--p-orange-500)"></i>
+                  }
+                </span>
+              </td>
+              <td>
+                <p-tag [value]="l.estado" [severity]="l.estadoSeverity" />
+              </td>
+              <td class="notes-cell">{{ l.notas || '—' }}</td>
+              <td>
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  [pTooltip]="ui.EDIT_ACTION"
+                  [ariaLabel]="ui.EDIT_ACTION"
+                  tooltipPosition="top"
+                  (onClick)="abrirEdicion(l)"
+                />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
     }
 
     <p-dialog

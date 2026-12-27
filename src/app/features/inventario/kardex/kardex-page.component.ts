@@ -10,9 +10,11 @@ import { MessageModule } from 'primeng/message';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
+import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
-import { KardexService, BodegaService, SessionService } from '@core/services';
-import { BodegaResponse, OperacionResponse, PaginaResponse } from '@core/models';
+import { KardexService, SessionService } from '@core/services';
+import { OperacionResponse, PaginaResponse } from '@core/models';
 
 type KardexTagSeverity = 'success' | 'danger' | 'info';
 
@@ -22,8 +24,6 @@ type KardexRow = OperacionResponse & {
   cantidadLabel: string;
   precioUnitarioLabel: string | number;
   numeroLoteLabel: string;
-  referenciaLabel: string;
-  bodegaLabel: string;
 };
 
 const PAGE_SIZE = 20;
@@ -31,7 +31,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-kardex-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProductoPickerComponent, ProductoLabelComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
+  imports: [ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
   template: `
     <div class="page-header">
       <div>
@@ -58,9 +58,6 @@ const PAGE_SIZE = 20;
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
     }
-    @if (bodegasError()) {
-      <p-message severity="warn" [text]="bodegasError()!" />
-    }
 
     <p-table
       [value]="rows()"
@@ -82,7 +79,7 @@ const PAGE_SIZE = 20;
             <th>{{ ui.COLUMNS.TYPE }}</th>
             <th>{{ ui.COLUMNS.BARCODE }}</th>
             <th>{{ ui.COLUMNS.PRODUCT }}</th>
-            <th>{{ ui.COLUMNS.BODEGA }}</th>
+            <th>{{ ui.COLUMNS.LOCATION }}</th>
             <th style="text-align:right">{{ ui.COLUMNS.QUANTITY }}</th>
             <th style="text-align:right">{{ ui.COLUMNS.PRICE }}</th>
             <th>{{ ui.COLUMNS.LOT }}</th>
@@ -95,13 +92,13 @@ const PAGE_SIZE = 20;
             <td><p-tag [value]="op.tipoLabel" [severity]="op.cantidadSeverity" /></td>
             <td><code>{{ op.codigoBarras }}</code></td>
             <td><app-producto-label [id]="op.productoId" /></td>
-            <td>{{ op.bodegaLabel }}</td>
+            <td><app-location-label [bodegaId]="op.bodegaId" [ubicacionId]="op.ubicacionId" /></td>
             <td style="text-align:right;font-weight:600" [class.positive]="op.cantidad > 0" [class.negative]="op.cantidad < 0">
               {{ op.cantidadLabel }}
             </td>
             <td style="text-align:right">{{ op.precioUnitarioLabel }}</td>
             <td>{{ op.numeroLoteLabel }}</td>
-            <td>{{ op.referenciaLabel }}</td>
+            <td><app-document-ref [type]="op.tipoReferencia" [id]="op.referenciaId" /></td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
@@ -127,9 +124,6 @@ export class KardexPageComponent implements OnInit {
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly catalogReadable = inject(SessionService).canReadCatalog();
   private readonly requests = new Subject<number>();
-  private readonly bodegaService = inject(BodegaService);
-  readonly bodegas = signal<BodegaResponse[]>([]);
-  readonly bodegaNames = computed(() => new Map(this.bodegas().map(b => [b.id, `${b.codigo} · ${b.nombre}`])));
   readonly productoControl = new FormControl<number | null>(null);
   readonly datos = signal<PaginaResponse<OperacionResponse>>({
     contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
@@ -142,14 +136,11 @@ export class KardexPageComponent implements OnInit {
       cantidadLabel: `${item.cantidad > 0 ? '+' : ''}${item.cantidad}`,
       precioUnitarioLabel: item.precioUnitario ?? this.emptyValue,
       numeroLoteLabel: item.numeroLote || this.emptyValue,
-      bodegaLabel: this.bodegaNames().get(item.bodegaId) ?? `#${item.bodegaId}`,
-      referenciaLabel: item.tipoReferencia ? `${this.ui.REFERENCE_LABELS[item.tipoReferencia] ?? item.tipoReferencia} #${item.referenciaId}` : this.emptyValue,
     }))
   );
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
-  readonly bodegasError = signal<string | null>(null);
   readonly codigoBarrasControl = new FormControl('', { nonNullable: true });
 
   constructor() {
@@ -176,10 +167,6 @@ export class KardexPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.bodegaService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: b => this.bodegas.set(b),
-      error: () => this.bodegasError.set(this.ui.BODEGAS_ERROR),
-    });
     this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cargar());
     this.cargar();
   }

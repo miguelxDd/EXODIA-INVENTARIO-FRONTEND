@@ -46,7 +46,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
           <app-form-section heading="Datos del ajuste">
             <div class="form-grid">
               <app-form-field [label]="form_.BODEGA" for="aj-bodega" [control]="form.controls.bodegaId">
-                <p-select inputId="aj-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                <p-select inputId="aj-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" appendTo="body" [emptyMessage]="form_.NO_BODEGAS" />
               </app-form-field>
               <app-form-field [label]="ui.TYPE" for="aj-tipo">

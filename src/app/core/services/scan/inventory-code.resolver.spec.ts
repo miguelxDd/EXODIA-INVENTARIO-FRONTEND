@@ -15,26 +15,25 @@ describe('InventoryCodeResolver', () => {
     });
     let destination: unknown;
     TestBed.inject(InventoryCodeResolver).resolve(reading.codigo).subscribe(d => (destination = d));
-    return destination as { commands: string[]; queryParams?: Record<string, number>; label: string };
+    return destination as { commands: string[]; queryParams?: Record<string, number | string>; label: string };
   }
 
-  it('opens the structure with the node selected when a shelf is read', () => {
+  it('opens the stock of a shelf when its label is read', () => {
     const destination = resolve({ tipo: 'ESTANTE', id: 12, codigo: 'B1-Z01-P03-E02', descripcion: 'Bodega · Estante E02', bodegaId: 1 });
-    expect(destination.commands).toEqual(['/catalogos', 'estructura']);
-    expect(destination.queryParams).toEqual({ bodegaId: 1, nodoId: 12 });
+    expect(destination.commands).toEqual(['/inventario', 'existencias']);
+    expect(destination.queryParams).toEqual(jasmine.objectContaining({ tipo: 'ESTANTE', id: 12 }));
     expect(destination.label).toContain('Estante');
   });
 
-  for (const tipo of ['ZONA', 'PASILLO', 'NIVEL'] as const) {
-    it(`routes ${tipo} readings to the structure`, () => {
+  for (const tipo of ['BODEGA', 'ZONA', 'PASILLO', 'NIVEL', 'UBICACION', 'LOTE'] as const) {
+    it(`routes ${tipo} readings to the stock by location`, () => {
       const destination = resolve({ tipo, id: 3, codigo: 'X', descripcion: 'x', bodegaId: 2 });
-      expect(destination.commands).toEqual(['/catalogos', 'estructura']);
+      expect(destination.commands).toEqual(['/inventario', 'existencias']);
     });
   }
 
-  it('keeps sending locations to the locations screen', () => {
-    const destination = resolve({ tipo: 'UBICACION', id: 7, codigo: 'U', descripcion: 'u', bodegaId: 1 });
-    expect(destination.commands).toEqual(['/catalogos', 'ubicaciones']);
-    expect(destination.queryParams).toEqual({ bodegaId: 1, id: 7 });
+  it('keeps sending containers to the stock screen', () => {
+    const destination = resolve({ tipo: 'CONTENEDOR', id: 7, codigo: 'C7', descripcion: 'c', bodegaId: 1 });
+    expect(destination.commands).toEqual(['/inventario', 'stock']);
   });
 });

@@ -1,3 +1,5 @@
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +18,7 @@ import { Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { lineIssues } from './line-checks';
 import {
-  AccionVenta, BodegaService, ProductoCacheService, SessionService, TerceroService, VentaService,
+  AccionVenta, ProductoCacheService, SessionService, VentaService,
 } from '@core/services';
 import { DtePrintComponent } from '@shared/components/dte-print/dte-print.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -28,7 +30,7 @@ import { UiError, serverDetail } from './venta-utils';
   selector: 'app-venta-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
   ],
@@ -101,8 +103,8 @@ import { UiError, serverDetail } from './venta-utils';
         }
 
         <dl class="summary">
-          <div><dt>{{ ui.CUSTOMER }}</dt><dd>{{ customerName() }}</dd></div>
-          <div><dt>{{ ui.WAREHOUSE }}</dt><dd>{{ warehouseName() }}</dd></div>
+          <div><dt>{{ ui.CUSTOMER }}</dt><dd><app-tercero-label [id]="s.clienteId" /></dd></div>
+          <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-bodega-label [id]="s.bodegaId" /></dd></div>
           <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ documentLabel() }}</dd></div>
           <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
           @if (s.despachadaEn) { <div><dt>{{ ui.DISPATCHED_AT }}</dt><dd>{{ s.despachadaEn | isoDate }}</dd></div> }
@@ -223,8 +225,6 @@ import { UiError, serverDetail } from './venta-utils';
 export class VentaDetailPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
-  private readonly terceros = inject(TerceroService);
-  private readonly bodegas = inject(BodegaService);
   private readonly productCache = inject(ProductoCacheService);
   private readonly confirm = inject(ConfirmationService);
   private readonly toast = inject(MessageService);
@@ -255,8 +255,6 @@ export class VentaDetailPageComponent {
   readonly justInvoiced = signal(false);
   readonly pdfLoading = signal(false);
   readonly pdfNotice = signal<string | null>(null);
-  readonly customerName = signal<string>(VENTAS_UI.COMMON.NO_VALUE);
-  readonly warehouseName = signal<string>(VENTAS_UI.COMMON.NO_VALUE);
 
   readonly checking = signal(false);
   readonly checkFailed = signal(false);
@@ -454,19 +452,5 @@ export class VentaDetailPageComponent {
 
   private resolveNames(sale: Venta): void {
     this.productCache.ensure(sale.lineas.map(l => l.productoId));
-    this.customerName.set(`#${sale.clienteId}`);
-    this.warehouseName.set(`#${sale.bodegaId}`);
-    if (this.session.canReadCatalog()) {
-      this.terceros.obtenerPorId(sale.clienteId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: t => this.customerName.set(`${t.numDocumento} · ${t.nombre}`),
-        error: () => undefined,
-      });
-    }
-    if (this.session.can('inventario')) {
-      this.bodegas.obtenerPorId(sale.bodegaId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: b => this.warehouseName.set(b.nombre),
-        error: () => undefined,
-      });
-    }
   }
 }

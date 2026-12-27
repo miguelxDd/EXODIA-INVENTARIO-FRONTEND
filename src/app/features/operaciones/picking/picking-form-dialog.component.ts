@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -7,10 +7,13 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { Subscription } from 'rxjs';
-import { INVENTARIO_UI, FORM_UI, } from '@core/constants';
+import { Observable, Subscription, map } from 'rxjs';
+import { INVENTARIO_UI, FORM_UI, REFERENCE_UI } from '@core/constants';
 import { CrearOrdenPickingRequest, UnidadResponse } from '@core/models';
-import { PickingService, ProductoService, SessionService, UnidadService, WarehouseCacheService } from '@core/services';
+import {
+  PickingService, ProductoService, SessionService, TerceroCacheService, TransferenciaService, UnidadService, VentaService,
+  WarehouseCacheService,
+} from '@core/services';
 import { bindDefaultUnit } from '@core/utils/default-unit';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -34,6 +37,13 @@ function pickingLine(fb: NonNullableFormBuilder) {
 
 type LineGroup = ReturnType<typeof pickingLine>;
 
+interface ReferenceDocument {
+  id: number;
+  bodegaId: number;
+  label: string;
+  partyId: number | null;
+}
+
 @Component({
   selector: 'app-picking-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,13 +58,15 @@ type LineGroup = ReturnType<typeof pickingLine>;
         <p-message severity="warn" [text]="form_.NEEDS_CATALOGO" />
       } @else if (optionsError() || warehouses.bodegasFailed()) {
         <p-message severity="error" [text]="optionsError() ?? form_.LOAD_OPTIONS_ERROR" />
+        <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadOptions()" />
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" id="picking-form" class="form" novalidate>
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <app-form-section heading="Datos de la orden">
             <div class="form-grid form-grid--3">
               <app-form-field [label]="form_.BODEGA" for="pk-bodega" [control]="form.controls.bodegaId">
-                <p-select inputId="pk-bodega" formControlName="bodegaId" [options]="warehouses.bodegas()" optionLabel="nombre" optionValue="id"
+                <p-select inputId="pk-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
+                  [filter]="true" filterBy="label"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
               <app-form-field [label]="ui.TYPE" for="pk-tipo">
@@ -64,9 +76,17 @@ type LineGroup = ReturnType<typeof pickingLine>;
                 <p-select inputId="pk-reftipo" formControlName="tipoReferencia" [options]="referenceTypes" optionLabel="label" optionValue="value"
                   [showClear]="true" [placeholder]="ui.REFERENCE_NONE" appendTo="body" />
               </app-form-field>
-              @if (hasReference()) {
-                <app-form-field [label]="ui.REFERENCE_ID" for="pk-refid" [control]="form.controls.referenciaId">
-                  <p-inputNumber inputId="pk-refid" formControlName="referenciaId" [min]="1" [useGrouping]="false" />
+              @if (referenceType(); as type) {
+                <app-form-field [label]="ui.REFERENCE_DOCUMENT" for="pk-refid" [control]="form.controls.referenciaId">
+                  @if (documentsError()) {
+                    <p-message severity="error" [text]="ui.REFERENCE_LOAD_ERROR" />
+                    <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small"
+                      (onClick)="loadDocuments(type)" />
+                  } @else {
+                    <p-select inputId="pk-refid" formControlName="referenciaId" [options]="documentOptions()" optionLabel="label" optionValue="id"
+                      [filter]="true" filterBy="label" [placeholder]="ui.REFERENCE_DOCUMENT_PLACEHOLDER" [loading]="documentsLoading()"
+                      [emptyMessage]="ui.REFERENCE_DOCUMENT_EMPTY" appendTo="body" />
+                  }
                 </app-form-field>
               }
               <app-form-field class="span-full" [label]="form_.COMMENTS" for="pk-comentarios" [control]="form.controls.comentarios">
@@ -120,6 +140,10 @@ export class PickingFormDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly formUi = FORM_UI;
   private readonly injector = inject(Injector);
+  private readonly session = inject(SessionService);
+  private readonly ventas = inject(VentaService);
+  private readonly transferencias = inject(TransferenciaService);
+  private readonly terceros = inject(TerceroCacheService);
   private readonly picking = inject(PickingService);
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
@@ -132,8 +156,10 @@ export class PickingFormDialogComponent {
   readonly form_ = FORM;
   readonly common = INVENTARIO_UI.COMMON;
   readonly types = [...UI.TYPES];
-  readonly referenceTypes = Object.entries(INVENTARIO_UI.KARDEX.REFERENCE_LABELS).map(([value, label]) => ({ value, label }));
-  readonly catalogoAvailable = inject(SessionService).canReadCatalog();
+  // Only documents that can be picked from a list are offered; nobody types an identifier.
+  readonly referenceTypes = (this.session.can('ventas') ? ['VENTA', 'TRANSFERENCIA'] : ['TRANSFERENCIA'])
+    .map(value => ({ value, label: REFERENCE_UI.DOCUMENT_LABELS[value] }));
+  readonly catalogoAvailable = this.session.canReadCatalog();
 
   readonly unidades = signal<(UnidadResponse & { label: string })[]>([]);
   readonly loadingOptions = signal(false);
@@ -141,7 +167,16 @@ export class PickingFormDialogComponent {
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
   readonly bodegaId = signal<number | null>(null);
-  readonly hasReference = signal(false);
+  readonly referenceType = signal<string | null>(null);
+  readonly documentsLoading = signal(false);
+  readonly documentsError = signal(false);
+  private readonly documents = signal<ReferenceDocument[]>([]);
+  readonly documentOptions = computed(() => this.documents()
+    .filter(d => this.bodegaId() === null || d.bodegaId === this.bodegaId())
+    .map(d => {
+      const party = d.partyId === null ? null : this.terceros.state(d.partyId);
+      return { id: d.id, label: party?.status === 'ready' ? `${d.label} · ${party.value.nombre}` : d.label };
+    }));
 
   readonly form = this.fb.group({
     bodegaId: new FormControl<number | null>(null, Validators.required),
@@ -163,10 +198,12 @@ export class PickingFormDialogComponent {
       this.lines.controls.forEach(l => l.controls.contenedorId.setValue(null));
     });
     this.form.controls.tipoReferencia.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(type => {
-      this.hasReference.set(type != null);
+      this.referenceType.set(type);
+      this.documents.set([]);
+      this.form.controls.referenciaId.setValue(null);
+      if (type != null) this.loadDocuments(type);
       const id = this.form.controls.referenciaId;
       id.setValidators(type != null ? [Validators.required, Validators.min(1)] : []);
-      if (type == null) id.setValue(null);
       id.updateValueAndValidity({ emitEvent: false });
     });
   }
@@ -234,11 +271,15 @@ export class PickingFormDialogComponent {
     this.lines.clear();
     this.addLine();
     this.bodegaId.set(null);
-    this.hasReference.set(false);
+    this.referenceType.set(null);
     this.submitError.set(null);
     this.optionsError.set(null);
     this.submission.reset();
-    if (!this.catalogoAvailable) return;
+    if (this.catalogoAvailable) this.loadOptions();
+  }
+
+  loadOptions(): void {
+    this.optionsError.set(null);
     this.warehouses.loadBodegas();
     this.loadingOptions.set(true);
     this.unidadService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -249,6 +290,28 @@ export class PickingFormDialogComponent {
       error: err => {
         this.loadingOptions.set(false);
         this.optionsError.set(inventarioErrorMessage(err, FORM.LOAD_OPTIONS_ERROR));
+      },
+    });
+  }
+
+  loadDocuments(type: string): void {
+    this.documentsLoading.set(true);
+    this.documentsError.set(false);
+    const request$: Observable<ReferenceDocument[]> = type === 'VENTA'
+      ? this.ventas.listar({ estado: 'CONFIRMADA', tamano: 100 }).pipe(map(page => page.contenido.map(v => (
+        { id: v.id, bodegaId: v.bodegaId, label: v.numero, partyId: v.clienteId }))))
+      : this.transferencias.listar(0, 100).pipe(map(page => page.contenido.map(t => (
+        { id: t.id, bodegaId: t.bodegaOrigenId, label: `${t.numeroTransferencia} · ${t.bodegaOrigenCodigo} → ${t.bodegaDestinoCodigo}`, partyId: null }))));
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: documents => {
+        if (this.referenceType() !== type) return;
+        this.documents.set(documents);
+        this.terceros.ensure(documents.flatMap(d => d.partyId === null ? [] : [d.partyId]));
+        this.documentsLoading.set(false);
+      },
+      error: () => {
+        this.documentsError.set(true);
+        this.documentsLoading.set(false);
       },
     });
   }

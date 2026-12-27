@@ -86,7 +86,7 @@ export const IMPORTACION_UI = {
     EMPTY_HINT: 'Empieza una nueva importación para cargar tus datos.',
     EMPTY_FILTERED_HINT: 'Prueba con otro estado o tipo.',
     LOAD_ERROR: 'No se pudo cargar el historial. Revisa tu conexión e inténtalo de nuevo.',
-    COLUMNS: { ID: 'N.º', TYPE: 'Tipo', FILE: 'Archivo', STATE: 'Estado', PROGRESS: 'Avance', DATE: 'Fecha' },
+    COLUMNS: { TYPE: 'Tipo', FILE: 'Archivo', STATE: 'Estado', PROGRESS: 'Avance', DATE: 'Fecha' },
     PROGRESS_OF: (done: number, total: number) => `${done} de ${total}`,
   },
   NEW: {
@@ -146,13 +146,13 @@ export const IMPORTACION_UI = {
     ERROR_DEFAULT: 'No se pudo validar el archivo. Inténtalo de nuevo.',
   },
   DETAIL: {
-    TITLE: (id: number) => `Importación n.º ${id}`,
+    TITLE: (type: string) => `Importación de ${type.toLowerCase()}`,
     BACK: 'Volver al historial',
     NOT_FOUND: 'No encontramos esta importación en la empresa activa.',
     LOAD_ERROR: 'No se pudo cargar la importación. Revisa tu conexión e inténtalo de nuevo.',
     ADMIN_NOTE: 'Crear productos y terceros exige ser administrador de la empresa. Si no lo eres, las filas fallarán con un error de permisos.',
     ADMIN_WARN: 'Tu cuenta no es administradora: las filas se rechazarán por permisos al procesar. Pide a un administrador que la procese.',
-    REPEATED: (id: number) => `Este archivo ya se cargó antes en la importación n.º ${id}. Si lo procesas, las filas ya migradas se omitirán.`,
+    REPEATED: 'Este archivo ya se cargó antes. Si lo procesas, las filas ya migradas se omitirán.',
     REPEATED_OPEN: 'Abrir la anterior',
     WARNINGS_TITLE: 'Avisos de la lectura',
     INVALID_NOTE: 'Las filas inválidas no se procesarán. Descarga el informe, corrige el archivo y súbelo de nuevo, o procesa solo las filas listas.',
@@ -194,7 +194,7 @@ export const IMPORTACION_UI = {
     ROWS_EMPTY_HINT: 'Cambia el filtro para ver otras filas.',
     ROWS_ERROR: 'No se pudieron cargar las filas. Inténtalo de nuevo.',
     COLUMNS: { ROW: 'Fila', STATE: 'Estado', DATA: 'Datos', ERRORS: 'Errores', DEST: 'Resultado en destino', ATTEMPTS: 'Intentos' },
-    CREATED_ID: (id: number) => `Creado con id ${id}`,
+    CREATED: 'Creado',
     META: { TYPE: 'Tipo', FILE: 'Archivo', FORMAT: 'Formato', SIZE: 'Tamaño', DATE: 'Creada' },
   },
 } as const;

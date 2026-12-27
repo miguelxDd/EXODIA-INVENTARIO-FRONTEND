@@ -33,6 +33,7 @@ export const API = {
   REPORTES: '/api/v1/reportes',
   VENTAS_AJUSTE: '/api/v1/ventas-ajustes',
   LECTURAS: '/api/v1/lecturas',
+  EXISTENCIAS: '/api/v1/existencias',
   ESTRUCTURA: '/api/v1/estructura',
 
   EMPRESAS: '/api/v1/configuracion/empresas',

@@ -128,7 +128,7 @@ export class SwitchCompanyDialogComponent {
     try {
       const current = this.session.companyId();
       const companies = await this.session.companies();
-      this.options.set(companies.filter(id => id !== current).map(id => ({ label: this.ui.COMPANY_FALLBACK(id), value: id })));
+      this.options.set(companies.filter(id => id !== current).map((id, i) => ({ label: this.ui.OTHER_COMPANY(i + 1), value: id })));
     } catch {
       this.error.set(this.ui.SWITCH_LOADING_ERROR);
     } finally {

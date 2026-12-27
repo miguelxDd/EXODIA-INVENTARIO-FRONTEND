@@ -1,0 +1,211 @@
+<div class="page-header">
+  <div class="heading">
+    <h1>{{ title() }}</h1>
+    @if (sheet(); as data) {
+      <app-location-path [segments]="path()" [navigable]="true" (segmentSelected)="openSegment($event)" />
+      <p><code>{{ data.alcance.codigo }}</code></p>
+    } @else {
+      <p>{{ ui.SUBTITLE }}</p>
+    }
+  </div>
+  @if (selection()) {
+    <a pButton class="p-button-text" routerLink="." [queryParams]="{}">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i><span pButtonLabel>{{ ui.BACK }}</span>
+    </a>
+  }
+</div>
+
+<div class="page-toolbar">
+  <p-select class="warehouse" [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" optionValue="id"
+    [filter]="true" filterBy="label" [loading]="warehouses.bodegasLoading()" [placeholder]="ui.WAREHOUSE_PLACEHOLDER"
+    [ariaLabel]="ui.WAREHOUSE" />
+  <form class="code-search" (submit)="searchCode(); $event.preventDefault()">
+    <input pInputText [formControl]="codeControl" [placeholder]="ui.CODE_PLACEHOLDER" [attr.aria-label]="ui.CODE_LABEL"
+      scanInput (scanned)="searchCode($event)" />
+    <p-button type="submit" icon="pi pi-search" severity="secondary" [ariaLabel]="ui.CODE_SUBMIT" />
+  </form>
+</div>
+
+<app-scan-scope-bar [message]="ui.SCAN_HINT" />
+
+@if (warehouses.bodegasFailed()) {
+  <div class="note" role="alert">
+    <p-message severity="error" [text]="ui.WAREHOUSES_ERROR" />
+    <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true"
+      (onClick)="warehouses.loadBodegas(true)" />
+  </div>
+}
+
+@if (!selection()) {
+  <app-form-section [panel]="true" [level]="2" [heading]="ui.WAREHOUSES_TITLE">
+    @if (warehouses.bodegasLoading()) {
+      <div class="loading-center"><p-progress-spinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
+    } @else if (!warehouses.bodegasFailed()) {
+      <ul class="cards">
+        @for (bodega of warehouses.bodegas(); track bodega.id) {
+          <li>
+            <button type="button" class="card" (click)="open({ tipo: 'BODEGA', id: bodega.id })" [attr.aria-label]="ui.OPEN(bodega.nombre)">
+              <span class="card-type">{{ typeLabels.BODEGA }}</span>
+              <strong>{{ bodega.nombre }}</strong>
+              <code>{{ bodega.codigo }}</code>
+            </button>
+          </li>
+        } @empty {
+          <li class="empty-msg">{{ ui.WAREHOUSES_EMPTY }}</li>
+        }
+      </ul>
+    }
+  </app-form-section>
+} @else if (error()) {
+  <div class="note" role="alert">
+    <p-message severity="error" [text]="error()!" />
+    <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="retry()" />
+  </div>
+} @else if (sheet()) {
+  <div class="sheet" [attr.aria-busy]="loading()">
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.TOTALS_TITLE">
+      <dl class="stats">
+        <div><dt>{{ ui.TOTALS.PRODUCTS }}</dt><dd>{{ sheet()!.totales.productos }}</dd></div>
+        <div><dt>{{ ui.TOTALS.LOTS }}</dt><dd>{{ sheet()!.totales.lotes }}</dd></div>
+        <div><dt>{{ ui.TOTALS.CONTAINERS }}</dt><dd>{{ sheet()!.totales.contenedores }}</dd></div>
+      </dl>
+      @if (expiryCounts().length) {
+        <div class="tags" role="group" [attr.aria-label]="ui.EXPIRY_TITLE">
+          @for (item of expiryCounts(); track item.light) {
+            <p-tag [severity]="item.expirySeverity" [value]="item.expiryLabel + ': ' + item.count" />
+          }
+        </div>
+        <p class="muted">{{ ui.EXPIRY_NOTE(sheet()!.semaforo.diasCritico, sheet()!.semaforo.diasAlerta) }}</p>
+      }
+    </app-form-section>
+
+    @if (children().length) {
+      <app-form-section [panel]="true" [level]="2" [heading]="ui.CHILDREN_TITLE">
+        <ul class="cards">
+          @for (child of children(); track child.tipo + child.id) {
+            <li>
+              <button type="button" class="card" (click)="open(child)" [attr.aria-label]="ui.OPEN(child.title)">
+                <span class="card-type">{{ typeLabels[child.tipo] }}</span>
+                <strong>{{ child.title }}</strong>
+                <span class="muted">{{ child.counts }}</span>
+                <code>{{ child.codigo }}</code>
+              </button>
+            </li>
+          }
+        </ul>
+      </app-form-section>
+    }
+
+    @if (empty()) {
+      <p-message severity="info" [text]="ui.EMPTY" />
+    } @else {
+      <app-form-section [panel]="true" [level]="2" [heading]="ui.PRODUCTS_TITLE">
+        <p-table [value]="products()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '40rem' }">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.COLUMNS.PRODUCT }}</th><th class="num">{{ ui.COLUMNS.QUANTITY }}</th>
+              <th class="num">{{ ui.COLUMNS.AVAILABLE }}</th><th class="num">{{ ui.COLUMNS.RESERVED }}</th>
+              <th>{{ ui.COLUMNS.LOTS }}</th><th class="num">{{ ui.COLUMNS.CONTAINERS }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-p>
+            <tr>
+              <td>
+                <app-producto-label [id]="p.productoId" />
+                @if (p.enTransito > 0) { <div class="muted">{{ ui.IN_TRANSIT((p.enTransito | number: '1.0-4') + ' ' + p.unidad) }}</div> }
+              </td>
+              <td class="num">{{ p.saldo | number: '1.0-4' }} {{ p.unidad }}</td>
+              <td class="num">{{ p.disponible | number: '1.0-4' }} {{ p.unidad }}</td>
+              <td class="num">{{ p.reservado | number: '1.0-4' }} {{ p.unidad }}</td>
+              <td>
+                <ul class="lots">
+                  @for (lot of p.lotes; track lot.numeroLote) {
+                    <li>
+                      <span>{{ ui.LOT(lot.numeroLote) }}: {{ lot.saldo | number: '1.0-4' }} {{ p.unidad }}</span>
+                      @if (lot.fechaVencimiento) {
+                        <span class="muted">{{ ui.EXPIRES((lot.fechaVencimiento | date: 'dd/MM/yyyy') ?? '') }}</span>
+                      }
+                      <p-tag [severity]="lot.expirySeverity" [value]="lot.expiryLabel" />
+                    </li>
+                  } @empty {
+                    <li class="muted">
+                      {{ ui.NO_LOTS }}
+                      @if (p.proximoVencimiento) {
+                        <span>{{ ui.EXPIRES((p.proximoVencimiento | date: 'dd/MM/yyyy') ?? '') }}</span>
+                        <p-tag [severity]="p.expirySeverity" [value]="p.expiryLabel" />
+                      }
+                    </li>
+                  }
+                </ul>
+              </td>
+              <td class="num">{{ p.contenedores }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+        @if (sheet()!.productos.totalElementos > productPageSize) {
+          <p-paginator [rows]="productPageSize" [first]="productPage() * productPageSize"
+            [totalRecords]="sheet()!.productos.totalElementos" (onPageChange)="onProductPage($event)" />
+        }
+      </app-form-section>
+
+      @if (containers().length) {
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.CONTAINERS_TITLE">
+          <p-table [value]="containers()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '52rem' }">
+            <ng-template #header>
+              <tr>
+                <th>{{ ui.COLUMNS.CONTAINER }}</th><th>{{ ui.COLUMNS.PRODUCT }}</th><th>{{ ui.COLUMNS.LOT }}</th>
+                <th>{{ ui.COLUMNS.EXPIRY }}</th><th class="num">{{ ui.COLUMNS.QUANTITY }}</th>
+                <th>{{ ui.COLUMNS.LOCATION }}</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-c>
+              <tr>
+                <td><code>{{ c.codigoBarras }}</code></td>
+                <td><app-producto-label [id]="c.productoId" /></td>
+                <td>{{ c.numeroLote || common.EMPTY_VALUE }}</td>
+                <td>
+                  @if (c.fechaVencimiento) {
+                    {{ c.fechaVencimiento | date: 'dd/MM/yyyy' }}
+                    <p-tag [severity]="c.expirySeverity" [value]="c.expiryLabel" />
+                  } @else { {{ common.EMPTY_VALUE }} }
+                </td>
+                <td class="num">{{ c.saldo | number: '1.0-4' }} {{ c.unit }}</td>
+                <td><app-location-label [bodegaId]="c.bodegaId" [ubicacionId]="c.ubicacionId" [after]="sheet()!.alcance" /></td>
+              </tr>
+            </ng-template>
+          </p-table>
+          @if (sheet()!.contenedores.totalElementos > containerPageSize) {
+            <p-paginator [rows]="containerPageSize" [first]="containerPage() * containerPageSize"
+              [totalRecords]="sheet()!.contenedores.totalElementos" (onPageChange)="onContainerPage($event)" />
+          }
+        </app-form-section>
+      }
+    }
+
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.MOVEMENTS_TITLE">
+      <p-table [value]="movements()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '44rem' }">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.DATE }}</th><th>{{ ui.COLUMNS.TYPE }}</th><th>{{ ui.COLUMNS.PRODUCT }}</th>
+            <th>{{ ui.COLUMNS.CONTAINER }}</th><th class="num">{{ ui.COLUMNS.MOVED }}</th><th>{{ ui.COLUMNS.DOCUMENT }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-m>
+          <tr>
+            <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ m.typeLabel }}</td>
+            <td><app-producto-label [id]="m.productoId" /></td>
+            <td><code>{{ m.codigoBarras }}</code></td>
+            <td class="num">{{ m.cantidad | number: '1.0-4' }}</td>
+            <td><app-document-ref [type]="m.referenciaTipo" [id]="m.referenciaId" /></td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="6" class="empty-msg">{{ ui.MOVEMENTS_EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+    </app-form-section>
+  </div>
+} @else {
+  <div class="loading-center"><p-progress-spinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
+}

@@ -6,10 +6,12 @@ import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
+import { ContenedorLabelComponent } from '@shared/components/contenedor-label/contenedor-label.component';
 import { INVENTARIO_UI, SCAN_UI } from '@core/constants';
 import { ConteoFisicoResponse, ScanScopeVerdict } from '@core/models';
 import { Observable, catchError, concatMap, from, map, of, takeWhile } from 'rxjs';
-import { ContenedorCacheService, ConteoFisicoService, ScanHandlerService, ScanScopeService, WarehouseCacheService } from '@core/services';
+import { ConteoFisicoService, ScanHandlerService, ScanScopeService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -29,13 +31,13 @@ interface PendingCount {
 @Component({
   selector: 'app-conteo-detail-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
+  imports: [BodegaLabelComponent, ContenedorLabelComponent, FormFieldComponent, ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
     ScanScopeBarComponent, ScanInputDirective],
   template: `
     <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="dialog-lg">
       @if (conteo(); as c) {
         <div class="form">
-          <p class="muted">{{ bodegaLabel() }} · {{ stateLabel() }}</p>
+          <p class="muted"><app-bodega-label [id]="c.bodegaId" /> · {{ stateLabel() }}</p>
           <h3 class="section-title">{{ ui.LINES }}</h3>
           <p-table [value]="c.lineas" styleClass="p-datatable-sm" dataKey="id">
             <ng-template pTemplate="header">
@@ -48,7 +50,7 @@ interface PendingCount {
             </ng-template>
             <ng-template pTemplate="body" let-l>
               <tr>
-                <td><code>{{ containers.codeOf(l.contenedorId) }}</code></td>
+                <td><app-contenedor-label [id]="l.contenedorId" /></td>
                 <td class="num">{{ l.cantidadSistema }}</td>
                 <td class="num">{{ l.cantidadContada }}</td>
                 <td class="num">{{ l.diferencia }}</td>
@@ -129,8 +131,6 @@ export class ConteoDetailDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly conteos = inject(ConteoFisicoService);
-  private readonly warehouses = inject(WarehouseCacheService);
-  readonly containers = inject(ContenedorCacheService);
   private readonly scanScopes = inject(ScanScopeService);
   private readonly counting = inject(CountScanService);
   readonly scanHandler = inject(ScanHandlerService);
@@ -148,7 +148,6 @@ export class ConteoDetailDialogComponent {
 
   readonly editable = computed(() => this.conteo()?.estado === 'EN_PROGRESO');
   readonly title = computed(() => `${UI.COUNT_TITLE} ${this.conteo()?.numeroConteo ?? ''}`.trim());
-  readonly bodegaLabel = computed(() => this.warehouses.bodegaLabel(this.conteo()?.bodegaId));
   readonly stateLabel = computed(() => UI.STATE_LABELS[this.conteo()?.estado ?? ''] ?? this.conteo()?.estado ?? '');
 
   readonly form = this.fb.group({

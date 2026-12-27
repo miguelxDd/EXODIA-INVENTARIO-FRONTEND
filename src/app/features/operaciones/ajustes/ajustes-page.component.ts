@@ -6,7 +6,9 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { AjusteService, WarehouseCacheService } from '@core/services';
 import { AjusteResponse, PaginaResponse } from '@core/models';
@@ -15,7 +17,6 @@ import { AjusteFormDialogComponent } from './ajuste-form-dialog.component';
 type AjusteRow = AjusteResponse & {
   lineCount: number;
   motivoLabel: string;
-  bodegaLabel: string;
 };
 
 const PAGE_SIZE = 20;
@@ -23,7 +24,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ajustes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
+  imports: [BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -44,10 +45,20 @@ const PAGE_SIZE = 20;
       <p-message severity="success" [text]="feedback()!" />
     }
 
+    @if (focus.error()) {
+      <p-message severity="error" [text]="focus.error()!" />
+    }
+    @if (focus.document(); as focused) {
+      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroAjuste)" />
+      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+    }
+
     <p-table
+        dataKey="id"
+        [expandedRowKeys]="focusedKeys()"
+        [paginator]="!focus.document()"
         [value]="rows()"
         [loading]="cargando()"
-        [paginator]="true"
         [rows]="pageSize"
         [first]="currentPage() * pageSize"
         [totalRecords]="datos().totalElementos"
@@ -56,7 +67,6 @@ const PAGE_SIZE = 20;
         [showCurrentPageReport]="true"
         currentPageReportTemplate="{first} - {last} de {totalRecords}"
         [rowHover]="true"
-        dataKey="id"
         styleClass="p-datatable-sm"
       >
         <ng-template pTemplate="header">
@@ -79,7 +89,7 @@ const PAGE_SIZE = 20;
             </td>
             <td><code>{{ a.numeroAjuste }}</code></td>
             <td>{{ a.tipoAjusteNombre }}</td>
-            <td>{{ a.bodegaLabel }}</td>
+            <td><app-bodega-label [id]="a.bodegaId" /></td>
             <td>{{ a.motivoLabel }}</td>
             <td><p-tag [value]="a.estado" severity="info" /></td>
             <td>{{ a.lineCount }}</td>
@@ -146,12 +156,21 @@ export class AjustesPageComponent implements OnInit {
   readonly datos = signal<PaginaResponse<AjusteResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
+  readonly focus = focusedDocument(id => this.ajusteService.obtenerPorId(id));
+  readonly focusUi = INVENTARIO_UI.FOCUS;
+  private readonly source = computed(() => {
+    const focused = this.focus.document();
+    return focused ? [focused] : this.datos().contenido;
+  });
+  readonly focusedKeys = computed<Record<string, boolean>>(() => {
+    const focused = this.focus.document();
+    return focused ? { [focused.id]: true } : {};
+  });
   readonly rows = computed<AjusteRow[]>(() =>
-    this.datos().contenido.map(item => ({
+    this.source().map(item => ({
       ...item,
       lineCount: item.lineas?.length ?? 0,
       motivoLabel: item.motivo || this.emptyValue,
-      bodegaLabel: this.warehouses.bodegaLabel(item.bodegaId),
     }))
   );
   readonly cargando = signal(false);

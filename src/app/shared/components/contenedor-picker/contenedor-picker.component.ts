@@ -4,9 +4,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
-import { INVENTARIO_UI } from '@core/constants';
+import { INVENTARIO_UI, REFERENCE_UI } from '@core/constants';
+import { pathText } from '@core/utils/location-path';
 import { ContenedorStockResponse } from '@core/models';
-import { ContenedorCacheService, ProductoCacheService } from '@core/services';
+import { ContenedorCacheService, ProductoCacheService, WarehouseCacheService } from '@core/services';
 
 const UI = INVENTARIO_UI.CONTENEDOR_PICKER;
 
@@ -48,6 +49,7 @@ interface ContenedorQuery {
 export class ContenedorPickerComponent implements ControlValueAccessor {
   private readonly containers = inject(ContenedorCacheService);
   private readonly productos = inject(ProductoCacheService);
+  private readonly warehouses = inject(WarehouseCacheService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queries = new Subject<ContenedorQuery>();
   private externallyDisabled = false;
@@ -66,12 +68,15 @@ export class ContenedorPickerComponent implements ControlValueAccessor {
   readonly failed = signal(false);
 
   readonly options = computed(() => {
-    const names = this.productos.entries();
+    this.productos.entries();
     return this.loaded().map(c => {
-      const product = names.get(c.productoId);
-      const name = product ? `${product.sku} · ${product.nombre}` : `#${c.productoId}`;
+      const product = this.productos.state(c.productoId);
+      const name = product.status === 'ready' ? `${product.value.sku} · ${product.value.nombre}`
+        : product.status === 'loading' ? REFERENCE_UI.LOADING : REFERENCE_UI.PRODUCT_UNAVAILABLE;
+      const path = c.ubicacionId ? this.warehouses.locationPathOf(c.ubicacionId, c.bodegaId) : undefined;
+      const place = path ? ` · ${pathText(path.slice(1))}` : '';
       const lot = c.numeroLote ? ` · ${UI.LOT} ${c.numeroLote}` : '';
-      return { id: c.contenedorId, label: `${c.codigoBarras} · ${name}${lot} · ${UI.STOCK} ${c.stockCantidad}` };
+      return { id: c.contenedorId, label: `${c.codigoBarras} · ${name}${lot} · ${UI.STOCK} ${c.stockCantidad}${place}` };
     });
   });
   readonly emptyMessage = computed(() => this.bodegaId() == null ? UI.NEEDS_BODEGA : this.failed() ? UI.LOAD_ERROR : UI.EMPTY);
@@ -90,6 +95,8 @@ export class ContenedorPickerComponent implements ControlValueAccessor {
       this.loaded.set(list);
       this.loading.set(false);
       this.productos.ensure(list.map(c => c.productoId));
+      this.warehouses.loadBodegas();
+      this.warehouses.ensureLocations(list.map(c => c.bodegaId));
       const current = this.control.value;
       if (current != null && !list.some(c => c.contenedorId === current)) this.control.setValue(null);
     });

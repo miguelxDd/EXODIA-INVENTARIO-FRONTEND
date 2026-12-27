@@ -63,12 +63,11 @@ export const SCAN_UI = {
   },
   DESTINATIONS: {
     CONTENEDOR: 'Stock del contenedor',
-    UBICACION: 'Ubicaciones',
     RECEPCION: 'Recepciones',
     TRANSFERENCIA: 'Transferencias',
     PICKING: 'Picking',
     CONTEO: 'Conteos',
-    NODE: (type: string, code: string) => `${type} ${code} en la estructura`,
+    SCOPE: (type: string, code: string) => `Existencias: ${type.toLowerCase()} ${code}`,
     PRODUCT_STOCK: 'Stock del producto',
     PRODUCT_CARD: 'Ficha del producto',
     PURCHASE_ORDER: (number: string) => `Orden de compra ${number}`,

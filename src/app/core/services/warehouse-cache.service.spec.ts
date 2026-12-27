@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { BodegaResponse, UbicacionResponse } from '@core/models';
+import { BodegaResponse, NodoResponse, UbicacionResponse } from '@core/models';
+import { pathText } from '@core/utils/location-path';
 import { BodegaService } from './bodega.service';
 import { SessionService } from './session.service';
+import { StructureService } from './structure.service';
 import { UbicacionService } from './ubicacion.service';
 import { WarehouseCacheService } from './warehouse-cache.service';
 
@@ -11,29 +13,36 @@ describe('WarehouseCacheService', () => {
   const ubicaciones: UbicacionResponse[] = [{ id: 7, bodegaId: 1, codigo: 'A-01', nombre: 'Pasillo A' }];
   let bodegaService: jasmine.SpyObj<BodegaService>;
   let ubicacionService: jasmine.SpyObj<UbicacionService>;
+  let structureService: jasmine.SpyObj<StructureService>;
 
   beforeEach(() => {
     bodegaService = jasmine.createSpyObj('BodegaService', ['listar']);
     ubicacionService = jasmine.createSpyObj('UbicacionService', ['listarPorBodega']);
+    structureService = jasmine.createSpyObj('StructureService', ['tree']);
+    structureService.tree.and.returnValue(of([]));
     TestBed.configureTestingModule({
       providers: [
         { provide: BodegaService, useValue: bodegaService },
         { provide: UbicacionService, useValue: ubicacionService },
+        { provide: StructureService, useValue: structureService },
         { provide: SessionService, useValue: { companyId: () => 1 } },
       ],
     });
   });
 
-  it('resolves bodega and location labels and falls back to the id', () => {
+  it('names the path of a location and offers bodegas as code and name', () => {
     bodegaService.listar.and.returnValue(of(bodegas));
-    ubicacionService.listarPorBodega.and.returnValue(of(ubicaciones));
+    ubicacionService.listarPorBodega.and.returnValue(of([{ ...ubicaciones[0], nodoId: 5 }]));
+    structureService.tree.and.returnValue(of([{
+      nodo: { id: 5, bodegaId: 1, tipo: 'ZONA', segmento: 'Z01', codigo: 'Z01', nombre: 'Zona A' } as NodoResponse, ubicaciones: 1, hijos: [],
+    }]));
     const cache = TestBed.inject(WarehouseCacheService);
     cache.loadBodegas();
     cache.ensureLocations([1]);
-    expect(cache.bodegaLabel(1)).toBe('B1 · Central');
-    expect(cache.bodegaLabel(2)).toBe('#2');
-    expect(cache.locationLabel(7)).toBe('A-01 · Pasillo A');
-    expect(cache.locationLabel(null)).toBe('-');
+
+    expect(cache.bodegaOptions()).toEqual([{ id: 1, label: 'B1 · Central' }]);
+    expect(pathText(cache.locationPathOf(7, 1)!)).toBe('Bodega Central › Zona A › Ubicación Pasillo A');
+    expect(cache.locationPathOf(8, 1)).toBeUndefined();
   });
 
   it('requests each bodega once and flags a failure', () => {

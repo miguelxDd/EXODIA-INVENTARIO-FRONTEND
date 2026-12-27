@@ -1,7 +1,5 @@
 import { LabelSymbology, NodeType } from '@core/models';
 
-export const STRUCTURE_ROUTE = ['/catalogos', 'estructura'] as const;
-
 export const STRUCTURE_TYPE_LABELS: Readonly<Record<NodeType, string>> = {
   ZONA: 'Zona',
   PASILLO: 'Pasillo',
@@ -64,23 +62,25 @@ export const ESTRUCTURA_UI = {
   LOCATIONS_COUNT: (count: number) => (count === 1 ? '1 ubicación' : `${count} ubicaciones`),
 
   DETAIL: {
+    VIEW_STOCK: 'Ver existencias',
     LOADING: 'Cargando el detalle del nodo',
     LOAD_ERROR: 'No se pudo cargar el detalle del nodo. Reintenta; es posible que ya no exista.',
-    PATH: 'Ruta',
-    SUMMARY: 'Resumen del subárbol',
-    DESCENDANTS: 'Nodos debajo',
+    SUMMARY: 'Resumen',
+    PRODUCTS: 'Productos distintos',
+    LOTS: 'Lotes',
+    CONTAINERS: 'Contenedores',
     LOCATIONS: 'Ubicaciones',
-    CONTAINERS: 'Contenedores con existencia',
-    QUANTITY: 'Cantidad',
-    QUANTITY_NOTE: 'Suma de cantidades en la unidad de cada contenedor; no se convierten entre unidades.',
-    CHILDREN: 'Hijos directos',
-    NO_CHILDREN: 'Este nodo no tiene hijos activos.',
+    STOCK_UNAVAILABLE: 'No se pudieron consultar las existencias de este nodo.',
+    CHILD_COUNTS: (products: number, containers: number) =>
+      `${products} ${products === 1 ? 'producto' : 'productos'} · ${containers} ${containers === 1 ? 'contenedor' : 'contenedores'}`,
+    CHILDREN: 'Dentro de este nodo',
+    NO_CHILDREN: 'No hay niveles activos debajo de este nodo.',
     LOCATIONS_TITLE: 'Ubicaciones',
     DIRECT: 'Solo las de este nodo',
     DESCENDANTS_TOGGLE: 'Incluir las de los nodos de abajo',
     NO_LOCATIONS: 'No hay ubicaciones en este nodo.',
     LOCATIONS_ERROR: 'No se pudieron cargar las ubicaciones del nodo. Reintenta.',
-    LOCATION_COLUMNS: { CODE: 'Código', NAME: 'Nombre', NODE: 'Nodo' },
+    LOCATION_COLUMNS: { LOCATION: 'Ubicación', CONTAINERS: 'Contenedores', PRODUCTS: 'Productos' },
     OPEN_LOCATIONS: 'Abrir en Ubicaciones',
     EDIT: 'Editar',
     DEACTIVATE: 'Desactivar',

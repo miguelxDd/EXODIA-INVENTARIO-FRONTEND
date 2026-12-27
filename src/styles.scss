@@ -1092,3 +1092,11 @@ html.app-dark .drawer-theme-toggle:hover {
 .p-datatable td code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
 
 .focused-row > td { background: var(--p-highlight-background); }
+
+.surface-panel {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+}

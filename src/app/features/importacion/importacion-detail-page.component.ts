@@ -1,3 +1,6 @@
+import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,7 +29,7 @@ const NEEDS_ADMIN = ['PRODUCTOS', 'TERCEROS'];
   selector: 'app-importacion-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [ProductoLabelComponent, TerceroLabelComponent, BodegaLabelComponent, 
     ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, MessageModule, ProgressBarModule,
     ProgressSpinnerModule, SelectModule, TableModule, ToastModule, DatePipe, DecimalPipe, ImportacionEstadoTagComponent,
   ],
@@ -45,7 +48,7 @@ const NEEDS_ADMIN = ['PRODUCTOS', 'TERCEROS'];
     } @else if (data(); as imp) {
       <div class="page-header">
         <div>
-          <h1>{{ ui.TITLE(imp.id) }} <app-importacion-estado-tag [estado]="imp.estado" /></h1>
+          <h1>{{ ui.TITLE(typeLabels[imp.tipo]) }} <app-importacion-estado-tag [estado]="imp.estado" /></h1>
           <p>
             {{ typeLabels[imp.tipo] }} · {{ imp.nombreArchivo }} · {{ imp.formato }} · {{ size(imp.tamanoBytes) }}
             · {{ imp.creadoEn | date: 'dd/MM/yyyy HH:mm' }}
@@ -60,7 +63,7 @@ const NEEDS_ADMIN = ['PRODUCTOS', 'TERCEROS'];
         }
         @if (imp.repetidaDe) {
           <div class="inline">
-            <p-message severity="warn" [text]="ui.REPEATED(imp.repetidaDe)" />
+            <p-message severity="warn" [text]="ui.REPEATED" />
             <p-button [label]="ui.REPEATED_OPEN" icon="pi pi-external-link" severity="secondary" [text]="true"
               [routerLink]="['/importacion', imp.repetidaDe]" />
           </div>
@@ -149,7 +152,15 @@ const NEEDS_ADMIN = ['PRODUCTOS', 'TERCEROS'];
               </td>
               <td class="msg-cell">
                 @if (row.mensajeDestino) { <div>{{ row.mensajeDestino }}</div> }
-                @if (row.idDestino) { <small class="muted">{{ ui.CREATED_ID(row.idDestino) }}</small> }
+                @if (row.idDestino) {
+                  <small class="muted">{{ ui.CREATED }}
+                    @switch (imp.tipo) {
+                      @case ('PRODUCTOS') { <app-producto-label [id]="row.idDestino" /> }
+                      @case ('TERCEROS') { <app-tercero-label [id]="row.idDestino" /> }
+                      @case ('BODEGAS') { <app-bodega-label [id]="row.idDestino" /> }
+                    }
+                  </small>
+                }
               </td>
             </tr>
           </ng-template>
@@ -337,7 +348,7 @@ export class ImportacionDetailPageComponent {
 
   confirmCancel(): void {
     this.confirm.confirm({
-      header: this.ui.TITLE(this.importId),
+      header: this.ui.CANCEL_IMPORT,
       message: this.ui.CONFIRM_CANCEL,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: this.ui.CANCEL_IMPORT,

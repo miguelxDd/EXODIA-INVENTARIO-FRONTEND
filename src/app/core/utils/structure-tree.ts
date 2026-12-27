@@ -1,9 +1,11 @@
 import { TreeNode } from 'primeng/api';
 import { STRUCTURE_TYPE_LABELS, STRUCTURE_TYPE_SEVERITY } from '@core/constants';
+import { nodeSegment, segmentName } from './location-path';
 import { NodoArbolResponse, NodoResponse } from '@core/models';
 
 export interface StructureRow {
   readonly node: NodoResponse;
+  readonly name: string;
   readonly locations: number;
   readonly typeLabel: string;
   readonly typeSeverity: 'info' | 'success' | 'warn' | 'secondary';
@@ -11,12 +13,16 @@ export interface StructureRow {
 
 export type StructureTreeNode = TreeNode<StructureRow>;
 
+const subtreeLocations = (item: NodoArbolResponse): number =>
+  item.hijos.reduce((total, child) => total + subtreeLocations(child), item.ubicaciones);
+
 export function buildTreeNodes(items: readonly NodoArbolResponse[], expanded: ReadonlySet<number>): StructureTreeNode[] {
   return items.map(item => ({
     key: String(item.nodo.id),
     data: {
       node: item.nodo,
-      locations: item.ubicaciones,
+      name: segmentName(nodeSegment(item.nodo)),
+      locations: subtreeLocations(item),
       typeLabel: STRUCTURE_TYPE_LABELS[item.nodo.tipo],
       typeSeverity: STRUCTURE_TYPE_SEVERITY[item.nodo.tipo],
     },

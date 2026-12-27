@@ -4,9 +4,10 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { catchError, of, switchMap, tap } from 'rxjs';
-import { ESTRUCTURA_UI, STRUCTURE_TYPE_LABELS } from '@core/constants';
+import { ESTRUCTURA_UI } from '@core/constants';
 import { NodoArbolResponse, NodoResponse } from '@core/models';
 import { StructureService } from '@core/services';
+import { nodeChains, pathText } from '@core/utils/location-path';
 import { allowedChildTypes } from '@core/utils/structure-hierarchy';
 import { flattenNodes } from '@core/utils/structure-tree';
 
@@ -61,9 +62,10 @@ export class StructureNodePickerComponent implements ControlValueAccessor {
   readonly nodes = computed(() => flattenNodes(this.tree()).filter(({ node }) =>
     !this.onlyWithChildren() || allowedChildTypes(node.tipo).length > 0));
 
-  readonly options = computed(() => this.nodes().map(({ node, depth }) => ({
+  private readonly chains = computed(() => nodeChains(this.tree()));
+  readonly options = computed(() => this.nodes().map(({ node }) => ({
     id: node.id,
-    label: `${'· '.repeat(depth)}${STRUCTURE_TYPE_LABELS[node.tipo]} ${node.codigo}${node.nombre && node.nombre !== node.segmento ? ` · ${node.nombre}` : ''}`,
+    label: `${pathText(this.chains().get(node.id) ?? [])} (${node.codigo})`,
   })));
   readonly emptyMessage = computed(() => (this.failed() ? UI.LOAD_ERROR : UI.EMPTY));
 

@@ -586,7 +586,7 @@ export class LayoutComponent {
   });
 
   readonly quickLinks = computed(() => this.allowedItems().slice(0, 6));
-  readonly companyLabel = computed(() => this.auth.companyName() || this.shellUi.COMPANY_FALLBACK(this.auth.companyId()));
+  readonly companyLabel = computed(() => this.auth.companyName() || this.shellUi.COMPANY_FALLBACK);
   readonly passwordVisible = signal(false);
   readonly switchVisible = signal(false);
   readonly companyCount = signal(0);

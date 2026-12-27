@@ -95,10 +95,10 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             </app-form-field>
             <app-form-field [label]="ui.WAREHOUSE" for="oc-bodega" [control]="form.controls.bodegaDestinoId">
               @if (warehousesFailed()) {
-                <p-inputNumber inputId="oc-bodega" formControlName="bodegaDestinoId" [useGrouping]="false" [min]="1" [placeholder]="ui.WAREHOUSE_ID" />
                 <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
+                <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadWarehouses()" />
               } @else {
-                <p-select inputId="oc-bodega" [options]="warehouses()" formControlName="bodegaDestinoId" optionLabel="nombre" optionValue="id"
+                <p-select inputId="oc-bodega" [options]="warehouseOptions()" [filter]="true" filterBy="label" formControlName="bodegaDestinoId" optionLabel="label" optionValue="id"
                   [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body" [loading]="warehousesLoading()" />
               }
             </app-form-field>
@@ -211,6 +211,7 @@ export class OrdenFormPageComponent {
   readonly warehouses = signal<BodegaResponse[]>([]);
   readonly warehousesLoading = signal(true);
   readonly warehousesFailed = signal(false);
+  readonly warehouseOptions = computed(() => this.warehouses().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
 
   readonly form: OrderForm = new FormGroup({
     proveedorId: new FormControl<number | null>(null, Validators.required),
@@ -359,7 +360,9 @@ export class OrdenFormPageComponent {
     });
   }
 
-  private loadWarehouses(): void {
+  protected loadWarehouses(): void {
+    this.warehousesFailed.set(false);
+    this.warehousesLoading.set(true);
     this.bodegas.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => { this.warehouses.set(list); this.warehousesLoading.set(false); },
       error: () => { this.warehousesFailed.set(true); this.warehousesLoading.set(false); },

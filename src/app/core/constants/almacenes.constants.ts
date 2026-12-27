@@ -1,5 +1,6 @@
 export const ALMACENES_UI = {
   COMMON: {
+    RETRY: 'Reintentar',
     CANCEL: 'Cancelar',
     SAVE: 'Guardar',
     CREATE: 'Crear',
@@ -82,6 +83,7 @@ export const ALMACENES_UI = {
     DEACTIVATED: 'Bodega desactivada',
   },
   UBICACIONES: {
+    PATH_COLUMN: 'Ruta',
     TITLE: 'Ubicaciones',
     SUBTITLE: 'Ubicaciones dentro de cada bodega',
     NEW: 'Nueva ubicación',
@@ -172,7 +174,7 @@ export const ALMACENES_UI = {
     EMPTY_EXPIRING: (days: number) => `No hay lotes próximos a vencer en los próximos ${days} días.`,
     EMPTY: 'No hay lotes registrados para esta empresa.',
     NUMBER_COLUMN: 'N.° de lote',
-    PRODUCT_COLUMN: 'ID de producto',
+    PRODUCT_COLUMN: 'Producto',
     EXPIRY_COLUMN: 'Vence',
     STATUS: 'Estado',
     NOTES: 'Notas',

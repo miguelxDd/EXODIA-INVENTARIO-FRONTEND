@@ -15,8 +15,10 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { UbicacionService, BodegaService, EtiquetaService } from '@core/services';
+import { UbicacionService, BodegaService, EtiquetaService, WarehouseCacheService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
+import { LocationPathComponent } from '@shared/components/location-path/location-path.component';
+import { PathSegment } from '@core/utils/location-path';
 import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
 import { ESTRUCTURA_UI, INVENTARIO_UI, LOCATION_TYPE_OPTIONS, UI_MESSAGES, ZONE_TYPE_OPTIONS, ALMACENES_UI } from '@core/constants';
 import { UbicacionResponse, BodegaResponse, LabelSource, CrearUbicacionRequest, ActualizarUbicacionRequest } from '@core/models';
@@ -51,6 +53,7 @@ type UbicacionForm = FormGroup<{
 
 type UbicacionRow = UbicacionResponse & {
   codigoBarrasLabel: string;
+  ruta: readonly PathSegment[];
   tipoUbicacionLabel: string;
 };
 
@@ -61,7 +64,7 @@ type UbicacionRow = UbicacionResponse & {
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, TableModule, SelectModule, ButtonModule, ConfirmDialogModule,
     DialogModule, InputTextModule, ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
-    InputNumberModule, CheckboxModule, LabelPreviewDialogComponent, StructureNodePickerComponent,
+    InputNumberModule, CheckboxModule, LocationPathComponent, LabelPreviewDialogComponent, StructureNodePickerComponent,
   ],
   template: `
     <p-toast />
@@ -82,9 +85,11 @@ type UbicacionRow = UbicacionResponse & {
 
     <div class="page-toolbar">
       <p-select
-        [options]="bodegas()"
+        [options]="bodegaOptions()"
         [formControl]="bodegaControl"
-        optionLabel="nombre"
+        optionLabel="label"
+        [filter]="true"
+        filterBy="label"
         optionValue="id"
         [placeholder]="ui.SELECT_BODEGA"
         [ariaLabel]="ui.SELECT_BODEGA"
@@ -93,67 +98,70 @@ type UbicacionRow = UbicacionResponse & {
 
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
+      <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="cargar(bodegaControl.value!)" />
     } @else if (!bodegaControl.value) {
       <p-message severity="info" [text]="selectBodegaMessage" />
     } @else if (cargando()) {
       <div class="loading-center"><p-progressSpinner strokeWidth="3" /></div>
     } @else {
-      <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" >
-        <ng-template pTemplate="header">
-          <tr>
-            <th>{{ common.CODE }}</th>
-            <th>{{ common.NAME }}</th>
-            <th>{{ ui.BARCODE_COLUMN }}</th>
-            <th>{{ ui.TYPE_COLUMN }}</th>
-            <th>{{ nodeUi.COLUMN }}</th>
-            <th style="width: 9rem"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-u>
-          <tr [class.focused-row]="u.id === focusedId()">
-            <td><code>{{ u.codigo }}</code></td>
-            <td>{{ u.nombre }}</td>
-            <td>{{ u.codigoBarrasLabel }}</td>
-            <td>{{ u.tipoUbicacionLabel }}</td>
-            <td>{{ u.nodoCodigo || emptyValue }}</td>
-            <td>
-              <div class="action-buttons">
-                <p-button
-                  icon="pi pi-tag"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="secondary"
-                  [ariaLabel]="labelUi.ACTION + ' ' + u.codigo"
-                  [pTooltip]="labelUi.ACTION"
-                  tooltipPosition="top"
-                  (onClick)="abrirEtiqueta(u)"
-                />
-                <p-button
-                  icon="pi pi-pencil"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="secondary"
-                  [pTooltip]="common.EDIT"
-                  tooltipPosition="top"
-                  (onClick)="abrirEdicion(u)"
-                />
-                <p-button
-                  icon="pi pi-trash"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="danger"
-                  [pTooltip]="common.DEACTIVATE"
-                  tooltipPosition="top"
-                  (onClick)="confirmarDesactivar(u)"
-                />
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr>
-        </ng-template>
-      </p-table>
+      <div class="surface-panel">
+        <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>{{ common.CODE }}</th>
+              <th>{{ common.NAME }}</th>
+              <th>{{ ui.BARCODE_COLUMN }}</th>
+              <th>{{ ui.TYPE_COLUMN }}</th>
+              <th>{{ ui.PATH_COLUMN }}</th>
+              <th style="width: 9rem"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-u>
+            <tr [class.focused-row]="u.id === focusedId()">
+              <td><code>{{ u.codigo }}</code></td>
+              <td>{{ u.nombre }}</td>
+              <td>{{ u.codigoBarrasLabel }}</td>
+              <td>{{ u.tipoUbicacionLabel }}</td>
+              <td><app-location-path [segments]="u.ruta" /></td>
+              <td>
+                <div class="action-buttons">
+                  <p-button
+                    icon="pi pi-tag"
+                    [text]="true"
+                    [rounded]="true"
+                    severity="secondary"
+                    [ariaLabel]="labelUi.ACTION + ' ' + u.codigo"
+                    [pTooltip]="labelUi.ACTION"
+                    tooltipPosition="top"
+                    (onClick)="abrirEtiqueta(u)"
+                  />
+                  <p-button
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    [rounded]="true"
+                    severity="secondary"
+                    [pTooltip]="common.EDIT"
+                    tooltipPosition="top"
+                    (onClick)="abrirEdicion(u)"
+                  />
+                  <p-button
+                    icon="pi pi-trash"
+                    [text]="true"
+                    [rounded]="true"
+                    severity="danger"
+                    [pTooltip]="common.DEACTIVATE"
+                    tooltipPosition="top"
+                    (onClick)="confirmarDesactivar(u)"
+                  />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
     }
 
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
@@ -278,6 +286,7 @@ export class UbicacionesPageComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly ubicacionService = inject(UbicacionService);
   private readonly bodegaService = inject(BodegaService);
+  private readonly warehouses = inject(WarehouseCacheService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
   private readonly etiquetas = inject(EtiquetaService);
@@ -291,10 +300,12 @@ export class UbicacionesPageComponent implements OnInit {
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly selectBodegaMessage = UI_MESSAGES.SELECT_BODEGA;
   readonly bodegas = signal<BodegaResponse[]>([]);
+  readonly bodegaOptions = computed(() => this.bodegas().map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` })));
   readonly ubicaciones = signal<UbicacionResponse[]>([]);
   readonly rows = computed<UbicacionRow[]>(() =>
     this.ubicaciones().map(item => ({
       ...item,
+      ruta: this.warehouses.pathOfLocation(item),
       codigoBarrasLabel: item.codigoBarras || this.emptyValue,
       tipoUbicacionLabel: item.tipoUbicacion || 'GENERAL',
     })),
@@ -370,6 +381,8 @@ export class UbicacionesPageComponent implements OnInit {
   }
 
   cargar(bodegaId: number): void {
+    this.warehouses.loadBodegas();
+    this.warehouses.ensureLocations([bodegaId], true);
     this.cargando.set(true);
     this.error.set(null);
 

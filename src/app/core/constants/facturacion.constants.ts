@@ -138,7 +138,6 @@ export const FACTURACION_UI = {
     DELETE: 'Desactivar',
     ACTIONS: 'Acciones',
     EDIT: 'Editar',
-    COL_ID: 'ID',
     COL_NAME: 'Nombre',
     COL_DOCUMENT: 'Documento',
     COL_NRC: 'NRC',
