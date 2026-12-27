@@ -98,11 +98,11 @@ const PAGE_SIZE = 20;
         <div class="limit-row">
           <div class="form-field">
             <label for="pr-max">{{ limitUi.LABEL }}</label>
-            <p-inputNumber inputId="pr-max" [formControl]="limit" [min]="0" [max]="100" [maxFractionDigits]="2" />
+            <p-inputNumber inputId="pr-max" ariaDescribedBy="pr-max-hint" [formControl]="limit" [min]="0" [max]="100" [maxFractionDigits]="2" />
           </div>
           <p-button [label]="limitUi.SAVE" icon="pi pi-check" severity="secondary" (onClick)="saveLimit()" />
         </div>
-        <small class="muted">{{ limitUi.HINT }}</small>
+        <small class="muted" id="pr-max-hint">{{ limitUi.HINT }}</small>
       </section>
     }
   `,

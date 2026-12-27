@@ -146,7 +146,16 @@ import { UiError, serverDetail } from './venta-utils';
                   @if (equivalence(line); as text) { <small class="muted promo">{{ text }}</small> }
                 </td>
                 <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
-                <td class="num">{{ (line.descuento ?? 0) + (line.descuentoPromocion ?? 0) | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">
+                  @if (line.tipoDescuento === 'PORCENTAJE') {
+                    {{ ui.PERCENT_DISCOUNT((line.descuentoPorcentaje | number: '1.0-4') ?? '', (line.descuento | currency: 'USD' : 'symbol' : '1.2-2') ?? '') }}
+                    @if (line.descuentoPromocion) {
+                      <small class="muted promo">{{ ui.PROMOTION_DISCOUNT((line.descuentoPromocion | currency: 'USD' : 'symbol' : '1.2-2') ?? '') }}</small>
+                    }
+                  } @else {
+                    {{ (line.descuento ?? 0) + (line.descuentoPromocion ?? 0) | currency: 'USD' : 'symbol' : '1.2-2' }}
+                  }
+                </td>
                 <td class="num">{{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
               </tr>
             </ng-template>

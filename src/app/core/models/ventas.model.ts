@@ -4,6 +4,8 @@ export type EstadoVenta = 'BORRADOR' | 'CONFIRMADA' | 'DESPACHADA' | 'FACTURADA'
 export type TipoDocumentoVenta = '01' | '03';
 export type EstadoDteVenta = 'BORRADOR' | 'FIRMADO' | 'TRANSMITIDO' | 'RECHAZADO' | 'CONTINGENCIA' | 'INVALIDADO';
 
+export type TipoDescuento = 'MONTO' | 'PORCENTAJE';
+
 export type VentasPagina<T> = CatalogoPagina<T>;
 
 export interface VentaResumen {
@@ -37,6 +39,8 @@ export interface LineaVenta {
   cantidad: number;
   precioUnitario: number;
   descuento: number | null;
+  tipoDescuento?: TipoDescuento;
+  descuentoPorcentaje?: number | null;
   importe: number;
   descuentoPromocion?: number;
   tratamientoIva?: TratamientoIvaVenta;
@@ -75,7 +79,9 @@ export interface LineaVentaRequest {
   descripcion: string | null;
   cantidad: number;
   precioUnitario: number;
-  descuento: number;
+  descuento?: number;
+  tipoDescuento?: TipoDescuento;
+  descuentoPorcentaje?: number;
 }
 
 export interface VentaRequest {
@@ -195,7 +201,9 @@ export interface LineaCalculoRequest {
   presentacionId?: number;
   cantidad: number;
   precioUnitario: number;
-  descuento: number;
+  descuento?: number;
+  tipoDescuento?: TipoDescuento;
+  descuentoPorcentaje?: number;
 }
 
 export interface CalculoVentaRequest {

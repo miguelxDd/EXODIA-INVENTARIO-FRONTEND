@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PreparacionLinea, UnidadSeleccion } from '@core/models';
-import { BodegaService, ProductoService, VentaService } from '@core/services';
+import { BodegaService, ProductoService, PromocionService, VentaService } from '@core/services';
 import { VentaFormPageComponent } from './venta-form-page.component';
 
 const data: PreparacionLinea = {
@@ -22,6 +22,7 @@ describe('VentaFormPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: VentaService, useValue: ventas },
+        { provide: PromocionService, useValue: { configuracion: () => of({ descuentoMaximo: 10, puedeAutorizar: false }) } },
         { provide: BodegaService, useValue: { listar: () => of([]) } },
         { provide: ProductoService, useValue: { obtenerPorId: () => of(), listar: () => of() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
@@ -82,6 +83,44 @@ describe('VentaFormPageComponent', () => {
     const request = component.calculationRequest()!;
     expect(request.cupon).toBe('dos');
     expect(request.lineas).toEqual([{ productoId: 2, unidadId: 3, cantidad: 3, precioUnitario: 2.5, descuento: 0 }]);
+  });
+
+  it('converts the discount when the type changes and restores it when toggled back', () => {
+    const component = create();
+    add(component, 1);
+    const line = component.lines.at(0);
+    line.controls.precioUnitario.setValue(1.25);
+    line.controls.tipoDescuento.setValue('PORCENTAJE');
+    line.controls.descuento.setValue(10);
+    expect(component.discounts()[0].amount).toBe(0.13);
+    line.controls.tipoDescuento.setValue('MONTO');
+    expect(line.controls.descuento.value).toBe(0.13);
+    line.controls.tipoDescuento.setValue('PORCENTAJE');
+    expect(line.controls.descuento.value).toBe(10);
+  });
+
+  it('sends the percentage and recalculates its amount with the quantity', () => {
+    const component = create();
+    add(component, 2);
+    const line = component.lines.at(0);
+    line.controls.tipoDescuento.setValue('PORCENTAJE');
+    line.controls.descuento.setValue(10);
+    line.controls.cantidad.setValue(4);
+    expect(component.discounts()[0].amount).toBe(1);
+    expect(component.calculationRequest()!.lineas[0]).toEqual(
+      { productoId: 2, unidadId: 3, cantidad: 4, precioUnitario: 2.5, tipoDescuento: 'PORCENTAJE', descuentoPorcentaje: 10 });
+  });
+
+  it('rejects a percentage above one hundred', () => {
+    const component = create();
+    add(component, 1);
+    component.lines.at(0).controls.tipoDescuento.setValue('PORCENTAJE');
+    component.lines.at(0).controls.descuento.setValue(101);
+    expect(component.lines.at(0).hasError('discount')).toBeTrue();
+  });
+
+  it('names the limit of the company in the warning', () => {
+    expect(create().authorizationWarning()).toContain('10 %');
   });
 
   const unit = (patch: Partial<UnidadSeleccion>): UnidadSeleccion =>

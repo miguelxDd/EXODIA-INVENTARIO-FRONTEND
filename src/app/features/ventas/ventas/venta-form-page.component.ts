@@ -14,15 +14,16 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { catchError, debounceTime, map, merge, of, startWith, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
+import { DISCOUNT_RULES, lineGross } from './discount';
 import { InputTextModule } from 'primeng/inputtext';
 import { PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { TagModule } from 'primeng/tag';
 import {
-  BodegaResponse, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
+  BodegaResponse, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
 } from '@core/models';
 import {
-  BodegaService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService, VentaService,
+  BodegaService, ProductScanScopeFactory, PromocionService, ScanHandlerService, ScanScopeService, VentaService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -44,6 +45,7 @@ type LineForm = FormGroup<{
   descripcion: FormControl<string | null>;
   cantidad: FormControl<number | null>;
   precioUnitario: FormControl<number | null>;
+  tipoDescuento: FormControl<TipoDescuento>;
   descuento: FormControl<number | null>;
 }>;
 
@@ -58,9 +60,12 @@ type SaleForm = FormGroup<{
 }>;
 
 const discountWithinAmount = (line: AbstractControl): ValidationErrors | null => {
-  const { cantidad, precioUnitario, descuento } = (line as LineForm).getRawValue();
-  return (descuento ?? 0) > roundQuantity((cantidad ?? 0) * (precioUnitario ?? 0)) ? { discount: true } : null;
+  const { cantidad, precioUnitario, tipoDescuento, descuento } = (line as LineForm).getRawValue();
+  return DISCOUNT_RULES[tipoDescuento].isValid(descuento ?? 0, lineGross(cantidad, precioUnitario)) ? null : { discount: true };
 };
+
+const discountBody = (line: { tipoDescuento: TipoDescuento; descuento: number | null }) =>
+  DISCOUNT_RULES[line.tipoDescuento].body(line.descuento ?? 0);
 
 const newLine = (): LineForm => new FormGroup({
   productoId: new FormControl<number | null>(null, Validators.required),
@@ -69,6 +74,7 @@ const newLine = (): LineForm => new FormGroup({
   descripcion: new FormControl<string | null>(null),
   cantidad: new FormControl<number | null>(null, [Validators.required, Validators.min(0.0001)]),
   precioUnitario: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+  tipoDescuento: new FormControl<TipoDescuento>('MONTO', { nonNullable: true }),
   descuento: new FormControl<number | null>(0, Validators.min(0)),
 }, { validators: discountWithinAmount });
 
@@ -205,9 +211,24 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                   <p-inputNumber [inputId]="'ve-precio-' + i" formControlName="precioUnitario" [min]="0"
                     mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
                 </app-form-field>
-                <app-form-field [label]="ui.DISCOUNT" [for]="'ve-desc-' + i" [control]="line.controls.descuento" [error]="(submitted() || line.touched) && (line.hasError('discount') || line.controls.descuento.invalid) ? ui.DISCOUNT_INVALID : null">
-                  <p-inputNumber [inputId]="'ve-desc-' + i" formControlName="descuento" [min]="0"
-                    mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="2" [minFractionDigits]="2" />
+                <app-form-field [label]="ui.DISCOUNT" [for]="'ve-desc-' + i" [control]="line.controls.descuento"
+                  [error]="(submitted() || line.touched) && (line.hasError('discount') || line.controls.descuento.invalid) ? discounts()[i]?.error ?? null : null">
+                  <div class="discount">
+                    <span class="sr-only" [id]="'ve-desc-type-' + i">{{ ui.DISCOUNT_TYPE(i + 1) }}</span>
+                    <p-selectButton size="small" [options]="discountTypes" formControlName="tipoDescuento" optionLabel="label"
+                      optionValue="value" [allowEmpty]="false" [ariaLabelledBy]="'ve-desc-type-' + i" />
+                    @if (discounts()[i]?.percent) {
+                      <p-inputNumber [inputId]="'ve-desc-' + i" formControlName="descuento" [min]="0" [max]="100"
+                        [maxFractionDigits]="4" suffix=" %" [inputStyle]="{ width: '100%' }" />
+                    } @else {
+                      <p-inputNumber [inputId]="'ve-desc-' + i" formControlName="descuento" [min]="0"
+                        mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="2" [minFractionDigits]="2"
+                        [inputStyle]="{ width: '100%' }" />
+                    }
+                  </div>
+                  @if (discounts()[i]?.percent) {
+                    <small class="muted" role="status">= {{ discounts()[i]!.amount | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+                  }
                 </app-form-field>
                 <div class="form-field subtotal">
                   <span class="label">{{ ui.AMOUNT }}</span>
@@ -263,7 +284,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
             </dl>
             <small class="muted" role="status">{{ calculating() ? promoUi.CALCULATING : calculation() ? promoUi.CALCULATED : ui.PREVIEW_NOTE }}</small>
             @if (calculation()?.problemaCupon; as problem) { <p-message severity="warn" [text]="problem" role="alert" /> }
-            @if (calculation()?.requiereAutorizacion) { <p-message severity="warn" [text]="promoUi.NEEDS_AUTHORIZATION" role="alert" /> }
+            @if (calculation()?.requiereAutorizacion) { <p-message severity="warn" [text]="authorizationWarning()" role="alert" /> }
           </aside>
         </app-form-section>
 
@@ -299,6 +320,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
     .issue--error { color: var(--p-red-600); font-weight: 600; }
     .issue--warn { color: var(--p-orange-700); }
     .subtotal { justify-content: center; }
+    .discount { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .discount p-inputNumber { flex: 1 1 6rem; min-width: 0; }
     .preview .savings { color: var(--p-green-500); font-weight: 600; }
     .preview {
       margin: 1rem 0 0 auto; width: min(24rem, 100%); padding: 1rem;
@@ -312,7 +335,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
     .preview .grand { font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--p-content-border-color); padding-top: 0.5rem; }
     @container (min-width: 60rem) {
       .line {
-        grid-template-columns: minmax(11rem, 2fr) minmax(12rem, 1.9fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, .9fr) auto;
+        grid-template-columns: minmax(11rem, 2fr) minmax(12rem, 1.9fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, .9fr) auto;
       }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
@@ -323,6 +346,7 @@ export class VentaFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
   private readonly bodegas = inject(BodegaService);
+  private readonly promociones = inject(PromocionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -334,6 +358,7 @@ export class VentaFormPageComponent {
   readonly promoUi = PROMOCIONES_UI.SALE;
   readonly ui = VENTAS_UI.FORM;
   readonly priceMessages = PRICE_MESSAGES;
+  readonly discountTypes = [...VENTAS_UI.FORM.DISCOUNT_TYPES];
   readonly common = VENTAS_UI.COMMON;
   readonly lineUi = VENTAS_UI.LINE;
   readonly documentOptions = (Object.keys(TIPO_DOCUMENTO_LABELS) as TipoDocumentoVenta[])
@@ -361,6 +386,9 @@ export class VentaFormPageComponent {
   // Lines whose picker already answered once.
   private readonly answered = new WeakSet<LineForm>();
   private nextOption: OpcionUnidad | null = null;
+  // Toggling the type back returns the typed value instead of a rounded conversion of it.
+  private readonly converted = new WeakMap<LineForm, { from: number; to: number; gross: number }>();
+  private readonly maxDiscount = signal<number | null>(null);
   readonly calculation = signal<CalculoVenta | null>(null);
   readonly calculating = signal(false);
   readonly quickNotice = signal<string | null>(null);
@@ -385,12 +413,24 @@ export class VentaFormPageComponent {
   );
   readonly documentNote = computed(() => this.value().tipoDocumento === '01' ? this.ui.DOCUMENT_NOTE_01 : this.ui.DOCUMENT_NOTE_03);
   readonly priceLabel = computed(() => this.value().tipoDocumento === '01' ? this.ui.UNIT_PRICE_WITH_VAT : this.ui.UNIT_PRICE_NO_VAT);
+  readonly authorizationWarning = computed(() => {
+    const limit = this.maxDiscount();
+    return limit === null ? this.promoUi.NEEDS_AUTHORIZATION : this.promoUi.OVER_LIMIT(limit);
+  });
+  readonly discounts = computed(() => this.value().lineas.map(l => {
+    const percent = l.tipoDescuento === 'PORCENTAJE';
+    return {
+      percent,
+      amount: DISCOUNT_RULES[l.tipoDescuento].amount(l.descuento ?? 0, lineGross(l.cantidad, l.precioUnitario)),
+      error: percent ? this.ui.DISCOUNT_PERCENT_INVALID : this.ui.DISCOUNT_INVALID,
+    };
+  }));
   // The calculation answers in the order of the request.
   private calculatedLine(index: number): LineaVenta | null {
     return this.calculation()?.lineas[index] ?? null;
   }
   readonly amounts = computed(() => this.value().lineas.map((l, index) => this.calculatedLine(index)?.importe
-    ?? Math.max(0, roundQuantity((l.cantidad ?? 0) * (l.precioUnitario ?? 0) - (l.descuento ?? 0)))));
+    ?? Math.max(0, roundQuantity(lineGross(l.cantidad, l.precioUnitario) - this.discounts()[index].amount))));
   // The server calculation wins: it knows the promotions and the VAT treatment of each product.
   readonly totals = computed(() => this.calculation() ?? estimateTotals(this.value().tipoDocumento, this.amounts()));
   readonly views = computed((): (LineView | null)[] => {
@@ -446,6 +486,10 @@ export class VentaFormPageComponent {
   constructor() {
     this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
+    this.promociones.configuracion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: config => this.maxDiscount.set(config.descuentoMaximo),
+      error: () => undefined,
+    });
     const header = this.form.controls;
     merge(header.clienteId.valueChanges, header.bodegaId.valueChanges, header.tipoDocumento.valueChanges,
       header.fecha.valueChanges)
@@ -487,7 +531,7 @@ export class VentaFormPageComponent {
       ventaId: this.saleId,
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad!, precioUnitario: l.precioUnitario!,
-        descuento: l.descuento ?? 0,
+        ...discountBody(l),
       })),
     };
   }
@@ -501,8 +545,25 @@ export class VentaFormPageComponent {
       line.controls.precioUnitario.reset(null);
       this.prepare(line);
     });
+    line.controls.tipoDescuento.valueChanges
+      .pipe(startWith(line.controls.tipoDescuento.value), pairwise(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(([previous, next]) => { if (!this.filling && previous !== next) { this.convertDiscount(line, previous, next); } });
     this.lines.push(line);
     return line;
+  }
+
+  private convertDiscount(line: LineForm, previous: TipoDescuento, next: TipoDescuento): void {
+    const { cantidad, precioUnitario, descuento } = line.getRawValue();
+    const gross = lineGross(cantidad, precioUnitario);
+    const value = descuento ?? 0;
+    // Without quantity or price there is nothing to convert against: the number stays.
+    if (!value || !gross) return;
+    const memo = this.converted.get(line);
+    const result = memo?.to === value && memo.gross === gross
+      ? memo.from
+      : DISCOUNT_RULES[next].fromAmount(DISCOUNT_RULES[previous].amount(value, gross), gross);
+    this.converted.set(line, { from: value, to: result, gross });
+    line.controls.descuento.setValue(result);
   }
 
   addQuick(): void {
@@ -737,7 +798,7 @@ export class VentaFormPageComponent {
     if (err.status === 409) {
       this.saveError.set(`${this.ui.CONFLICT_HINT}${detail ? ` (${detail})` : ''}`);
     } else if (err.status === 403) {
-      this.saveError.set(this.common.FORBIDDEN_HINT);
+      this.saveError.set(detail || this.common.FORBIDDEN_HINT);
     } else if (err.status === 404) {
       this.saveError.set(detail ? `${this.ui.CATALOG_HINT} (${detail})` : this.ui.CATALOG_HINT);
     } else {
@@ -760,7 +821,7 @@ export class VentaFormPageComponent {
         descripcion: l.descripcion,
         cantidad: l.cantidad!,
         precioUnitario: l.precioUnitario!,
-        descuento: l.descuento ?? 0,
+        ...discountBody(l),
       })),
     };
   }
@@ -778,7 +839,8 @@ export class VentaFormPageComponent {
         descripcion: line.descripcion,
         cantidad: line.cantidad,
         precioUnitario: line.precioUnitario,
-        descuento: line.descuento ?? 0,
+        tipoDescuento: line.tipoDescuento ?? 'MONTO',
+        descuento: (line.tipoDescuento === 'PORCENTAJE' ? line.descuentoPorcentaje : line.descuento) ?? 0,
       });
       form.controls.precioUnitario.markAsDirty();
     }
