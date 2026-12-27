@@ -15,4 +15,6 @@ export interface OperacionResponse {
   referenciaId?: number;
   comentarios?: string;
   fechaOperacion: string;
+  costoUnitario?: number | null;
+  importeCosto?: number | null;
 }

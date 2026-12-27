@@ -1,5 +1,5 @@
 // Uso: <app-destination-location [control]="form.controls.ubicacionId" [bodegaId]="bodegaId()" />
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -19,11 +19,11 @@ import { destinationsFor } from './movement-rules';
       <p-button type="button" [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="retry()" />
     } @else {
       <p-select [inputId]="inputId()" [formControl]="control()" [options]="options()" optionLabel="label" optionValue="id"
-        [filter]="true" filterBy="label" [showClear]="true" appendTo="body" [loading]="loading()" [ariaLabel]="ui.DESTINATION"
-        [placeholder]="bodegaId() == null ? ui.DESTINATION_NEEDS_ORIGIN : ui.DESTINATION_PLACEHOLDER"
+        [filter]="true" filterBy="label" [showClear]="true" appendTo="body" [loading]="loading()" [ariaLabel]="label()"
+        [placeholder]="bodegaId() == null ? needsWarehouse() : placeholder()" (onChange)="changed.emit()"
         [virtualScroll]="options().length > 100" [virtualScrollItemSize]="38" [style]="{ width: '100%' }" />
-      @if (empty()) {
-        <small class="field-hint" role="status">{{ ui.DESTINATION_EMPTY }}</small>
+      @if (empty() && hint()) {
+        <small class="field-hint" role="status">{{ emptyText }}</small>
       }
     }
   `,
@@ -37,8 +37,13 @@ export class DestinationLocationComponent {
   readonly excludedId = input<number | null | undefined>(null);
   readonly operativeOnly = input(false);
   readonly inputId = input('move-destination');
+  readonly label = input<string>(MOVEMENT_UI.DESTINATION);
+  readonly placeholder = input<string>(MOVEMENT_UI.DESTINATION_PLACEHOLDER);
+  readonly needsWarehouse = input<string>(MOVEMENT_UI.DESTINATION_NEEDS_ORIGIN);
+  readonly changed = output<void>();
+  readonly hint = input(true);
 
-  protected readonly ui = MOVEMENT_UI;
+  protected readonly emptyText = MOVEMENT_UI.DESTINATION_EMPTY;
   protected readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
   protected readonly retryLabel = INVENTARIO_UI.COMMON.RETRY;
 

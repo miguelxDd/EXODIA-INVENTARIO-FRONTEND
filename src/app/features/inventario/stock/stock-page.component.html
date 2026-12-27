@@ -14,6 +14,9 @@
   </div>
 </div>
 
+<p-selectbutton class="views" [options]="views" optionLabel="label" optionValue="value" [allowEmpty]="false"
+  [formControl]="viewControl" [ariaLabel]="ui.VIEWS_ARIA" />
+
 <div class="page-toolbar">
   <p-select [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" [filter]="true" filterBy="label"
     optionValue="id" [placeholder]="ui.FILTER_BODEGA" [showClear]="true" [ariaLabel]="ui.FILTER_BODEGA" (onChange)="filter()" />
@@ -24,6 +27,17 @@
   }
   <input pInputText [placeholder]="ui.BARCODE_PLACEHOLDER" [formControl]="codigoBarrasControl" [attr.aria-label]="ui.BARCODE_ARIA"
     scanInput (scanned)="scanBarcode($event)" (keyup.enter)="filter()" />
+  @if (view() === 'containers') {
+    <app-destination-location class="filter-location" inputId="stock-location" [control]="ubicacionControl" [bodegaId]="bodegaId()"
+      [label]="ui.FILTER_LOCATION" [placeholder]="ui.FILTER_LOCATION" [needsWarehouse]="ui.FILTER_LOCATION" [hint]="false"
+      (changed)="filter()" />
+    <input pInputText [placeholder]="ui.FILTER_LOT" [formControl]="loteControl" [attr.aria-label]="ui.FILTER_LOT" (keyup.enter)="filter()" />
+    @if (catalogReadable) {
+      <div class="filter-product">
+        <app-tercero-picker [formControl]="proveedorControl" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER" />
+      </div>
+    }
+  }
 </div>
 
 @if (error()) {
@@ -33,6 +47,14 @@
   <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
   <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="warehouses.loadBodegas(true)" />
 }
+
+@if (view() === 'products') {
+  <app-stock-by-product [bodegaId]="bodegaId()" [productoId]="productId()" [unitNames]="unitNames()" />
+} @else {
+
+<div class="total" role="status">
+  @if (totalLabel(); as total) { {{ total }} } @else if (totalFailed()) { {{ ui.TOTAL_ERROR }} }
+</div>
 
 @if (selection().length) {
   <div class="selection-bar" role="region" [attr.aria-label]="moveUi.ACTIONS">
@@ -62,7 +84,7 @@
   currentPageReportTemplate="{first} - {last} de {totalRecords}"
   [rowHover]="true"
   styleClass="p-datatable-sm"
-  [tableStyle]="{ 'min-width': '60rem' }"
+  [tableStyle]="{ 'min-width': '82rem' }"
 >
   <ng-template pTemplate="header">
     <tr>
@@ -70,12 +92,16 @@
       <th>{{ ui.COLUMNS.BARCODE }}</th>
       <th>{{ ui.COLUMNS.PRODUCT }}</th>
       <th>{{ ui.COLUMNS.LOCATION }}</th>
+      <th>{{ ui.COLUMNS.SUPPLIER }}</th>
       <th>{{ ui.COLUMNS.LOT }}</th>
       <th>{{ ui.COLUMNS.EXPIRY }}</th>
       <th>{{ ui.COLUMNS.STATE }}</th>
       <th class="num">{{ ui.COLUMNS.STOCK }}</th>
       <th class="num">{{ ui.COLUMNS.RESERVED }}</th>
       <th class="num">{{ ui.COLUMNS.AVAILABLE }}</th>
+      <th>{{ ui.COLUMNS.UNIT }}</th>
+      <th class="num">{{ ui.COLUMNS.PRICE }}</th>
+      <th class="num">{{ ui.COLUMNS.VALUE }}</th>
       <th class="check"><span class="sr-only">{{ moveUi.ACTIONS }}</span></th>
     </tr>
   </ng-template>
@@ -85,12 +111,18 @@
       <td><code>{{ item.codigoBarras }}</code>@if (item.sscc) { <small class="sscc">SSCC {{ item.sscc }}</small> }</td>
       <td><app-producto-label [id]="item.productoId" /></td>
       <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" /></td>
+      <td>
+        @if (item.proveedorId) { <app-tercero-label [id]="item.proveedorId" /> } @else { {{ emptyValue }} }
+      </td>
       <td>{{ item.numeroLoteLabel }}</td>
       <td>{{ item.fechaVencimientoLabel }}</td>
       <td><p-tag [value]="item.estadoLabel" [severity]="item.estadoSeverity" /></td>
       <td class="num strong">{{ item.stockCantidad }}</td>
       <td class="num">{{ item.cantidadReservadaLabel }}</td>
       <td class="num">{{ item.cantidadDisponibleLabel }}</td>
+      <td>{{ item.unitLabel }}</td>
+      <td class="num">{{ item.priceLabel }}</td>
+      <td class="num">{{ item.valueLabel }}</td>
       <td>
         <p-button type="button" icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" size="small"
           [ariaLabel]="moveUi.ACTIONS_ARIA(item.codigoBarras)" aria-haspopup="menu" (onClick)="openActions($event, actionsMenu, item)" />
@@ -98,11 +130,12 @@
     </tr>
   </ng-template>
   <ng-template pTemplate="emptymessage">
-    <tr><td colspan="11" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+    <tr><td colspan="15" class="empty-msg">{{ ui.EMPTY }}</td></tr>
   </ng-template>
 </p-table>
 
 <p-menu #actionsMenu [model]="rowActions()" [popup]="true" appendTo="body" />
+}
 
 @if (moving(); as target) {
   <app-move-container-dialog [row]="target.row" (moved)="onMoved($event)" (closed)="moving.set(null)" />

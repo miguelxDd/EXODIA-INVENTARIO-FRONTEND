@@ -5,7 +5,7 @@ export { UbicacionResponse, CrearUbicacionRequest, ActualizarUbicacionRequest } 
 export * from './unidad.model';
 export * from './presentacion.model';
 export { ConversionUnidadResponse, CrearConversionUnidadRequest, ActualizarConversionUnidadRequest } from './conversion-unidad.model';
-export { ContenedorStockResponse, ProductoBodegaStockResponse } from './stock.model';
+export { ContenedorStockResponse, ProductoBodegaStockResponse, TotalStockResponse } from './stock.model';
 export { OperacionResponse } from './operacion.model';
 export {
   RecepcionResponse, RecepcionLineaResponse,

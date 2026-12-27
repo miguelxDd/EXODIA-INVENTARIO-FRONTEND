@@ -14,6 +14,10 @@ export interface ContenedorStockResponse {
   stockCantidad: number;
   cantidadReservada?: number;
   cantidadDisponible?: number;
+  /** Only the consolidated query sends these. */
+  valor?: number | null;
+  productoSku?: string | null;
+  productoNombre?: string | null;
 }
 
 export interface ProductoBodegaStockResponse {
@@ -21,4 +25,10 @@ export interface ProductoBodegaStockResponse {
   bodegaId: number;
   unidadId: number;
   stockCantidad: number;
+  costoPromedio?: number | null;
+}
+
+export interface TotalStockResponse {
+  contenedores: number;
+  valorTotal: number;
 }

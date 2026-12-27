@@ -4,3 +4,6 @@
 .num { text-align: right; }
 .strong { font-weight: 600; }
 .check { width: 3rem; }
+.views { display: block; margin-bottom: 0.75rem; }
+.filter-location { min-width: min(16rem, 100%); }
+.total { min-height: 1.25rem; margin-bottom: 0.5rem; color: var(--p-text-muted-color); }

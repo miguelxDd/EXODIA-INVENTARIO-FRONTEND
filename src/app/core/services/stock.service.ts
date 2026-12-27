@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { ContenedorStockResponse, ProductoBodegaStockResponse, PaginaResponse } from '@core/models';
+import { ContenedorStockResponse, ProductoBodegaStockResponse, PaginaResponse, TotalStockResponse } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 export interface StockConsolidadoFiltros {
@@ -10,6 +10,7 @@ export interface StockConsolidadoFiltros {
   proveedorId?: number;
   codigoBarras?: string;
   numeroLote?: string;
+  ubicacionId?: number;
   pagina?: number;
   tamanio?: number;
 }
@@ -35,6 +36,10 @@ export class StockService extends BaseApiService {
       pagina: filtros.pagina ?? 0,
       tamanio: filtros.tamanio ?? 20,
     });
+  }
+
+  totalConsolidado(filtros: StockConsolidadoFiltros = {}): Observable<TotalStockResponse> {
+    return this.get<TotalStockResponse>(`${API.STOCK}/consolidado/total`, { ...filtros });
   }
 
   stockAgrupado(bodegaId?: number, productoId?: number): Observable<ProductoBodegaStockResponse[]> {

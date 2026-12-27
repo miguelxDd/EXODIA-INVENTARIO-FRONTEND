@@ -43,6 +43,7 @@ export const REFERENCE_UI = {
     ORDEN_PRODUCCION: 'Orden de producción',
     MOVIMIENTO: 'Movimiento',
     CONVERSION: 'Conversión',
+    CAMBIO_UNIDAD: 'Cambio de unidad',
   } as Readonly<Record<string, string>>,
   OPEN_DOCUMENT: (text: string) => `Abrir ${text}`,
 } as const;

@@ -1,11 +1,16 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
+import { DestinationLocationComponent } from '../movimientos/destination-location.component';
+import { StockByProductComponent } from './stock-by-product.component';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -24,9 +29,10 @@ import { downloadBlob } from '@shared/utils/download-blob';
 import { BulkMoveDialogComponent } from '../movimientos/bulk-move-dialog.component';
 import { MoveContainerDialogComponent } from '../movimientos/move-container-dialog.component';
 import { isMovable } from '../movimientos/movement-rules';
-import { StockService, EtiquetaService, MovimientoService, SessionService, WarehouseCacheService } from '@core/services';
+import { StockService, EtiquetaService, MovimientoService, SessionService, UnidadService, WarehouseCacheService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
-import { ContenedorStockResponse, LabelSource, LabelSymbology, PaginaResponse } from '@core/models';
+import { ContenedorStockResponse, LabelSource, LabelSymbology, PaginaResponse, TotalStockResponse } from '@core/models';
+import { formatQuantity } from '@core/utils/format-quantity';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -37,6 +43,9 @@ type StockRow = ContenedorStockResponse & {
   fechaVencimientoLabel: string;
   cantidadReservadaLabel: number;
   cantidadDisponibleLabel: number;
+  unitLabel: string;
+  priceLabel: string;
+  valueLabel: string;
 };
 
 const PAGE_SIZE = 20;
@@ -46,7 +55,7 @@ const LABEL_LIMIT = 500;
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
+  imports: [SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
 })
@@ -66,6 +75,7 @@ export class StockPageComponent implements OnInit {
 
   private readonly etiquetas = inject(EtiquetaService);
   private readonly movements = inject(MovimientoService);
+  private readonly units = inject(UnidadService);
   private readonly router = inject(Router);
   private readonly confirmation = inject(ConfirmationService);
   private readonly toasts = inject(MessageService);
@@ -88,6 +98,25 @@ export class StockPageComponent implements OnInit {
   readonly labelTitle = signal('');
   readonly labelSource = signal<LabelSource | null>(null);
   readonly pageSize = PAGE_SIZE;
+  readonly views = [
+    { value: 'containers', label: INVENTARIO_UI.STOCK.VIEW_CONTAINERS },
+    { value: 'products', label: INVENTARIO_UI.STOCK.VIEW_PRODUCTS },
+  ];
+  readonly viewControl = new FormControl<'containers' | 'products'>('containers', { nonNullable: true });
+  readonly view = toSignal(this.viewControl.valueChanges, { initialValue: this.viewControl.value });
+  readonly ubicacionControl = new FormControl<number | null>(null);
+  readonly loteControl = new FormControl('', { nonNullable: true });
+  readonly proveedorControl = new FormControl<number | null>(null);
+  readonly bodegaId = signal<number | null>(null);
+  readonly productId = signal<number | null>(null);
+  readonly unitNames = signal<ReadonlyMap<number, string>>(new Map());
+  private readonly total = signal<TotalStockResponse | null>(null);
+  readonly totalFailed = signal(false);
+  readonly totalLabel = computed(() => {
+    const total = this.total();
+    return total && this.ui.TOTAL(formatQuantity(total.contenedores), formatQuantity(total.valorTotal, 2, 2));
+  });
+  private readonly totals = new Subject<void>();
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly datos = signal<PaginaResponse<ContenedorStockResponse>>({
     contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
@@ -101,6 +130,9 @@ export class StockPageComponent implements OnInit {
       fechaVencimientoLabel: item.fechaVencimiento || this.emptyValue,
       cantidadReservadaLabel: item.cantidadReservada ?? 0,
       cantidadDisponibleLabel: item.cantidadDisponible ?? 0,
+      unitLabel: this.unitNames().get(item.unidadId) ?? this.emptyValue,
+      priceLabel: item.precioUnitario == null ? this.emptyValue : formatQuantity(item.precioUnitario, 2, 6),
+      valueLabel: item.valor == null ? this.emptyValue : formatQuantity(item.valor, 2, 2),
     }))
   );
   readonly cargando = signal(false);
@@ -121,9 +153,7 @@ export class StockPageComponent implements OnInit {
         this.currentPage.set(page);
       }),
       switchMap(pagina => this.stockService.stockConsolidado({
-        bodegaId: this.bodegaControl.value ?? undefined,
-        productoId: this.productoControl.value ?? undefined,
-        codigoBarras: this.codigoBarrasControl.value.trim() || undefined,
+        ...this.filters(),
         pagina,
         tamanio: PAGE_SIZE,
       }).pipe(catchError(err => {
@@ -138,11 +168,24 @@ export class StockPageComponent implements OnInit {
       }
       this.cargando.set(false);
     });
+    this.totals.pipe(
+      switchMap(() => this.stockService.totalConsolidado(this.filters()).pipe(catchError(() => {
+        this.totalFailed.set(true);
+        return of(null);
+      }))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(total => this.total.set(total));
   }
 
   ngOnInit(): void {
     this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.filter());
     this.warehouses.loadBodegas();
+    this.proveedorControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.filter());
+    this.units.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.unitNames.set(new Map(list.map(u => [u.id, u.nombre]))),
+      // Only the unit column stays empty.
+      error: () => undefined,
+    });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.productoControl.setValue(this.numberParam(params.get('productoId')), { emitEvent: false });
@@ -174,8 +217,13 @@ export class StockPageComponent implements OnInit {
 
   /** A new filter shows other rows, so what was selected no longer applies. */
   filter(): void {
+    const bodegaId = this.bodegaControl.value;
+    if (bodegaId !== this.bodegaId()) this.ubicacionControl.setValue(null);
+    this.bodegaId.set(bodegaId);
+    this.productId.set(this.productoControl.value);
     this.selection.set([]);
     this.cargar();
+    this.loadTotal();
   }
 
   openActions(event: Event, menu: Menu, row: ContenedorStockResponse): void {
@@ -254,6 +302,24 @@ export class StockPageComponent implements OnInit {
     this.toasts.add({ severity: 'success', summary: message });
     this.selection.set([]);
     this.cargar(this.currentPage());
+    this.loadTotal();
+  }
+
+  private loadTotal(): void {
+    this.total.set(null);
+    this.totalFailed.set(false);
+    this.totals.next();
+  }
+
+  private filters() {
+    return {
+      bodegaId: this.bodegaControl.value ?? undefined,
+      productoId: this.productoControl.value ?? undefined,
+      codigoBarras: this.codigoBarrasControl.value.trim() || undefined,
+      ubicacionId: this.ubicacionControl.value ?? undefined,
+      numeroLote: this.loteControl.value.trim() || undefined,
+      proveedorId: this.proveedorControl.value ?? undefined,
+    };
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

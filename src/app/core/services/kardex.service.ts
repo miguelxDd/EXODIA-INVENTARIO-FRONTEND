@@ -11,6 +11,10 @@ export interface KardexFiltros {
   bodegaId?: number;
   fechaDesde?: string;
   fechaHasta?: string;
+  ubicacionId?: number;
+  proveedorId?: number;
+  numeroLote?: string;
+  tipoOperacion?: string;
   pagina?: number;
   tamanio?: number;
 }
