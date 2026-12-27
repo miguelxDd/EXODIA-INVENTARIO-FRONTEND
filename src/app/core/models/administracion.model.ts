@@ -105,11 +105,15 @@ export type TipoAuditoria =
 
 export type ResultadoAuditoria = 'EXITO' | 'FALLO';
 
+export type MotivoAuditoria =
+  'CLAVE' | 'CUENTA_BLOQUEADA' | 'CUENTA_INACTIVA' | 'CLAVE_REPETIDA' | 'EMPRESA' | 'MEMBRESIA';
+
 export interface AuditoriaAccesoResponse {
   id: number;
   tipo: TipoAuditoria;
   resultado: ResultadoAuditoria;
   motivo: string | null;
+  motivoCodigo: MotivoAuditoria | null;
   usuarioId: number | null;
   usuarioNombre: string | null;
   usuarioEscrito: string | null;
@@ -130,6 +134,7 @@ export interface AuditoriaFiltros {
 
 export interface AuditoriaPagina {
   contenido: AuditoriaAccesoResponse[];
-  totalElementos?: number;
-  total?: number;
+  pagina: number;
+  tamano: number;
+  total: number;
 }

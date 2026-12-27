@@ -10,7 +10,7 @@ describe('AuditoriaPageComponent', () => {
 
   beforeEach(() => {
     audit = jasmine.createSpyObj<AuditoriaAccesoService>('AuditoriaAccesoService', ['list']);
-    audit.list.and.returnValue(of({ contenido: [], totalElementos: 0 }));
+    audit.list.and.returnValue(of({ contenido: [], pagina: 0, tamano: 20, total: 0 }));
     const users = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['list']);
     users.list.and.returnValue(of([{ usuarioId: 4, empresaId: 1, usuario: 'ana', activo: true, administrador: false, modulos: [] }]));
     TestBed.configureTestingModule({
@@ -54,15 +54,15 @@ describe('AuditoriaPageComponent', () => {
 
   it('should show the typed name of a failed login without account', () => {
     audit.list.and.returnValue(of({
-      totalElementos: 1,
+      pagina: 0, tamano: 20, total: 1,
       contenido: [{
-        id: 1, tipo: 'INICIO_SESION', resultado: 'FALLO', motivo: null, usuarioId: null, usuarioNombre: null,
+        id: 1, tipo: 'INICIO_SESION', resultado: 'FALLO', motivo: 'Contraseña incorrecta', motivoCodigo: 'CLAVE', usuarioId: null, usuarioNombre: null,
         usuarioEscrito: 'intruso', ip: null, agente: null, fecha: '2026-12-27T10:00:00Z',
       }],
     }));
 
     expect(create().rows()[0]).toEqual(jasmine.objectContaining(
-      { user: 'intruso (usuario escrito)', event: 'Inicio de sesión', result: 'Fallido', severity: 'danger' }));
+      { user: 'intruso (usuario escrito)', reason: 'Contraseña incorrecta', event: 'Inicio de sesión', result: 'Fallido', severity: 'danger' }));
   });
 
   it('should explain a failed load and recover on retry', () => {
@@ -70,7 +70,7 @@ describe('AuditoriaPageComponent', () => {
     const page = create();
     expect(page.loadError()).not.toBe('');
 
-    audit.list.and.returnValue(of({ contenido: [], totalElementos: 0 }));
+    audit.list.and.returnValue(of({ contenido: [], pagina: 0, tamano: 20, total: 0 }));
     page.load();
 
     expect(page.loadError()).toBe('');

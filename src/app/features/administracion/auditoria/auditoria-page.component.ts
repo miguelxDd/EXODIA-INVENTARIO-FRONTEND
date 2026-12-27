@@ -18,7 +18,7 @@ import type {
 } from '@core/models';
 import { AuditoriaAccesoService, UsuarioService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
-import { browserSummary, dayKey, reasonLabel } from './auditoria-utils';
+import { browserSummary, dayKey } from './auditoria-utils';
 
 const PAGE_SIZE = 20;
 const USERS_PAGE = 100;
@@ -46,7 +46,7 @@ function toRow(item: AuditoriaAccesoResponse): AuditRow {
     event: UI.TYPES[item.tipo] ?? item.tipo,
     result: UI.RESULTS[item.resultado] ?? item.resultado,
     severity: item.resultado === 'EXITO' ? 'success' : 'danger',
-    reason: reasonLabel(item.motivo),
+    reason: item.motivo ?? UI.NO_REASON,
     ip: item.ip ?? ADMINISTRACION_UI.COMMON.NO_VALUE,
     browser: browserSummary(item.agente),
     agent: item.agente ?? '',
@@ -108,7 +108,7 @@ export class AuditoriaPageComponent {
       switchMap(query => !query ? EMPTY : this.service.list(query).pipe(
         tap(page => {
           this.rows.set(page.contenido.map(toRow));
-          this.total.set(page.totalElementos ?? page.total ?? page.contenido.length);
+          this.total.set(page.total);
           this.loading.set(false);
         }),
         catchError(error => {

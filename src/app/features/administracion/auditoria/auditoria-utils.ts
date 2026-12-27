@@ -19,13 +19,6 @@ export function browserSummary(agent: string | null): string {
   return system ? UI.BROWSER_ON(browser, system) : browser;
 }
 
-export function reasonLabel(reason: string | null): string {
-  if (!reason?.trim()) return ADMINISTRACION_UI.COMMON.NO_VALUE;
-  if (!/^[A-Z0-9_]+$/.test(reason)) return reason;
-  const words = reason.replaceAll('_', ' ').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export function dayKey(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

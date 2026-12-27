@@ -162,11 +162,21 @@ describe('Inventory sessions', () => {
   it('should report the wait after too many attempts', async () => {
     const result = auth.login('usuario', 'prueba');
     requests.expectOne(API.ACCESS + '/login')
-      .flush({}, { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '150' } });
+      .flush({ codigoError: 'ACC-012' }, { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '150' } });
 
     expect(await result).toBeFalse();
     expect(auth.notice()).toBe(AUTH_MESSAGES.RATE_LIMITED(3));
     expect(auth.retryAt()).toBeGreaterThan(Date.now() + 140_000);
+  });
+
+  it('should ask to retry shortly, without blocking, when verification is saturated', async () => {
+    const result = auth.login('usuario', 'prueba');
+    requests.expectOne(API.ACCESS + '/login').flush({ codigoError: 'ACC-011' },
+      { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '2' } });
+
+    expect(await result).toBeFalse();
+    expect(auth.notice()).toBe(AUTH_MESSAGES.BUSY);
+    expect(auth.retryAt()).toBe(0);
   });
 
   it('should say the service is down on a 503 at login without touching the open session', async () => {

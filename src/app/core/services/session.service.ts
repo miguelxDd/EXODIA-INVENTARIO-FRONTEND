@@ -6,6 +6,8 @@ import { API, AUTH_MESSAGES, type AppModule, type AppNavigationItem } from '@cor
 import type { ApiResponse } from '@core/models';
 
 const DEFAULT_RETRY_SECONDS = 60;
+// Password verification is saturated: nothing to do with the caller's attempts.
+const BUSY_CODE = 'ACC-011';
 const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'ventas', 'facturacion'];
 
 interface SessionInfo {
@@ -28,7 +30,7 @@ interface ActiveSession {
   expiresAt: number;
 }
 
-type LoginError = { status?: number; headers?: HttpHeaders };
+type LoginError = { status?: number; headers?: HttpHeaders; error?: { codigoError?: string } };
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {
@@ -98,6 +100,7 @@ export class SessionService {
 
   private loginFailure(error: LoginError | undefined, credentialsStep: boolean): string {
     if (error?.status === 429) {
+      if (error.error?.codigoError === BUSY_CODE) return AUTH_MESSAGES.BUSY;
       const header = Number(error.headers?.get('Retry-After'));
       const seconds = header > 0 ? header : DEFAULT_RETRY_SECONDS;
       this.retryAt.set(Date.now() + seconds * 1000);

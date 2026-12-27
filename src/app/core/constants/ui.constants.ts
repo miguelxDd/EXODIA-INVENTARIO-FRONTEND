@@ -55,6 +55,7 @@ export const UI_MESSAGES = {
 export const AUTH_MESSAGES = {
   RATE_LIMITED: (minutes: number) =>
     `Demasiados intentos desde esta red. Espera ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} e inténtalo de nuevo.`,
+  BUSY: 'Vuelve a intentarlo en unos segundos.',
   RETRY_IN: (countdown: string) => `Podrás volver a intentarlo en ${countdown}.`,
   SERVICE_DOWN: 'El servicio no está disponible en este momento. Tu sesión no se ha cerrado; inténtalo en unos segundos.',
   INVALID: 'Usuario o contraseña incorrectos. Revisa tus datos e intenta de nuevo.',
