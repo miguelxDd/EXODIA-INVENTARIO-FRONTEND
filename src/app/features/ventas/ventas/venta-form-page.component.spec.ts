@@ -15,8 +15,9 @@ describe('VentaFormPageComponent', () => {
   let ventas: jasmine.SpyObj<VentaService>;
 
   function create(response: PreparacionLinea = data) {
-    ventas = jasmine.createSpyObj<VentaService>('VentaService', ['preparacion', 'crear', 'ejecutar']);
+    ventas = jasmine.createSpyObj<VentaService>('VentaService', ['preparacion', 'crear', 'ejecutar', 'calcular']);
     ventas.preparacion.and.returnValue(of(response));
+    ventas.calcular.and.returnValue(of());
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -69,5 +70,17 @@ describe('VentaFormPageComponent', () => {
     component.save(true);
     expect(component.blocked()).toBeTrue();
     expect(ventas.crear).not.toHaveBeenCalled();
+  });
+
+  it('asks the server for promotions only when every line is complete', () => {
+    const component = create();
+    component.addLine();
+    expect(component.calculationRequest()).toBeNull();
+    component.lines.clear();
+    add(component, 3);
+    component.form.controls.cupon.setValue(' dos ');
+    const request = component.calculationRequest()!;
+    expect(request.cupon).toBe('dos');
+    expect(request.lineas).toEqual([{ productoId: 2, cantidad: 3, precioUnitario: 2.5, descuento: 0 }]);
   });
 });

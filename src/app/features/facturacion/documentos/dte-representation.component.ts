@@ -8,13 +8,14 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { FACTURACION_UI } from '@core/constants';
 import { DteResponse } from '@core/models';
 import { DteService } from '@core/services';
+import { DtePrintComponent } from '@shared/components/dte-print/dte-print.component';
 
 const REVOKE_DELAY_MS = 60_000;
 
 @Component({
   selector: 'app-dte-representation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, MessageModule, ProgressSpinnerModule],
+  imports: [ButtonModule, MessageModule, ProgressSpinnerModule, DtePrintComponent],
   template: `
     <section class="representation" [attr.aria-label]="ui.REPRESENTATION">
       <h2 class="rep-title">{{ ui.REPRESENTATION }}</h2>
@@ -23,6 +24,7 @@ const REVOKE_DELAY_MS = 60_000;
       } @else {
         <div class="rep-body">
           <div class="rep-actions">
+            <app-dte-print [code]="document().codigoGeneracion" />
             <p-button [label]="ui.VIEW_PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true"
               [loading]="busy() === 'view'" [disabled]="busy() !== null" (onClick)="view()" />
             <p-button [label]="ui.DOWNLOAD_PDF" icon="pi pi-download" severity="secondary" [outlined]="true"

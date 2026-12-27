@@ -61,6 +61,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/importacion/importacion.routes'),
       },
       {
+        path: 'reportes',
+        canMatch: [moduleGuard('reportes')],
+        loadChildren: () => import('./features/reportes/reportes.routes'),
+      },
+      {
         path: 'administracion',
         loadChildren: () => import('./features/administracion/administracion.routes'),
       },

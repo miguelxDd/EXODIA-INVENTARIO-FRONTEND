@@ -1,0 +1,12 @@
+:host { display: block; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; margin-top: 1rem; align-items: start; }
+.editor { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; }
+.preview { position: sticky; top: 1rem; min-width: 0; }
+.preview h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .preview { position: static; }
+}

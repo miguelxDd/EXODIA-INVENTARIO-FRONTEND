@@ -30,6 +30,10 @@ export interface LineaVenta {
   precioUnitario: number;
   descuento: number | null;
   importe: number;
+  descuentoPromocion?: number;
+  tratamientoIva?: TratamientoIvaVenta;
+  promociones?: PromocionAplicada[];
+  componentes?: ComponenteVenta[];
 }
 
 export interface Venta extends VentaResumen {
@@ -46,6 +50,14 @@ export interface Venta extends VentaResumen {
   motivoDespacho?: string | null;
   despachoIncierto?: boolean;
   lineas: LineaVenta[];
+  cupon?: string | null;
+  gravado?: number;
+  exento?: number;
+  noSujeto?: number;
+  descuentoTotal?: number;
+  ahorro?: number;
+  respaldoEstado?: 'PENDIENTE' | 'REGISTRADO' | null;
+  respaldoError?: string | null;
 }
 
 export interface LineaVentaRequest {
@@ -64,6 +76,7 @@ export interface VentaRequest {
   fecha: string;
   observaciones: string | null;
   lineas: LineaVentaRequest[];
+  cupon?: string | null;
 }
 
 export interface VentasFiltros {
@@ -91,6 +104,9 @@ export interface PreparacionLinea {
   precioSugerido: number | null;
   origenPrecio: 'LISTA' | 'ULTIMA_VENTA' | null;
   existencias: number | null;
+  kit?: boolean;
+  promociones?: PromocionAplicada[];
+  ahorro?: number;
 }
 
 export interface PreparacionLineaFiltros {
@@ -127,4 +143,50 @@ export interface PrecioVentaCambio {
 
 export interface PrecioVentaAlta extends PrecioVentaCambio {
   productoId: number;
+}
+
+export interface PromocionAplicada {
+  promocionId: number;
+  version: number;
+  nombre: string;
+  tipo: string;
+  descuento: number;
+}
+
+export interface ComponenteVenta {
+  productoId: number;
+  unidadId: number;
+  sku: string | null;
+  nombre: string | null;
+  cantidad: number;
+}
+
+export interface LineaCalculoRequest {
+  productoId: number;
+  cantidad: number;
+  precioUnitario: number;
+  descuento: number;
+}
+
+export interface CalculoVentaRequest {
+  clienteId: number | null;
+  bodegaId: number | null;
+  tipoDocumento: TipoDocumentoVenta;
+  cupon: string | null;
+  ventaId: number | null;
+  lineas: LineaCalculoRequest[];
+}
+
+export interface CalculoVenta {
+  subtotal: number;
+  iva: number;
+  total: number;
+  gravado: number;
+  exento: number;
+  noSujeto: number;
+  descuentoTotal: number;
+  ahorro: number;
+  problemaCupon: string | null;
+  requiereAutorizacion: boolean;
+  lineas: LineaVenta[];
 }

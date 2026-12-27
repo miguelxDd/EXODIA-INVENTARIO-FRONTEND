@@ -1,4 +1,4 @@
-export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion';
+export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes';
 
 export interface AppNavigationItem {
   readonly id: string;
@@ -237,6 +237,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'ventas',
         keywords: ['precio', 'lista', 'tarifa', 'venta'],
       },
+      {
+        id: 'sales-promotions',
+        label: 'Promociones',
+        description: 'Descuentos, combos y cupones de las ventas.',
+        path: '/ventas/promociones',
+        icon: 'pi pi-percentage',
+        featureKey: 'sales.promotions',
+        module: 'ventas',
+        keywords: ['promoción', 'promocion', 'descuento', 'combo', 'cupón', 'oferta'],
+      },
     ],
   },
   {
@@ -274,6 +284,34 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'billing.issuer',
         module: 'facturacion',
         keywords: ['emisor', 'credenciales', 'hacienda', 'certificado'],
+      },
+    ],
+  },
+  {
+    id: 'reportes',
+    label: 'Reportes',
+    description: 'Informes fiscales y de inventario en PDF, Excel o CSV.',
+    icon: 'pi pi-chart-bar',
+    items: [
+      {
+        id: 'reports-catalog',
+        label: 'Catálogo de reportes',
+        description: 'Elige un informe, indica los datos y genera el archivo.',
+        path: '/reportes/catalogo',
+        icon: 'pi pi-chart-bar',
+        featureKey: 'reports.catalog',
+        module: 'reportes',
+        keywords: ['reporte', 'informe', 'f-983', 'f983', 'registro de control', '142-a', 'existencias', 'kardex', 'fiscal'],
+      },
+      {
+        id: 'reports-jobs',
+        label: 'Mis trabajos',
+        description: 'Estado y descarga de los reportes solicitados.',
+        path: '/reportes/trabajos',
+        icon: 'pi pi-download',
+        featureKey: 'reports.jobs',
+        module: 'reportes',
+        keywords: ['reporte', 'descargar', 'trabajos', 'pendientes', 'archivo'],
       },
     ],
   },
@@ -340,6 +378,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'admin.appearance',
         module: 'configuracion',
         keywords: ['apariencia', 'tema', 'color', 'oscuro', 'densidad', 'menu', 'navegacion'],
+      },
+      {
+        id: 'admin-documents',
+        label: 'Documentos e impresión',
+        description: 'Facturas y tickets: papel, mensajes, copias e impresión.',
+        path: '/administracion/documentos',
+        icon: 'pi pi-print',
+        featureKey: 'admin.documents',
+        module: 'facturacion',
+        keywords: ['ticket', 'impresion', 'factura', 'plantilla', 'papel'],
       },
       {
         id: 'admin-users',

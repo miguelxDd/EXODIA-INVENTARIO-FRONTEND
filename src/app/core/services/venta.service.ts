@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros,
+  CalculoVenta, CalculoVentaRequest, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros,
   Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -68,6 +68,14 @@ export class VentaService extends BaseApiService {
 
   eliminarPrecio(id: number, version: number): Observable<void> {
     return this.delete(`${API.VENTAS}/precios/${id}?version=${version}`);
+  }
+
+  calcular(request: CalculoVentaRequest): Observable<CalculoVenta> {
+    return this.post<CalculoVenta>(`${API.VENTAS}/calculo`, request);
+  }
+
+  respaldar(id: number): Observable<Venta> {
+    return this.postCommand<Venta>(`${API.VENTAS}/${id}/respaldo`, {}, crypto.randomUUID());
   }
 
   pdf(codigoGeneracion: string): Observable<Blob> {

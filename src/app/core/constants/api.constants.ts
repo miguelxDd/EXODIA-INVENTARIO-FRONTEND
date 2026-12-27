@@ -51,7 +51,10 @@ export const API = {
 
   IMPORTACIONES: '/api/v1/importaciones',
 
+  REPORTES_TRABAJOS: '/api/v1/reportes/trabajos',
+
   DTE: '/api/v1/dte',
+  DOCUMENT_TEMPLATES: '/api/v1/plantillas-documento',
   EMISORES: '/api/v1/emisores',
   RECEPTORES: '/api/v1/receptores',
   CONTINGENCIA: '/api/v1/contingencia',

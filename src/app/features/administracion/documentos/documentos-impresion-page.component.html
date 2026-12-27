@@ -1,0 +1,173 @@
+<p-toast />
+
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+} @else if (loadError()) {
+  <div role="alert" class="stack">
+    <p-message severity="error" [text]="loadError()" />
+    <div><p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
+  </div>
+} @else {
+  <p-selectButton [options]="tabs" optionLabel="label" optionValue="value" [allowEmpty]="false" [ngModel]="tab()"
+    (ngModelChange)="selectTab($event)" [attr.aria-label]="ui.TITLE" />
+
+  <div class="layout">
+    <div class="editor">
+      @if (tab() === 'design') {
+        <form class="form" [formGroup]="design" (ngSubmit)="save()">
+          <app-form-section [heading]="ui.SECTIONS.PAPER" [panel]="true">
+            <div class="form-grid">
+              <app-form-field class="span-full" [label]="ui.FIELDS.TYPE" for="tpl-type">
+                <p-select inputId="tpl-type" [options]="templateTypes" optionLabel="label" optionValue="value"
+                  [ngModel]="templateType()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="selectType($event)" />
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.FORMAT" for="tpl-format" [control]="design.controls.formato">
+                <p-select inputId="tpl-format" formControlName="formato" [options]="formatOptions" optionLabel="label"
+                  optionValue="value" />
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.FONT" for="tpl-font" [control]="design.controls.tipografia">
+                <p-select inputId="tpl-font" formControlName="tipografia" [options]="fontOptions" optionLabel="label"
+                  optionValue="value" />
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.COLOR" for="tpl-color" [hint]="ui.FIELDS.COLOR_HINT"
+                [control]="design.controls.colorAcento">
+                <input pInputText id="tpl-color" formControlName="colorAcento" maxlength="7" />
+              </app-form-field>
+            </div>
+          </app-form-section>
+
+          <app-form-section [heading]="ui.SECTIONS.CONTENT" [panel]="true">
+            <div class="checks">
+              @for (flag of designFlags; track flag[0]) {
+                <label class="form-check">
+                  <p-checkbox [binary]="true" [formControlName]="flag[0]" [inputId]="'tpl-' + flag[0]" />
+                  <span>{{ flag[1] }}</span>
+                </label>
+              }
+            </div>
+          </app-form-section>
+
+          <app-form-section [heading]="ui.SECTIONS.TEXTS" [panel]="true">
+            <div class="form-grid form-grid--1">
+              <app-form-field [label]="ui.FIELDS.HEADER" for="tpl-header" [control]="design.controls.leyendaEncabezado">
+                <textarea pTextarea id="tpl-header" rows="2" formControlName="leyendaEncabezado" maxlength="200"></textarea>
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.THANKS" for="tpl-thanks" [control]="design.controls.agradecimiento">
+                <input pInputText id="tpl-thanks" formControlName="agradecimiento" maxlength="200" />
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.RETURNS" for="tpl-returns" [control]="design.controls.politicaDevoluciones">
+                <textarea pTextarea id="tpl-returns" rows="3" formControlName="politicaDevoluciones" maxlength="1000"></textarea>
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.FOOTER" for="tpl-footer" [hint]="ui.FIELDS.FOOTER_HINT"
+                [control]="design.controls.pie">
+                <textarea pTextarea id="tpl-footer" rows="2" formControlName="pie" maxlength="500"></textarea>
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.BANK_TEXT" for="tpl-bank" [control]="design.controls.datosBancarios">
+                <textarea pTextarea id="tpl-bank" rows="2" formControlName="datosBancarios" maxlength="500"></textarea>
+              </app-form-field>
+            </div>
+          </app-form-section>
+          <button type="submit" class="sr-only">{{ ui.SAVE }}</button>
+        </form>
+      } @else {
+        <form class="form" [formGroup]="print" (ngSubmit)="save()">
+          <app-form-section [heading]="ui.SCOPE" [description]="ui.SCOPE_HINT" [panel]="true">
+            <div class="form-grid form-grid--1">
+              <app-form-field [label]="ui.SCOPE" for="set-scope" [hint]="scopes().length === 1 ? ui.NO_POINTS : null">
+                <p-select inputId="set-scope" [options]="scopes()" optionLabel="label" optionValue="key"
+                  [ngModel]="scope().key" [ngModelOptions]="{ standalone: true }" (ngModelChange)="selectScope($event)" />
+              </app-form-field>
+            </div>
+          </app-form-section>
+
+          <app-form-section [heading]="ui.SECTIONS.FORMATS" [panel]="true">
+            <div class="form-grid">
+              <app-form-field [label]="ui.FIELDS.FORMAT" for="set-format" [control]="print.controls.formato">
+                <p-select inputId="set-format" formControlName="formato" [options]="inheritedFormats" optionLabel="label"
+                  optionValue="value" />
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.EMAIL_FORMAT" for="set-email" [control]="print.controls.formatoCorreo">
+                <p-select inputId="set-email" formControlName="formatoCorreo" [options]="inheritedFormats"
+                  optionLabel="label" optionValue="value" />
+              </app-form-field>
+              <ng-container formGroupName="formatosPorTipo">
+                @for (type of types; track type.code) {
+                  <app-form-field [label]="type.label" [for]="'set-type-' + type.code">
+                    <p-select [inputId]="'set-type-' + type.code" [formControlName]="type.code"
+                      [options]="inheritedFormats" optionLabel="label" optionValue="value" />
+                  </app-form-field>
+                }
+              </ng-container>
+            </div>
+          </app-form-section>
+
+          <app-form-section [heading]="ui.SECTIONS.CONTENT" [panel]="true">
+            <div class="form-grid">
+              @for (flag of printFlags; track flag[0]) {
+                <app-form-field [label]="flag[1]" [for]="'set-' + flag[0]">
+                  <p-select [inputId]="'set-' + flag[0]" [formControlName]="flag[0]" [options]="yesNo" optionLabel="label"
+                    optionValue="value" />
+                </app-form-field>
+              }
+            </div>
+            <label class="form-check">
+              <p-checkbox [binary]="true" [ngModel]="true" [ngModelOptions]="{ standalone: true }" [disabled]="true"
+                inputId="set-qr" />
+              <span>{{ ui.FIELDS.QR }}</span>
+            </label>
+          </app-form-section>
+
+          <app-form-section [heading]="ui.SECTIONS.TEXTS" [panel]="true">
+            <div class="form-grid form-grid--1">
+              <app-form-field [label]="ui.FIELDS.HEADER" for="set-header" [control]="print.controls.mensajeEncabezado">
+                <textarea pTextarea id="set-header" rows="2" formControlName="mensajeEncabezado" maxlength="200"></textarea>
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.FOOTER" for="set-footer" [control]="print.controls.mensajePie">
+                <textarea pTextarea id="set-footer" rows="2" formControlName="mensajePie" maxlength="500"></textarea>
+              </app-form-field>
+            </div>
+          </app-form-section>
+
+          <app-form-section [heading]="ui.SECTIONS.PRINTING" [panel]="true">
+            <div class="form-grid">
+              <app-form-field [label]="ui.FIELDS.COPIES" for="set-copies" [control]="print.controls.copias">
+                <p-select inputId="set-copies" formControlName="copias" [options]="copyOptions" optionLabel="label"
+                  optionValue="value" />
+              </app-form-field>
+              <app-form-field [label]="ui.FIELDS.AUTO_PRINT" for="set-auto" [control]="print.controls.impresionAutomatica">
+                <p-select inputId="set-auto" formControlName="impresionAutomatica" [options]="yesNo" optionLabel="label"
+                  optionValue="value" />
+              </app-form-field>
+            </div>
+          </app-form-section>
+          <button type="submit" class="sr-only">{{ ui.SAVE }}</button>
+        </form>
+      }
+
+      @if (saveError()) { <p-message severity="error" [text]="saveError()" role="alert" /> }
+      <div class="form-actions form-actions--sticky">
+        @if (canRemove()) {
+          <p-button type="button" [label]="ui.REMOVE" severity="secondary" [outlined]="true" [disabled]="saving()"
+            (onClick)="remove()" />
+        }
+        <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+      </div>
+    </div>
+
+    <section class="preview" [attr.aria-label]="ui.PREVIEW">
+      <h2>{{ ui.PREVIEW }}</h2>
+      <app-document-preview [source]="previewSource()" [(format)]="previewFormat">
+        <label for="sample-type">{{ ui.SAMPLE_TYPE }}</label>
+        <p-select inputId="sample-type" [options]="sampleTypes" optionLabel="label" optionValue="value"
+          [ngModel]="sampleType()" (ngModelChange)="sampleType.set($event)" />
+      </app-document-preview>
+    </section>
+  </div>
+}

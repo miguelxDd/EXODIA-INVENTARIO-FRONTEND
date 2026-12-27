@@ -24,6 +24,13 @@ export default [
     loadComponent: () => import('./apariencia/apariencia-page.component').then(m => m.AparienciaPageComponent),
   },
   {
+    path: 'documentos',
+    title: 'Documentos e impresión | Exodia',
+    canMatch: [moduleGuard('facturacion')],
+    data: { navId: 'admin-documents' },
+    loadComponent: () => import('./documentos/documentos-impresion-page.component').then(m => m.DocumentosImpresionPageComponent),
+  },
+  {
     path: 'usuarios',
     title: 'Usuarios | Exodia',
     canMatch: [moduleGuard('administracion')],

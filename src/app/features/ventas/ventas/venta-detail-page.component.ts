@@ -10,6 +10,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
+import { PROMOCIONES_UI } from '@core/constants';
 import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -17,6 +18,7 @@ import { lineIssues } from './line-checks';
 import {
   AccionVenta, BodegaService, ProductoCacheService, SessionService, TerceroService, VentaService,
 } from '@core/services';
+import { DtePrintComponent } from '@shared/components/dte-print/dte-print.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
@@ -28,7 +30,7 @@ import { UiError, serverDetail } from './venta-utils';
   providers: [ConfirmationService, MessageService],
   imports: [
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
-    CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent,
+    CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
   ],
   template: `
     <p-toast />
@@ -121,10 +123,19 @@ import { UiError, serverDetail } from './venta-utils';
             </ng-template>
             <ng-template #body let-line>
               <tr>
-                <td><app-producto-label [id]="line.productoId" /></td>
+                <td><app-producto-label [id]="line.productoId" />
+                  @for (promo of line.promociones ?? []; track promo.promocionId) {
+                    <small class="promo">{{ promoUi.PROMOTION(promo.nombre, (promo.descuento | currency: 'USD' : 'symbol' : '1.2-2') ?? '') }}</small>
+                  }
+                  @if (line.componentes?.length) {
+                    <small class="muted promo">{{ promoUi.COMPONENTS }}
+                      @for (part of line.componentes; track part.productoId) { {{ part.cantidad | number: '1.0-4' }} × {{ part.sku ?? part.nombre }}{{ $last ? '' : ',' }} }
+                    </small>
+                  }
+                </td>
                 <td class="num">{{ line.cantidad | number: '1.0-4' }}</td>
                 <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
-                <td class="num">{{ line.descuento ?? 0 | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ (line.descuento ?? 0) + (line.descuentoPromocion ?? 0) | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                 <td class="num">{{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
               </tr>
             </ng-template>
@@ -134,11 +145,25 @@ import { UiError, serverDetail } from './venta-utils';
           </p-table>
 
           <dl class="totals" [attr.aria-label]="ui.TOTALS">
+            @if (s.cupon) { <div><dt>{{ promoUi.COUPON }}</dt><dd>{{ s.cupon }}</dd></div> }
+            @if (s.ahorro) { <div><dt>{{ promoUi.SAVINGS }}</dt><dd>{{ s.ahorro | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+            @if (s.exento) { <div><dt>{{ promoUi.EXEMPT }}</dt><dd>{{ s.exento | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+            @if (s.noSujeto) { <div><dt>{{ promoUi.NOT_SUBJECT }}</dt><dd>{{ s.noSujeto | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
             <div><dt>{{ ui.SUBTOTAL }}</dt><dd>{{ s.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
             <div><dt>{{ ui.VAT }}</dt><dd>{{ s.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
             <div class="grand"><dt>{{ ui.TOTAL }}</dt><dd>{{ s.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
           </dl>
         </section>
+
+        @if (s.respaldoEstado === 'PENDIENTE') {
+          <div class="blocker" role="status">
+            <p-message severity="warn" [text]="promoUi.BACKUP_PENDING + ' ' + (s.respaldoError ?? '')" />
+            <div><p-button [label]="promoUi.BACKUP_RETRY" icon="pi pi-refresh" severity="secondary" [outlined]="true"
+              [loading]="backingUp()" (onClick)="retryBackup()" /></div>
+          </div>
+        } @else if (s.respaldoEstado === 'REGISTRADO') {
+          <small class="muted">{{ promoUi.BACKUP_DONE }}</small>
+        }
 
         <section aria-labelledby="ve-det-fiscal">
           <h2 id="ve-det-fiscal">{{ ui.FISCAL_TITLE }}</h2>
@@ -160,6 +185,9 @@ import { UiError, serverDetail } from './venta-utils';
               <div class="pdf-row">
                 <p-button [label]="ui.VIEW_PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true"
                   [loading]="pdfLoading()" (onClick)="openPdf(s.codigoGeneracion)" />
+                @if (s.estado === 'FACTURADA') {
+                  <app-dte-print [code]="s.codigoGeneracion" [justIssued]="justInvoiced()" />
+                }
                 @if (pdfNotice()) { <small class="muted" role="status">{{ pdfNotice() }}</small> }
               </div>
             }
@@ -183,6 +211,7 @@ import { UiError, serverDetail } from './venta-utils';
     .summary .wide { grid-column: 1 / -1; }
     h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
     .num { text-align: right; white-space: nowrap; }
+    .promo { display: block; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
     .totals { margin: 1rem 0 0 auto; width: min(20rem, 100%); display: flex; flex-direction: column; gap: 0.35rem; }
     .totals > div { display: flex; justify-content: space-between; gap: 1rem; }
@@ -205,6 +234,16 @@ export class VentaDetailPageComponent {
   readonly ui = VENTAS_UI.DETAIL;
   readonly common = VENTAS_UI.COMMON;
   readonly lineUi = VENTAS_UI.LINE;
+  readonly promoUi = PROMOCIONES_UI.SALE;
+  readonly backingUp = signal(false);
+
+  retryBackup(): void {
+    this.backingUp.set(true);
+    this.ventas.respaldar(this.saleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: sale => { this.backingUp.set(false); this.sale.set(sale); },
+      error: (err: UiError) => { this.backingUp.set(false); this.actionError.set(serverDetail(err) || (err.userMessage ?? this.ui.ACTION_ERROR)); },
+    });
+  }
 
   private readonly saleId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly sale = signal<Venta | null>(null);
@@ -213,6 +252,7 @@ export class VentaDetailPageComponent {
   readonly acting = signal<AccionVenta | null>(null);
   readonly actionError = signal<string | null>(null);
   readonly actionNotice = signal<string | null>(null);
+  readonly justInvoiced = signal(false);
   readonly pdfLoading = signal(false);
   readonly pdfNotice = signal<string | null>(null);
   readonly customerName = signal<string>(VENTAS_UI.COMMON.NO_VALUE);
@@ -365,6 +405,7 @@ export class VentaDetailPageComponent {
           return;
         }
         this.keys = new Map();
+        this.justInvoiced.set(action === 'facturar');
         this.toast.add({ severity: 'success', summary: this.confirmations[action].done });
       },
       error: (err: UiError) => {
@@ -379,6 +420,7 @@ export class VentaDetailPageComponent {
   private actionMessage(action: AccionVenta, err: UiError): string {
     const detail = serverDetail(err);
     const suffix = detail ? ` (${detail})` : '';
+    if (action === 'confirmar' && detail?.startsWith('Las promociones cambiaron')) { return detail; }
     if (err.status === 503 || err.status === 504 || err.status === 0) {
       return action === 'facturar' ? this.ui.INVOICE_UNAVAILABLE : this.ui.ACTION_UNAVAILABLE;
     }

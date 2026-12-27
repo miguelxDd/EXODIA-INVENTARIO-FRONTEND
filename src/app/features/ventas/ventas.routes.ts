@@ -33,5 +33,26 @@ export default [
     data: { navId: 'sales-prices' },
     loadComponent: () => import('./precios/precios-page.component').then(m => m.PreciosPageComponent),
   },
+  {
+    path: 'promociones',
+    title: 'Promociones | Exodia',
+    data: { navId: 'sales-promotions' },
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./promociones/promociones-list-page.component').then(m => m.PromocionesListPageComponent),
+      },
+      {
+        path: 'nueva',
+        title: 'Nueva promoción | Exodia',
+        loadComponent: () => import('./promociones/promocion-form-page.component').then(m => m.PromocionFormPageComponent),
+      },
+      {
+        path: ':id',
+        title: 'Promoción | Exodia',
+        loadComponent: () => import('./promociones/promocion-form-page.component').then(m => m.PromocionFormPageComponent),
+      },
+    ],
+  },
   { path: '', redirectTo: 'ventas', pathMatch: 'full' as const },
 ] satisfies Routes;

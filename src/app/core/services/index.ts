@@ -44,3 +44,6 @@ export { EtiquetaService } from './etiqueta.service';
 export { StructureService } from './structure.service';
 export { UbicacionMhService } from './ubicacion-mh.service';
 export { CatalogoMhService } from './catalogo-mh.service';
+export { ImpresionService } from './impresion.service';
+export * from './promocion.service';
+export { ReporteService } from './reporte.service';

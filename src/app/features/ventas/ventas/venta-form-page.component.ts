@@ -14,12 +14,12 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { map, merge, startWith } from 'rxjs';
+import { catchError, debounceTime, map, merge, of, startWith, switchMap, tap } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
-import { SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
+import { PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { TagModule } from 'primeng/tag';
 import {
-  BodegaResponse, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, TipoDocumentoVenta, Venta, VentaRequest,
+  BodegaResponse, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, TipoDocumentoVenta, Venta, VentaRequest,
 } from '@core/models';
 import {
   BodegaService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService, VentaService,
@@ -50,6 +50,7 @@ type SaleForm = FormGroup<{
   tipoDocumento: FormControl<TipoDocumentoVenta>;
   fecha: FormControl<Date | null>;
   observaciones: FormControl<string>;
+  cupon: FormControl<string>;
   lineas: FormArray<LineForm>;
 }>;
 
@@ -80,6 +81,7 @@ interface LineView extends LineState {
   readonly vat: string | null;
   readonly priceSource: string | null;
   readonly issues: readonly LineIssue[];
+  readonly calculated: LineaVenta | null;
 }
 
 const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
@@ -141,6 +143,9 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
             </app-form-field>
             <app-form-field class="span-full" [label]="ui.NOTES" for="ve-notas" [control]="form.controls.observaciones">
               <textarea id="ve-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>
+            </app-form-field>
+            <app-form-field [label]="promoUi.COUPON" for="ve-cupon" [control]="form.controls.cupon" [hint]="promoUi.COUPON_HINT">
+              <input pInputText id="ve-cupon" formControlName="cupon" maxlength="30" autocomplete="off" />
             </app-form-field>
           </div>
         </app-form-section>
@@ -214,6 +219,11 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
                       @if (view.priceSource) { <p-tag severity="info" [value]="view.priceSource" /> }
                     }
                     @if (view.unitChanged) { <span class="issue issue--warn">{{ lineUi.UNIT_CHANGED }}</span> }
+                    @if (view.data?.kit) { <p-tag severity="secondary" [value]="promoUi.KIT" /> }
+                    @for (promo of view.calculated?.promociones ?? []; track promo.promocionId) {
+                      <p-tag severity="success" icon="pi pi-percentage"
+                        [value]="promoUi.PROMOTION(promo.nombre, (promo.descuento | currency: 'USD' : 'symbol' : '1.2-2') ?? '')" />
+                    }
                     @for (issue of view.issues; track issue.text) {
                       <span class="issue" [class.issue--error]="issue.severity === 'error'">
                         <i class="pi" [class.pi-exclamation-circle]="issue.severity === 'error'"
@@ -232,11 +242,18 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
           <aside class="preview" [attr.aria-label]="ui.PREVIEW_TITLE">
             <h3>{{ ui.PREVIEW_TITLE }}</h3>
             <dl>
+              @if (calculation(); as c) {
+                @if (c.ahorro > 0) { <div class="savings"><dt>{{ promoUi.SAVINGS }}</dt><dd>{{ c.ahorro | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+                @if (c.exento > 0) { <div><dt>{{ promoUi.EXEMPT }}</dt><dd>{{ c.exento | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+                @if (c.noSujeto > 0) { <div><dt>{{ promoUi.NOT_SUBJECT }}</dt><dd>{{ c.noSujeto | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+              }
               <div><dt>{{ ui.SUBTOTAL }}</dt><dd>{{ totals().subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
               <div><dt>{{ ui.VAT }}</dt><dd>{{ totals().iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
               <div class="grand"><dt>{{ ui.TOTAL }}</dt><dd>{{ totals().total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
             </dl>
-            <small class="muted">{{ ui.PREVIEW_NOTE }}</small>
+            <small class="muted" role="status">{{ calculating() ? promoUi.CALCULATING : calculation() ? promoUi.CALCULATED : ui.PREVIEW_NOTE }}</small>
+            @if (calculation()?.problemaCupon; as problem) { <p-message severity="warn" [text]="problem" role="alert" /> }
+            @if (calculation()?.requiereAutorizacion) { <p-message severity="warn" [text]="promoUi.NEEDS_AUTHORIZATION" role="alert" /> }
           </aside>
         </app-form-section>
 
@@ -272,6 +289,7 @@ const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
     .issue--error { color: var(--p-red-600); font-weight: 600; }
     .issue--warn { color: var(--p-orange-700); }
     .subtotal { justify-content: center; }
+    .preview .savings { color: var(--p-green-500); font-weight: 600; }
     .preview {
       margin: 1rem 0 0 auto; width: min(24rem, 100%); padding: 1rem;
       border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);
@@ -303,6 +321,7 @@ export class VentaFormPageComponent {
   readonly scanHandler = inject(ScanHandlerService);
 
   readonly scanUi = SCAN_UI.SCOPE;
+  readonly promoUi = PROMOCIONES_UI.SALE;
   readonly ui = VENTAS_UI.FORM;
   readonly common = VENTAS_UI.COMMON;
   readonly lineUi = VENTAS_UI.LINE;
@@ -322,6 +341,8 @@ export class VentaFormPageComponent {
   readonly warehousesFailed = signal(false);
   private readonly states = signal<ReadonlyMap<LineForm, LineState>>(new Map());
   private readonly problems = signal<readonly ProblemaVenta[]>([]);
+  readonly calculation = signal<CalculoVenta | null>(null);
+  readonly calculating = signal(false);
   readonly quickNotice = signal<string | null>(null);
   readonly quickProduct = new FormControl<number | null>(null);
   readonly quickQuantity = new FormControl<number | null>(1);
@@ -332,6 +353,7 @@ export class VentaFormPageComponent {
     tipoDocumento: new FormControl<TipoDocumentoVenta>('01', { nonNullable: true }),
     fecha: new FormControl<Date | null>(new Date(), Validators.required),
     observaciones: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
+    cupon: new FormControl('', { nonNullable: true, validators: Validators.maxLength(30) }),
     lineas: new FormArray<LineForm>([], { validators: uniqueProducts }),
   });
 
@@ -343,9 +365,13 @@ export class VentaFormPageComponent {
   );
   readonly documentNote = computed(() => this.value().tipoDocumento === '01' ? this.ui.DOCUMENT_NOTE_01 : this.ui.DOCUMENT_NOTE_03);
   readonly priceLabel = computed(() => this.value().tipoDocumento === '01' ? this.ui.UNIT_PRICE_WITH_VAT : this.ui.UNIT_PRICE_NO_VAT);
-  readonly amounts = computed(() => this.value().lineas.map(l =>
-    Math.max(0, roundQuantity((l.cantidad ?? 0) * (l.precioUnitario ?? 0) - (l.descuento ?? 0)))));
-  readonly totals = computed(() => estimateTotals(this.value().tipoDocumento, this.amounts()));
+  private calculatedLine(productId: number | null): LineaVenta | null {
+    return this.calculation()?.lineas.find(l => l.productoId === productId) ?? null;
+  }
+  readonly amounts = computed(() => this.value().lineas.map(l => this.calculatedLine(l.productoId)?.importe
+    ?? Math.max(0, roundQuantity((l.cantidad ?? 0) * (l.precioUnitario ?? 0) - (l.descuento ?? 0)))));
+  // The server calculation wins: it knows the promotions and the VAT treatment of each product.
+  readonly totals = computed(() => this.calculation() ?? estimateTotals(this.value().tipoDocumento, this.amounts()));
   readonly views = computed((): (LineView | null)[] => {
     const states = this.states();
     const value = this.value();
@@ -362,6 +388,7 @@ export class VentaFormPageComponent {
         vat: data?.tratamientoIva ? this.lineUi.VAT[data.tratamientoIva] : null,
         priceSource: !data ? null : data.origenPrecio ? this.lineUi.PRICE_SOURCE[data.origenPrecio] : this.lineUi.NO_PRICE,
         issues: data ? lineIssues(data, value.lineas[index]?.cantidad ?? null) : [],
+        calculated: this.calculatedLine(value.lineas[index]?.productoId ?? null),
       };
     });
   });
@@ -387,7 +414,42 @@ export class VentaFormPageComponent {
     this.quickProduct.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
       if (id !== null) { focusFieldAfterRender(this.injector, 've-quick-qty'); }
     });
+    this.watchCalculation();
     if (this.saleId !== null) { this.loadSale(); }
+  }
+
+  private watchCalculation(): void {
+    this.form.valueChanges.pipe(
+      map(() => this.calculationRequest()),
+      tap(() => this.calculation.set(null)),
+      debounceTime(300),
+      switchMap(request => {
+        if (!request) return of(null);
+        this.calculating.set(true);
+        return this.ventas.calcular(request).pipe(catchError(() => of(null)));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.calculating.set(false);
+      this.calculation.set(result);
+    });
+  }
+
+  calculationRequest(): CalculoVentaRequest | null {
+    const v = this.form.getRawValue();
+    const complete = v.lineas.every(l => l.productoId !== null && !!l.cantidad && l.precioUnitario !== null);
+    if (!v.lineas.length || !complete || this.lines.hasError('duplicated')) return null;
+    return {
+      clienteId: v.clienteId,
+      bodegaId: v.bodegaId,
+      tipoDocumento: v.tipoDocumento,
+      cupon: v.cupon.trim() || null,
+      ventaId: this.saleId,
+      lineas: v.lineas.map(l => ({
+        productoId: l.productoId!, cantidad: l.cantidad!, precioUnitario: l.precioUnitario!,
+        descuento: l.descuento ?? 0,
+      })),
+    };
   }
 
   addLine(): LineForm {
@@ -580,6 +642,7 @@ export class VentaFormPageComponent {
       tipoDocumento: v.tipoDocumento,
       fecha: toIsoDate(v.fecha!),
       observaciones: v.observaciones.trim() || null,
+      ...(v.cupon.trim() ? { cupon: v.cupon.trim() } : {}),
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!,
         unidadId: l.unidadId!,
@@ -612,6 +675,7 @@ export class VentaFormPageComponent {
       tipoDocumento: sale.tipoDocumento,
       fecha: fromIsoDate(sale.fecha),
       observaciones: sale.observaciones ?? '',
+      cupon: sale.cupon ?? '',
     });
     this.filling = false;
     this.lines.controls.forEach(line => this.prepare(line));
