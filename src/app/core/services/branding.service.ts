@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { API } from '@core/constants';
-import type { LogoSubidoResponse, LogoType, MarcaRequest, MarcaResponse, PerfilDocumentoResponse } from '@core/models';
+import type { ApiResponse, LogoSubidoResponse, LogoType, MarcaRequest, MarcaResponse, PerfilDocumentoResponse } from '@core/models';
 import { AppearanceService } from './appearance.service';
 import { BaseApiService } from './base-api.service';
 
@@ -27,6 +27,11 @@ export class BrandingService extends BaseApiService {
     form.append('archivo', file, file.name);
     return this.postForm<LogoSubidoResponse>(`${API.BRANDING}/logo`, form, { tipo: type })
       .pipe(tap(() => this.appearance.load()));
+  }
+
+  removeLogo(type: LogoType): Observable<MarcaResponse> {
+    return this.http.delete<ApiResponse<MarcaResponse>>(this.url(`${API.BRANDING}/logo`), { params: { tipo: type } })
+      .pipe(map(response => response.datos), tap(() => this.appearance.load()));
   }
 
   // The URL does not change when the logo is replaced, so the 5 minute cache must be revalidated.

@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, comp
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -47,8 +48,8 @@ const emptyLogo = (): LogoState => ({ url: null, loading: false, error: '', retr
 @Component({
   selector: 'app-marca-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, TextareaModule, ToastModule],
+  providers: [ConfirmationService, MessageService],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, InputTextModule, MessageModule, ProgressSpinnerModule, TextareaModule, ToastModule],
   templateUrl: './marca-page.component.html',
   styleUrl: './marca-page.component.scss',
 })
@@ -57,6 +58,7 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   private readonly service = inject(BrandingService);
   private readonly appearance = inject(AppearanceService);
   private readonly messages = inject(MessageService);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ui = ADMINISTRACION_UI.BRAND;
@@ -74,6 +76,8 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   readonly submitted = signal(false);
   readonly logos = signal<Record<LogoType, LogoState>>({ principal: emptyLogo(), reducido: emptyLogo() });
   readonly uploading = signal<LogoType | null>(null);
+  readonly removing = signal<LogoType | null>(null);
+  readonly busy = computed(() => this.uploading() !== null || this.removing() !== null);
 
   readonly form: BrandForm = new FormGroup({
     eslogan: new FormControl('', { ...nonNull, validators: [Validators.maxLength(300)] }),
@@ -98,11 +102,11 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   });
   readonly logoCards = computed(() => {
     const pending = this.brand()?.logosPendientes ?? [];
-    const card = (type: LogoType, label: string, help: string) =>
-      ({ type, label, help, state: this.logos()[type], pending: pending.find(item => item.tipo === type) });
+    const card = (type: LogoType, label: string, help: string, present: boolean | undefined) =>
+      ({ type, label, help, present, state: this.logos()[type], pending: pending.find(item => item.tipo === type) });
     return [
-      card('principal', this.ui.LOGO_MAIN, this.ui.LOGO_MAIN_HELP),
-      card('reducido', this.ui.LOGO_SMALL, this.ui.LOGO_SMALL_HELP),
+      card('principal', this.ui.LOGO_MAIN, this.ui.LOGO_MAIN_HELP, this.brand()?.tieneLogo),
+      card('reducido', this.ui.LOGO_SMALL, this.ui.LOGO_SMALL_HELP, this.brand()?.tieneLogoReducido),
     ];
   });
 
@@ -218,6 +222,40 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
         const message = brandErrorMessage(error, this.ui.LOGO_UPLOAD_ERROR);
         const conflict = readApiError(error).estado === 409;
         this.patchLogo(type, { error: conflict ? `${message} ${this.ui.LOGO_CONFLICT}` : message });
+        if (conflict) this.refresh();
+      },
+    });
+  }
+
+  confirmRemove(type: LogoType, label: string): void {
+    this.confirmation.confirm({
+      header: this.ui.LOGO_REMOVE_TITLE(label),
+      message: this.ui.LOGO_REMOVE_CONFIRM,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.ui.LOGO_REMOVE,
+      rejectLabel: this.common.CANCEL,
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', text: true },
+      accept: () => this.removeLogo(type),
+    });
+  }
+
+  private removeLogo(type: LogoType): void {
+    this.removing.set(type);
+    this.patchLogo(type, { error: '', retry: false });
+    this.service.removeLogo(type).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: brand => {
+        this.brand.set(brand);
+        this.removing.set(null);
+        this.patchLogo(type, { warnings: [] });
+        this.loadLogo(type, false);
+        this.messages.add({ severity: 'success', summary: this.ui.LOGO_REMOVE_SUCCESS, life: 4000 });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.removing.set(null);
+        const message = brandErrorMessage(error, this.ui.LOGO_REMOVE_ERROR);
+        const conflict = readApiError(error).estado === 409;
+        this.patchLogo(type, { error: conflict ? `${message} ${this.ui.LOGO_REMOVE_CONFLICT}` : message });
         if (conflict) this.refresh();
       },
     });

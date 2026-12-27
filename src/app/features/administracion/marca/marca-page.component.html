@@ -1,4 +1,5 @@
 <p-toast />
+<p-confirmDialog [style]="{ width: '28rem' }" [breakpoints]="{ '36rem': '92vw' }" />
 <div class="page-header">
   <div>
     <h1>{{ ui.TITLE }}</h1>
@@ -85,7 +86,7 @@
               <strong>{{ card.label }}</strong>
               <small class="field-hint">{{ card.help }}</small>
             </div>
-            <div class="logo-frame" [attr.aria-busy]="card.state.loading || uploading() === card.type">
+            <div class="logo-frame" [attr.aria-busy]="card.state.loading || uploading() === card.type || removing() === card.type">
               @if (card.state.loading || uploading() === card.type) {
                 <p-progressSpinner strokeWidth="4" styleClass="logo-spinner" />
               } @else if (card.state.url) {
@@ -98,7 +99,7 @@
               <div class="logo-pending">
                 <p-message severity="warn" [text]="pending.mensaje" />
                 <p-button type="button" [label]="ui.LOGO_PENDING_REPLACE" icon="pi pi-upload" severity="secondary" size="small"
-                  [ariaLabel]="card.label + ': ' + ui.LOGO_PENDING_REPLACE" [disabled]="uploading() !== null" (onClick)="picker.click()" />
+                  [ariaLabel]="card.label + ': ' + ui.LOGO_PENDING_REPLACE" [disabled]="busy()" (onClick)="picker.click()" />
               </div>
             }
             @for (warning of card.state.warnings; track warning) {
@@ -111,12 +112,19 @@
                   [ariaLabel]="card.label + ': ' + common.RETRY" (onClick)="retryLogo(card.type)" />
               }
             }
-            <label class="upload-button" [class.disabled]="uploading() !== null">
-              <i class="pi pi-upload" aria-hidden="true"></i>
-              {{ card.state.url ? ui.LOGO_REPLACE : ui.LOGO_CHOOSE }}
-              <input #picker type="file" class="sr-only" [accept]="rules.ACCEPT" [disabled]="uploading() !== null"
-                [attr.aria-label]="card.label + ': ' + ui.LOGO_CHOOSE" (change)="onFileSelected(card.type, $event)" />
-            </label>
+            <div class="logo-actions">
+              <label class="upload-button" [class.disabled]="busy()">
+                <i class="pi pi-upload" aria-hidden="true"></i>
+                {{ card.state.url ? ui.LOGO_REPLACE : ui.LOGO_CHOOSE }}
+                <input #picker type="file" class="sr-only" [accept]="rules.ACCEPT" [disabled]="busy()"
+                  [attr.aria-label]="card.label + ': ' + ui.LOGO_CHOOSE" (change)="onFileSelected(card.type, $event)" />
+              </label>
+              @if (card.present) {
+                <p-button type="button" [label]="ui.LOGO_REMOVE" icon="pi pi-trash" severity="danger" [outlined]="true"
+                  [ariaLabel]="card.label + ': ' + ui.LOGO_REMOVE" [loading]="removing() === card.type" [disabled]="busy()"
+                  (onClick)="confirmRemove(card.type, card.label)" />
+              }
+            </div>
           </div>
         }
       </section>

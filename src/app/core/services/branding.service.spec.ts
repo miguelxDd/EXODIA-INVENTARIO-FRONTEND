@@ -51,6 +51,18 @@ describe('BrandingService', () => {
     req.flush(new Blob());
   });
 
+  it('should delete the logo of a type and reload the interface appearance', () => {
+    let brand: unknown;
+    service.removeLogo('reducido').subscribe(result => (brand = result));
+    const req = http.expectOne(r => r.url.endsWith('/api/v1/configuracion/branding/logo'));
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.params.get('tipo')).toBe('reducido');
+    req.flush({ exito: true, datos: { id: 1 } });
+
+    expect(brand).toEqual({ id: 1 });
+    expect(appearance.load).toHaveBeenCalledTimes(1);
+  });
+
   it('should add the version to the logo url after a replacement', () => {
     service.logo('reducido', 1700).subscribe();
     const req = http.expectOne(r => r.url.endsWith('/api/v1/configuracion/branding/logo'));

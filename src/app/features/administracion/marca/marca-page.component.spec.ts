@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ConfirmationService, type Confirmation } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { ADMINISTRACION_UI } from '@core/constants';
 import type { LogoSubidoResponse, MarcaResponse } from '@core/models';
@@ -21,7 +22,7 @@ describe('MarcaPageComponent', () => {
   let service: jasmine.SpyObj<BrandingService>;
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<BrandingService>('BrandingService', ['current', 'documentProfile', 'update', 'uploadLogo', 'logo']);
+    service = jasmine.createSpyObj<BrandingService>('BrandingService', ['current', 'documentProfile', 'update', 'uploadLogo', 'removeLogo', 'logo']);
     service.current.and.returnValue(of(BRAND));
     service.documentProfile.and.returnValue(throwError(() => ({ status: 500 })));
     service.logo.and.returnValue(of(new Blob(['x'], { type: 'image/png' })));
@@ -112,5 +113,54 @@ describe('MarcaPageComponent', () => {
     fixture.componentInstance.retryLogo('principal');
 
     expect(fixture.componentInstance.logos().principal).toEqual(jasmine.objectContaining({ error: '', retry: false, url: null }));
+  });
+
+  const removeButton = (fixture: ReturnType<typeof create>) =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.logo-actions button');
+  const remove = (fixture: ReturnType<typeof create>, answer: (dialog: Confirmation) => void) => {
+    const confirmation = fixture.debugElement.injector.get(ConfirmationService);
+    spyOn(confirmation, 'confirm').and.callFake(dialog => {
+      answer(dialog);
+      return confirmation;
+    });
+    removeButton(fixture)!.click();
+    fixture.detectChanges();
+  };
+
+  it('should offer to remove only the logos that exist', () => {
+    const cards = (create().nativeElement as HTMLElement).querySelectorAll('.logo-card');
+
+    expect(cards[0].querySelector('.logo-actions button')?.textContent).toContain(UI.LOGO_REMOVE);
+    expect(cards[1].querySelector('.logo-actions button')).toBeNull();
+  });
+
+  it('should keep the logo when the removal is not confirmed', () => {
+    const fixture = create();
+
+    remove(fixture, () => {});
+
+    expect(service.removeLogo).not.toHaveBeenCalled();
+  });
+
+  it('should remove the logo after confirming', () => {
+    service.removeLogo.and.returnValue(of({ ...BRAND, tieneLogo: false }));
+    const fixture = create();
+
+    remove(fixture, dialog => dialog.accept!());
+
+    expect(service.removeLogo).toHaveBeenCalledOnceWith('principal');
+    expect(fixture.componentInstance.logos().principal.url).toBeNull();
+    expect(removeButton(fixture)).toBeNull();
+  });
+
+  it('should reload the brand when removing collides with another change', () => {
+    service.removeLogo.and.returnValue(failure(409, 'CFG-008', 'La marca cambió'));
+    const fixture = create();
+    service.current.calls.reset();
+
+    remove(fixture, dialog => dialog.accept!());
+
+    expect(service.current).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.logos().principal.error).toBe(`La marca cambió ${UI.LOGO_REMOVE_CONFLICT}`);
   });
 });
