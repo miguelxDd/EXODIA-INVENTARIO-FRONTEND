@@ -20,6 +20,7 @@ import {
 } from '@core/constants';
 import type { Envio, EstadoEnvio } from '@core/models';
 import { NotificacionService, SessionService } from '@core/services';
+import { readApiError } from '@core/utils/api-error';
 import { MotivoDialogComponent } from '../motivo-dialog.component';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
 
@@ -230,7 +231,7 @@ export class EnviosPageComponent {
     }
     this.closing.set(null);
     this.selected.set(null);
-    this.actionError.set(UI.CHANGED);
+    this.actionError.set(readApiError(error).mensajeServidor ?? UI.CHANGED);
     this.load();
   }
 
@@ -247,7 +248,9 @@ export class EnviosPageComponent {
       severity: ENVIO_ESTADO_SEVERITY[item.estado] ?? 'secondary',
       resend: this.canWrite() && item.reenviable,
       close: this.canWrite() && item.estado === 'INCIERTO',
-      uncertain: item.estado === 'INCIERTO',
+      help: item.estado === 'INCIERTO'
+        ? item.reenviable ? UI.UNCERTAIN_HELP : UI.UNCERTAIN_NO_RESEND
+        : item.sensible && !item.reenviable && item.estado !== 'PENDIENTE' && item.estado !== 'ENVIANDO' ? UI.SECRET_NO_RESEND : '',
     };
   }
 }

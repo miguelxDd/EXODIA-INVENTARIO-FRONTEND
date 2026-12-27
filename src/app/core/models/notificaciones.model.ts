@@ -42,6 +42,7 @@ export interface VariableEvento {
   descripcion: string;
   ejemplo: string;
   obligatoria: boolean;
+  secreta: boolean;
 }
 
 export interface TextoPlantilla {
@@ -61,6 +62,8 @@ export interface ReglaDestinatarios {
 export interface TipoEvento {
   codigo: string;
   nombre: string;
+  /** Carries a secret: only mail to its recipient, with a fixed audience. */
+  sensible: boolean;
   variables: VariableEvento[];
   reglaBase: ReglaDestinatarios;
   textosBase: Partial<Record<CanalAviso, TextoPlantilla>>;
@@ -84,6 +87,7 @@ export interface VistaPreviaPlantilla {
 
 export interface Regla extends ReglaDestinatarios {
   tipoEvento: string;
+  sensible: boolean;
   personalizada: boolean;
   version: number | null;
 }
@@ -132,6 +136,7 @@ export interface Envio {
   conAdjuntos: boolean;
   documento: string | null;
   reenviable: boolean;
+  sensible: boolean;
   creadoEn: string;
   version: number;
 }

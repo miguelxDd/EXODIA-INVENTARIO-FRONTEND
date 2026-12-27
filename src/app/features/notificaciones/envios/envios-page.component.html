@@ -117,7 +117,7 @@
 
 <p-dialog [header]="ui.DETAIL_TITLE" [visible]="!!detail()" (visibleChange)="selected.set(null)" [modal]="true" [draggable]="false" styleClass="dialog-md">
   @if (detail(); as row) {
-    @if (row.uncertain) { <p-message severity="warn" [text]="ui.UNCERTAIN_HELP" /> }
+    @if (row.help) { <p-message severity="warn" [text]="row.help" /> }
     <dl>
       <dt>{{ ui.COLUMNS.state }}</dt><dd><p-tag [value]="row.state" [severity]="row.severity" /></dd>
       <dt>{{ ui.COLUMNS.event }}</dt><dd>{{ row.event }}</dd>

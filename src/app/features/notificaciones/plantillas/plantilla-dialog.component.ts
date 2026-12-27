@@ -11,6 +11,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
+import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { Observable, Subscription } from 'rxjs';
 import { CANAL_LABELS, IDIOMA_OPTIONS, NOTIFICACIONES_UI } from '@core/constants';
@@ -30,7 +31,7 @@ const COMMON = NOTIFICACIONES_UI.COMMON;
   providers: [ConfirmationService],
   imports: [
     ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, MessageModule, SelectModule,
-    TextareaModule, FormFieldComponent,
+    TagModule, TextareaModule, FormFieldComponent,
   ],
   template: `
     <p-dialog [header]="heading()" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" styleClass="dialog-lg">
@@ -42,6 +43,9 @@ const COMMON = NOTIFICACIONES_UI.COMMON;
           </div>
         } @else if (error()) {
           <p-message severity="error" role="alert" [text]="error()" />
+        }
+        @if (tipo().sensible) {
+          <p-message severity="info" [text]="ui.SENSITIVE + ' ' + ui.SECRET_BODY(secretTokens())" />
         }
         <div class="form-grid">
           <app-form-field [label]="ui.LANGUAGE" for="template-language">
@@ -61,9 +65,10 @@ const COMMON = NOTIFICACIONES_UI.COMMON;
           <ul class="variables">
             @for (variable of variables(); track variable.nombre) {
               <li>
-                <button type="button" [disabled]="!canWrite()" (click)="insert(variable.nombre)"
-                  [attr.aria-label]="ui.VARIABLE_ARIA(variable.nombre, variable.descripcion)">
+                <button type="button" [disabled]="!canWrite()" (click)="insert(variable.nombre, variable.secreta)"
+                  [attr.aria-label]="ui.VARIABLE_ARIA(variable.nombre, variable.descripcion) + (variable.secreta ? ' (' + ui.SECRET + ')' : '')">
                   <code>{{ token(variable.nombre) }}</code><span>{{ variable.descripcion }}</span>
+                  @if (variable.secreta) { <p-tag [value]="ui.SECRET" severity="warn" /> }
                 </button>
               </li>
             }
@@ -154,9 +159,11 @@ export class PlantillaDialogComponent implements OnInit {
 
   readonly heading = computed(() => UI.DIALOG_TITLE(this.tipo().nombre, CANAL_LABELS[this.canal()]));
   readonly variables = computed(() => [
-    { nombre: 'empresa', descripcion: UI.COMPANY_VARIABLE },
+    { nombre: 'empresa', descripcion: UI.COMPANY_VARIABLE, secreta: false },
     ...this.tipo().variables,
   ]);
+  readonly secretTokens = computed(() =>
+    this.tipo().variables.filter(variable => variable.secreta).map(variable => this.token(variable.nombre)).join(', '));
 
   constructor() {
     effect(() => {
@@ -181,8 +188,10 @@ export class PlantillaDialogComponent implements OnInit {
     return `{{${name}}}`;
   }
 
-  insert(name: string): void {
+  insert(name: string, secret = false): void {
     if (!this.canWrite()) return;
+    // The server rejects a secret in the subject, which stays in the send log.
+    if (secret) this.lastField = 'cuerpo';
     const control = this.form.controls[this.lastField];
     const element = document.getElementById(this.lastField === 'asunto' ? 'template-subject' : 'template-body') as
       HTMLInputElement | HTMLTextAreaElement | null;

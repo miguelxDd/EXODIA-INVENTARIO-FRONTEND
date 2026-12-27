@@ -13,14 +13,21 @@ import { RemitentePageComponent } from './remitente/remitente-page.component';
 const conflict = () => throwError(() => ({ status: 409 }));
 
 const tipo: TipoEvento = {
-  codigo: 'compras.orden.aprobada', nombre: 'Orden aprobada', variables: [],
+  codigo: 'compras.orden.aprobada', nombre: 'Orden aprobada', sensible: false, variables: [],
   reglaBase: { alReceptor: false, correoAUsuarios: true, canales: ['bandeja'], modulos: [], correos: [], reenviarInciertos: false },
   textosBase: { correo: { asunto: 'Base', cuerpo: 'Texto base' } },
 };
 const plantilla: Plantilla = {
   id: 3, tipoEvento: tipo.codigo, canal: 'correo', idioma: 'es', asunto: 'Mía', cuerpo: 'Mi texto', version: 1,
 };
-const regla: Regla = { ...tipo.reglaBase, tipoEvento: tipo.codigo, personalizada: true, version: 2 };
+const regla: Regla = { ...tipo.reglaBase, tipoEvento: tipo.codigo, sensible: false, personalizada: true, version: 2 };
+const invitacion: TipoEvento = {
+  codigo: 'accesos.invitacion.creada', nombre: 'Invitación', sensible: true,
+  variables: [{ nombre: 'codigo', descripcion: 'Código de invitación', ejemplo: 'X', obligatoria: false, secreta: true }],
+  reglaBase: { alReceptor: true, correoAUsuarios: false, canales: ['correo'], modulos: [], correos: [], reenviarInciertos: false },
+  textosBase: { correo: { asunto: 'Invitación', cuerpo: '{{codigo}}' } },
+};
+const reglaSensible: Regla = { ...invitacion.reglaBase, tipoEvento: invitacion.codigo, sensible: true, personalizada: false, version: null };
 const remitente: Remitente = {
   nombre: 'Ferretería', correoRespuesta: null, idioma: 'es', smtp: null, marcaSincronizadaEn: null, version: 5,
 };
@@ -119,7 +126,7 @@ describe('Notificaciones forms', () => {
   });
 
   it('should replace the row with the included rule when it is restored', () => {
-    api.restablecerRegla.and.returnValue(of({ ...tipo.reglaBase, tipoEvento: tipo.codigo, personalizada: false, version: null }));
+    api.restablecerRegla.and.returnValue(of({ ...tipo.reglaBase, tipoEvento: tipo.codigo, sensible: false, personalizada: false, version: null }));
     const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
 
     page.reset(regla);
@@ -204,7 +211,7 @@ describe('Notificaciones forms', () => {
   it('should reload the list when a send changed before resending it', () => {
     const envio: Envio = {
       id: 8, tipoEvento: tipo.codigo, canal: 'correo', destinatario: 'a@b.com', asunto: 'x', estado: 'INCIERTO', intentos: 1,
-      proximoIntentoEn: null, enviadoEn: null, ultimoError: null, conAdjuntos: false, documento: null, reenviable: true,
+      proximoIntentoEn: null, enviadoEn: null, ultimoError: null, conAdjuntos: false, documento: null, reenviable: true, sensible: false,
       creadoEn: '2026-12-27T00:00:00Z', version: 4,
     };
     api.envios.and.returnValue(of({ contenido: [envio], pagina: 0, tamano: 20, total: 1 }));
@@ -217,5 +224,69 @@ describe('Notificaciones forms', () => {
     expect(api.reenviar).toHaveBeenCalledOnceWith(8, 4);
     expect(page.actionError()).toBe(NOTIFICACIONES_UI.SENDS.CHANGED);
     expect(api.envios).toHaveBeenCalledTimes(1);
+  });
+
+  it('should only let a secret event choose whether to resend', () => {
+    api.guardarRegla.and.returnValue(of(reglaSensible));
+    const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
+    page.edit(reglaSensible);
+    for (const name of ['bandeja', 'correo', 'alReceptor', 'modulos', 'correos', 'correoAUsuarios'] as const) {
+      expect(page.form.controls[name].disabled).withContext(name).toBeTrue();
+    }
+    page.form.controls.reenviarInciertos.setValue(true);
+
+    page.save();
+
+    expect(api.guardarRegla).toHaveBeenCalledOnceWith(invitacion.codigo, null,
+      { ...invitacion.reglaBase, reenviarInciertos: true });
+
+    page.edit(regla);
+    expect(page.form.controls.modulos.enabled).toBeTrue();
+  });
+
+  it('should show the message of a rejected rule as it comes', () => {
+    api.guardarRegla.and.callFake(() => throwError(() => ({ status: 422, error: { detail: 'La regla no admite módulos' } })));
+    const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
+    page.edit(reglaSensible);
+
+    page.save();
+
+    expect(page.saveError()).toBe('La regla no admite módulos');
+  });
+
+  it('should explain the secret rules in the editor and keep the secret out of the subject', () => {
+    const fixture = TestBed.createComponent(PlantillaDialogComponent);
+    fixture.componentRef.setInput('tipo', invitacion);
+    fixture.componentRef.setInput('canal', 'correo');
+    fixture.componentRef.setInput('plantillas', []);
+    fixture.componentRef.setInput('canWrite', true);
+    fixture.detectChanges();
+    const form = fixture.componentInstance;
+    form.form.patchValue({ asunto: 'Hola', cuerpo: '' });
+    form.lastField = 'asunto';
+
+    form.insert('codigo', true);
+
+    expect(form.form.controls.asunto.value).toBe('Hola');
+    expect(form.form.controls.cuerpo.value).toBe('{{codigo}}');
+    expect(document.body.textContent).toContain(NOTIFICACIONES_UI.TEMPLATES.SECRET_BODY('{{codigo}}'));
+    expect(document.body.textContent).toContain(NOTIFICACIONES_UI.TEMPLATES.SECRET);
+  });
+
+  it('should explain why a send with a secret cannot be resent', () => {
+    const envio: Envio = {
+      id: 9, tipoEvento: invitacion.codigo, canal: 'correo', destinatario: 'a@b.com', asunto: 'x', estado: 'ENVIADO',
+      intentos: 1, proximoIntentoEn: null, enviadoEn: null, ultimoError: null, conAdjuntos: false, documento: null,
+      reenviable: false, sensible: true, creadoEn: '2026-12-27T00:00:00Z', version: 1,
+    };
+    api.envios.and.returnValue(of({ contenido: [envio], pagina: 0, tamano: 20, total: 1 }));
+    api.reenviar.and.callFake(() => throwError(() => ({ status: 409, error: { detail: 'Hay que generar uno nuevo' } })));
+    const page = TestBed.createComponent(EnviosPageComponent).componentInstance;
+
+    expect(page.rows()[0].resend).toBeFalse();
+    expect(page.rows()[0].help).toBe(NOTIFICACIONES_UI.SENDS.SECRET_NO_RESEND);
+
+    page.resend(envio);
+    expect(page.actionError()).toBe('Hay que generar uno nuevo');
   });
 });

@@ -83,6 +83,7 @@ function recipients(rule: Regla): string {
               <dt>{{ ui.CHANNELS }}</dt><dd>{{ row.channels }}</dd>
               <dt>{{ ui.RECIPIENTS }}</dt><dd>{{ row.recipients }}</dd>
             </dl>
+            @if (row.rule.sensible) { <p class="muted sensitive">{{ ui.SENSITIVE }}</p> }
             @if (canWrite()) {
               <div class="card-actions">
                 @if (row.rule.personalizada) {
@@ -110,6 +111,9 @@ function recipients(rule: Regla): string {
         } @else if (saveError()) {
           <p-message severity="error" role="alert" [text]="saveError()" />
         }
+        @if (editing()?.sensible) {
+          <p-message severity="info" [text]="ui.SENSITIVE + ' ' + ui.SENSITIVE_LOCKED" />
+        }
         <fieldset>
           <legend>{{ ui.CHANNELS }}</legend>
           <div class="form-check"><p-checkbox inputId="rule-inbox" formControlName="bandeja" [binary]="true" /><label for="rule-inbox">{{ channelLabels['bandeja'] }}</label></div>
@@ -121,7 +125,7 @@ function recipients(rule: Regla): string {
             [filter]="false" display="chip" appendTo="body" />
         </app-form-field>
         <div class="form-check"><p-checkbox inputId="rule-users-mail" formControlName="correoAUsuarios" [binary]="true" /><label for="rule-users-mail">{{ ui.USERS_BY_EMAIL }}</label></div>
-        <p class="muted">{{ ui.USERS_BY_EMAIL_HINT }}</p>
+        @if (!editing()?.sensible) { <p class="muted">{{ ui.USERS_BY_EMAIL_HINT }}</p> }
         <app-form-field [label]="ui.ADDRESSES" for="rule-addresses" [hint]="ui.ADDRESSES_HINT" [control]="form.controls.correos"
           [messages]="{ addresses: ui.ADDRESSES_INVALID }">
           <textarea pTextarea id="rule-addresses" rows="3" formControlName="correos"></textarea>
@@ -142,6 +146,7 @@ function recipients(rule: Regla): string {
     .rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
     fieldset { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; padding: 0; border: 0; }
     legend { font-weight: 600; margin-bottom: 0.375rem; }
+    .sensitive { margin: 0.5rem 0 0; }
   `,
 })
 export class ReglasPageComponent {
@@ -301,6 +306,11 @@ export class ReglasPageComponent {
       correos: rule.correos.join('\n'),
       reenviarInciertos: rule.reenviarInciertos,
     });
+    const { reenviarInciertos, ...audience } = this.form.controls;
+    for (const control of Object.values(audience)) {
+      if (rule.sensible) control.disable();
+      else control.enable();
+    }
     this.editing.set(rule);
   }
 
