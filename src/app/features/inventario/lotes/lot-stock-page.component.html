@@ -79,7 +79,7 @@
           <td>
             @if (row.product) { {{ row.product }} } @else { <app-producto-label [id]="row.productoId" /> }
           </td>
-          <td><a [routerLink]="[row.loteId]" [attr.aria-label]="ui.OPEN_LOT(row.numeroLote)">{{ row.numeroLote }}</a></td>
+          <td class="nowrap"><a [routerLink]="[row.loteId]" [attr.aria-label]="ui.OPEN_LOT(row.numeroLote)">{{ row.numeroLote }}</a></td>
           <td>{{ row.bodegaNombre }}</td>
           <td class="num">{{ row.saldo | number: '1.0-4' }}</td>
           <td class="num">{{ row.reservado | number: '1.0-4' }}</td>
@@ -87,7 +87,7 @@
           <td>{{ row.unidadNombre }}</td>
           <td>{{ row.fechaVencimiento ? (row.fechaVencimiento | date: 'dd/MM/yyyy') : common.EMPTY_VALUE }}</td>
           <td class="num">{{ row.days }}</td>
-          <td><p-tag [severity]="row.stateSeverity" [value]="row.stateLabel" /></td>
+          <td class="nowrap"><p-tag [severity]="row.stateSeverity" [value]="row.stateLabel" /></td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>

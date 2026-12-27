@@ -128,7 +128,7 @@ const DIAS_ALERTA = 30;
           </ng-template>
           <ng-template pTemplate="body" let-l>
             <tr [class.row-alert]="l.proximoAVencer">
-              <td><code>{{ l.numeroLote }}</code></td>
+              <td class="nowrap"><code>{{ l.numeroLote }}</code></td>
               <td><app-producto-label [id]="l.productoId" /></td>
               <td>
                 <span [class.text-warn]="l.proximoAVencer">
@@ -205,6 +205,7 @@ const DIAS_ALERTA = 30;
     </p-dialog>
   `,
   styles: [`
+    .nowrap { white-space: nowrap; }
     .header-actions { display: flex; gap: 0.5rem; align-items: center; }
     .balance-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
     .notes-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--p-text-muted-color); }
@@ -248,7 +249,7 @@ export class LotesPageComponent implements OnInit {
       return {
         ...l,
         estadoSeverity: SEVERITY_MAP[l.estado] ?? 'secondary',
-        fechaVencimientoLabel: l.fechaVencimiento ?? '—',
+        fechaVencimientoLabel: l.fechaVencimiento?.split('-').reverse().join('/') ?? '—',
         proximoAVencer,
       };
     }),

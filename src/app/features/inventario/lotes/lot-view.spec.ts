@@ -15,7 +15,7 @@ describe('lot view', () => {
   it('describes past and missing expiry dates', () => {
     expect(daysText(-3)).toBe('Hace 3');
     expect(daysText(0)).toBe('0');
-    expect(daysText(undefined)).toBe('—');
+    expect(daysText(undefined)).toBe('-');
   });
 
   it('colors the expiry state', () => {

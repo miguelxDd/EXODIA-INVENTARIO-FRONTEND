@@ -1,4 +1,4 @@
-import { EXISTENCIAS_LOTE_UI } from '@core/constants';
+import { EXISTENCIAS_LOTE_UI, INVENTARIO_UI } from '@core/constants';
 import { LotExpiryState, LotStockRow } from '@core/models';
 import { formatQuantity } from '@core/utils/format-quantity';
 
@@ -15,7 +15,7 @@ export const lotStateTag = (state: LotExpiryState) => ({
 });
 
 export function daysText(days: number | null | undefined): string {
-  if (days == null) return '—';
+  if (days == null) return INVENTARIO_UI.COMMON.EMPTY_VALUE;
   return days < 0 ? EXISTENCIAS_LOTE_UI.EXPIRED_DAYS(-days) : String(days);
 }
 
