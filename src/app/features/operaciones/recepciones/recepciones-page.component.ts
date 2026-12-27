@@ -8,11 +8,13 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
 import { RecepcionService } from '@core/services';
 import { RecepcionResponse, PaginaResponse } from '@core/models';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { TooltipModule } from 'primeng/tooltip';
+import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
 
@@ -27,7 +29,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -40,6 +42,10 @@ const PAGE_SIZE = 20;
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
       <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
+    }
+
+    @if (feedback()) {
+      <p-message severity="success" [text]="feedback()!" />
     }
 
     @if (focus.error()) {
@@ -75,6 +81,7 @@ const PAGE_SIZE = 20;
             <th>{{ ui.COLUMNS.STATE }}</th>
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
+            <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-r let-expanded="expanded">
@@ -89,12 +96,16 @@ const PAGE_SIZE = 20;
             <td><p-tag [value]="r.estadoLabel" severity="info" /></td>
             <td>{{ r.lineCount }}</td>
             <td>{{ r.creadoEn | date:'short' }}</td>
+            <td class="actions">
+              <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(r)" />
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="expandedrow" let-r>
           <tr>
             <td></td>
-            <td colspan="6">
+            <td colspan="7">
               <table class="lines-table">
                 <thead>
                   <tr>
@@ -121,15 +132,17 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
 
-      <app-recepcion-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
+      <app-recepcion-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
+      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
+    .actions { white-space: nowrap; }
     .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .lines-table th, .lines-table td { text-align: left; padding: 0.25rem 0.75rem; }
     .lines-table .num { text-align: right; }
@@ -159,6 +172,10 @@ export class RecepcionesPageComponent implements OnInit {
   );
   readonly focus = focusedDocument(id => this.recepcionService.obtenerPorId(id));
   readonly focusUi = INVENTARIO_UI.FOCUS;
+  readonly attachVisible = signal(false);
+  readonly attaching = signal<MovimientoSinDocumento | null>(null);
+  readonly respaldoUi = RESPALDO_UI;
+  readonly feedback = signal<string | null>(null);
   private readonly source = computed(() => {
     const focused = this.focus.document();
     return focused ? [focused] : this.datos().contenido;
@@ -197,8 +214,18 @@ export class RecepcionesPageComponent implements OnInit {
     this.requests.next(pagina);
   }
 
-  onCreated(): void {
+  onCreated(recepcion: RecepcionResponse): void {
+    this.feedback.set(this.ui.CREATED_NUMBER(recepcion.numeroRecepcion));
     this.cargar(0);
+  }
+
+  askAttach(item: RecepcionResponse): void {
+    this.attaching.set({ tipo: 'RECEPCION', id: item.id, numero: item.numeroRecepcion });
+    this.attachVisible.set(true);
+  }
+
+  onAttached(movement: MovimientoSinDocumento): void {
+    this.feedback.set(this.respaldoUi.ATTACH_SUCCESS(movement.numero));
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

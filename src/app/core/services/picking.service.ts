@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse, SurtirPickingRequest } from '@core/models';
+import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse, SurtirPickingRequest, RespaldoRequest } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -19,8 +19,9 @@ export class PickingService extends BaseApiService {
     return this.postCommand<OrdenPickingResponse>(API.PICKING, request, idempotencyKey);
   }
 
-  ejecutar(id: number): Observable<OrdenPickingResponse> {
-    return this.patch<OrdenPickingResponse>(`${API.PICKING}/${id}/ejecutar`);
+  ejecutar(id: number, respaldo: RespaldoRequest = {}): Observable<OrdenPickingResponse> {
+    const body = Object.keys(respaldo).length ? respaldo : undefined;
+    return this.patch<OrdenPickingResponse>(`${API.PICKING}/${id}/ejecutar`, body);
   }
 
   cancelar(id: number): Observable<OrdenPickingResponse> {

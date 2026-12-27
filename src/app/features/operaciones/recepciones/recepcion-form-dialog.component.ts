@@ -10,7 +10,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
-import { CATALOGO_UI, INVENTARIO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
+import { CATALOGO_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
   RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse,
@@ -32,6 +32,8 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
+import { DocumentoRespaldoComponent } from '@shared/components/documento-respaldo/documento-respaldo.component';
+import { respaldoForm, respaldoRequest } from '@shared/components/documento-respaldo/respaldo-form';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
 
@@ -63,7 +65,7 @@ const toIsoDate = (d: Date): string =>
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
-    ScanScopeBarComponent, ScanInputDirective,
+    ScanScopeBarComponent, ScanInputDirective, DocumentoRespaldoComponent,
   ],
   template: `
     <p-dialog
@@ -97,6 +99,12 @@ const toIsoDate = (d: Date): string =>
                   <p-select inputId="rec-orden" formControlName="ordenId" [options]="orders()" optionLabel="label" optionValue="id"
                     [placeholder]="loadingOrder() ? ui.ORDER_LOADING : ui.ORDER_PLACEHOLDER" [loading]="loadingOrders() || loadingOrder()"
                     [filter]="true" [emptyMessage]="ui.ORDER_EMPTY" appendTo="body" />
+                </app-form-field>
+              }
+              @if (isProductionType()) {
+                <app-form-field [label]="ui.PRODUCTION_ORDER" for="rec-produccion" [control]="form.controls.ordenProduccion"
+                  [hint]="ui.PRODUCTION_ORDER_HINT" [messages]="{ required: ui.PRODUCTION_ORDER_REQUIRED, min: common.POSITIVE }">
+                  <p-inputNumber inputId="rec-produccion" formControlName="ordenProduccion" [min]="1" [useGrouping]="false" />
                 </app-form-field>
               }
               <app-form-field [label]="ui.SUPPLIER" for="rec-proveedor">
@@ -156,6 +164,10 @@ const toIsoDate = (d: Date): string =>
               }
             </div>
           </app-form-section>
+
+          <app-form-section [heading]="respaldoUi.HEADING">
+            <app-documento-respaldo [form]="respaldo" idPrefix="rec" />
+          </app-form-section>
         </form>
       }
       <ng-template #footer>
@@ -206,6 +218,9 @@ export class RecepcionFormDialogComponent {
   readonly loadingOrder = signal(false);
   readonly orderError = signal<string | null>(null);
   readonly isOrderType = signal(false);
+  readonly isProductionType = signal(false);
+  readonly respaldoUi = RESPALDO_UI;
+  readonly respaldo = respaldoForm();
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
 
@@ -213,6 +228,7 @@ export class RecepcionFormDialogComponent {
     bodegaId: new FormControl<number | null>(null, Validators.required),
     tipoRecepcion: this.fb.control('MANUAL', Validators.required),
     ordenId: new FormControl<number | null>(null),
+    ordenProduccion: new FormControl<number | null>(null),
     proveedorId: new FormControl<number | null>(null),
     comentarios: this.fb.control('', Validators.maxLength(2000)),
     lineas: this.fb.array<LineGroup>([]),
@@ -342,7 +358,8 @@ export class RecepcionFormDialogComponent {
       this.submitError.set(this.loadingOrder() ? UI.ORDER_LOADING : UI.ORDER_REQUIRED);
       return;
     }
-    if (this.form.invalid || this.lines.length === 0) {
+    this.respaldo.markAllAsTouched();
+    if (this.form.invalid || this.respaldo.invalid || this.lines.length === 0) {
       this.submitError.set(this.lines.length === 0 ? UI.MIN_LINES : null);
       focusFirstError(this.injector);
       return;
@@ -383,10 +400,12 @@ export class RecepcionFormDialogComponent {
     return {
       bodegaId: v.bodegaId!,
       tipoRecepcion: v.tipoRecepcion,
-      referenciaOrigenId: this.isOrderType() ? v.ordenId ?? undefined : undefined,
+      referenciaOrigenId: this.isOrderType() ? v.ordenId ?? undefined
+        : this.isProductionType() ? v.ordenProduccion ?? undefined : undefined,
       proveedorId: v.proveedorId ?? undefined,
       comentarios: v.comentarios.trim() || undefined,
       lineas,
+      ...respaldoRequest(this.respaldo),
     };
   }
 
@@ -399,6 +418,8 @@ export class RecepcionFormDialogComponent {
     this.orders.set([]);
     this.orderError.set(null);
     this.isOrderType.set(fixedOrderId != null);
+    this.setProductionType(false);
+    this.respaldo.reset();
     this.clearLines();
     this.addLine();
     this.locations.set([]);
@@ -438,9 +459,17 @@ export class RecepcionFormDialogComponent {
   private onTypeChange(type: string): void {
     const isOrder = type === 'ORDEN_COMPRA';
     this.isOrderType.set(isOrder);
+    this.setProductionType(type === 'PRODUCCION');
     this.orderError.set(null);
     if (isOrder) { this.loadOrders(); return; }
     this.releaseOrder();
+  }
+
+  private setProductionType(production: boolean): void {
+    const control = this.form.controls.ordenProduccion;
+    this.isProductionType.set(production);
+    control.setValidators(production ? [Validators.required, Validators.min(1)] : []);
+    control.reset();
   }
 
   private loadOrders(): void {

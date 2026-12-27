@@ -19,7 +19,7 @@ import { notBlank } from '@shared/forms/form-validators';
       <form [formGroup]="form" (ngSubmit)="submit()" class="form">
         <p>{{ help() }}</p>
         @if (error()) { <p-message severity="error" role="alert" [text]="error()" /> }
-        <app-form-field [label]="ui.LABEL" for="motivo" [control]="form.controls.motivo" [messages]="{ required: ui.REQUIRED, blank: ui.REQUIRED }">
+        <app-form-field [label]="ui.LABEL" for="motivo" [control]="form.controls.motivo" [messages]="{ required: ui.REQUIRED }">
           <textarea pTextarea id="motivo" rows="3" formControlName="motivo" [maxlength]="maxLength()"></textarea>
         </app-form-field>
         <button type="submit" class="sr-only">{{ confirmLabel() }}</button>

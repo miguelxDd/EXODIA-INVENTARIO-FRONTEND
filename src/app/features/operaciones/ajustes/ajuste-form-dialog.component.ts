@@ -7,7 +7,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { INVENTARIO_UI, FORM_UI, } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, FORM_UI, } from '@core/constants';
 import { CrearAjusteRequest } from '@core/models';
 import { AjusteService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -16,6 +16,8 @@ import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { DocumentoRespaldoComponent } from '@shared/components/documento-respaldo/documento-respaldo.component';
+import { respaldoForm, respaldoRequest } from '@shared/components/documento-respaldo/respaldo-form';
 
 const UI = INVENTARIO_UI.AJUSTES;
 const FORM = INVENTARIO_UI.FORM;
@@ -33,7 +35,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
 @Component({
   selector: 'app-ajuste-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule, ContenedorPickerComponent],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule, ContenedorPickerComponent, DocumentoRespaldoComponent],
   template: `
     <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
       styleClass="dialog-lg">
@@ -87,6 +89,10 @@ type LineGroup = ReturnType<typeof ajusteLine>;
               }
             </div>
           </app-form-section>
+
+          <app-form-section [heading]="respaldoUi.HEADING">
+            <app-documento-respaldo [form]="respaldo" idPrefix="aj" [withParty]="true" />
+          </app-form-section>
         </form>
       }
       <ng-template #footer>
@@ -117,6 +123,8 @@ export class AjusteFormDialogComponent {
   readonly bodegaId = signal<number | null>(null);
   readonly usesQuantity = signal(true);
   readonly usesPrice = signal(false);
+  readonly respaldoUi = RESPALDO_UI;
+  readonly respaldo = respaldoForm();
 
   readonly form = this.fb.group({
     bodegaId: new FormControl<number | null>(null, Validators.required),
@@ -147,7 +155,8 @@ export class AjusteFormDialogComponent {
   submit(): void {
     if (this.saving()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) {
+    this.respaldo.markAllAsTouched();
+    if (this.form.invalid || this.respaldo.invalid) {
       focusFirstError(this.injector);
       return;
     }
@@ -196,12 +205,14 @@ export class AjusteFormDialogComponent {
         cantidadNueva: l.cantidadNueva ?? undefined,
         precioNuevo: l.precioNuevo ?? undefined,
       })),
+      ...respaldoRequest(this.respaldo),
     };
   }
 
   private open(): void {
     this.submission.reset();
     this.form.reset({ tipoAjusteCodigo: 'CANTIDAD' });
+    this.respaldo.reset();
     this.lines.clear();
     this.addLine();
     this.bodegaId.set(null);

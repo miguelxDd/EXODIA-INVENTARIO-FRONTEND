@@ -11,9 +11,10 @@ import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
 import { ConteoFisicoResponse, PaginaResponse } from '@core/models';
 import { ConteoDetailDialogComponent } from './conteo-detail-dialog.component';
@@ -39,7 +40,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 @Component({
   selector: 'app-conteos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodegaLabelComponent, DocumentRefComponent, 
+  imports: [AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ConteoFormDialogComponent, ConteoDetailDialogComponent,
   ],
@@ -103,6 +104,10 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
             <td class="actions">
               <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
                 [pTooltip]="c.inProgress ? ui.COUNT : ui.VIEW" [ariaLabel]="c.inProgress ? ui.COUNT : ui.VIEW" (onClick)="openDetail(c)" />
+              @if (c.estado === 'APLICADO') {
+                <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(c)" />
+              }
               @if (c.inProgress) {
                 <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.APPLY" [ariaLabel]="ui.APPLY"
                   [loading]="c.applyLoading" [disabled]="c.actionsDisabled" (onClick)="askApply(c.id)" />
@@ -119,6 +124,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 
       <app-conteo-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
       <app-conteo-detail-dialog [visible]="detailVisible()" (visibleChange)="onDetailVisibleChange($event)" [conteo]="detail()" (updated)="onUpdated($event)" />
+      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
       <p-confirmdialog />
   `,
   styles: [`
@@ -149,6 +155,9 @@ export class ConteosPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
   readonly feedback = signal<Feedback | null>(null);
+  readonly attachVisible = signal(false);
+  readonly attaching = signal<MovimientoSinDocumento | null>(null);
+  readonly respaldoUi = RESPALDO_UI;
   readonly active = signal<{ id: number; type: ConteoAction } | null>(null);
 
   readonly rows = computed<ConteoRow[]>(() => {
@@ -224,6 +233,15 @@ export class ConteosPageComponent implements OnInit {
   askCancel(id: number): void {
     this.confirm(this.ui.CANCEL_CONFIRM_HEADER, this.ui.CANCEL_CONFIRM, () =>
       this.run(id, 'cancel', this.conteoService.cancelar(id), this.ui.CANCEL_SUCCESS, this.ui.CANCEL_ERROR));
+  }
+
+  askAttach(item: ConteoFisicoResponse): void {
+    this.attaching.set({ tipo: 'CONTEO_FISICO', id: item.id, numero: item.numeroConteo });
+    this.attachVisible.set(true);
+  }
+
+  onAttached(movement: MovimientoSinDocumento): void {
+    this.feedback.set({ severity: 'success', text: this.respaldoUi.ATTACH_SUCCESS(movement.numero) });
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

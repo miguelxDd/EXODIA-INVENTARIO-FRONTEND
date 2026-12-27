@@ -11,14 +11,16 @@ import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { PickingService, WarehouseCacheService } from '@core/services';
-import { OrdenPickingResponse, PaginaResponse } from '@core/models';
+import { OrdenPickingResponse, PaginaResponse, RespaldoRequest } from '@core/models';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { PickingFormDialogComponent } from './picking-form-dialog.component';
 import { PickingSurtidoDialogComponent } from './picking-surtido-dialog.component';
+import { PickingExecuteDialogComponent } from './picking-execute-dialog.component';
+import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 
 type TagSeverity = 'success' | 'danger' | 'info' | 'warn' | 'secondary';
@@ -32,6 +34,7 @@ type PickingRow = OrdenPickingResponse & {
   lineCount: number;
   canAct: boolean;
   canPick: boolean;
+  canAttach: boolean;
   executeLoading: boolean;
   cancelLoading: boolean;
   actionsDisabled: boolean;
@@ -43,7 +46,8 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent],
+  imports: [BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
+    PickingExecuteDialogComponent, AdjuntarDocumentoDialogComponent],
   providers: [ConfirmationService],
   template: `
     <div class="page-header">
@@ -116,6 +120,10 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             <td>{{ p.lineCount }}</td>
             <td>{{ p.creadoEn | date:'short' }}</td>
             <td class="actions">
+              @if (p.canAttach) {
+                <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH" [ariaLabel]="respaldoUi.ATTACH"
+                  [disabled]="p.actionsDisabled" (onClick)="askAttach(p)" />
+              }
               @if (p.canPick) {
                 <p-button icon="pi pi-qrcode" [text]="true" [rounded]="true" [pTooltip]="ui.PICK" [ariaLabel]="ui.PICK"
                   [disabled]="p.actionsDisabled" (onClick)="openPick(p)" />
@@ -124,7 +132,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
               }
               @if (p.canAct) {
                 <p-button icon="pi pi-play" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.EXECUTE" [ariaLabel]="ui.EXECUTE"
-                  [loading]="p.executeLoading" [disabled]="p.actionsDisabled" (onClick)="askExecute(p.id)" />
+                  [loading]="p.executeLoading" [disabled]="p.actionsDisabled" (onClick)="askExecute(p)" />
                 <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
                   [loading]="p.cancelLoading" [disabled]="p.actionsDisabled" (onClick)="askCancel(p.id)" />
               }
@@ -175,6 +183,8 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
       <app-motivo-dialog [(visible)]="closeVisible" [heading]="ui.CLOSE_TITLE(closing()?.numeroOrden ?? '')" [help]="ui.CLOSE_HELP"
         [confirmLabel]="ui.CLOSE_CONFIRM" [maxLength]="500" [busy]="active()?.type === 'close'" [error]="closeError()"
         (confirmed)="close($event)" />
+      <app-picking-execute-dialog [(visible)]="executeVisible" [orden]="executing()" (confirmed)="execute($event)" />
+      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
       <p-confirmdialog />
   `,
   styles: [`
@@ -206,6 +216,11 @@ export class PickingPageComponent implements OnInit {
   readonly closeVisible = signal(false);
   readonly closing = signal<OrdenPickingResponse | null>(null);
   readonly closeError = signal('');
+  readonly executeVisible = signal(false);
+  readonly executing = signal<OrdenPickingResponse | null>(null);
+  readonly attachVisible = signal(false);
+  readonly attaching = signal<MovimientoSinDocumento | null>(null);
+  readonly respaldoUi = RESPALDO_UI;
   readonly datos = signal<PaginaResponse<OrdenPickingResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
@@ -235,6 +250,8 @@ export class PickingPageComponent implements OnInit {
       lineCount: item.lineas?.length ?? 0,
       canAct: item.estado === 'PENDIENTE',
       canPick: item.estado === 'PENDIENTE' || item.estado === 'PARCIAL',
+      // Only an order that took stock out has a movement to document.
+      canAttach: item.lineas?.some(l => (l.cantidadPickeada ?? 0) > 0) ?? false,
       executeLoading: active?.id === item.id && active.type === 'execute',
       cancelLoading: active?.id === item.id && active.type === 'cancel',
       actionsDisabled: this.cargando() || active !== null,
@@ -273,9 +290,25 @@ export class PickingPageComponent implements OnInit {
     this.cargar(0);
   }
 
-  askExecute(id: number): void {
-    this.confirm(this.ui.EXECUTE_CONFIRM_HEADER, this.ui.EXECUTE_CONFIRM, () =>
-      this.run(id, 'execute', this.pickingService.ejecutar(id), this.ui.EXECUTE_SUCCESS, this.ui.EXECUTE_ERROR));
+  askExecute(order: OrdenPickingResponse): void {
+    this.executing.set(order);
+    this.executeVisible.set(true);
+  }
+
+  execute(respaldo: RespaldoRequest): void {
+    const order = this.executing();
+    if (!order) return;
+    this.run(order.id, 'execute', this.pickingService.ejecutar(order.id, respaldo), this.ui.EXECUTE_SUCCESS, this.ui.EXECUTE_ERROR);
+  }
+
+  askAttach(order: OrdenPickingResponse): void {
+    this.feedback.set(null);
+    this.attaching.set({ tipo: 'PICKING', id: order.id, numero: order.numeroOrden });
+    this.attachVisible.set(true);
+  }
+
+  onAttached(movement: MovimientoSinDocumento): void {
+    this.feedback.set({ severity: 'success', text: this.respaldoUi.ATTACH_SUCCESS(movement.numero) });
   }
 
   askCancel(id: number): void {

@@ -19,6 +19,7 @@ export const API = {
   TRANSFERENCIAS: '/api/v1/transferencias',
   AJUSTES: '/api/v1/ajustes',
   MOTIVOS_AJUSTE: '/api/v1/motivos-ajuste',
+  REGISTRO_CONTROL_DOCUMENTOS: '/api/v1/registro-control/documentos',
   PICKING: '/api/v1/picking',
   CONTEOS: '/api/v1/conteos',
   MOVIMIENTOS: '/api/v1/movimientos/contenedores',

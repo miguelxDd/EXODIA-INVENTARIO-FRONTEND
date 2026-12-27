@@ -40,7 +40,7 @@ const UI = INVENTARIO_UI.TRANSFERENCIAS;
           </tbody>
         </table>
         <app-form-field [label]="ui.CLOSE_SHORT_REASON" for="ts-motivo" [control]="form.controls.motivo"
-          [messages]="{ required: ui.CLOSE_SHORT_REASON_REQUIRED, blank: ui.CLOSE_SHORT_REASON_REQUIRED }">
+          [messages]="{ required: ui.CLOSE_SHORT_REASON_REQUIRED }">
           <textarea pTextarea id="ts-motivo" formControlName="motivo" rows="3" maxlength="2000"></textarea>
         </app-form-field>
         <app-form-field [label]="ui.CLOSE_SHORT_ADJUSTMENT_REASON" for="ts-catalogo"

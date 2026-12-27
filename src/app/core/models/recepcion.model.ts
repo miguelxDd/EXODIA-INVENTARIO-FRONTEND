@@ -1,3 +1,5 @@
+import type { DocumentoRequest } from './respaldo.model';
+
 export interface RecepcionResponse {
   id: number;
   numeroRecepcion: string;
@@ -33,6 +35,7 @@ export interface CrearRecepcionRequest {
   proveedorId?: number;
   comentarios?: string;
   lineas: RecepcionLineaRequest[];
+  documento?: DocumentoRequest;
 }
 
 export interface RecepcionLineaRequest {

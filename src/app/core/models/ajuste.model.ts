@@ -1,3 +1,5 @@
+import type { DocumentoRequest } from './respaldo.model';
+
 export interface AjusteResponse {
   id: number;
   numeroAjuste: string;
@@ -26,6 +28,8 @@ export interface CrearAjusteRequest {
   tipoAjusteCodigo: string;
   motivo?: string;
   lineas: AjusteLineaRequest[];
+  documento?: DocumentoRequest;
+  terceroId?: number;
 }
 
 export interface AjusteLineaRequest {

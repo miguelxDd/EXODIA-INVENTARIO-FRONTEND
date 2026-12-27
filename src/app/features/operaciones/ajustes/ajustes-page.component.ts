@@ -7,9 +7,11 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { TooltipModule } from 'primeng/tooltip';
+import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { AjusteService, WarehouseCacheService } from '@core/services';
 import { AjusteResponse, PaginaResponse } from '@core/models';
 import { AjusteFormDialogComponent } from './ajuste-form-dialog.component';
@@ -24,7 +26,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ajustes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
+  imports: [AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -79,6 +81,7 @@ const PAGE_SIZE = 20;
             <th>{{ ui.COLUMNS.STATE }}</th>
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
+            <th [attr.aria-label]="respaldoUi.ATTACH"></th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-a let-expanded="expanded">
@@ -94,12 +97,16 @@ const PAGE_SIZE = 20;
             <td><p-tag [value]="a.estado" severity="info" /></td>
             <td>{{ a.lineCount }}</td>
             <td>{{ a.creadoEn | date:'short' }}</td>
+            <td>
+              <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(a)" />
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="expandedrow" let-a>
           <tr>
             <td></td>
-            <td colspan="7">
+            <td colspan="8">
               <table class="lines-table">
                 <thead>
                   <tr>
@@ -126,11 +133,12 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
         </ng-template>
       </p-table>
 
       <app-ajuste-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
+      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
@@ -158,6 +166,9 @@ export class AjustesPageComponent implements OnInit {
   });
   readonly focus = focusedDocument(id => this.ajusteService.obtenerPorId(id));
   readonly focusUi = INVENTARIO_UI.FOCUS;
+  readonly attachVisible = signal(false);
+  readonly attaching = signal<MovimientoSinDocumento | null>(null);
+  readonly respaldoUi = RESPALDO_UI;
   private readonly source = computed(() => {
     const focused = this.focus.document();
     return focused ? [focused] : this.datos().contenido;
@@ -207,6 +218,15 @@ export class AjustesPageComponent implements OnInit {
   onCreated(): void {
     this.feedback.set(this.ui.CREATED);
     this.cargar(0);
+  }
+
+  askAttach(item: AjusteResponse): void {
+    this.attaching.set({ tipo: 'AJUSTE', id: item.id, numero: item.numeroAjuste });
+    this.attachVisible.set(true);
+  }
+
+  onAttached(movement: MovimientoSinDocumento): void {
+    this.feedback.set(this.respaldoUi.ATTACH_SUCCESS(movement.numero));
   }
 
   onPageChange(event: TableLazyLoadEvent): void {
