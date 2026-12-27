@@ -222,6 +222,7 @@ export class ConteoFormDialogComponent {
     ).subscribe(lots => this.lots.set(lots));
 
     controls.scopeType.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(type => {
+      controls.code.reset();
       controls.nodeId.reset();
       controls.locationId.reset();
       controls.productId.reset();
