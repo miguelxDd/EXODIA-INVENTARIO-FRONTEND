@@ -14,6 +14,15 @@
     }
   </div>
 
+  @if (!canSeeWarehouses) {
+    <p class="meta">{{ ui.WAREHOUSES_NO_ACCESS }}</p>
+  } @else if (warehousesError()) {
+    <div class="note warehouses-error" role="alert">
+      <p-message severity="warn" [text]="warehousesError()" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="loadWarehouses()" />
+    </div>
+  }
+
   @if (!nodes().length) {
     <p class="empty-msg">{{ ui.EMPTY }}</p>
   } @else {
@@ -37,7 +46,7 @@
             <div class="action-buttons">
               <p-button [label]="ui.VIEW" icon="pi pi-eye" severity="secondary" [text]="true" size="small"
                 [ariaLabel]="ui.ACTION_ON(ui.VIEW, node.branch.nombre)" (onClick)="detail.set({ branch: node.branch })" />
-              @if (canManage) {
+              @if (canManage && !node.pending) {
                 <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" [text]="true" size="small"
                   [ariaLabel]="ui.ACTION_ON(ui.EDIT, node.branch.nombre)" (onClick)="branchForm.set({ branch: node.branch })" />
                 @if (node.branch.activa) {
@@ -57,9 +66,6 @@
               }
             </div>
 
-            <h3>{{ ui.WAREHOUSES }}</h3>
-            <p class="meta">{{ ui.WAREHOUSES_PENDING }}</p>
-
             <h3>{{ ui.REGISTERS }}</h3>
             @if (!node.registers.length) {
               <p class="meta">{{ ui.NO_REGISTERS }}</p>
@@ -77,7 +83,7 @@
                       <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true"
                         [ariaLabel]="ui.ACTION_ON(ui.VIEW, item.register.nombre)"
                         (onClick)="detail.set({ branch: node.branch, register: item.register })" />
-                      @if (canManage) {
+                      @if (canManage && !node.pending) {
                         <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true"
                           [ariaLabel]="ui.ACTION_ON(ui.EDIT, item.register.nombre)"
                           (onClick)="registerForm.set({ branch: node.branch, register: item.register })" />
@@ -95,6 +101,43 @@
                   </li>
                 }
               </ul>
+            }
+
+            @if (canSeeWarehouses) {
+              <h3>{{ ui.WAREHOUSES }}</h3>
+              @if (warehousesLoading()) {
+                <p class="meta" role="status">{{ ui.WAREHOUSES_LOADING }}</p>
+              } @else if (warehousesError()) {
+                <p class="meta">{{ ui.WAREHOUSES_UNAVAILABLE }}</p>
+              } @else {
+                @if (!node.warehouses.length) {
+                  <p class="meta">{{ ui.NO_WAREHOUSES }}</p>
+                } @else {
+                  <ul class="registers warehouses">
+                    @for (item of node.warehouses; track item.warehouse.id) {
+                      <li>
+                        <div class="register">
+                          <i class="pi pi-warehouse" aria-hidden="true"></i>
+                          <strong>{{ item.warehouse.nombre }}</strong>
+                          <span class="meta">{{ item.warehouse.codigo }}</span>
+                          <p-tag [value]="ui.ACTIVE" severity="success" />
+                          @if (item.unassigned) { <p-tag [value]="ui.UNASSIGNED" severity="warn" /> }
+                        </div>
+                        <a pButton routerLink="/catalogos/bodegas" severity="secondary" [text]="true" size="small"
+                          [attr.aria-label]="ui.ACTION_ON(ui.OPEN_WAREHOUSES, item.warehouse.nombre)">
+                          <i class="pi pi-arrow-right" aria-hidden="true"></i>{{ ui.OPEN_WAREHOUSES }}
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+              @if (node.branch.activa && !node.pending) {
+                <a pButton routerLink="/catalogos/bodegas" [queryParams]="node.newWarehouse" severity="secondary" [text]="true"
+                  size="small" [attr.aria-label]="ui.ACTION_ON(ui.NEW_WAREHOUSE, node.branch.nombre)">
+                  <i class="pi pi-plus" aria-hidden="true"></i>{{ ui.NEW_WAREHOUSE }}
+                </a>
+              }
             }
           </p-panel>
         </li>

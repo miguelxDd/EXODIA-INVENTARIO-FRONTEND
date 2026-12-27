@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
@@ -331,6 +332,10 @@ export class BodegasPageComponent implements OnInit {
   private readonly messageService = inject(MessageService);
 
   private readonly injector = inject(Injector);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  // Establishment code of the branch a new warehouse was asked for, from `?nuevaEn=`.
+  private requestedBranch: string | null = null;
 
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly codeHelp = UI_MESSAGES.BODEGA_CODE_HELP;
@@ -428,6 +433,7 @@ export class BodegasPageComponent implements OnInit {
       this.filteredBranch.set(id);
       this.cargar();
     });
+    this.requestedBranch = this.route.snapshot.queryParamMap.get('nuevaEn');
     this.cargarSucursales();
     this.cargar();
   }
@@ -440,6 +446,7 @@ export class BodegasPageComponent implements OnInit {
         this.branches.set(list);
         this.branchesLoading.set(false);
         this.selectHeadOffice();
+        this.openRequested();
       },
       error: () => {
         this.branchesFailed.set(true);
@@ -610,6 +617,20 @@ export class BodegasPageComponent implements OnInit {
         this.messageService.add({ severity: 'error', summary: this.common.ERROR, detail: err?.userMessage ?? UI_MESSAGES.DEACTIVATE_BODEGA });
       },
     });
+  }
+
+  private openRequested(): void {
+    const code = this.requestedBranch;
+    if (!code) return;
+    this.requestedBranch = null;
+    // Removed from the URL so a reload does not open the dialog again.
+    void this.router.navigate([], {
+      relativeTo: this.route, queryParams: { nuevaEn: null }, queryParamsHandling: 'merge', replaceUrl: true,
+    });
+    this.abrirDialogo();
+    const asked = this.branches().find(s => s.codEstable === code);
+    this.form.controls.sucursalId.setValue(asked?.id ?? null);
+    if (!asked) this.branchError.set(this.branch.REQUESTED_NOT_FOUND);
   }
 
   private selectHeadOffice(): void {

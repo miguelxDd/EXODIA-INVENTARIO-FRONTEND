@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, ActivatedRouteSnapshot, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { BodegaService, EstructuraEmpresaService, EtiquetaService, WarehouseCacheService } from '@core/services';
 import { BodegaResponse, Sucursal } from '@core/models';
@@ -22,6 +23,7 @@ describe('BodegasPageComponent', () => {
     TestBed.configureTestingModule({
       imports: [BodegasPageComponent],
       providers: [
+        provideRouter([]),
         { provide: BodegaService, useValue: bodegas },
         { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
         { provide: EtiquetaService, useValue: {} },
@@ -75,5 +77,33 @@ describe('BodegasPageComponent', () => {
 
     expect(page.branchError()).toBe(mensaje);
     expect(page.saveError()).toBeNull();
+  });
+
+  const asked = (code: string) => {
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    TestBed.inject(ActivatedRoute).snapshot = { queryParamMap: convertToParamMap({ nuevaEn: code }) } as ActivatedRouteSnapshot;
+    const opened = TestBed.createComponent(BodegasPageComponent).componentInstance;
+    opened.ngOnInit();
+    return opened;
+  };
+
+  it('should open a new warehouse with the branch asked for in the address', () => {
+    const opened = asked('S002');
+
+    expect(opened.dialogoVisible).toBeTrue();
+    expect(opened.editingId()).toBeNull();
+    expect(opened.form.controls.sucursalId.value).toBe(11);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { nuevaEn: null } }));
+  });
+
+  it('should ask to choose when the requested branch does not exist', () => {
+    const opened = asked('S999');
+
+    expect(opened.form.controls.sucursalId.value).toBeNull();
+    expect(opened.branchError()).not.toBeNull();
+  });
+
+  it('should not open any dialog without the parameter', () => {
+    expect(page.dialogoVisible).toBeFalse();
   });
 });

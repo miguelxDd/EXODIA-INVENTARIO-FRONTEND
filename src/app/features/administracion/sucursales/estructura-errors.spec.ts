@@ -41,8 +41,8 @@ describe('structureFailure', () => {
   it('should list the registers that block a deactivation', () => {
     const failure = of(409, 'CFG-042', { datos: { puntosVenta: ['Caja 03', 'Caja 04'] } });
 
-    expect(failure.blocking).toEqual(['Caja 03', 'Caja 04']);
-    expect(failure.message).toBe(UI.ACTIVE_REGISTERS);
+    expect(failure.blocking).toEqual({ registers: ['Caja 03', 'Caja 04'], warehouses: [] });
+    expect(failure.message).toBe(UI.BRANCH_IN_USE);
   });
 
   it('should keep the fallback for anything else', () => {

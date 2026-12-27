@@ -34,17 +34,48 @@ describe('EstadoDialogComponent', () => {
     expect(done).toHaveBeenCalledWith(ADMINISTRACION_UI.BRANCHES.STATE.DONE('Sucursal 02', false));
   });
 
-  it('should list the registers that prevent it and block the retry', () => {
-    service.setBranchActive.and.returnValue(throwError(() =>
-      problem(409, 'CFG-042', { datos: { puntosVenta: ['Caja 03', 'Caja 04'] } })));
+  const blocked = (datos: Record<string, string[]>) => {
+    service.setBranchActive.and.returnValue(throwError(() => problem(409, 'CFG-042', { datos })));
     const fixture = create({ branch: second(), activate: false });
-
     fixture.componentInstance.confirm();
     fixture.detectChanges();
-
-    expect(document.body.textContent).toContain('Caja 04');
-    expect(fixture.componentInstance.blocking().length).toBe(2);
+    const content = document.body.textContent ?? '';
+    const groups = fixture.componentInstance.blocking();
     fixture.destroy();
+    return { content, groups };
+  };
+  const STATE = ADMINISTRACION_UI.BRANCHES.STATE;
+
+  it('should list the registers and the warehouses that prevent it, each under its title', () => {
+    const { content, groups } = blocked({ puntosVenta: ['Caja 03', 'Caja 04'], bodegas: ['Bodega secundaria'] });
+
+    expect(groups).toEqual([
+      { title: STATE.BLOCKING_REGISTERS, names: ['Caja 03', 'Caja 04'] },
+      { title: STATE.BLOCKING_WAREHOUSES, names: ['Bodega secundaria'] },
+    ]);
+    for (const expected of ['Caja 04', 'Bodega secundaria', STATE.BLOCKING_WAREHOUSES, ADMINISTRACION_UI.BRANCHES.ERRORS.BRANCH_IN_USE]) {
+      expect(content).toContain(expected);
+    }
+  });
+
+  it('should show only the list that comes', () => {
+    expect(blocked({ puntosVenta: ['Caja 03'] }).groups.map(g => g.title)).toEqual([STATE.BLOCKING_REGISTERS]);
+    expect(blocked({ bodegas: ['Bodega secundaria'] }).groups.map(g => g.title)).toEqual([STATE.BLOCKING_WAREHOUSES]);
+  });
+
+  it('should leave everything as it was when Inventory cannot be asked, and allow a retry', () => {
+    service.setBranchActive.and.returnValue(throwError(() => problem(503, 'CFG-046')));
+    const dialog = create({ branch: second(), activate: false }).componentInstance;
+    const changed = jasmine.createSpy();
+    dialog.outdated.subscribe(changed);
+    dialog.done.subscribe(changed);
+
+    dialog.confirm();
+
+    expect(dialog.failure()).toBe(ADMINISTRACION_UI.BRANCHES.ERRORS.USAGE_UNAVAILABLE);
+    expect(dialog.blocking()).toEqual([]);
+    expect(dialog.saving()).toBeFalse();
+    expect(changed).not.toHaveBeenCalled();
   });
 
   it('should explain that the last active register stays', () => {

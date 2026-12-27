@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
+import { RouterLink } from '@angular/router';
+import { EMPTY, Subject, catchError, switchMap, tap, timer } from 'rxjs';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
+import { ButtonDirective, ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { PanelModule } from 'primeng/panel';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
 import { ADMINISTRACION_UI } from '@core/constants';
-import type { PuntoVenta, Sucursal } from '@core/models';
-import { EstructuraEmpresaService, SessionService } from '@core/services';
+import type { BodegaResponse, PuntoVenta, Sucursal } from '@core/models';
+import { BodegaService, EstructuraEmpresaService, SessionService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
 import { CajaFormDialogComponent } from './caja-form-dialog.component';
 import { EstadoDialogComponent, StateTarget } from './estado-dialog.component';
@@ -18,6 +19,7 @@ import { SucursalFormDialogComponent } from './sucursal-form-dialog.component';
 
 const UI = ADMINISTRACION_UI.BRANCHES;
 const NARROW = '(max-width: 640px)';
+export const PENDING_RECHECK_MS = 4000;
 
 interface Status {
   value: string;
@@ -33,7 +35,7 @@ function status(branch: Sucursal): Status {
   selector: 'app-sucursales-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule, MessageModule, PanelModule, ProgressSpinnerModule, TagModule, CajaFormDialogComponent,
+    ButtonDirective, ButtonModule, RouterLink, MessageModule, PanelModule, ProgressSpinnerModule, TagModule, CajaFormDialogComponent,
     EstadoDialogComponent, FichaDialogComponent, SucursalFormDialogComponent,
   ],
   templateUrl: './sucursales-tab.component.html',
@@ -43,15 +45,20 @@ export class SucursalesTabComponent {
   private readonly service = inject(EstructuraEmpresaService);
   private readonly session = inject(SessionService);
   private readonly messages = inject(MessageService);
+  private readonly warehouseService = inject(BodegaService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ui = UI;
   readonly common = ADMINISTRACION_UI.COMMON;
   readonly canManage = this.session.can('configuracion') || this.session.isAdmin();
+  readonly canSeeWarehouses = this.session.can('inventario');
   readonly companyName = computed(() => this.session.companyName() || UI.COMPANY_FALLBACK);
   readonly branches = signal<Sucursal[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal('');
+  readonly warehouses = signal<BodegaResponse[] | null>(null);
+  readonly warehousesLoading = signal(false);
+  readonly warehousesError = signal('');
   readonly collapsed = signal<ReadonlySet<number>>(new Set());
 
   readonly branchForm = signal<{ branch: Sucursal | null } | null>(null);
@@ -59,8 +66,26 @@ export class SucursalesTabComponent {
   readonly stateChange = signal<StateTarget | null>(null);
   readonly detail = signal<DetailTarget | null>(null);
 
+  // Warehouses without a branch of their own count as the head office.
+  private readonly warehousesByBranch = computed(() => {
+    const main = this.branches().find(branch => branch.esCasaMatriz)?.id;
+    const groups = new Map<number, BodegaResponse[]>();
+    for (const warehouse of this.warehouses() ?? []) {
+      const id = warehouse.sucursal?.asignada ? warehouse.sucursal.id : main;
+      if (id == null) continue;
+      groups.set(id, [...(groups.get(id) ?? []), warehouse]);
+    }
+    return groups;
+  });
+
   readonly nodes = computed(() => this.branches().map(branch => ({
     branch,
+    pending: branch.estado === 'DESACTIVANDO',
+    warehouses: (this.warehousesByBranch().get(branch.id) ?? []).map(warehouse => ({
+      warehouse,
+      unassigned: !warehouse.sucursal?.asignada,
+    })),
+    newWarehouse: { nuevaEn: branch.codEstable },
     status: status(branch),
     codes: [UI.ESTABLISHMENT(branch.codEstable), UI.ESTABLISHMENT_TYPES[branch.tipoEstablecimiento]].join(' · '),
     toggle: { ariaLabel: UI.TOGGLE(branch.nombre) },
@@ -74,6 +99,7 @@ export class SucursalesTabComponent {
   })));
 
   private readonly requests = new Subject<void>();
+  private readonly warehouseRequests = new Subject<void>();
   private loaded = false;
 
   constructor() {
@@ -83,6 +109,25 @@ export class SucursalesTabComponent {
         catchError(error => {
           this.loadError.set(adminErrorMessage(error, UI.LOAD_ERROR));
           this.loading.set(false);
+          return EMPTY;
+        }),
+        // A branch being deactivated resolves on the server within seconds.
+        switchMap(branches => branches.some(branch => branch.estado === 'DESACTIVANDO')
+          ? timer(PENDING_RECHECK_MS).pipe(tap(() => this.requests.next()))
+          : EMPTY),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
+    this.warehouseRequests.pipe(
+      switchMap(() => this.warehouseService.listar().pipe(
+        tap(warehouses => {
+          this.warehouses.set(warehouses);
+          this.warehousesLoading.set(false);
+        }),
+        catchError(error => {
+          this.warehouses.set(null);
+          this.warehousesError.set(adminErrorMessage(error, UI.WAREHOUSES_ERROR));
+          this.warehousesLoading.set(false);
           return EMPTY;
         }),
       )),
@@ -95,6 +140,14 @@ export class SucursalesTabComponent {
     this.loadError.set('');
     this.loading.set(!this.loaded);
     this.requests.next();
+    this.loadWarehouses();
+  }
+
+  loadWarehouses(): void {
+    if (!this.canSeeWarehouses) return;
+    this.warehousesError.set('');
+    this.warehousesLoading.set(this.warehouses() === null);
+    this.warehouseRequests.next();
   }
 
   toggle(id: number, collapsed: boolean | undefined): void {

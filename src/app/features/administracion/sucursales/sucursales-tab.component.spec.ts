@@ -1,10 +1,11 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { ADMINISTRACION_UI } from '@core/constants';
-import { EstructuraEmpresaService, SessionService } from '@core/services';
-import { SucursalesTabComponent } from './sucursales-tab.component';
-import { branch, register, second } from './testing-data.spec';
+import { BodegaService, EstructuraEmpresaService, SessionService } from '@core/services';
+import { PENDING_RECHECK_MS, SucursalesTabComponent } from './sucursales-tab.component';
+import { branch, register, second, secondWarehouse, warehouse } from './testing-data.spec';
 
 const UI = ADMINISTRACION_UI.BRANCHES;
 
@@ -12,15 +13,20 @@ describe('SucursalesTabComponent', () => {
   let service: jasmine.SpyObj<EstructuraEmpresaService>;
   let admin: boolean;
   let modules: string[];
+  let warehouses: jasmine.SpyObj<BodegaService>;
 
   beforeEach(() => {
     admin = false;
-    modules = ['configuracion'];
+    modules = ['configuracion', 'inventario'];
+    warehouses = jasmine.createSpyObj<BodegaService>('BodegaService', ['listar']);
+    warehouses.listar.and.returnValue(of([warehouse(), secondWarehouse()]));
     service = jasmine.createSpyObj<EstructuraEmpresaService>('EstructuraEmpresaService', ['list']);
     service.list.and.returnValue(of([branch(), second()]));
     TestBed.configureTestingModule({
       providers: [
         MessageService,
+        provideRouter([]),
+        { provide: BodegaService, useValue: warehouses },
         { provide: EstructuraEmpresaService, useValue: service },
         {
           provide: SessionService,
@@ -43,7 +49,7 @@ describe('SucursalesTabComponent', () => {
     const fixture = create();
 
     expect(service.list).toHaveBeenCalledWith(true);
-    for (const expected of ['Exodia', 'Casa matriz', 'Caja 01', 'Sucursal 02', 'Caja 03', UI.WAREHOUSES_PENDING]) {
+    for (const expected of ['Exodia', 'Casa matriz', 'Caja 01', 'Sucursal 02', 'Caja 03']) {
       expect(text(fixture)).toContain(expected);
     }
     expect(labels(fixture)).toContain(UI.ACTION_ON(UI.DEACTIVATE, 'Sucursal 02'));
@@ -114,4 +120,93 @@ describe('SucursalesTabComponent', () => {
     expect(page.stateChange()).toBeNull();
     expect(service.list).toHaveBeenCalledTimes(1);
   });
+
+  const panels = (fixture: ReturnType<typeof create>) => Array.from(
+    (fixture.nativeElement as HTMLElement).querySelectorAll('p-panel'), panel => panel.textContent ?? '');
+  const links = (fixture: ReturnType<typeof create>) => Array.from(
+    (fixture.nativeElement as HTMLElement).querySelectorAll('a'), a => a.getAttribute('href')!);
+
+  it('should hang each warehouse from its branch with a single request', () => {
+    const fixture = create();
+    const [main, other] = panels(fixture);
+
+    expect(warehouses.listar).toHaveBeenCalledOnceWith();
+    expect(main).toContain('Bodega Central');
+    expect(main).toContain('BOD-1');
+    expect(main).toContain(UI.UNASSIGNED);
+    expect(main).not.toContain('Bodega secundaria');
+    expect(other).toContain('Bodega secundaria');
+    expect(other).not.toContain(UI.UNASSIGNED);
+    expect(links(fixture)).toContain('/catalogos/bodegas');
+    expect(links(fixture)).toContain('/catalogos/bodegas?nuevaEn=S002');
+  });
+
+  it('should keep a warehouse without a known branch id in the head office', () => {
+    warehouses.listar.and.returnValue(of([warehouse({ sucursal: { asignada: false } })]));
+
+    expect(panels(create())[0]).toContain('Bodega Central');
+  });
+
+  it('should say that a branch has no warehouses and that they are loading', () => {
+    warehouses.listar.and.returnValue(of([]));
+    expect(panels(create())[1]).toContain(UI.NO_WAREHOUSES);
+
+    warehouses.listar.and.returnValue(NEVER);
+    expect(text(create())).toContain(UI.WAREHOUSES_LOADING);
+  });
+
+  it('should keep the tree when Inventory fails and retry only the warehouses', () => {
+    warehouses.listar.and.returnValue(throwError(() => ({ status: 503 })));
+    const fixture = create();
+    expect(text(fixture)).toContain('Caja 03');
+    expect(text(fixture)).toContain(UI.WAREHOUSES_UNAVAILABLE);
+    expect(text(fixture)).toContain(ADMINISTRACION_UI.COMMON.RETRY);
+    expect(text(fixture)).not.toContain(UI.NO_WAREHOUSES);
+
+    warehouses.listar.and.returnValue(of([secondWarehouse()]));
+    service.list.calls.reset();
+    fixture.componentInstance.loadWarehouses();
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Bodega secundaria');
+    expect(service.list).not.toHaveBeenCalled();
+  });
+
+  it('should draw the tree without warehouses nor requests without the Inventory module', () => {
+    modules = ['configuracion'];
+    const fixture = create();
+
+    expect(warehouses.listar).not.toHaveBeenCalled();
+    expect(text(fixture)).toContain(UI.WAREHOUSES_NO_ACCESS);
+    expect(text(fixture)).toContain('Caja 03');
+    expect(links(fixture).length).toBe(0);
+  });
+
+  it('should not offer a new warehouse in an inactive branch', () => {
+    service.list.and.returnValue(of([branch(), second({ activa: false, estado: 'INACTIVA' })]));
+
+    expect(links(create())).not.toContain('/catalogos/bodegas?nuevaEn=S002');
+  });
+
+  it('should offer no changes while a branch is being deactivated and ask again', fakeAsync(() => {
+    service.list.and.returnValue(of([branch(), second({ activa: true, estado: 'DESACTIVANDO' })]));
+    const fixture = create();
+    const found = labels(fixture);
+
+    expect(text(fixture)).toContain(UI.DEACTIVATING);
+    for (const action of [UI.EDIT, UI.DEACTIVATE, UI.NEW_REGISTER]) {
+      expect(found).not.toContain(UI.ACTION_ON(action, 'Sucursal 02'));
+    }
+    expect(found).not.toContain(UI.ACTION_ON(UI.EDIT, 'Caja 03'));
+    expect(links(fixture)).not.toContain('/catalogos/bodegas?nuevaEn=S002');
+
+    service.list.and.returnValue(of([branch(), second({ activa: false, estado: 'INACTIVA' })]));
+    tick(PENDING_RECHECK_MS);
+    fixture.detectChanges();
+
+    expect(labels(fixture)).toContain(UI.ACTION_ON(UI.ACTIVATE, 'Sucursal 02'));
+    expect(service.list).toHaveBeenCalledTimes(2);
+    tick(PENDING_RECHECK_MS);
+    expect(service.list).toHaveBeenCalledTimes(2);
+  }));
 });

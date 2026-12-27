@@ -33,9 +33,9 @@ export interface StateTarget {
         @if (failure()) {
           <div role="alert">
             <p-message severity="error" [text]="failure()" />
-            @if (blocking().length) {
-              <p class="blocking">{{ ui.BLOCKING }}</p>
-              <ul>@for (name of blocking(); track name) { <li>{{ name }}</li> }</ul>
+            @for (group of blocking(); track group.title) {
+              <p class="blocking">{{ group.title }}</p>
+              <ul>@for (name of group.names; track $index) { <li>{{ name }}</li> }</ul>
             }
           </div>
         }
@@ -69,7 +69,7 @@ export class EstadoDialogComponent implements OnInit {
   readonly action = signal('');
   readonly saving = signal(false);
   readonly failure = signal('');
-  readonly blocking = signal<string[]>([]);
+  readonly blocking = signal<{ title: string; names: string[] }[]>([]);
   private version = 0;
 
   ngOnInit(): void {
@@ -92,6 +92,7 @@ export class EstadoDialogComponent implements OnInit {
       : this.service.setBranchActive(branch.id, activate, change);
     this.saving.set(true);
     this.failure.set('');
+    this.blocking.set([]);
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
@@ -105,7 +106,10 @@ export class EstadoDialogComponent implements OnInit {
     const failure = structureFailure(error, UI.STATE.ERROR);
     this.saving.set(false);
     this.failure.set(failure.message);
-    this.blocking.set(failure.blocking);
+    this.blocking.set([
+      { title: UI.STATE.BLOCKING_REGISTERS, names: failure.blocking.registers },
+      { title: UI.STATE.BLOCKING_WAREHOUSES, names: failure.blocking.warehouses },
+    ].filter(group => group.names.length));
     if (failure.code === 'CFG-008') {
       this.failure.set(UI.ERRORS.STALE_STATE);
       this.refresh();

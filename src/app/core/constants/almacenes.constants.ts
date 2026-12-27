@@ -86,6 +86,7 @@ export const ALMACENES_UI = {
       FILTER_ALL: 'Todas las sucursales',
       EMPTY_FILTERED: 'No hay bodegas en esta sucursal. Quita el filtro para ver todas.',
       PLACEHOLDER: 'Selecciona una sucursal',
+      REQUESTED_NOT_FOUND: 'No se encontró la sucursal pedida. Elige una antes de crear la bodega.',
       CREATE_HINT: 'Si no eliges otra, queda en la casa matriz. Cambiarla después, con mercadería, es un traslado.',
       FIRST_HINT: 'Aún sin sucursal: puedes asignar cualquiera, también la casa matriz, aunque tenga existencias. Después, cambiarla con mercadería es un traslado.',
       CHANGE_HINT: 'Solo se cambia si la bodega está vacía y sin operaciones abiertas. Con mercadería es un traslado.',
