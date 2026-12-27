@@ -22,6 +22,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import {
   ParametrosForm, UiError, buildParameterForm, loadErrorMessage, periodError, toParameters,
 } from './reportes-utils';
+import { forbiddenText } from '@core/utils/api-error';
 
 type FieldKind = 'date' | 'product' | 'warehouse' | 'number';
 
@@ -206,7 +207,7 @@ export class ReporteFormPageComponent {
         error: (err: UiError) => {
           this.submitting.set(false);
           this.submitError.set(err.status === 403
-            ? this.common.MODULES_REQUIRED(report.modulos)
+            ? forbiddenText(err, this.common.MODULES_REQUIRED(report.modulos))
             : loadErrorMessage(err, this.ui.SUBMIT_ERROR));
         },
       });

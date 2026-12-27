@@ -80,11 +80,10 @@ describe('DocumentPreviewComponent', () => {
     expect(frame(host)?.getAttribute('src')).toBe(shown!);
   });
 
-  it('should show the message the server sends inside the error blob', async () => {
-    const error = new Blob([JSON.stringify({ mensaje: 'El mensaje de pie es muy largo' })]);
+  it('should show the message of the API over the generic one', async () => {
+    const error = { detail: 'El mensaje de pie es muy largo' };
 
     const host = await create(() => throwError(() => ({ error, userMessage: 'genérico' })));
-    await error.text();
     await fixture.whenStable();
 
     expect(host.textContent).toContain('El mensaje de pie es muy largo');

@@ -50,3 +50,4 @@ export * from './promocion.model';
 export * from './reportes.model';
 export * from './existencias.model';
 export * from './existencias-lote.model';
+export * from './api-error.model';

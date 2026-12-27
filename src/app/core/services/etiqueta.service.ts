@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
 import { EtiquetaLoteRequest, LabelSource, LabelSymbology } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -20,10 +20,7 @@ export class EtiquetaService extends BaseApiService {
   batchZpl(request: EtiquetaLoteRequest): Observable<Blob> {
     return this.http
       .post(this.url(`${API.ETIQUETAS}/lotes/zpl`), request, { responseType: 'text' })
-      .pipe(
-        map(zpl => new Blob([zpl], { type: 'text/plain' })),
-        catchError(error => throwError(() => withBodyMessage(error))),
-      );
+      .pipe(map(zpl => new Blob([zpl], { type: 'text/plain' })));
   }
 
   private source(kind: LabelKind, id: number, fileName: string): LabelSource {
@@ -38,16 +35,5 @@ export class EtiquetaService extends BaseApiService {
 
   private blob(kind: LabelKind, id: number, format: LabelFormat, symbology?: LabelSymbology): Observable<Blob> {
     return this.getBlob(`${API.ETIQUETAS}/${kind}/${id}/${format}`, { simbologia: symbology });
-  }
-}
-
-// A text response keeps the JSON error as a string, which the shared interceptor cannot read.
-function withBodyMessage(error: { error?: unknown; userMessage?: string }): unknown {
-  if (typeof error.error !== 'string') return error;
-  try {
-    const body = JSON.parse(error.error) as { mensaje?: string };
-    return body.mensaje ? { ...error, userMessage: body.mensaje } : error;
-  } catch {
-    return error;
   }
 }

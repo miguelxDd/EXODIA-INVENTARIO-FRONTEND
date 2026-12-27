@@ -32,6 +32,7 @@ import {
   canChangeBaseUnit, equivalentPrice, isOpenChange, localDate, shortUnit, summaryOf, universalFactor, usdTotal, usdUnit,
 } from './cambio-unidad.utils';
 import { CambioVistaPreviaComponent } from './cambio-vista-previa.component';
+import { serverMessage } from '@core/utils/api-error';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -640,8 +641,7 @@ export class CambioUnidadPageComponent {
   }
 
   private message(err: ApiError, fallback: string): string {
-    const message: unknown = err.error?.mensaje;
-    return typeof message === 'string' ? message : err.userMessage ?? fallback;
+    return serverMessage(err) ?? err.userMessage ?? fallback;
   }
 
   private unitName(id: number | undefined): string {

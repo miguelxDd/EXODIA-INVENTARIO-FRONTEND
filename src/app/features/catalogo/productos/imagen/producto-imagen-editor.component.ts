@@ -13,6 +13,7 @@ import { ProductoImagen } from '@core/models';
 import { ProductoImagenService, ProductoService } from '@core/services';
 import { ProductoImagenComponent } from '@shared/components/producto-imagen/producto-imagen.component';
 import { ImageProblem, PreparedImage, prepareImage } from './preparar-imagen';
+import { forbiddenText, serverMessage } from '@core/utils/api-error';
 
 type Pending = PreparedImage & { url: string };
 type ApiError = HttpErrorResponse & { userMessage?: string };
@@ -206,11 +207,11 @@ export class ProductoImagenEditorComponent {
   private describe(err: ApiError, fallback: string): string {
     switch (err.status) {
       case 400: return this.ui.MISSING;
-      case 403: return CATALOGO_UI.COMMON.FORBIDDEN_HINT;
+      case 403: return forbiddenText(err, CATALOGO_UI.COMMON.FORBIDDEN_HINT);
       case 404: return this.ui.NOT_FOUND;
       case 413: return this.ui.SERVER_TOO_BIG;
       case 415: return this.ui.BAD_TYPE;
-      case 422: return typeof err.error?.mensaje === 'string' ? err.error.mensaje : this.ui.REJECTED;
+      case 422: return serverMessage(err) ?? this.ui.REJECTED;
       default: return fallback;
     }
   }

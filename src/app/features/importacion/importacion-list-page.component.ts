@@ -15,6 +15,7 @@ import { EstadoImportacion, Importacion, TipoImportacion } from '@core/models';
 import { ImportacionService } from '@core/services';
 import { ImportacionEstadoTagComponent } from './importacion-estado-tag.component';
 import { UiError, processedCount } from './importacion-utils';
+import { forbiddenText } from '@core/utils/api-error';
 
 const PAGE_SIZE = 20;
 
@@ -179,7 +180,7 @@ export class ImportacionListPageComponent {
       error: (err: UiError) => {
         this.items.set([]);
         this.total.set(0);
-        this.loadError.set(err.status === 403 ? this.common.FORBIDDEN_HINT : err.userMessage ?? this.ui.LOAD_ERROR);
+        this.loadError.set(err.status === 403 ? forbiddenText(err, this.common.FORBIDDEN_HINT) : err.userMessage ?? this.ui.LOAD_ERROR);
         this.loading.set(false);
       },
     });

@@ -210,10 +210,9 @@ export class ReportesTrabajosPageComponent {
       },
       error: (err: UiError) => {
         this.busy.set(null);
-        // The error body is a Blob, so the API message is not readable here.
         const text = err.status === 410 ? this.ui.EXPIRED
           : err.status === 409 ? this.ui.NOT_READY
-            : loadErrorMessage({ status: err.status }, this.ui.DOWNLOAD_ERROR);
+            : loadErrorMessage({ status: err.status, apiError: err.apiError }, this.ui.DOWNLOAD_ERROR);
         this.notice.set({ severity: 'error', text });
         this.load();
       },

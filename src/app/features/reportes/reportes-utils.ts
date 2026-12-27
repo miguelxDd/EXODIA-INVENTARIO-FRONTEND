@@ -1,6 +1,8 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { REPORTES_UI } from '@core/constants/reportes.constants';
 import { ReporteParametro } from '@core/models/reportes.model';
+import { forbiddenText, serverMessage } from '@core/utils/api-error';
+import type { ApiError } from '@core/models/api-error.model';
 
 export type ParametroValor = Date | number | null;
 export type ParametrosForm = FormGroup<Record<string, FormControl<ParametroValor>>>;
@@ -8,10 +10,11 @@ export type ParametrosForm = FormGroup<Record<string, FormControl<ParametroValor
 export interface UiError {
   status?: number;
   userMessage?: string;
+  apiError?: ApiError;
 }
 
 export function loadErrorMessage(error: UiError, fallback: string): string {
-  if (error.status === 403) return REPORTES_UI.COMMON.FORBIDDEN;
+  if (error.status === 403) return forbiddenText(error, REPORTES_UI.COMMON.FORBIDDEN);
   if (error.status === 0 || error.status === 503 || error.status === 504) return REPORTES_UI.COMMON.UNAVAILABLE;
   return error.userMessage ?? fallback;
 }
@@ -44,15 +47,7 @@ export function periodError(from: ParametroValor | undefined, to: ParametroValor
   return end >= toIsoDate(limit) ? REPORTES_UI.FORM.PERIOD_LENGTH : null;
 }
 
-/** Blob requests carry the API error as a Blob, so the interceptor cannot read its message. */
-export async function blobErrorMessage(error: UiError & { error?: unknown }, fallback: string): Promise<string> {
-  if (error.error instanceof Blob) {
-    try {
-      const body = JSON.parse(await error.error.text()) as { mensaje?: unknown };
-      if (typeof body.mensaje === 'string' && body.mensaje) return body.mensaje;
-    } catch {
-      // Not a JSON error body: fall through to the generic message.
-    }
-  }
-  return loadErrorMessage({ status: error.status }, '') || fallback;
+/** A preview shows the API reason whenever there is one, whatever the status. */
+export function previewErrorMessage(error: UiError, fallback: string): string {
+  return serverMessage(error) ?? (loadErrorMessage({ status: error.status }, '') || fallback);
 }

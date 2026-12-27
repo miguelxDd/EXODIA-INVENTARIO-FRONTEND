@@ -20,6 +20,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { forbiddenText, serverMessage } from '@core/utils/api-error';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -273,8 +274,7 @@ export class ProductoPresentacionesComponent {
   }
 
   private describe(err: ApiError, fallback: string): string {
-    if (err.status === 403) return this.common.FORBIDDEN_HINT;
-    const message: unknown = err.error?.mensaje;
-    return typeof message === 'string' ? message : err.userMessage ?? fallback;
+    if (err.status === 403) return forbiddenText(err, this.common.FORBIDDEN_HINT);
+    return serverMessage(err) ?? err.userMessage ?? fallback;
   }
 }

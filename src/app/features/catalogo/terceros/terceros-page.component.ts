@@ -24,6 +24,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
 import { svAddressControls } from '@shared/forms/sv-address';
+import { forbiddenText } from '@core/utils/api-error';
 
 const PAGE_SIZE = 20;
 const DOC_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{0,29}$/;
@@ -430,7 +431,7 @@ export class TercerosPageComponent {
 
   private describe(err: HttpErrorResponse & { userMessage?: string }, fallback: string): string {
     if (err.status === 409) { return this.common.CONFLICT_HINT; }
-    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    if (err.status === 403) { return forbiddenText(err, this.common.FORBIDDEN_HINT); }
     return err.userMessage ?? fallback;
   }
 

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { errorInterceptor } from '@core/interceptors';
 import { EtiquetaService } from './etiqueta.service';
 import { StructureService } from './structure.service';
 
@@ -9,7 +10,7 @@ describe('StructureService', () => {
   let service: StructureService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(StructureService);
   });
@@ -52,7 +53,7 @@ describe('EtiquetaService node labels', () => {
   let labels: EtiquetaService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     labels = TestBed.inject(EtiquetaService);
   });
@@ -83,6 +84,7 @@ describe('EtiquetaService node labels', () => {
   });
 
   it('surfaces the server message when the batch is rejected', done => {
+    spyOn(console, 'error');
     labels.batchZpl({ raizNodoId: 8 }).subscribe({
       error: err => { expect(err.userMessage).toBe('Tope superado'); done(); },
     });

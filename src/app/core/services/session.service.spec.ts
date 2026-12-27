@@ -171,7 +171,7 @@ describe('Inventory sessions', () => {
 
   it('should ask to retry shortly, without blocking, when verification is saturated', async () => {
     const result = auth.login('usuario', 'prueba');
-    requests.expectOne(API.ACCESS + '/login').flush({ codigoError: 'ACC-011' },
+    requests.expectOne(API.ACCESS + '/login').flush({ codigo: 'ACC-011' },
       { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '2' } });
 
     expect(await result).toBeFalse();

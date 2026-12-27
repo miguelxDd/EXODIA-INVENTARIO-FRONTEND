@@ -4,7 +4,7 @@ import { providePrimeNG } from 'primeng/config';
 import { of, throwError } from 'rxjs';
 import ExodiaPreset from '../../../theme/exodia-preset';
 import { REPORTES_UI } from '@core/constants';
-import { blobErrorMessage } from '../reportes-utils';
+import { previewErrorMessage } from '../reportes-utils';
 import { PlantillaVistaPreviaComponent } from './plantilla-vista-previa.component';
 
 const ui = REPORTES_UI.TEMPLATES;
@@ -94,10 +94,10 @@ describe('PlantillaVistaPreviaComponent', () => {
     expect(preview.loading()).toBeFalse();
   }));
 
-  it('should read the API message carried in a blob error', async () => {
-    const error = { status: 422, error: new Blob([JSON.stringify({ mensaje: 'Falta la columna Fecha.' })]) };
+  it('should prefer the API message of a failed preview', () => {
+    const error = { status: 422, error: { detail: 'Falta la columna Fecha.' } };
 
-    expect(await blobErrorMessage(error, 'x')).toBe('Falta la columna Fecha.');
-    expect(await blobErrorMessage({ status: 503 }, 'x')).toBe(REPORTES_UI.COMMON.UNAVAILABLE);
+    expect(previewErrorMessage(error, 'x')).toBe('Falta la columna Fecha.');
+    expect(previewErrorMessage({ status: 503 }, 'x')).toBe(REPORTES_UI.COMMON.UNAVAILABLE);
   });
 });

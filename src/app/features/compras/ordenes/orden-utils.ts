@@ -2,6 +2,7 @@ import { COMPRAS_UI } from '@core/constants';
 import { LineaOrdenCompra } from '@core/models';
 import { quantityText, roundQuantity } from '@core/utils/unidad-opcion';
 import { HttpErrorResponse } from '@angular/common/http';
+import { serverMessage } from '@core/utils/api-error';
 
 export type UiError = HttpErrorResponse & { userMessage?: string };
 
@@ -20,8 +21,7 @@ export const fromIsoDate = (iso: string): Date => {
 export { roundQuantity };
 
 export const serverDetail = (err: UiError): string => {
-  const message = err.error?.mensaje;
-  return typeof message === 'string' ? message : '';
+  return serverMessage(err) ?? '';
 };
 
 export interface PendingSummary {

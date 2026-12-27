@@ -21,6 +21,7 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { ProductoPresentacionesComponent } from './producto-presentaciones.component';
 import { ProductoCambiosUnidadComponent } from './cambio-unidad/producto-cambios-unidad.component';
+import { serverMessage } from '@core/utils/api-error';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -327,7 +328,6 @@ export class ProductoRelacionesDialogComponent {
   }
 
   private fail(err: ApiError, fallback: string): void {
-    const message: unknown = err.error?.mensaje;
-    this.error.set(typeof message === 'string' ? message : err.userMessage ?? fallback);
+    this.error.set(serverMessage(err) ?? err.userMessage ?? fallback);
   }
 }

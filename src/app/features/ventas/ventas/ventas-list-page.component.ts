@@ -19,6 +19,7 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
 import { UiError, toIsoDate } from './venta-utils';
+import { forbiddenText } from '@core/utils/api-error';
 
 const PAGE_SIZE = 20;
 
@@ -211,7 +212,7 @@ export class VentasListPageComponent {
       error: (err: UiError) => {
         this.items.set([]);
         this.total.set(0);
-        this.loadError.set(err.status === 403 ? this.common.FORBIDDEN_HINT : err.userMessage ?? this.ui.LOAD_ERROR);
+        this.loadError.set(err.status === 403 ? forbiddenText(err, this.common.FORBIDDEN_HINT) : err.userMessage ?? this.ui.LOAD_ERROR);
         this.loading.set(false);
       },
     });

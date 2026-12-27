@@ -18,6 +18,7 @@ import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { UiError, downloadBlob, formatBytes } from './importacion-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { forbiddenText } from '@core/utils/api-error';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const EXTENSIONS = ['.csv', '.txt', '.xlsx', '.json'];
@@ -229,7 +230,7 @@ export class ImportacionNuevaPageComponent {
     this.importaciones.tipos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: types => { this.types.set(types); this.loadingTypes.set(false); },
       error: (err: UiError) => {
-        this.typesError.set(err.status === 403 ? this.common.FORBIDDEN_HINT : err.userMessage ?? this.ui.TYPES_ERROR);
+        this.typesError.set(err.status === 403 ? forbiddenText(err, this.common.FORBIDDEN_HINT) : err.userMessage ?? this.ui.TYPES_ERROR);
         this.loadingTypes.set(false);
       },
     });
@@ -306,7 +307,7 @@ export class ImportacionNuevaPageComponent {
 
   private submitMessage(err: UiError): string {
     switch (err.status) {
-      case 403: return this.common.FORBIDDEN_HINT;
+      case 403: return forbiddenText(err, this.common.FORBIDDEN_HINT);
       case 409: return this.ui.ERROR_409;
       case 413: return this.ui.ERROR_413;
       case 422: return err.userMessage ? `${this.ui.ERROR_422} (${err.userMessage})` : this.ui.ERROR_422;

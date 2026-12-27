@@ -7,7 +7,7 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { provideClientHydration } from '@angular/platform-browser';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
-import { authInterceptor, errorInterceptor } from '@core/interceptors';
+import { authInterceptor, correlationInterceptor, errorInterceptor } from '@core/interceptors';
 import { provideScanResolvers } from '@core/services';
 import ExodiaPreset from './theme/exodia-preset';
 
@@ -47,7 +47,7 @@ export const appConfig: ApplicationConfig = {
     provideAnimationsAsync(),
     provideHttpClient(
       withFetch(),
-      withInterceptors([authInterceptor, errorInterceptor]),
+      withInterceptors([correlationInterceptor, authInterceptor, errorInterceptor]),
     ),
     providePrimeNG({
       ripple: true,

@@ -19,6 +19,7 @@ import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { OrdenSaldoCacheService } from './orden-saldo-cache.service';
 import { UiError, pendingText } from './orden-utils';
+import { forbiddenText } from '@core/utils/api-error';
 
 const PAGE_SIZE = 20;
 const SCAN_PAGE_SIZE = 100;
@@ -206,7 +207,7 @@ export class OrdenesListPageComponent {
       error: (err: UiError) => {
         this.items.set([]);
         this.total.set(0);
-        this.loadError.set(err.status === 403 ? this.common.FORBIDDEN_HINT : err.userMessage ?? this.ui.LOAD_ERROR);
+        this.loadError.set(err.status === 403 ? forbiddenText(err, this.common.FORBIDDEN_HINT) : err.userMessage ?? this.ui.LOAD_ERROR);
         this.loading.set(false);
       },
     });

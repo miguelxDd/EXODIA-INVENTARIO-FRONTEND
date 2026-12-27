@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { API, AUTH_MESSAGES, type AppModule, type AppNavigationItem } from '@core/constants';
 import type { ApiResponse } from '@core/models';
+import { readApiError } from '@core/utils/api-error';
 
 const DEFAULT_RETRY_SECONDS = 60;
 // Password verification is saturated: nothing to do with the caller's attempts.
@@ -30,7 +31,7 @@ interface ActiveSession {
   expiresAt: number;
 }
 
-type LoginError = { status?: number; headers?: HttpHeaders; error?: { codigoError?: string } };
+type LoginError = { status?: number; headers?: HttpHeaders };
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {
@@ -100,7 +101,7 @@ export class SessionService {
 
   private loginFailure(error: LoginError | undefined, credentialsStep: boolean): string {
     if (error?.status === 429) {
-      if (error.error?.codigoError === BUSY_CODE) return AUTH_MESSAGES.BUSY;
+      if (readApiError(error).codigo === BUSY_CODE) return AUTH_MESSAGES.BUSY;
       const header = Number(error.headers?.get('Retry-After'));
       const seconds = header > 0 ? header : DEFAULT_RETRY_SECONDS;
       this.retryAt.set(Date.now() + seconds * 1000);

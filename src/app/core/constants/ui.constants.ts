@@ -2,6 +2,8 @@ export const HTTP_ERROR_MESSAGES = {
   NETWORK: 'No se pudo conectar con el servidor. Verifica tu conexión a internet.',
   UNAUTHORIZED: 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.',
   FORBIDDEN: 'No tienes permisos para realizar esta acción.',
+  PERMISSION: (action: string, company?: string) =>
+    `Te falta el permiso «${action}». Pídeselo a un administrador de ${company || 'la empresa'}.`,
   NOT_FOUND: 'El recurso solicitado no fue encontrado.',
   COMPANY_CONTEXT_REQUIRED: 'Debes definir una empresa activa para usar el sistema.',
   COMPANY_CONTEXT_NOT_FOUND: (empresaId: string) =>
@@ -11,6 +13,15 @@ export const HTTP_ERROR_MESSAGES = {
   CONFLICT: 'La operación entra en conflicto con otra ya registrada. Actualiza los datos antes de repetirla.',
   SERVICE_UNAVAILABLE: 'Un servicio necesario no está disponible. Intenta de nuevo en unos minutos.',
   UNEXPECTED: (status: number) => `Error inesperado (${status}). Intenta de nuevo.`,
+} as const;
+
+export const SUPPORT_UI = {
+  TITLE: 'No se pudo completar la solicitud',
+  CODE: (code: string) => `Código de seguimiento: ${code}`,
+  COPY: 'Copiar código',
+  COPY_LABEL: 'Copiar el código de seguimiento completo',
+  COPIED: 'Código copiado',
+  COPY_FAILED: 'No se pudo copiar. Selecciona el código completo:',
 } as const;
 
 export const UI_MESSAGES = {

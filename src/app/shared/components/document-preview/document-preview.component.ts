@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, i
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { Observable, catchError, from, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { PREVIEW_UI, PRINT_FORMAT_LABELS } from '@core/constants';
 import type { PrintFormat } from '@core/models';
+import { serverMessage } from '@core/utils/api-error';
 
 export type PreviewSource = (format: PrintFormat) => Observable<Blob>;
 
@@ -111,7 +112,8 @@ export class DocumentPreviewComponent {
       tap(() => this.loading.set(true)),
       switchMap(({ load }) => load().pipe(
         map((blob): Result => ({ url: URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })) })),
-        catchError(err => from(serverMessage(err)).pipe(map((error): Result => ({ error })))),
+        catchError((err: { error?: unknown; userMessage?: string }) =>
+          of<Result>({ error: serverMessage(err) ?? err.userMessage ?? PREVIEW_UI.ERROR })),
       )),
       catchError(() => of<Result>({ error: PREVIEW_UI.ERROR })),
       takeUntilDestroyed(this.destroyRef),
@@ -156,17 +158,4 @@ export class DocumentPreviewComponent {
   private release(): void {
     if (this.url()) URL.revokeObjectURL(this.url());
   }
-}
-
-/** Blob requests carry the API error as a Blob, so the interceptor cannot read its message. */
-async function serverMessage(err: { error?: unknown; userMessage?: string }): Promise<string> {
-  if (err.error instanceof Blob) {
-    try {
-      const body = JSON.parse(await err.error.text()) as { mensaje?: string };
-      if (body.mensaje) return body.mensaje;
-    } catch {
-      return err.userMessage ?? PREVIEW_UI.ERROR;
-    }
-  }
-  return err.userMessage ?? PREVIEW_UI.ERROR;
 }

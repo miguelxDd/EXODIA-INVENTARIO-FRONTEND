@@ -37,6 +37,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { LineIssue, lineIssues } from './line-checks';
+import { forbiddenText } from '@core/utils/api-error';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -799,7 +800,7 @@ export class VentaFormPageComponent {
     if (err.status === 409) {
       this.saveError.set(`${this.ui.CONFLICT_HINT}${detail ? ` (${detail})` : ''}`);
     } else if (err.status === 403) {
-      this.saveError.set(detail || this.common.FORBIDDEN_HINT);
+      this.saveError.set(forbiddenText(err, detail || this.common.FORBIDDEN_HINT));
     } else if (err.status === 404) {
       this.saveError.set(detail ? `${this.ui.CATALOG_HINT} (${detail})` : this.ui.CATALOG_HINT);
     } else {

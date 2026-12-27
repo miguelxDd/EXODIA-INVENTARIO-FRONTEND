@@ -34,6 +34,7 @@ import { ProductoImagenEditorComponent } from './imagen/producto-imagen-editor.c
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { forbiddenText, serverMessage } from '@core/utils/api-error';
 
 const PAGE_SIZE = 20;
 const SKU_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,24}$/;
@@ -558,13 +559,13 @@ export class ProductosPageComponent {
 
   private describe(err: HttpErrorResponse & { userMessage?: string }, fallback: string): string {
     if (err.status === 409) { return this.ruleConflict(err) ?? this.common.CONFLICT_HINT; }
-    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    if (err.status === 403) { return forbiddenText(err, this.common.FORBIDDEN_HINT); }
     return err.userMessage ?? fallback;
   }
 
   // Business conflicts name the product, code or kit involved; show them as they come.
   private ruleConflict(err: HttpErrorResponse & { userMessage?: string }): string | null {
-    const message = typeof err.error?.mensaje === 'string' ? err.error.mensaje : null;
+    const message = serverMessage(err);
     return message && /c[oó]digo de barras|CAT-014|kit|componente/i.test(message) ? message : null;
   }
 

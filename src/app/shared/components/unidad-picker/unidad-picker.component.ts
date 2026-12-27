@@ -16,6 +16,7 @@ import {
 import { PresentacionService, ProductoService } from '@core/services';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { serverMessage } from '@core/utils/api-error';
 
 const keyOf = (option: OpcionUnidad): string =>
   option.presentacionId != null ? `p${option.presentacionId}` : `u${option.unidadId}`;
@@ -105,7 +106,7 @@ export class UnidadPickerComponent {
         this.loading.set(id != null);
         if (id == null) return of(null);
         return this.presentations.equivalencias(id).pipe(catchError((err: HttpErrorResponse) => {
-          this.loadError.set(err.error?.mensaje ?? this.ui.LOAD_ERROR);
+          this.loadError.set(serverMessage(err) ?? this.ui.LOAD_ERROR);
           return of(null);
         }));
       }),
@@ -136,7 +137,7 @@ export class UnidadPickerComponent {
             return { ...selection, factor: result.factor, cantidadBase: result.cantidadBase };
           }),
           catchError((err: HttpErrorResponse) => {
-            const message: string = err.error?.mensaje ?? this.ui.CONVERT_ERROR;
+            const message: string = serverMessage(err) ?? this.ui.CONVERT_ERROR;
             this.equivalence.set(null);
             this.error.set(message);
             return of({ ...selection, error: message });

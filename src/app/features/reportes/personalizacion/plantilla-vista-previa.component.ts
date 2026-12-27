@@ -10,7 +10,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { REPORTES_UI, VISTA_PREVIA_FORMATO_OPTIONS } from '@core/constants';
 import type { FormatoVistaPrevia } from '@core/models';
 import { downloadBlob } from '@shared/utils/download-blob';
-import { UiError, blobErrorMessage } from '../reportes-utils';
+import { UiError, previewErrorMessage } from '../reportes-utils';
 
 /** Returns null when the form is not ready to be previewed. */
 export type PreviewLoader = (formato: FormatoVistaPrevia) => Observable<Blob> | null;
@@ -120,7 +120,7 @@ export class PlantillaVistaPreviaComponent {
       },
       error: (err: UiError & { error?: unknown }) => {
         this.loading.set(false);
-        void blobErrorMessage(err, this.ui.PREVIEW_ERROR).then(message => this.error.set(message));
+        this.error.set(previewErrorMessage(err, this.ui.PREVIEW_ERROR));
       },
     });
   }

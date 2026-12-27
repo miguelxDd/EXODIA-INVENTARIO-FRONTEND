@@ -27,6 +27,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
 import { UiError, serverDetail } from './venta-utils';
+import { forbiddenText } from '@core/utils/api-error';
 
 @Component({
   selector: 'app-venta-detail-page',
@@ -471,7 +472,7 @@ export class VentaDetailPageComponent {
     if (err.status === 422 && action === 'facturar') { return this.ui.INVOICE_REJECTED + suffix; }
     if (err.status === 409) { return this.ui.ACTION_CONFLICT + suffix; }
     if (err.status === 404) { return this.ui.ACTION_NOT_FOUND + suffix; }
-    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    if (err.status === 403) { return forbiddenText(err, this.common.FORBIDDEN_HINT); }
     return err.userMessage ?? this.ui.ACTION_ERROR + suffix;
   }
 
@@ -492,7 +493,7 @@ export class VentaDetailPageComponent {
 
   private loadMessage(err: UiError): string {
     if (err.status === 404) { return this.ui.NOT_FOUND; }
-    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    if (err.status === 403) { return forbiddenText(err, this.common.FORBIDDEN_HINT); }
     return err.userMessage ?? this.ui.LOAD_ERROR;
   }
 

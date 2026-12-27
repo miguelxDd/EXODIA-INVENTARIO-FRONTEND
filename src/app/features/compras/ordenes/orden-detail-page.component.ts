@@ -21,6 +21,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { UiError, pendingText, summarizePending } from './orden-utils';
+import { forbiddenText } from '@core/utils/api-error';
 
 @Component({
   selector: 'app-orden-detail-page',
@@ -276,7 +277,7 @@ export class OrdenDetailPageComponent {
           this.actionError.set(this.ui.ACTION_CONFLICT);
           this.refresh();
         } else if (err.status === 403) {
-          this.actionError.set(this.common.FORBIDDEN_HINT);
+          this.actionError.set(forbiddenText(err, this.common.FORBIDDEN_HINT));
         } else {
           this.actionError.set(err.userMessage ?? this.ui.ACTION_ERROR);
         }
@@ -294,7 +295,7 @@ export class OrdenDetailPageComponent {
 
   private loadMessage(err: UiError): string {
     if (err.status === 404) { return this.ui.NOT_FOUND; }
-    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    if (err.status === 403) { return forbiddenText(err, this.common.FORBIDDEN_HINT); }
     return err.userMessage ?? this.ui.LOAD_ERROR;
   }
 

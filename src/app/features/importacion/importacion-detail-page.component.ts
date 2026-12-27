@@ -21,6 +21,7 @@ import { EstadoFila, FilaImportacion, Importacion } from '@core/models';
 import { IMPORTACION_LOTE, ImportacionService, SessionService } from '@core/services';
 import { ImportacionEstadoTagComponent } from './importacion-estado-tag.component';
 import { UiError, downloadBlob, formatBytes, processedCount } from './importacion-utils';
+import { forbiddenText } from '@core/utils/api-error';
 
 const ROWS_PAGE_SIZE = 25;
 const NEEDS_ADMIN = ['PRODUCTOS', 'TERCEROS'];
@@ -275,7 +276,7 @@ export class ImportacionDetailPageComponent {
         this.loadRows();
       },
       error: (err: UiError) => {
-        this.loadError.set(err.status === 404 ? this.ui.NOT_FOUND : err.status === 403 ? this.common.FORBIDDEN_HINT
+        this.loadError.set(err.status === 404 ? this.ui.NOT_FOUND : err.status === 403 ? forbiddenText(err, this.common.FORBIDDEN_HINT)
           : err.userMessage ?? this.ui.LOAD_ERROR);
         this.loading.set(false);
       },
@@ -392,7 +393,7 @@ export class ImportacionDetailPageComponent {
   }
 
   private actionMessage(err: UiError, fallback: string): string {
-    if (err.status === 403) { return this.common.FORBIDDEN_HINT; }
+    if (err.status === 403) { return forbiddenText(err, this.common.FORBIDDEN_HINT); }
     if (err.status === 409) { return this.ui.CONFLICT; }
     return err.userMessage ?? fallback;
   }

@@ -10,6 +10,7 @@ import { UnidadResponse } from '@core/models';
 import { UnidadService } from '@core/services';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { serverMessage } from '@core/utils/api-error';
 
 interface Outcome {
   text?: string;
@@ -105,7 +106,7 @@ export class UnitConverterComponent {
         if (!quantity || !source || !target) return of(null);
         return this.service.convertir(source.id, target.id, quantity).pipe(
           map(result => this.describe(result.cantidad, result.resultado, source, target)),
-          catchError((err: HttpErrorResponse) => of<Outcome>({ error: err.error?.mensaje ?? this.ui.ERROR })),
+          catchError((err: HttpErrorResponse) => of<Outcome>({ error: serverMessage(err) ?? this.ui.ERROR })),
           startWith<Outcome>({ text: this.ui.LOADING }),
         );
       }),
