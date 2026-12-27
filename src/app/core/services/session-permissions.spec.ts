@@ -57,4 +57,15 @@ describe('SessionService permissions', () => {
     start([], true);
     expect(session.canReadCatalog()).toBeFalse();
   });
+
+  it('shows administrator-only options only to administrators with the module', () => {
+    const item = { module: 'reportes' as const, adminOnly: true };
+
+    start(['reportes']);
+    expect(session.canOpen(item)).toBeFalse();
+    start(['reportes'], true);
+    expect(session.canOpen(item)).toBeTrue();
+    start([], true);
+    expect(session.canOpen(item)).toBeFalse();
+  });
 });

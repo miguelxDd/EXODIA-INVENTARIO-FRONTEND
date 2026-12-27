@@ -17,6 +17,8 @@ export interface ReporteDefinicion {
   parametros: ReporteParametro[];
   modulos: string[];
   permitido: boolean;
+  personalizable: boolean;
+  columnas: ReporteColumna[];
 }
 
 export interface SolicitudReporte {
@@ -47,4 +49,48 @@ export interface TrabajoReportePagina {
   pagina: number;
   tamano: number;
   total: number;
+}
+
+export interface ReporteColumna {
+  codigo: string;
+  titulo: string;
+  obligatoria: boolean;
+}
+
+export type TamanoPagina = 'CARTA' | 'OFICIO' | 'A4';
+export type OrientacionPagina = 'VERTICAL' | 'HORIZONTAL';
+export type OrigenPlantilla = 'PROPIA' | 'EMPRESA' | 'SISTEMA';
+export type FormatoVistaPrevia = Extract<ReporteFormato, 'PDF' | 'XLSX'>;
+
+export interface FirmaReporte {
+  cargo: string;
+  nombre: string | null;
+}
+
+export interface PlantillaReporte {
+  reporte: string | null;
+  titulo: string | null;
+  mensajeEncabezado: string | null;
+  mensajePie: string | null;
+  mostrarLogo: boolean | null;
+  mostrarDatosEmpresa: boolean | null;
+  tamanoPagina: TamanoPagina | null;
+  orientacion: OrientacionPagina | null;
+  columnas: string[] | null;
+  firmas: FirmaReporte[] | null;
+  mostrarFechaGeneracion: boolean | null;
+  numerarPaginas: boolean | null;
+  version: number | null;
+}
+
+export type CampoPlantilla = Exclude<keyof PlantillaReporte, 'reporte' | 'version'>;
+
+export interface PlantillaReporteResuelta {
+  reporte: string | null;
+  personalizable: boolean;
+  propia: PlantillaReporte | null;
+  efectiva: PlantillaReporte;
+  origen: Partial<Record<CampoPlantilla, OrigenPlantilla>>;
+  columnasDisponibles: ReporteColumna[];
+  version: number | null;
 }

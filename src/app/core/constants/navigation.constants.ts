@@ -8,6 +8,7 @@ export interface AppNavigationItem {
   readonly icon: string;
   readonly featureKey: string;
   readonly module: AppModule;
+  readonly adminOnly?: boolean;
   readonly keywords: readonly string[];
 }
 
@@ -332,6 +333,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'reports.jobs',
         module: 'reportes',
         keywords: ['reporte', 'descargar', 'trabajos', 'pendientes', 'archivo'],
+      },
+      {
+        id: 'reports-templates',
+        label: 'Personalización',
+        description: 'Encabezado, pie, logo, página, columnas y firmas de los reportes.',
+        path: '/reportes/personalizacion',
+        icon: 'pi pi-sliders-h',
+        featureKey: 'reports.templates',
+        module: 'reportes',
+        adminOnly: true,
+        keywords: ['reporte', 'plantilla', 'encabezado', 'pie', 'logo', 'columnas', 'firmas', 'personalizar'],
       },
     ],
   },

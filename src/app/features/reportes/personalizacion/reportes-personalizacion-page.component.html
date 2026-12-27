@@ -1,0 +1,227 @@
+<p-toast />
+<p-confirmdialog />
+
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+</div>
+
+@if (!ready()) {
+  @if (loadError()) {
+    <div class="note" role="alert">
+      <p-message severity="error" [text]="loadError()" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="retry()" />
+    </div>
+  } @else {
+    <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner /></div>
+  }
+} @else {
+  <div class="mobile-tabs">
+    <span class="sr-only" id="tpl-tabs-label">{{ ui.TABS_LABEL }}</span>
+    <p-selectbutton [options]="tabs" optionLabel="label" optionValue="value" [allowEmpty]="false"
+      ariaLabelledBy="tpl-tabs-label" [ngModel]="mobileTab()" (ngModelChange)="mobileTab.set($event)" />
+  </div>
+
+  <div class="layout" [attr.data-tab]="mobileTab()">
+    <div class="editor">
+      <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <app-form-section [heading]="ui.SCOPE" [description]="ui.SCOPE_HINT" [level]="2" [panel]="true">
+          @if (canResetAll()) {
+            <p-button sectionActions [label]="ui.RESET_ALL" icon="pi pi-undo" severity="secondary" [outlined]="true"
+              size="small" [disabled]="saving() || loading()" (onClick)="resetAll()" />
+          }
+          <app-form-field [label]="ui.SCOPE" for="tpl-scope">
+            <p-select inputId="tpl-scope" [options]="scopeOptions()" optionLabel="label" optionValue="value"
+              optionDisabled="disabled" [ngModel]="selectedScope()" [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="selectScope($event)" appendTo="body" fluid>
+              <ng-template #item let-option>
+                <span class="scope-option">
+                  <span>{{ option.label }}</span>
+                  @if (option.reason) { <small>{{ option.reason }}</small> }
+                </span>
+              </ng-template>
+            </p-select>
+          </app-form-field>
+          @if (unavailable()) { <p-message severity="warn" [text]="unavailable()" /> }
+        </app-form-section>
+
+        @if (loading()) {
+          <p-progressbar mode="indeterminate" [style]="{ height: '4px' }" [attr.aria-label]="ui.LOADING" />
+        }
+
+        @if (loadError()) {
+          <div class="note" role="alert">
+            <p-message severity="error" [text]="loadError()" />
+            <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="retry()" />
+          </div>
+        } @else if (views(); as v) {
+          <app-form-section [heading]="ui.SECTIONS.HEADER" [level]="2" [panel]="true">
+            <div class="form-grid form-grid--1">
+              @if (isReport()) {
+                <app-form-field [label]="fields.TITLE" for="tpl-title" [control]="form.controls.titulo">
+                  <input pInputText id="tpl-title" formControlName="titulo" [placeholder]="placeholders().titulo"
+                    [maxlength]="limits.titulo" />
+                  <app-plantilla-origen [view]="v.titulo" [field]="fields.TITLE" [length]="lengths().titulo"
+                    [max]="limits.titulo" (reset)="resetField('titulo')" />
+                </app-form-field>
+              }
+              <app-form-field [label]="fields.HEADER" for="tpl-header" [control]="form.controls.mensajeEncabezado">
+                <textarea pTextarea id="tpl-header" rows="2" formControlName="mensajeEncabezado"
+                  [placeholder]="placeholders().mensajeEncabezado" [maxlength]="limits.mensajeEncabezado"></textarea>
+                <app-plantilla-origen [view]="v.mensajeEncabezado" [field]="fields.HEADER"
+                  [length]="lengths().mensajeEncabezado" [max]="limits.mensajeEncabezado"
+                  (reset)="resetField('mensajeEncabezado')" />
+              </app-form-field>
+              <app-form-field [label]="fields.FOOTER" for="tpl-footer" [control]="form.controls.mensajePie">
+                <textarea pTextarea id="tpl-footer" rows="3" formControlName="mensajePie"
+                  [placeholder]="placeholders().mensajePie" [maxlength]="limits.mensajePie"></textarea>
+                <app-plantilla-origen [view]="v.mensajePie" [field]="fields.FOOTER" [length]="lengths().mensajePie"
+                  [max]="limits.mensajePie" (reset)="resetField('mensajePie')" />
+              </app-form-field>
+            </div>
+            <div class="switches">
+              @for (flag of headerFlags; track flag.field) {
+                <div class="switch-field">
+                  <div class="switch-row">
+                    <p-toggleswitch [inputId]="flag.id" [ngModel]="v[flag.field].value ?? false"
+                      [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(flag.field, $event)" />
+                    <div>
+                      <label [for]="flag.id">{{ flag.label }}</label>
+                      @if (flag.hint) { <small class="field-hint">{{ flag.hint }}</small> }
+                    </div>
+                  </div>
+                  <app-plantilla-origen [view]="v[flag.field]" [field]="flag.label" (reset)="resetField(flag.field)" />
+                </div>
+              }
+            </div>
+          </app-form-section>
+
+          <app-form-section [heading]="ui.SECTIONS.PAGE" [level]="2" [panel]="true">
+            <div class="form-grid">
+              <div class="form-field" role="group" aria-labelledby="tpl-size-label">
+                <span class="field-label" id="tpl-size-label">{{ fields.PAGE_SIZE }}</span>
+                <p-selectbutton [options]="sizeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false"
+                  ariaLabelledBy="tpl-size-label" [ngModel]="v.tamanoPagina.value" [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="setChoice('tamanoPagina', $event)">
+                  <ng-template #item let-option>
+                    <span class="choice" [title]="option.hint"><span [class]="option.icon" aria-hidden="true"></span>{{ option.label }}</span>
+                  </ng-template>
+                </p-selectbutton>
+                <app-plantilla-origen [view]="v.tamanoPagina" [field]="fields.PAGE_SIZE" (reset)="resetField('tamanoPagina')" />
+              </div>
+              <div class="form-field" role="group" aria-labelledby="tpl-orientation-label">
+                <span class="field-label" id="tpl-orientation-label">{{ fields.ORIENTATION }}</span>
+                <p-selectbutton [options]="orientationOptions" optionLabel="label" optionValue="value" [allowEmpty]="false"
+                  ariaLabelledBy="tpl-orientation-label" [ngModel]="v.orientacion.value"
+                  [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice('orientacion', $event)">
+                  <ng-template #item let-option>
+                    <span class="choice"><span [class]="option.icon" aria-hidden="true"></span>{{ option.label }}</span>
+                  </ng-template>
+                </p-selectbutton>
+                <app-plantilla-origen [view]="v.orientacion" [field]="fields.ORIENTATION" (reset)="resetField('orientacion')" />
+              </div>
+            </div>
+            <div class="switches">
+              @for (flag of pageFlags; track flag.field) {
+                <div class="switch-field">
+                  <div class="switch-row">
+                    <p-toggleswitch [inputId]="flag.id" [ngModel]="v[flag.field].value ?? false"
+                      [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(flag.field, $event)" />
+                    <label [for]="flag.id">{{ flag.label }}</label>
+                  </div>
+                  <app-plantilla-origen [view]="v[flag.field]" [field]="flag.label" (reset)="resetField(flag.field)" />
+                </div>
+              }
+            </div>
+          </app-form-section>
+
+          @if (isReport()) {
+            <app-form-section [heading]="ui.SECTIONS.COLUMNS" [description]="ui.SECTIONS.COLUMNS_HELP" [level]="2" [panel]="true">
+              <app-plantilla-origen sectionActions [view]="v.columnas" [field]="ui.SECTIONS.COLUMNS"
+                (reset)="resetField('columnas')" />
+              @if (columns().length) {
+                <div class="form-field" [class.form-field--invalid]="columnsError()">
+                  <app-plantilla-columnas [rows]="columns()" [reason]="columnReason()" (moved)="moveColumn($event)"
+                    (visibility)="setColumnVisible($event)" />
+                  @if (columnsError()) { <small class="field-error" role="alert">{{ columnsError() }}</small> }
+                </div>
+              } @else {
+                <p class="muted">{{ ui.COLUMNS_EMPTY }}</p>
+              }
+            </app-form-section>
+          }
+
+          <app-form-section [heading]="ui.SECTIONS.SIGNATURES" [description]="ui.SECTIONS.SIGNATURES_HELP" [level]="2"
+            [panel]="true">
+            <app-plantilla-origen sectionActions [view]="v.firmas" [field]="ui.SECTIONS.SIGNATURES"
+              (reset)="resetField('firmas')" />
+            @if (signatures().length) {
+              <div class="form-lines" formArrayName="firmas">
+                @for (signature of signatures(); track signature.group) {
+                  <div class="form-line" role="group" [attr.aria-labelledby]="signature.headingId" [formGroupName]="signature.index">
+                    <div class="form-line-header">
+                      <span [id]="signature.headingId">{{ signature.heading }}</span>
+                      <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                        [ariaLabel]="signature.removeLabel" (onClick)="removeSignature(signature.index)" />
+                    </div>
+                    <div class="form-grid">
+                      <app-form-field [label]="fields.POSITION" [for]="signature.cargoId" [control]="signature.group.controls.cargo">
+                        <input pInputText [id]="signature.cargoId" formControlName="cargo" [maxlength]="limits.cargo" />
+                      </app-form-field>
+                      <app-form-field [label]="fields.NAME" [for]="signature.nombreId" [control]="signature.group.controls.nombre"
+                        [hint]="fields.NAME_HINT">
+                        <input pInputText [id]="signature.nombreId" formControlName="nombre" [maxlength]="limits.nombre" />
+                      </app-form-field>
+                    </div>
+                  </div>
+                }
+              </div>
+              @if (inheritedSignatures().length) { <small class="field-hint">{{ ui.SIGNATURES_REPLACE_HINT }}</small> }
+            } @else if (inheritedSignatures().length) {
+              <ul class="inherited-signatures">
+                @for (signature of inheritedSignatures(); track signature.key) {
+                  <li><strong>{{ signature.cargo }}</strong><span>{{ signature.nombre }}</span></li>
+                }
+              </ul>
+              <div>
+                <p-button [label]="ui.SIGNATURES_EDIT_INHERITED" icon="pi pi-pencil" severity="secondary" [text]="true"
+                  (onClick)="editInheritedSignatures()" />
+              </div>
+            } @else {
+              <p class="muted">{{ ui.SIGNATURES_INHERITED_EMPTY }}</p>
+            }
+            @if (canAddSignature()) {
+              <div>
+                <p-button [label]="ui.SIGNATURE_ADD" icon="pi pi-plus" severity="secondary" [outlined]="true"
+                  (onClick)="addSignature()" />
+              </div>
+            } @else {
+              <small class="field-hint">{{ ui.SIGNATURES_MAX }}</small>
+            }
+          </app-form-section>
+        }
+        <button type="submit" class="sr-only">{{ ui.SAVE }}</button>
+      </form>
+
+      @if (conflict()) {
+        <div class="note" role="alert">
+          <p-message severity="warn" [text]="ui.CONFLICT" />
+          <p-button [label]="ui.CONFLICT_RELOAD" icon="pi pi-refresh" [loading]="reloading()" (onClick)="reloadKeepingEdits()" />
+        </div>
+      }
+      @if (saveError()) { <p-message severity="error" [text]="saveError()" role="alert" /> }
+      <div class="form-actions form-actions--sticky">
+        <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!canSave()"
+          (onClick)="save()" />
+      </div>
+    </div>
+
+    <section class="preview" aria-labelledby="tpl-preview-title">
+      <h2 id="tpl-preview-title">{{ ui.PREVIEW }}</h2>
+      <app-plantilla-vista-previa [source]="previewSource" [stale]="previewStale()" [fileName]="previewFile()"
+        (generated)="onPreviewGenerated()" />
+    </section>
+  </div>
+}

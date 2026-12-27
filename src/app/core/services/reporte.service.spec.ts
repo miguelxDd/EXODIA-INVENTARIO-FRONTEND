@@ -8,6 +8,7 @@ describe('ReporteService', () => {
   let service: ReporteService;
   let http: HttpTestingController;
   const jobs = `${API.BASE_URL}/api/v1/reportes/trabajos`;
+  const templates = `${API.BASE_URL}/api/v1/reportes/plantillas`;
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
@@ -40,6 +41,37 @@ describe('ReporteService', () => {
 
     const request = http.expectOne(`${jobs}/7/archivo`);
 
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['x']));
+  });
+
+  it('should ask for the company template without a report and for a report with its code', () => {
+    service.plantilla(null).subscribe();
+    service.plantilla('kardex').subscribe();
+
+    const [company, report] = http.match(r => r.url === templates);
+
+    expect(company.request.params.has('reporte')).toBeFalse();
+    expect(report.request.params.get('reporte')).toBe('kardex');
+    company.flush({ exito: true, datos: {} });
+    report.flush({ exito: true, datos: {} });
+  });
+
+  it('should restore the inheritance of a report scope', () => {
+    service.restablecerPlantilla('registro-control-inventarios').subscribe();
+
+    const request = http.expectOne(`${templates}?reporte=registro-control-inventarios`);
+
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('should send the preview body with its format and read a blob', () => {
+    service.vistaPrevia({ reporte: 'kardex', version: null } as never, 'XLSX').subscribe();
+
+    const request = http.expectOne(`${templates}/vista-previa`);
+
+    expect(request.request.body).toEqual({ reporte: 'kardex', version: null, formato: 'XLSX' });
     expect(request.request.responseType).toBe('blob');
     request.flush(new Blob(['x']));
   });

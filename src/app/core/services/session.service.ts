@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { API, AUTH_MESSAGES, type AppModule } from '@core/constants';
+import { API, AUTH_MESSAGES, type AppModule, type AppNavigationItem } from '@core/constants';
 import type { ApiResponse } from '@core/models';
 
 const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'ventas', 'facturacion'];
@@ -108,6 +108,10 @@ export class SessionService {
 
   can(module: AppModule): boolean {
     return module === 'administracion' ? this.isAdmin() : this.modules().includes(module);
+  }
+
+  canOpen(item: Pick<AppNavigationItem, 'module' | 'adminOnly'>): boolean {
+    return this.can(item.module) && (!item.adminOnly || this.isAdmin());
   }
 
   canReadCatalog(): boolean {

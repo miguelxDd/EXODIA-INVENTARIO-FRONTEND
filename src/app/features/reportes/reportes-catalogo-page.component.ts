@@ -9,7 +9,7 @@ import {
   REPORTES_UI, REPORTE_AREAS, REPORTE_AREA_POR_CODIGO, REPORTE_AYUDA_FISCAL, REPORTE_FORMATO_LABELS,
 } from '@core/constants';
 import { ReporteDefinicion } from '@core/models';
-import { ReporteService } from '@core/services';
+import { ReporteService, SessionService } from '@core/services';
 import { UiError, loadErrorMessage } from './reportes-utils';
 
 @Component({
@@ -48,12 +48,19 @@ import { UiError, loadErrorMessage } from './reportes-utils';
                 <p>{{ report.descripcion }}</p>
                 @if (report.help) { <p class="muted">{{ report.help }}</p> }
                 <p class="muted">{{ ui.FORMATS }}: {{ report.formats }}</p>
-                @if (report.permitido) {
-                  <p-button [label]="ui.OPEN" icon="pi pi-arrow-right" iconPos="right" [ariaLabel]="ui.OPEN_ARIA(report.nombre)"
-                    [routerLink]="['/reportes/catalogo', report.codigo]" />
-                } @else {
-                  <p-message severity="warn" [text]="common.MODULES_REQUIRED(report.modulos)" />
-                }
+                <div class="card-actions">
+                  @if (report.permitido) {
+                    <p-button [label]="ui.OPEN" icon="pi pi-arrow-right" iconPos="right" [ariaLabel]="report.openLabel"
+                      [routerLink]="['/reportes/catalogo', report.codigo]" />
+                  } @else {
+                    <p-message severity="warn" [text]="report.modulesMessage" />
+                  }
+                  @if (report.customizable) {
+                    <p-button [label]="ui.CUSTOMIZE" icon="pi pi-sliders-h" severity="secondary" [text]="true"
+                      [ariaLabel]="report.customizeLabel" routerLink="/reportes/personalizacion"
+                      [queryParams]="{ reporte: report.codigo }" />
+                  }
+                </div>
               </li>
             }
           </ul>
@@ -74,7 +81,7 @@ import { UiError, loadErrorMessage } from './reportes-utils';
       border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);
       background: var(--p-content-background); }
     .card p { margin: 0; }
-    .card p-button { margin-top: auto; }
+    .card-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
     .card-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
     .note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
   `,
@@ -82,6 +89,7 @@ import { UiError, loadErrorMessage } from './reportes-utils';
 export class ReportesCatalogoPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly reportes = inject(ReporteService);
+  private readonly session = inject(SessionService);
 
   readonly ui = REPORTES_UI.CATALOG;
   readonly common = REPORTES_UI.COMMON;
@@ -99,6 +107,10 @@ export class ReportesCatalogoPageComponent {
           ...r,
           help: REPORTE_AYUDA_FISCAL[r.codigo] ?? null,
           formats: r.formatos.map(f => REPORTE_FORMATO_LABELS[f]).join(', '),
+          openLabel: this.ui.OPEN_ARIA(r.nombre),
+          modulesMessage: this.common.MODULES_REQUIRED(r.modulos),
+          customizable: this.session.isAdmin() && r.personalizable,
+          customizeLabel: this.ui.CUSTOMIZE_ARIA(r.nombre),
         })),
     }))
     .filter(area => area.reports.length > 0));

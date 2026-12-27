@@ -105,7 +105,7 @@ export class InicioPageComponent {
 
   readonly sections = computed(() =>
     APP_NAVIGATION_SECTIONS
-      .map(section => ({ ...section, items: section.items.filter(item => this.session.can(item.module)) }))
+      .map(section => ({ ...section, items: section.items.filter(item => this.session.canOpen(item)) }))
       .filter(section => section.items.length > 0),
   );
 }

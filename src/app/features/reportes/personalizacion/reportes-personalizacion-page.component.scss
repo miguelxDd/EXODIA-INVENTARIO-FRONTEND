@@ -1,0 +1,35 @@
+:host { display: block; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.mobile-tabs { display: none; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.editor { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.preview { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.preview h2 { margin: 0; font-size: 1.15rem; }
+.muted { margin: 0; color: var(--p-text-muted-color); }
+
+.scope-option { display: flex; flex-direction: column; gap: .1rem; }
+.scope-option small { color: var(--p-text-muted-color); font-size: .75rem; }
+
+.switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.switch-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.switch-row { display: flex; align-items: flex-start; gap: .75rem; }
+.switch-row label { font-size: .875rem; font-weight: 600; cursor: pointer; }
+
+.choice { display: inline-flex; align-items: center; gap: .5rem; }
+.page-icon { display: inline-block; flex: none; width: .8rem; height: 1.05rem; border: 2px solid currentColor; border-radius: 2px; }
+.page-icon--oficio { height: 1.25rem; }
+.page-icon--a4 { width: .75rem; height: 1.06rem; }
+.page-icon--horizontal { width: 1.05rem; height: .8rem; }
+
+.inherited-signatures { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
+.inherited-signatures li { display: flex; flex-direction: column; gap: .1rem; padding: .625rem .75rem;
+  border: 1px dashed var(--p-content-border-color); border-radius: var(--p-content-border-radius); color: var(--p-text-muted-color); }
+
+@media (max-width: 1100px) {
+  .mobile-tabs { display: block; margin-bottom: 1rem; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .preview { position: static; }
+  .layout[data-tab='edit'] .preview,
+  .layout[data-tab='preview'] .editor { display: none; }
+}

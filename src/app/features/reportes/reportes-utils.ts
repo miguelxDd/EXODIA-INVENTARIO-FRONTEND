@@ -43,3 +43,16 @@ export function periodError(from: ParametroValor | undefined, to: ParametroValor
   const limit = new Date(from.getFullYear() + 1, from.getMonth(), from.getDate());
   return end >= toIsoDate(limit) ? REPORTES_UI.FORM.PERIOD_LENGTH : null;
 }
+
+/** Blob requests carry the API error as a Blob, so the interceptor cannot read its message. */
+export async function blobErrorMessage(error: UiError & { error?: unknown }, fallback: string): Promise<string> {
+  if (error.error instanceof Blob) {
+    try {
+      const body = JSON.parse(await error.error.text()) as { mensaje?: unknown };
+      if (typeof body.mensaje === 'string' && body.mensaje) return body.mensaje;
+    } catch {
+      // Not a JSON error body: fall through to the generic message.
+    }
+  }
+  return loadErrorMessage({ status: error.status }, '') || fallback;
+}

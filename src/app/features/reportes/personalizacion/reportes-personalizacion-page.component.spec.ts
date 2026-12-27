@@ -1,0 +1,218 @@
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ActivatedRoute, ParamMap, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+import ExodiaPreset from '../../../theme/exodia-preset';
+import { REPORTES_UI } from '@core/constants';
+import type { PlantillaReporteResuelta, ReporteDefinicion } from '@core/models';
+import { ReporteService } from '@core/services';
+import { COLUMNS, emptyTemplate, resolved } from './plantilla-reporte.fixtures';
+import { ReportesPersonalizacionPageComponent } from './reportes-personalizacion-page.component';
+
+const ui = REPORTES_UI.TEMPLATES;
+
+const report = (codigo: string, nombre: string, personalizable: boolean): ReporteDefinicion => ({
+  codigo, nombre, descripcion: '', formatos: ['PDF', 'XLSX'], parametros: [], modulos: ['inventario'], permitido: true,
+  personalizable, columnas: personalizable ? COLUMNS : [],
+});
+
+const REPORTS = [report('kardex', 'Kardex', true), report('f983-inventario-fisico', 'Inventario físico (F-983)', false)];
+
+const COMPANY = resolved({
+  propia: emptyTemplate({ mensajePie: 'Pie de la empresa', version: 2 }),
+  efectiva: emptyTemplate({
+    mensajePie: 'Pie de la empresa', mostrarLogo: true, mostrarDatosEmpresa: true, tamanoPagina: 'CARTA',
+    orientacion: 'VERTICAL', mostrarFechaGeneracion: true, numerarPaginas: true,
+  }),
+  origen: { mensajePie: 'PROPIA' },
+  version: 2,
+});
+
+const kardex = (version = 4): PlantillaReporteResuelta => resolved({
+  reporte: 'kardex',
+  columnasDisponibles: COLUMNS,
+  propia: emptyTemplate({ reporte: 'kardex', titulo: 'Kardex de bodega', version }),
+  efectiva: emptyTemplate({
+    titulo: 'Kardex de bodega', mensajePie: 'Pie de la empresa', mostrarLogo: true, mostrarDatosEmpresa: true,
+    tamanoPagina: 'CARTA', orientacion: 'VERTICAL', mostrarFechaGeneracion: true, numerarPaginas: true,
+  }),
+  origen: { titulo: 'PROPIA', mensajePie: 'EMPRESA' },
+  version,
+});
+
+describe('ReportesPersonalizacionPageComponent', () => {
+  let service: jasmine.SpyObj<ReporteService>;
+  let params: BehaviorSubject<ParamMap>;
+  let fixture: ComponentFixture<ReportesPersonalizacionPageComponent>;
+  let page: ReportesPersonalizacionPageComponent;
+
+  const host = () => fixture.nativeElement as HTMLElement;
+  const text = () => host().textContent ?? '';
+  const settle = () => { fixture.detectChanges(); tick(); fixture.detectChanges(); };
+  const button = (label: string) => Array.from(host().querySelectorAll('button:not(.sr-only)'))
+    .find((b): b is HTMLButtonElement => !!b.textContent?.includes(label));
+  const create = (code: string | null = 'kardex') => {
+    params.next(convertToParamMap(code ? { reporte: code } : {}));
+    fixture = TestBed.createComponent(ReportesPersonalizacionPageComponent);
+    page = fixture.componentInstance;
+    settle();
+  };
+  const form = () => page['form'];
+
+  beforeEach(() => {
+    params = new BehaviorSubject(convertToParamMap({}));
+    service = jasmine.createSpyObj<ReporteService>('ReporteService',
+      ['catalogo', 'plantilla', 'guardarPlantilla', 'restablecerPlantilla', 'vistaPrevia']);
+    service.catalogo.and.returnValue(of(REPORTS));
+    service.plantilla.and.callFake(code => of(code ? kardex() : COMPANY));
+    TestBed.configureTestingModule({
+      imports: [ReportesPersonalizacionPageComponent],
+      providers: [
+        provideRouter([]),
+        provideNoopAnimations(),
+        providePrimeNG({ theme: { preset: ExodiaPreset } }),
+        { provide: ActivatedRoute, useValue: { queryParamMap: params } },
+        { provide: ReporteService, useValue: service },
+      ],
+    });
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    spyOn(URL, 'createObjectURL').and.returnValue('about:blank');
+    spyOn(URL, 'revokeObjectURL');
+  });
+
+  it('should show the inherited value as a placeholder and where it comes from', fakeAsync(() => {
+    create();
+
+    const footer = host().querySelector<HTMLTextAreaElement>('#tpl-footer');
+    expect(footer?.value).toBe('');
+    expect(footer?.placeholder).toBe('Pie de la empresa');
+    expect(host().querySelector<HTMLInputElement>('#tpl-title')?.value).toBe('Kardex de bodega');
+    expect(text()).toContain(ui.ORIGIN.EMPRESA);
+    expect(text()).toContain(ui.ORIGIN.PROPIA);
+  }));
+
+  it('should restore a field to the inherited value', fakeAsync(() => {
+    create();
+
+    page['resetField']('titulo');
+    settle();
+
+    expect(form().controls.titulo.value).toBe('');
+    expect(host().querySelector<HTMLInputElement>('#tpl-title')?.placeholder).toBe('Kardex');
+  }));
+
+  it('should save only the scope values with the loaded version', fakeAsync(() => {
+    service.guardarPlantilla.and.returnValue(of(emptyTemplate()));
+    create();
+    form().controls.mensajeEncabezado.setValue('Inventario al cierre');
+
+    button(ui.SAVE)!.click();
+    settle();
+
+    expect(service.guardarPlantilla).toHaveBeenCalledOnceWith(emptyTemplate({
+      reporte: 'kardex', titulo: 'Kardex de bodega', mensajeEncabezado: 'Inventario al cierre', version: 4,
+    }));
+  }));
+
+  it('should keep what was typed when reloading after a version conflict', fakeAsync(() => {
+    service.guardarPlantilla.and.returnValues(throwError(() => ({ status: 409 })), of(emptyTemplate()));
+    create();
+    form().controls.mensajeEncabezado.setValue('Texto nuevo');
+    page['save']();
+    settle();
+
+    expect(text()).toContain(ui.CONFLICT);
+    expect(button(ui.SAVE)?.disabled).toBeTrue();
+    page['save']();
+    expect(service.guardarPlantilla).toHaveBeenCalledTimes(1);
+
+    service.plantilla.and.returnValue(of(kardex(5)));
+    button(ui.CONFLICT_RELOAD)!.click();
+    settle();
+
+    expect(form().controls.mensajeEncabezado.value).toBe('Texto nuevo');
+
+    page['save']();
+    settle();
+
+    expect(service.guardarPlantilla.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+      mensajeEncabezado: 'Texto nuevo', version: 5,
+    }));
+  }));
+
+  it('should show why the API rejected the template', fakeAsync(() => {
+    service.guardarPlantilla.and.returnValue(throwError(() => ({ status: 422, userMessage: 'Falta la columna obligatoria Fecha.' })));
+    create();
+
+    page['save']();
+    settle();
+
+    expect(text()).toContain('Falta la columna obligatoria Fecha.');
+  }));
+
+  it('should ask for a preview only when the button is pressed', fakeAsync(() => {
+    service.vistaPrevia.and.returnValue(of(new Blob(['%PDF-1.4'])));
+    create();
+    form().controls.mensajePie.setValue('P');
+    form().controls.mensajePie.setValue('Pi');
+    form().controls.mensajePie.setValue('Pie');
+    settle();
+
+    expect(service.vistaPrevia).not.toHaveBeenCalled();
+
+    button(ui.PREVIEW_REFRESH)!.click();
+    settle();
+
+    expect(service.vistaPrevia).toHaveBeenCalledOnceWith(jasmine.objectContaining({ reporte: 'kardex', mensajePie: 'Pie' }), 'PDF');
+    expect(host().querySelector('iframe')).not.toBeNull();
+  }));
+
+  it('should mark the preview as outdated after a change', fakeAsync(() => {
+    service.vistaPrevia.and.returnValue(of(new Blob(['%PDF-1.4'])));
+    create();
+    button(ui.PREVIEW_REFRESH)!.click();
+    settle();
+
+    form().controls.mensajePie.setValue('Otro pie');
+    settle();
+
+    expect(text()).toContain(ui.PREVIEW_STALE);
+  }));
+
+  it('should open the company scope when the report has a fixed format', fakeAsync(() => {
+    create('f983-inventario-fisico');
+
+    expect(text()).toContain('Formato fijo de Hacienda');
+    expect(service.plantilla).not.toHaveBeenCalledWith('f983-inventario-fisico');
+    expect(host().querySelector('#tpl-title')).toBeNull();
+  }));
+
+  it('should lock the mandatory columns', fakeAsync(() => {
+    create();
+
+    const mandatory = host().querySelector<HTMLInputElement>('#tpl-column-fecha');
+    const optional = host().querySelector<HTMLInputElement>('#tpl-column-costo');
+
+    expect(mandatory?.disabled).toBeTrue();
+    expect(optional?.disabled).toBeFalse();
+    expect(text()).toContain(ui.COLUMN_REQUIRED_DEFAULT);
+  }));
+
+  it('should restore the whole scope after confirming', fakeAsync(() => {
+    service.restablecerPlantilla.and.returnValue(of(undefined));
+    create();
+    const confirmation = fixture.debugElement.injector.get(ConfirmationService);
+    spyOn(confirmation, 'confirm').and.callFake(options => {
+      options.accept?.();
+      return confirmation;
+    });
+
+    button(ui.RESET_ALL)!.click();
+    settle();
+
+    expect(service.restablecerPlantilla).toHaveBeenCalledOnceWith('kardex');
+    expect(service.plantilla.calls.mostRecent().args).toEqual(['kardex']);
+  }));
+});

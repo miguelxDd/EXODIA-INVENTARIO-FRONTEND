@@ -1,4 +1,6 @@
-import type { ReporteFormato, TrabajoEstado } from '@core/models/reportes.model';
+import type {
+  FormatoVistaPrevia, OrientacionPagina, ReporteFormato, TamanoPagina, TrabajoEstado,
+} from '@core/models/reportes.model';
 
 export type ReporteArea = 'fiscal' | 'inventario' | 'otros';
 
@@ -57,6 +59,30 @@ export const TRABAJO_ESTADO_SEVERITY: Record<TrabajoEstado, 'secondary' | 'info'
   FALLIDO: 'danger',
 };
 
+export const REPORTE_NO_PERSONALIZABLE_MOTIVO: Readonly<Record<string, string>> = {
+  'f983-inventario-fisico': 'Formato fijo de Hacienda',
+};
+
+export const REPORTE_COLUMNA_OBLIGATORIA_MOTIVO: Readonly<Record<string, string>> = {
+  'registro-control-inventarios': 'Exigida por el art. 142-A del Código Tributario',
+};
+
+export const TAMANO_PAGINA_OPTIONS: readonly { value: TamanoPagina; label: string; hint: string }[] = [
+  { value: 'CARTA', label: 'Carta', hint: '21,6 × 27,9 cm' },
+  { value: 'OFICIO', label: 'Oficio', hint: '21,6 × 33 cm' },
+  { value: 'A4', label: 'A4', hint: '21 × 29,7 cm' },
+];
+
+export const ORIENTACION_OPTIONS: readonly { value: OrientacionPagina; label: string }[] = [
+  { value: 'VERTICAL', label: 'Vertical' },
+  { value: 'HORIZONTAL', label: 'Horizontal' },
+];
+
+export const VISTA_PREVIA_FORMATO_OPTIONS: readonly { value: FormatoVistaPrevia; label: string }[] = [
+  { value: 'PDF', label: 'PDF' },
+  { value: 'XLSX', label: 'Excel (XLSX)' },
+];
+
 const moduleList = (modules: readonly string[]) => modules.map(m => REPORTE_MODULO_LABELS[m] ?? m).join(' y ');
 
 export const REPORTES_UI = {
@@ -72,6 +98,8 @@ export const REPORTES_UI = {
       `Este reporte usa datos de ${moduleList(modules)}. Pide permiso en ${modules.length > 1 ? 'esos módulos' : 'ese módulo'} a un administrador de la empresa.`,
   },
   CATALOG: {
+    CUSTOMIZE: 'Personalizar',
+    CUSTOMIZE_ARIA: (name: string) => `Personalizar la presentación de ${name}`,
     SUBTITLE: 'Elige un informe. Se genera en segundo plano y lo descargas desde «Mis trabajos».',
     OPEN: 'Preparar',
     OPEN_ARIA: (name: string) => `Preparar el reporte ${name}`,
@@ -117,5 +145,94 @@ export const REPORTES_UI = {
     RETRIED: 'Volvimos a solicitar el reporte.',
     RETRY_ERROR: 'No se pudo volver a solicitar el reporte.',
     GENERATE_AGAIN: 'Generar de nuevo',
+  },
+  TEMPLATES: {
+    TITLE: 'Personalización de reportes',
+    SUBTITLE: 'Encabezado, pie, página, columnas y firmas de los reportes. Lo que dejes vacío se hereda de la empresa o del sistema.',
+    LOAD_ERROR: 'No se pudo cargar la personalización.',
+    SCOPE: 'Alcance',
+    SCOPE_HINT: 'Elige si cambias todos los reportes de la empresa o uno en particular; el reporte hereda lo que no cambies.',
+    SCOPE_COMPANY: 'Todos los reportes (empresa)',
+    SCOPE_NOT_CUSTOMIZABLE: 'Formato fijo',
+    SCOPE_UNAVAILABLE: (name: string, reason: string) => `«${name}» no se puede personalizar (${reason}). Se muestra la personalización de la empresa.`,
+    LOADING: 'Cargando la personalización',
+    SECTIONS: {
+      HEADER: 'Encabezado y pie',
+      PAGE: 'Página',
+      COLUMNS: 'Columnas',
+      COLUMNS_HELP: 'Arrastra las filas o usa las flechas para ordenarlas. Solo se imprimen las visibles.',
+      SIGNATURES: 'Firmas',
+      SIGNATURES_HELP: 'Hasta tres bloques de firma al final del reporte.',
+    },
+    FIELDS: {
+      TITLE: 'Título del reporte',
+      HEADER: 'Mensaje de encabezado',
+      FOOTER: 'Mensaje de pie de página',
+      LOGO: 'Mostrar el logo',
+      COMPANY_DATA: 'Mostrar los datos de la empresa',
+      COMPANY_DATA_HINT: 'Nombre, NIT, NRC y dirección de la empresa.',
+      PAGE_SIZE: 'Tamaño de página',
+      ORIENTATION: 'Orientación',
+      GENERATED_AT: 'Mostrar la fecha de generación',
+      PAGE_NUMBERS: 'Numerar las páginas',
+      POSITION: 'Cargo',
+      NAME: 'Nombre',
+      NAME_HINT: 'Opcional: si lo dejas vacío queda la línea para escribirlo a mano.',
+    },
+    ORIGIN: {
+      PROPIA: 'Personalizado aquí',
+      EMPRESA: 'Heredado de la empresa',
+      SISTEMA: 'Heredado del sistema',
+    },
+    SYSTEM_VALUE: 'Valor del sistema',
+    RESET_FIELD: 'Restablecer',
+    RESET_FIELD_ARIA: (field: string) => `Restablecer ${field} al valor heredado`,
+    COUNTER: (used: number, max: number) => `${used} de ${max} caracteres`,
+    COLUMN_UP: (title: string) => `Subir la columna ${title}`,
+    COLUMN_DOWN: (title: string) => `Bajar la columna ${title}`,
+    COLUMN_DRAG: (title: string) => `Arrastrar la columna ${title}`,
+    COLUMN_REQUIRED: 'Obligatoria',
+    COLUMN_REQUIRED_DEFAULT: 'Exigida por el formato legal del reporte',
+    COLUMN_MOVED: (title: string, position: number, total: number) => `${title}: posición ${position} de ${total}`,
+    COLUMNS_NONE_VISIBLE: 'Deja visible al menos una columna.',
+    COLUMNS_EMPTY: 'Este reporte no tiene columnas configurables.',
+    SIGNATURE: (n: number) => `Firma ${n}`,
+    SIGNATURE_ADD: 'Agregar firma',
+    SIGNATURE_REMOVE: (n: number) => `Quitar la firma ${n}`,
+    SIGNATURES_MAX: 'Ya tienes el máximo de tres firmas.',
+    SIGNATURES_INHERITED_EMPTY: 'No hay firmas heredadas: el reporte sale sin firmas.',
+    SIGNATURES_EDIT_INHERITED: 'Editar estas firmas aquí',
+    SIGNATURES_REPLACE_HINT: 'Las firmas que agregues aquí reemplazan a las heredadas.',
+    SIGNATURE_NO_NAME: 'Sin nombre',
+    SAVE: 'Guardar',
+    SAVED: 'Personalización guardada.',
+    SAVE_ERROR: 'No se pudo guardar la personalización. Revisa los datos e inténtalo de nuevo.',
+    RESET_ALL: 'Restablecer todo',
+    RESET_ALL_CONFIRM: (scope: string) =>
+      `Se borrará la personalización de «${scope}» y volverá a heredar todos los valores. ¿Continuar?`,
+    RESET_ALL_HEADER: 'Restablecer la personalización',
+    RESET_ALL_DONE: 'Personalización restablecida: ahora se heredan todos los valores.',
+    RESET_ALL_ERROR: 'No se pudo restablecer la personalización.',
+    CONFLICT: 'Otra persona guardó cambios en este alcance mientras editabas. Recarga la versión actual: lo que escribiste se conserva y podrás guardarlo encima.',
+    CONFLICT_RELOAD: 'Recargar sin perder lo escrito',
+    CONFLICT_RELOADED: 'Se cargó la versión actual. Revisa tus cambios y vuelve a guardar.',
+    DISCARD_HEADER: 'Cambios sin guardar',
+    DISCARD_CONFIRM: 'Tienes cambios sin guardar en este alcance. Si cambias de alcance se perderán. ¿Continuar?',
+    CONTINUE: 'Continuar',
+    CANCEL: 'Cancelar',
+    TAB_EDIT: 'Editar',
+    TAB_PREVIEW: 'Vista previa',
+    TABS_LABEL: 'Edición o vista previa',
+    PREVIEW: 'Vista previa',
+    PREVIEW_FORMAT: 'Formato',
+    PREVIEW_REFRESH: 'Actualizar vista previa',
+    PREVIEW_DOWNLOAD: 'Descargar Excel de prueba',
+    PREVIEW_EMPTY: 'Pulsa «Actualizar vista previa» para ver cómo queda con datos de ejemplo. No se guarda nada.',
+    PREVIEW_STALE: 'Hiciste cambios después de la última vista previa.',
+    PREVIEW_XLSX_DONE: 'Se descargó el Excel de prueba con la personalización actual.',
+    PREVIEW_ERROR: 'No se pudo generar la vista previa. Revisa los datos e inténtalo de nuevo.',
+    PREVIEW_FRAME: 'Vista previa del reporte en PDF',
+    PREVIEW_OPEN: 'Abrir en otra pestaña',
+    PREVIEW_INVALID: 'Corrige los campos marcados para generar la vista previa.',
   },
 } as const;

@@ -594,7 +594,7 @@ export class LayoutComponent {
   // ── Active navigation ──
   private readonly allowedSections = computed(() =>
     APP_NAVIGATION_SECTIONS
-      .map(section => ({ ...section, items: section.items.filter(item => this.auth.can(item.module)) }))
+      .map(section => ({ ...section, items: section.items.filter(item => this.auth.canOpen(item)) }))
       .filter(section => section.items.length > 0),
   );
   private readonly allowedItems = computed(() => this.allowedSections().flatMap(section => section.items));

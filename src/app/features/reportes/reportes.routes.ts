@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { moduleGuard } from '@core/guards/module.guard';
 
 export default [
   {
@@ -18,6 +19,14 @@ export default [
     title: 'Mis trabajos de reportes | Exodia',
     data: { navId: 'reports-jobs' },
     loadComponent: () => import('./reportes-trabajos-page.component').then(m => m.ReportesTrabajosPageComponent),
+  },
+  {
+    path: 'personalizacion',
+    title: 'Personalización de reportes | Exodia',
+    canMatch: [moduleGuard('administracion')],
+    data: { navId: 'reports-templates' },
+    loadComponent: () => import('./personalizacion/reportes-personalizacion-page.component')
+      .then(m => m.ReportesPersonalizacionPageComponent),
   },
   { path: '', redirectTo: 'catalogo', pathMatch: 'full' as const },
 ] satisfies Routes;
