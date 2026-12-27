@@ -15,6 +15,9 @@ export const REPORTE_AREA_POR_CODIGO: Readonly<Record<string, ReporteArea>> = {
   'f983-inventario-fisico': 'fiscal',
   existencias: 'inventario',
   kardex: 'inventario',
+  'auxiliar-inventario': 'inventario',
+  'valorizacion-inventario': 'inventario',
+  'existencias-a-fecha': 'inventario',
 };
 
 export const REPORTE_AYUDA_FISCAL: Readonly<Record<string, string>> = {
@@ -196,7 +199,7 @@ export const REPORTES_UI = {
     COLUMN_DOWN: (title: string) => `Bajar la columna ${title}`,
     COLUMN_DRAG: (title: string) => `Arrastrar la columna ${title}`,
     COLUMN_REQUIRED: 'Obligatoria',
-    COLUMN_REQUIRED_DEFAULT: 'Exigida por el formato legal del reporte',
+    COLUMN_REQUIRED_DEFAULT: 'El reporte no se entiende sin ella',
     COLUMN_MOVED: (title: string, position: number, total: number) => `${title}: posición ${position} de ${total}`,
     COLUMNS_NONE_VISIBLE: 'Deja visible al menos una columna.',
     COLUMNS_EMPTY: 'Este reporte no tiene columnas configurables.',
