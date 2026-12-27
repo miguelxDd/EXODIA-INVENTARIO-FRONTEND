@@ -21,7 +21,7 @@ import {
 import type { Envio, EstadoEnvio } from '@core/models';
 import { NotificacionService, SessionService } from '@core/services';
 import { readApiError } from '@core/utils/api-error';
-import { MotivoDialogComponent } from '../motivo-dialog.component';
+import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
 
 const PAGE_SIZE = 20;

@@ -6,6 +6,7 @@ export interface OrdenPickingResponse {
   tipoReferencia?: string;
   referenciaId?: number;
   estado: string;
+  motivoCierre?: string;
   comentarios?: string;
   lineas: PickingLineaResponse[];
   creadoEn: string;
@@ -17,6 +18,7 @@ export interface PickingLineaResponse {
   unidadId: number;
   cantidadSolicitada: number;
   cantidadPickeada?: number;
+  cantidadPendiente: number;
   contenedorSolicitadoId?: number;
   contenedorId?: number;
   operacionId?: number;
@@ -45,4 +47,9 @@ export interface PickingLineaRequest {
   unidadId: number;
   cantidadSolicitada: number;
   contenedorId?: number;
+}
+
+export interface SurtirPickingRequest {
+  contenedorId: number;
+  cantidad: number;
 }

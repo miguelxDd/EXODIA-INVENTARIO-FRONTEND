@@ -14,7 +14,7 @@ import { Subscription } from 'rxjs';
 import { NOTIFICACIONES_UI } from '@core/constants';
 import type { EventoFallido, ReprocesoEventos } from '@core/models';
 import { NotificacionService } from '@core/services';
-import { MotivoDialogComponent } from '../motivo-dialog.component';
+import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
 
 const PAGE_SIZE = 20;

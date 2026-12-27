@@ -10,4 +10,5 @@ export const FORM_UI = {
     INVALID: 'Revisa este campo.',
   },
   LINE: (index: number) => `Línea ${index}`,
+  REASON: { LABEL: 'Motivo', REQUIRED: 'Escribe el motivo.', CANCEL: 'Cancelar' },
 } as const;

@@ -22,7 +22,7 @@ export {
 } from './ajuste.model';
 export {
   OrdenPickingResponse, PickingLineaResponse, PickingLineaAsignacionResponse,
-  CrearOrdenPickingRequest, PickingLineaRequest
+  CrearOrdenPickingRequest, PickingLineaRequest, SurtirPickingRequest
 } from './picking.model';
 export {
   ConteoFisicoResponse, ConteoLineaResponse,

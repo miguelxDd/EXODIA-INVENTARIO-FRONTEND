@@ -262,8 +262,4 @@ export const NOTIFICACIONES_UI = {
     LOAD_ERROR: 'No se pudieron cargar los eventos fallidos.',
     ACTION_ERROR: 'No se pudo completar la acción.',
   },
-  REASON: {
-    LABEL: 'Motivo',
-    REQUIRED: 'Escribe el motivo.',
-  },
 } as const;

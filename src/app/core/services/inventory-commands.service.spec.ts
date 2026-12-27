@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { AjusteService } from './ajuste.service';
 import { ConteoFisicoService } from './conteo-fisico.service';
 import { EtiquetaService } from './etiqueta.service';
+import { PickingService } from './picking.service';
 import { TransferenciaService } from './transferencia.service';
 
 describe('Inventory commands', () => {
@@ -23,6 +24,18 @@ describe('Inventory commands', () => {
     expect(http.expectOne(r => r.url.endsWith('/api/v1/transferencias')).request.headers.get('Idempotency-Key')).toBe('t1');
     TestBed.inject(ConteoFisicoService).crear({} as never, 'c1').subscribe();
     expect(http.expectOne(r => r.url.endsWith('/api/v1/conteos')).request.headers.get('Idempotency-Key')).toBe('c1');
+  });
+
+  it('picks a line with its Idempotency-Key and closes an order with the reason', () => {
+    const picking = TestBed.inject(PickingService);
+    picking.surtir(5, 9, { contenedorId: 3, cantidad: 2 }, 'p1').subscribe();
+    const pick = http.expectOne(r => r.url.endsWith('/api/v1/picking/5/lineas/9/surtidos'));
+    expect(pick.request.headers.get('Idempotency-Key')).toBe('p1');
+    expect(pick.request.body).toEqual({ contenedorId: 3, cantidad: 2 });
+    picking.cerrar(5, 'Sin existencias').subscribe();
+    const close = http.expectOne(r => r.url.endsWith('/api/v1/picking/5/cerrar'));
+    expect(close.request.method).toBe('PATCH');
+    expect(close.request.body).toEqual({ motivo: 'Sin existencias' });
   });
 
   it('builds label sources per kind and format', () => {

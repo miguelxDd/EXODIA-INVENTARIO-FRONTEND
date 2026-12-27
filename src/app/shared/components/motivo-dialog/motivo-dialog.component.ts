@@ -4,7 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
 import { TextareaModule } from 'primeng/textarea';
-import { NOTIFICACIONES_UI } from '@core/constants';
+import { FORM_UI } from '@core/constants';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
@@ -19,13 +19,13 @@ import { notBlank } from '@shared/forms/form-validators';
       <form [formGroup]="form" (ngSubmit)="submit()" class="form">
         <p>{{ help() }}</p>
         @if (error()) { <p-message severity="error" role="alert" [text]="error()" /> }
-        <app-form-field [label]="ui.LABEL" for="motivo" [control]="form.controls.motivo" [messages]="{ required: ui.REQUIRED }">
+        <app-form-field [label]="ui.LABEL" for="motivo" [control]="form.controls.motivo" [messages]="{ required: ui.REQUIRED, blank: ui.REQUIRED }">
           <textarea pTextarea id="motivo" rows="3" formControlName="motivo" [maxlength]="maxLength()"></textarea>
         </app-form-field>
         <button type="submit" class="sr-only">{{ confirmLabel() }}</button>
       </form>
       <ng-template #footer>
-        <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+        <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
         <p-button type="button" [label]="confirmLabel()" severity="danger" [loading]="busy()" (onClick)="submit()" />
       </ng-template>
     </p-dialog>
@@ -43,8 +43,7 @@ export class MotivoDialogComponent {
   readonly error = input('');
   readonly confirmed = output<string>();
 
-  readonly ui = NOTIFICACIONES_UI.REASON;
-  readonly common = NOTIFICACIONES_UI.COMMON;
+  readonly ui = FORM_UI.REASON;
   readonly form = new FormGroup({
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
   });

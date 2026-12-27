@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse } from '@core/models';
+import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse, SurtirPickingRequest } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -25,5 +25,13 @@ export class PickingService extends BaseApiService {
 
   cancelar(id: number): Observable<OrdenPickingResponse> {
     return this.patch<OrdenPickingResponse>(`${API.PICKING}/${id}/cancelar`);
+  }
+
+  surtir(id: number, lineaId: number, request: SurtirPickingRequest, idempotencyKey: string): Observable<OrdenPickingResponse> {
+    return this.postCommand<OrdenPickingResponse>(`${API.PICKING}/${id}/lineas/${lineaId}/surtidos`, request, idempotencyKey);
+  }
+
+  cerrar(id: number, motivo: string): Observable<OrdenPickingResponse> {
+    return this.patch<OrdenPickingResponse>(`${API.PICKING}/${id}/cerrar`, { motivo });
   }
 }

@@ -18,9 +18,11 @@ import { PickingService, WarehouseCacheService } from '@core/services';
 import { OrdenPickingResponse, PaginaResponse } from '@core/models';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { PickingFormDialogComponent } from './picking-form-dialog.component';
+import { PickingSurtidoDialogComponent } from './picking-surtido-dialog.component';
+import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 
-type TagSeverity = 'success' | 'danger' | 'info' | 'warn';
-type PickingAction = 'execute' | 'cancel';
+type TagSeverity = 'success' | 'danger' | 'info' | 'warn' | 'secondary';
+type PickingAction = 'execute' | 'cancel' | 'close';
 type Feedback = { severity: 'success' | 'error'; text: string };
 
 type PickingRow = OrdenPickingResponse & {
@@ -29,18 +31,19 @@ type PickingRow = OrdenPickingResponse & {
   tipoLabel: string;
   lineCount: number;
   canAct: boolean;
+  canPick: boolean;
   executeLoading: boolean;
   cancelLoading: boolean;
   actionsDisabled: boolean;
 };
 
 const PAGE_SIZE = 20;
-const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO: 'danger', EN_PROCESO: 'warn' };
+const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO: 'danger', EN_PROCESO: 'warn', PARCIAL: 'warn', CERRADO: 'secondary' };
 
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent],
+  imports: [BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent],
   providers: [ConfirmationService],
   template: `
     <div class="page-header">
@@ -113,6 +116,12 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             <td>{{ p.lineCount }}</td>
             <td>{{ p.creadoEn | date:'short' }}</td>
             <td class="actions">
+              @if (p.canPick) {
+                <p-button icon="pi pi-qrcode" [text]="true" [rounded]="true" [pTooltip]="ui.PICK" [ariaLabel]="ui.PICK"
+                  [disabled]="p.actionsDisabled" (onClick)="openPick(p)" />
+                <p-button icon="pi pi-lock" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.CLOSE_ORDER" [ariaLabel]="ui.CLOSE_ORDER"
+                  [disabled]="p.actionsDisabled" (onClick)="askClose(p)" />
+              }
               @if (p.canAct) {
                 <p-button icon="pi pi-play" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.EXECUTE" [ariaLabel]="ui.EXECUTE"
                   [loading]="p.executeLoading" [disabled]="p.actionsDisabled" (onClick)="askExecute(p.id)" />
@@ -126,12 +135,16 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
           <tr>
             <td></td>
             <td colspan="8">
+              @if (p.comentarios) { <p class="note"><strong>{{ ui.COMMENTS }}:</strong> {{ p.comentarios }}</p> }
+              @if (p.motivoCierre) { <p class="note"><strong>{{ ui.CLOSE_REASON }}:</strong> {{ p.motivoCierre }}</p> }
               <table class="lines-table">
                 <thead>
                   <tr>
                     <th>{{ ui.LINE_COLUMNS.PRODUCT }}</th>
                     <th class="num">{{ ui.LINE_COLUMNS.REQUESTED }}</th>
                     <th class="num">{{ ui.LINE_COLUMNS.PICKED }}</th>
+                    <th class="num">{{ ui.LINE_COLUMNS.PENDING }}</th>
+                    <th>{{ ui.LINE_COLUMNS.TAKEN }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -140,6 +153,11 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
                       <td><app-producto-label [id]="l.productoId" /></td>
                       <td class="num">{{ l.cantidadSolicitada }}</td>
                       <td class="num">{{ l.cantidadPickeada ?? emptyValue }}</td>
+                      <td class="num">{{ l.cantidadPendiente }}</td>
+                      <td>
+                        @for (a of l.asignaciones; track a.id) { <code class="taken">{{ ui.TAKEN(a.codigoBarras, a.cantidadPickeada) }}</code> }
+                        @empty { {{ emptyValue }} }
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -153,12 +171,18 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
       </p-table>
 
       <app-picking-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
+      <app-picking-surtido-dialog [(visible)]="pickVisible" [orden]="picking()" (updated)="onPicked($event)" />
+      <app-motivo-dialog [(visible)]="closeVisible" [heading]="ui.CLOSE_TITLE(closing()?.numeroOrden ?? '')" [help]="ui.CLOSE_HELP"
+        [confirmLabel]="ui.CLOSE_CONFIRM" [maxLength]="500" [busy]="active()?.type === 'close'" [error]="closeError()"
+        (confirmed)="close($event)" />
       <p-confirmdialog />
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .actions { white-space: nowrap; }
+    .note { margin: 0.25rem 0.75rem; overflow-wrap: anywhere; }
+    .taken { display: inline-block; margin: 0 0.25rem 0.25rem 0; }
     .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .lines-table th, .lines-table td { text-align: left; padding: 0.25rem 0.75rem; }
     .lines-table .num { text-align: right; }
@@ -177,6 +201,11 @@ export class PickingPageComponent implements OnInit {
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   private readonly requests = new Subject<number>();
   readonly formVisible = signal(false);
+  readonly pickVisible = signal(false);
+  readonly picking = signal<OrdenPickingResponse | null>(null);
+  readonly closeVisible = signal(false);
+  readonly closing = signal<OrdenPickingResponse | null>(null);
+  readonly closeError = signal('');
   readonly datos = signal<PaginaResponse<OrdenPickingResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
@@ -205,6 +234,7 @@ export class PickingPageComponent implements OnInit {
       tipoLabel: this.ui.TYPE_LABELS[item.tipoPicking] ?? item.tipoPicking,
       lineCount: item.lineas?.length ?? 0,
       canAct: item.estado === 'PENDIENTE',
+      canPick: item.estado === 'PENDIENTE' || item.estado === 'PARCIAL',
       executeLoading: active?.id === item.id && active.type === 'execute',
       cancelLoading: active?.id === item.id && active.type === 'cancel',
       actionsDisabled: this.cargando() || active !== null,
@@ -253,6 +283,52 @@ export class PickingPageComponent implements OnInit {
       this.run(id, 'cancel', this.pickingService.cancelar(id), this.ui.CANCEL_SUCCESS, this.ui.CANCEL_ERROR));
   }
 
+  openPick(order: OrdenPickingResponse): void {
+    this.feedback.set(null);
+    this.picking.set(order);
+    this.pickVisible.set(true);
+  }
+
+  onPicked(updated: OrdenPickingResponse): void {
+    this.replace(updated);
+    this.picking.set(updated);
+    if (updated.estado === 'COMPLETADO') {
+      this.pickVisible.set(false);
+      this.feedback.set({ severity: 'success', text: this.ui.PICK_COMPLETED(updated.numeroOrden) });
+    }
+  }
+
+  askClose(order: OrdenPickingResponse): void {
+    this.feedback.set(null);
+    this.closeError.set('');
+    this.closing.set(order);
+    this.closeVisible.set(true);
+  }
+
+  close(reason: string): void {
+    const order = this.closing();
+    if (!order || this.active()) return;
+    this.closeError.set('');
+    this.active.set({ id: order.id, type: 'close' });
+    this.pickingService.cerrar(order.id, reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => {
+        this.active.set(null);
+        this.closeVisible.set(false);
+        this.replace(updated);
+        this.feedback.set({ severity: 'success', text: this.ui.CLOSE_SUCCESS });
+      },
+      error: err => {
+        this.active.set(null);
+        this.closeError.set(inventarioErrorMessage(err, this.ui.CLOSE_ERROR));
+      },
+    });
+  }
+
+  private replace(updated: OrdenPickingResponse): void {
+    this.datos.update(data => ({ ...data, contenido: data.contenido.map(item => item.id === updated.id ? updated : item) }));
+    this.focus.replace(updated);
+  }
+
   onPageChange(event: TableLazyLoadEvent): void {
     const page = Math.floor((event.first ?? 0) / (event.rows ?? PAGE_SIZE));
     if (page !== this.currentPage()) this.cargar(page);
@@ -272,8 +348,7 @@ export class PickingPageComponent implements OnInit {
     this.active.set({ id, type });
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: updated => {
-        this.datos.update(data => ({ ...data, contenido: data.contenido.map(item => item.id === updated.id ? updated : item) }));
-        this.focus.replace(updated);
+        this.replace(updated);
         this.feedback.set({ severity: 'success', text: success });
         this.active.set(null);
       },
