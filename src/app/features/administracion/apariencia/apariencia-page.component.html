@@ -113,6 +113,15 @@
       <small class="field-hint">{{ ui.USER_NOTE }}</small>
     </app-form-section>
 
+    <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_READER">
+      <div class="form-grid">
+        <app-form-field [label]="ui.SUBSTITUTE" for="appearance-substitute" [hint]="ui.SUBSTITUTE_HELP">
+          <p-select inputId="appearance-substitute" formControlName="sustitutoGs1" [options]="substitutes"
+            optionLabel="label" optionValue="value" appendTo="body" />
+        </app-form-field>
+      </div>
+    </app-form-section>
+
     <div class="form-actions form-actions--sticky">
       <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
         [disabled]="form.pristine || saving()" (onClick)="discard()" />

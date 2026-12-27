@@ -1,6 +1,7 @@
 export interface ContenedorStockResponse {
   contenedorId: number;
   codigoBarras: string;
+  sscc?: string | null;
   productoId: number;
   proveedorId?: number;
   unidadId: number;

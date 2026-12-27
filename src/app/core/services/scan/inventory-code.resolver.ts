@@ -37,6 +37,11 @@ export const INVENTORY_DESTINATIONS: Readonly<Record<InventoryScanType, Destinat
   NIVEL: reading => scopeDestination('NIVEL', reading),
   BODEGA: reading => scopeDestination('BODEGA', reading),
   LOTE: reading => scopeDestination('LOTE', reading),
+  PRODUCTO: reading => ({
+    commands: ['/inventario', 'stock'],
+    queryParams: { productoId: reading.productoId ?? reading.id },
+    label: SCAN_UI.DESTINATIONS.PRODUCT_STOCK,
+  }),
 };
 
 @Injectable({ providedIn: 'root' })

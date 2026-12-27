@@ -328,8 +328,3 @@ export function normalizeGtin(code: string): string {
   }
   return code.padStart(14, '0');
 }
-
-// The code to look a product up with: the GTIN of a GS1 reading, or the reading itself.
-export function productCode(raw: string): string {
-  return parseGs1(raw)?.gtin ?? raw;
-}

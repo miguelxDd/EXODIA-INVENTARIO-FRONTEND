@@ -115,12 +115,15 @@ export interface ProductoResponse extends FichaAuditoria {
   manejaVencimiento: boolean;
   tratamientoIva: TratamientoIva;
   codigoBarras: string | null;
+  // Read only: the server rejects it in creations and updates.
+  gtin14?: string | null;
   tipo?: TipoProducto;
   categoriaInventario?: CategoriaInventario;
   unidadMedidaMh?: number | null;
   imagen?: ProductoImagen | null;
   // Only in lookups by code, when the code belongs to a presentation.
-  presentacion?: { id: number; nombre: string; factor: number; activo: boolean };
+  presentacion?: { id: number; nombre: string; factor: number; activo: boolean; gtin14?: string | null };
+  presentacionId?: number;
 }
 
 export interface TerceroRequest {

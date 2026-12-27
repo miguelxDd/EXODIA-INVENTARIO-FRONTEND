@@ -18,6 +18,7 @@ export const INVENTARIO_UI = {
   LABELS: {
     ACTION: 'Etiqueta',
     CONTAINER_TITLE: (code: string) => `Etiqueta del contenedor ${code}`,
+    LOT_TITLE: (lot: string) => `Etiqueta del lote ${lot}`,
     LOCATION_TITLE: (code: string) => `Etiqueta de la ubicación ${code}`,
     FORBIDDEN: 'Tu cuenta no tiene permiso de inventario para generar etiquetas.',
   },

@@ -4,6 +4,7 @@ export interface PresentacionResponse {
   nombre: string;
   factor: number;
   codigoBarras: string | null;
+  gtin14?: string | null;
   paraCompra: boolean;
   paraVenta: boolean;
   codigoMh: number;

@@ -67,8 +67,8 @@ describe('EtiquetaService node labels', () => {
     expect(http.expectOne(r => r.url.endsWith('/etiquetas/nodos/5/png')).request.params.has('simbologia')).toBeFalse();
   });
 
-  it('offers both symbologies on container, location and node labels', () => {
-    expect(labels.contenedor(1, 'c').symbologies).toEqual(['CODE_128', 'QR']);
+  it('offers GS1 symbologies only on article labels', () => {
+    expect(labels.contenedor(1, 'c').symbologies).toContain('GS1_128');
     expect(labels.ubicacion(1, 'u').symbologies).toEqual(['CODE_128', 'QR']);
     expect(labels.nodo(1, 'n').symbologies).toEqual(['CODE_128', 'QR']);
   });

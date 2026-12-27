@@ -183,6 +183,13 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
               <input id="prod-barcode" pInputText formControlName="codigoBarras" maxlength="48" inputmode="text"
                 autocomplete="off" scanInput (scanned)="form.controls.codigoBarras.setValue($event)" />
             </app-form-field>
+            @if (editing()?.gtin14; as gtin) {
+              <div class="form-field">
+                <span>{{ ui.GTIN }}</span>
+                <code>{{ gtin }}</code>
+                <small class="field-hint">{{ ui.GTIN_HINT }}</small>
+              </div>
+            }
           </div>
         </app-form-section>
         <app-form-section [heading]="ui.SECTIONS.CONTROL">
@@ -566,7 +573,7 @@ export class ProductosPageComponent {
   // Business conflicts name the product, code or kit involved; show them as they come.
   private ruleConflict(err: HttpErrorResponse & { userMessage?: string }): string | null {
     const message = serverMessage(err);
-    return message && /c[oó]digo de barras|CAT-014|kit|componente/i.test(message) ? message : null;
+    return message && /c[oó]digo de barras|GTIN|CAT-014|kit|componente/i.test(message) ? message : null;
   }
 
   private resetForm(): void {

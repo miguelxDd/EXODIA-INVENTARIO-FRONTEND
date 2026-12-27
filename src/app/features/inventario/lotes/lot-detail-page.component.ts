@@ -10,11 +10,12 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { EXISTENCIAS_LOTE_UI, INVENTARIO_UI } from '@core/constants';
-import { LotContainer, LotStockPage, LotTrace, PaginaResponse } from '@core/models';
-import { ExistenciasLoteService, UnidadService } from '@core/services';
+import { LabelSource, LotContainer, LotStockPage, LotTrace, PaginaResponse } from '@core/models';
+import { EtiquetaService, ExistenciasLoteService, UnidadService } from '@core/services';
 import { PathSegment } from '@core/utils/location-path';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
+import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { LocationPathComponent } from '@shared/components/location-path/location-path.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -30,6 +31,7 @@ const MOVEMENT_PAGE_SIZE = 20;
   imports: [
     DatePipe, DecimalPipe, RouterLink, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TableModule,
     TagModule, DocumentRefComponent, FormSectionComponent, LocationPathComponent, ProductoLabelComponent, TerceroLabelComponent,
+    LabelPreviewDialogComponent,
   ],
   templateUrl: './lot-detail-page.component.html',
   styleUrl: './lot-detail-page.component.scss',
@@ -38,6 +40,12 @@ export class LotDetailPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly stock = inject(ExistenciasLoteService);
 
+  private readonly etiquetas = inject(EtiquetaService);
+
+  readonly labelUi = INVENTARIO_UI.LABELS;
+  readonly labelVisible = signal(false);
+  readonly labelTitle = signal('');
+  readonly labelSource = signal<LabelSource | null>(null);
   readonly ui = EXISTENCIAS_LOTE_UI;
   readonly common = INVENTARIO_UI.COMMON;
   readonly containerPageSize = CONTAINER_PAGE_SIZE;
@@ -92,6 +100,12 @@ export class LotDetailPageComponent {
   reload(): void {
     this.loads.next();
     this.containerLoads.next();
+  }
+
+  openLabel(lot: LotTrace['lote']): void {
+    this.labelTitle.set(this.labelUi.LOT_TITLE(lot.numeroLote));
+    this.labelSource.set(this.etiquetas.lote(lot.id, `lote-${lot.numeroLote}`, lot.productoId));
+    this.labelVisible.set(true);
   }
 
   reloadContainers(): void {

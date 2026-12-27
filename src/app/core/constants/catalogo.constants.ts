@@ -106,6 +106,8 @@ export const CATALOGO_UI = {
     IVA_HINT: 'Cómo se calcula el impuesto al facturarlo.',
     LOT_HINT: 'Cada entrada registra su número de lote.',
     EXPIRY_HINT: 'Las salidas priorizan lo que vence primero.',
+    GTIN: 'GTIN-14',
+    GTIN_HINT: 'Se calcula al guardar a partir del código de barras, si es un GTIN válido.',
     BARCODE_HINT: 'Opcional. Escríbelo o léelo con el lector. Un código de 8, 12 o 13 dígitos se valida como EAN-8, UPC-A o EAN-13 con su dígito de control; otro valor se guarda como código interno Code 128.',
     BARCODE_ERRORS: {
       CHECK_DIGIT: 'El dígito de control no es correcto para ese código EAN o UPC.',
@@ -295,6 +297,7 @@ export const CATALOGO_UI = {
     FACTOR_HINT: 'No se puede cambiar después de crearla.',
     FACTOR_LOCKED: 'El factor no se cambia: los documentos ya guardados dependen de él. Si el empaque trae otra cantidad, crea otra presentación y desactiva esta.',
     FACTOR_INTEGER: (base: string) => `${base} no admite decimales: escribe un número entero.`,
+    GTIN: (gtin: string) => `GTIN-14 ${gtin}`,
     BARCODE_HINT: 'Opcional. Escríbelo o léelo con el lector; no puede repetirse en otro producto o presentación.',
     MH_HINT: 'Si no eliges una, se usa 99 (otra).',
   },

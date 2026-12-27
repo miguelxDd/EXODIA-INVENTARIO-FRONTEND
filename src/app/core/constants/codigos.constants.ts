@@ -1,0 +1,17 @@
+export const CODE_SETTINGS_UI = {
+  TITLE: 'Etiquetas y códigos',
+  SUBTITLE: 'Qué llevan los QR que imprime Inventario y con qué prefijo GS1 se generan los SSCC.',
+  QR_SECTION: 'Códigos QR',
+  QR_LABEL: 'Los QR abren el ERP',
+  QR_HELP: 'Al leerlos con la cámara del teléfono se abre la pantalla correspondiente, tras iniciar sesión. El lector sigue reconociendo las etiquetas ya impresas.',
+  GS1_SECTION: 'GS1',
+  PREFIX: 'Prefijo de empresa GS1',
+  NO_PREFIX: 'Sin prefijo: no se generan SSCC.',
+  PREFIX_HELP: 'Se registra en los datos de la empresa.',
+  PREFIX_LINK: 'Ir a Administración › Empresa',
+  PREFIX_ADMIN: 'Pide a un administrador que lo registre en los datos de la empresa.',
+  SAVED: 'Configuración guardada.',
+  LOAD_ERROR: 'No se pudo cargar la configuración. Reintenta en unos segundos.',
+  SAVE_ERROR: 'No se pudo guardar. El interruptor volvió a su valor anterior; inténtalo de nuevo.',
+  RETRY: 'Reintentar',
+} as const;

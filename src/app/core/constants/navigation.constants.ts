@@ -174,6 +174,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'inventario',
         keywords: ['lote', 'vencimiento', 'caducidad', 'produccion', 'proveedor'],
       },
+      {
+        id: 'catalogs-codes',
+        label: 'Etiquetas y códigos',
+        description: 'QR que abren el ERP y prefijo GS1.',
+        path: '/catalogos/codigos',
+        icon: 'pi pi-qrcode',
+        featureKey: 'catalogs.codes',
+        module: 'inventario',
+        keywords: ['qr', 'gs1', 'sscc', 'etiqueta', 'enlace'],
+      },
     ],
   },
   {

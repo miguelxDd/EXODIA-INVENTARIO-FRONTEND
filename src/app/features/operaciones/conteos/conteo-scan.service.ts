@@ -6,7 +6,8 @@ import {
   ContenedorCacheService, InventoryScanService, ProductScanLookupService, SessionService,
   UnidadService,
 } from '@core/services';
-import { Gs1Data, gs1Data, parseGs1 } from '@core/utils/gs1';
+import { Gs1Data, gs1Data } from '@core/utils/gs1';
+import { ReaderPreferencesService } from '@core/services/scan/reader-preferences.service';
 import { isUnknownCodeError } from '@core/services/scan/scan-errors';
 
 export type CountReading =
@@ -33,20 +34,22 @@ export class CountScanService {
   private readonly products = inject(ProductScanLookupService);
   private readonly containers = inject(ContenedorCacheService);
   private readonly session = inject(SessionService);
+  private readonly reader = inject(ReaderPreferencesService);
   private readonly units = inject(UnidadService);
 
   read(code: string, count: ConteoFisicoResponse): Observable<CountReading> {
-    const gs1 = parseGs1(code);
+    const gs1 = this.reader.parse(code);
     // A GTIN names a product: there is no container to ask Inventario for.
     const reading$ = gs1?.gtin
       ? this.readProduct(code, count, gs1Data(gs1))
-      : this.inventory.read(gs1?.sscc ?? code).pipe(
-        map((reading): CountReading => {
-          if (reading.tipo !== 'CONTENEDOR') return { status: 'unsupported' };
+      : this.inventory.read(code).pipe(
+        switchMap((reading): Observable<CountReading> => {
+          if (reading.tipo === 'PRODUCTO') return this.readProduct(code, count);
+          if (reading.tipo !== 'CONTENEDOR') return of({ status: 'unsupported' });
           if (reading.bodegaId !== undefined && reading.bodegaId !== count.bodegaId) {
-            return { status: 'other-warehouse', code: reading.codigo };
+            return of({ status: 'other-warehouse', code: reading.codigo });
           }
-          return this.container(reading.id, reading.codigo, count);
+          return of(this.container(reading.id, reading.codigo, count));
         }),
         catchError(error => isUnknownCodeError(error) ? this.readProduct(code, count) : throwError(() => error)),
       );

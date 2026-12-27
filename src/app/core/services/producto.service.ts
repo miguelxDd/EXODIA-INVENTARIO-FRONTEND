@@ -1,15 +1,16 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   CatalogoFiltros, CatalogoPagina, ComponenteKitLinea, ComponentesKitResponse, LabelSource,
   ProductoProveedorRequest, ProductoProveedorResponse, ProductoRequest, ProductoResponse,
 } from '@core/models';
-import { productCode } from '@core/utils/gs1';
 import { BaseApiService } from './base-api.service';
+import { ReaderPreferencesService } from './scan/reader-preferences.service';
 
 @Injectable({ providedIn: 'root' })
 export class ProductoService extends BaseApiService {
+  private readonly reader = inject(ReaderPreferencesService);
 
   listar(filtros: CatalogoFiltros = {}): Observable<CatalogoPagina<ProductoResponse>> {
     return this.get<CatalogoPagina<ProductoResponse>>(API.PRODUCTOS, {
@@ -25,7 +26,11 @@ export class ProductoService extends BaseApiService {
   }
 
   porCodigo(codigo: string): Observable<ProductoResponse> {
-    return this.get<ProductoResponse>(`${API.PRODUCTOS}/por-codigo/${encodeURIComponent(productCode(codigo))}`);
+    const code = this.reader.productCode(codigo);
+    // Slashes, percent signs and GS separators do not travel in the path.
+    return /[\/\\%\u001d]/.test(code)
+      ? this.get<ProductoResponse>(`${API.PRODUCTOS}/por-codigo`, { codigo: code })
+      : this.get<ProductoResponse>(`${API.PRODUCTOS}/por-codigo/${encodeURIComponent(code)}`);
   }
 
   crear(request: ProductoRequest, idempotencyKey: string): Observable<ProductoResponse> {
@@ -74,10 +79,11 @@ export class ProductoService extends BaseApiService {
       fileName: `etiqueta-${p.sku}`,
       preview: () => this.etiqueta(p.id, 'svg'),
       png: () => this.etiqueta(p.id, 'png'),
+      zpl: () => this.etiqueta(p.id, 'zpl'),
     };
   }
 
-  etiqueta(id: number, formato: 'svg' | 'png'): Observable<Blob> {
+  etiqueta(id: number, formato: 'svg' | 'png' | 'zpl'): Observable<Blob> {
     return this.getBlob(`${API.PRODUCTOS}/${id}/etiqueta`, { formato });
   }
 }

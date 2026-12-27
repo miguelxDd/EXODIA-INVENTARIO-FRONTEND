@@ -9,6 +9,8 @@ export interface EmpresaResponse {
   direccion: string | null;
   telefono: string | null;
   correo: string | null;
+  prefijoGs1?: string | null;
+  digitoExtensionSscc?: number | null;
   activo: boolean;
 }
 
@@ -22,6 +24,9 @@ export interface EmpresaRequest {
   direccion: string | null;
   telefono: string | null;
   correo: string | null;
+  // Absent keeps the value; empty or null removes it.
+  prefijoGs1?: string;
+  digitoExtensionSscc?: number | null;
 }
 
 export interface MarcaResponse {

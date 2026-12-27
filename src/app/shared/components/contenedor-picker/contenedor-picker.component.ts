@@ -76,7 +76,8 @@ export class ContenedorPickerComponent implements ControlValueAccessor {
       const path = c.ubicacionId ? this.warehouses.locationPathOf(c.ubicacionId, c.bodegaId) : undefined;
       const place = path ? ` · ${pathText(path.slice(1))}` : '';
       const lot = c.numeroLote ? ` · ${UI.LOT} ${c.numeroLote}` : '';
-      return { id: c.contenedorId, label: `${c.codigoBarras} · ${name}${lot} · ${UI.STOCK} ${c.stockCantidad}${place}` };
+      const sscc = c.sscc ? ` · SSCC ${c.sscc}` : '';
+      return { id: c.contenedorId, label: `${c.codigoBarras} · ${name}${lot} · ${UI.STOCK} ${c.stockCantidad}${place}${sscc}` };
     });
   });
   readonly emptyMessage = computed(() => this.bodegaId() == null ? UI.NEEDS_BODEGA : this.failed() ? UI.LOAD_ERROR : UI.EMPTY);

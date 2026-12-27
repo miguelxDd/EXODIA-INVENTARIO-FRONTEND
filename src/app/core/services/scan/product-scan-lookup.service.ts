@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import { ProductoResponse } from '@core/models';
-import { Gs1Data, gs1Data, parseGs1 } from '@core/utils/gs1';
+import { Gs1Data, gs1Data } from '@core/utils/gs1';
 import { ProductoService } from '../producto.service';
+import { ReaderPreferencesService } from './reader-preferences.service';
 import { isUnknownCodeError } from './scan-errors';
 
 export type ProductLookup =
@@ -14,9 +15,10 @@ export type ProductLookup =
 @Injectable({ providedIn: 'root' })
 export class ProductScanLookupService {
   private readonly products = inject(ProductoService);
+  private readonly reader = inject(ReaderPreferencesService);
 
   find(code: string): Observable<ProductLookup> {
-    const reading = parseGs1(code);
+    const reading = this.reader.parse(code);
     const data = reading ? gs1Data(reading) : undefined;
     return this.products.porCodigo(code.trim()).pipe(
       map((product): ProductLookup => product.activo

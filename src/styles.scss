@@ -1100,3 +1100,10 @@ html.app-dark .drawer-theme-toggle:hover {
   border-radius: var(--p-content-border-radius);
   background: var(--p-content-background);
 }
+
+.sscc {
+  display: block;
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}

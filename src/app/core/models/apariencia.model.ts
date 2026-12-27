@@ -16,6 +16,7 @@ export interface AparienciaResponse {
   readonly menuColapsado: boolean;
   readonly tieneLogo: boolean;
   readonly version: number;
+  readonly sustitutoGs1?: string | null;
 }
 
 export interface AparienciaRequest {
@@ -28,4 +29,6 @@ export interface AparienciaRequest {
   readonly navegacion: NavegacionDisposicion;
   readonly menuColapsado: boolean;
   readonly version: number;
+  // Absent keeps it; empty removes it.
+  readonly sustitutoGs1?: string | null;
 }

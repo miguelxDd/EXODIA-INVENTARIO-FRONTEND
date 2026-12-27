@@ -1,7 +1,7 @@
 import type { Gs1Data } from '@core/utils/gs1';
 
 export type InventoryScanType = 'CONTENEDOR' | 'UBICACION' | 'RECEPCION' | 'TRANSFERENCIA' | 'PICKING' | 'CONTEO'
-  | 'ZONA' | 'PASILLO' | 'ESTANTE' | 'NIVEL' | 'BODEGA' | 'LOTE';
+  | 'ZONA' | 'PASILLO' | 'ESTANTE' | 'NIVEL' | 'BODEGA' | 'LOTE' | 'PRODUCTO';
 
 export interface InventoryScanResponse {
   tipo: InventoryScanType;
@@ -10,6 +10,13 @@ export interface InventoryScanResponse {
   descripcion: string;
   bodegaId?: number;
   productoId?: number;
+  sscc?: string;
+  gtin14?: string;
+  presentacionId?: number;
+  numeroLote?: string;
+  fechaVencimiento?: string;
+  cantidad?: number;
+  serie?: string;
 }
 
 export interface ScanDestination {

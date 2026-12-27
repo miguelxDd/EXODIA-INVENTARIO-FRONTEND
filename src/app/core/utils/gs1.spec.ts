@@ -1,5 +1,5 @@
 import cases from '../../../testing/gs1-casos.json';
-import { gs1CheckDigit, gs1Data, normalizeGtin, parseGs1, productCode, readGs1 } from './gs1';
+import { gs1CheckDigit, gs1Data, normalizeGtin, parseGs1, readGs1 } from './gs1';
 
 interface Case {
   nombre: string;
@@ -58,7 +58,7 @@ describe('parseGs1 (shared cases with LectorGs1)', () => {
 
   for (const item of cases.extraerGtin) {
     it(`finds the GTIN of ${item.entrada}`, () => {
-      const code = productCode(item.entrada);
+      const code = parseGs1(item.entrada)?.gtin ?? item.entrada;
       let gtin: string | null = null;
       try { gtin = normalizeGtin(code); } catch { gtin = null; }
       expect(gtin).toBe(item.gtin14);

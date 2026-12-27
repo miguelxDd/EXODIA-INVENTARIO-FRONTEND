@@ -112,7 +112,7 @@ const PAGE_SIZE = 20;
         </ng-template>
         <ng-template pTemplate="body" let-item>
           <tr>
-            <td><code>{{ item.codigoBarras }}</code></td>
+            <td><code>{{ item.codigoBarras }}</code>@if (item.sscc) { <small class="sscc">SSCC {{ item.sscc }}</small> }</td>
             <td><app-producto-label [id]="item.productoId" /></td>
             <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" /></td>
             <td>{{ item.numeroLoteLabel }}</td>
@@ -231,7 +231,7 @@ export class StockPageComponent implements OnInit {
 
   openLabel(item: ContenedorStockResponse): void {
     this.labelTitle.set(this.labelUi.CONTAINER_TITLE(item.codigoBarras));
-    this.labelSource.set(this.etiquetas.contenedor(item.contenedorId, `contenedor-${item.codigoBarras}`));
+    this.labelSource.set(this.etiquetas.contenedor(item.contenedorId, `contenedor-${item.codigoBarras}`, item.productoId));
     this.labelVisible.set(true);
   }
 

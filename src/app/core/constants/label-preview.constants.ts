@@ -11,4 +11,14 @@ export const LABEL_PREVIEW_UI = {
   CLOSE: 'Cerrar',
   RETRY: 'Reintentar',
   SYMBOLOGY_ARIA: 'Tipo de código de la etiqueta',
+  TEMPLATE_ARIA: 'Diseño de la etiqueta',
+  PRODUCT_LINK: 'Abrir la ficha del producto',
+  SYMBOLOGIES: [
+    { value: 'CODE_128', label: 'Code 128' },
+    { value: 'QR', label: 'QR' },
+    { value: 'GS1_128', label: 'GS1-128' },
+    { value: 'ITF_14', label: 'ITF-14' },
+    { value: 'GS1_DATA_MATRIX', label: 'GS1 DataMatrix' },
+  ],
+  TEMPLATES: { standard: 'Estándar', 'lote-gs1': 'Lote GS1', 'logistica-gs1': 'Logística (SSCC)' },
 } as const;

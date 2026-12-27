@@ -44,8 +44,15 @@ describe('Catalogo services', () => {
   });
 
   it('should look a product up by barcode or SKU with the code escaped', () => {
-    TestBed.inject(ProductoService).porCodigo('A/B 1').subscribe();
-    const req = http.expectOne(r => r.method === 'GET' && r.url.endsWith('/api/v1/productos/por-codigo/A%2FB%201'));
+    TestBed.inject(ProductoService).porCodigo('A B 1').subscribe();
+    const req = http.expectOne(r => r.method === 'GET' && r.url.endsWith('/api/v1/productos/por-codigo/A%20B%201'));
+    req.flush({ exito: true, datos: {} });
+  });
+
+  it('should send as a parameter a code that cannot travel in the path', () => {
+    TestBed.inject(ProductoService).porCodigo('A/B').subscribe();
+    const req = http.expectOne(r => r.url.endsWith('/api/v1/productos/por-codigo'));
+    expect(req.request.params.get('codigo')).toBe('A/B');
     req.flush({ exito: true, datos: {} });
   });
 });

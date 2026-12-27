@@ -9,6 +9,7 @@ export const CONTENEDOR_PAGE_SIZE = 100;
 
 export interface ContenedorRef {
   codigoBarras: string;
+  sscc?: string;
   productoId: number | null;
   ubicacionId: number | null;
   bodegaId: number | null;
@@ -16,6 +17,7 @@ export interface ContenedorRef {
 
 const toRef = (c: ContenedorStockResponse): ContenedorRef => ({
   codigoBarras: c.codigoBarras,
+  ...(c.sscc && { sscc: c.sscc }),
   productoId: c.productoId,
   ubicacionId: c.ubicacionId ?? null,
   bodegaId: c.bodegaId,
@@ -41,6 +43,7 @@ export class ContenedorCacheService extends RefCache<number, ContenedorRef> {
       const container = sheet.contenedores.contenido[0];
       return {
         codigoBarras: sheet.alcance.codigoBarras ?? sheet.alcance.codigo,
+        ...(container?.sscc && { sscc: container.sscc }),
         productoId: container?.productoId ?? sheet.alcance.productoId ?? null,
         ubicacionId: container?.ubicacionId ?? null,
         bodegaId: sheet.alcance.bodegaId ?? null,

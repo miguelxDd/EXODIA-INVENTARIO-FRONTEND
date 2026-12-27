@@ -20,6 +20,7 @@ export {
 export { DOCUMENT_ID_TYPES, CANCELLATION_TYPES, MH_ENVIRONMENTS } from './facturacion-options.constants';
 export { ADMINISTRACION_UI, ADMIN_MODULES, LOGO_RULES, PASSWORD_RULES } from './administracion.constants';
 export { INVENTARIO_UI } from './inventario.constants';
+export { CODE_SETTINGS_UI } from './codigos.constants';
 export { ESTRUCTURA_UI, STRUCTURE_TYPE_LABELS, STRUCTURE_TYPE_SEVERITY, SYMBOLOGY_OPTIONS, ZONE_TYPE_OPTIONS, LOCATION_TYPE_OPTIONS } from './estructura.constants';
 export { SCAN_UI, SCAN_BURST } from './scan.constants';
 export { LABEL_PREVIEW_UI } from './label-preview.constants';

@@ -102,7 +102,8 @@ export interface GeneracionEstructuraResponse {
   muestra: string[];
 }
 
-export type LabelSymbology = 'CODE_128' | 'QR';
+export type LabelSymbology = 'CODE_128' | 'QR' | 'GS1_128' | 'ITF_14' | 'GS1_DATA_MATRIX';
+export type LabelTemplate = 'lote-gs1' | 'logistica-gs1';
 
 export interface EtiquetaLoteRequest {
   nodoIds?: number[];

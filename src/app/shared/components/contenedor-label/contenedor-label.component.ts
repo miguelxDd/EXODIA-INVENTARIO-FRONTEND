@@ -15,6 +15,7 @@ import { RefTextComponent } from '../ref-text/ref-text.component';
       @if (container(); as c) {
         <div class="container">
           <code>{{ c.codigoBarras }}</code>
+          @if (c.sscc) { <small class="sscc">SSCC {{ c.sscc }}</small> }
           @if (c.productoId !== null) { <app-producto-label [id]="c.productoId" /> }
           @if (c.ubicacionId !== null) { <app-location-label [bodegaId]="c.bodegaId" [ubicacionId]="c.ubicacionId" /> }
         </div>

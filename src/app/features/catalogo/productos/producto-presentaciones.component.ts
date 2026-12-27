@@ -56,9 +56,13 @@ interface PresentationRow extends PresentacionResponse {
             <td class="name">{{ p.nombre }} @if (!p.activo) { <p-tag [value]="common.INACTIVE" severity="secondary" /> }
               <small class="narrow-only muted">{{ p.equivalence }}</small>
               @if (p.codigoBarras) { <code class="narrow-only">{{ p.codigoBarras }}</code> }
+              @if (p.gtin14) { <small class="narrow-only muted">{{ ui.GTIN(p.gtin14) }}</small> }
             </td>
             <td class="nowrap wide-only">{{ p.equivalence }}</td>
-            <td class="wide-only">@if (p.codigoBarras) { <code>{{ p.codigoBarras }}</code> } @else { — }</td>
+            <td class="wide-only">
+              @if (p.codigoBarras) { <code>{{ p.codigoBarras }}</code> } @else { — }
+              @if (p.gtin14) { <small class="muted gtin">{{ ui.GTIN(p.gtin14) }}</small> }
+            </td>
             <td class="nowrap wide-only">
               @if (p.paraCompra) { <p-tag [value]="ui.PURCHASE" severity="info" /> }
               @if (p.paraVenta) { <p-tag [value]="ui.SALE" severity="success" /> }
@@ -119,6 +123,7 @@ interface PresentationRow extends PresentacionResponse {
     }
   `,
   styles: `
+    .gtin { display: block; }
     .presentation-form { margin-top: 1.5rem; }
     .presentation-form h3 { margin: 0 0 0.75rem; font-size: 1rem; }
     .checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }

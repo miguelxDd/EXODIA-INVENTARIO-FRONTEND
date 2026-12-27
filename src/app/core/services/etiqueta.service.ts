@@ -1,21 +1,30 @@
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
-import { EtiquetaLoteRequest, LabelSource, LabelSymbology } from '@core/models';
+import { EtiquetaLoteRequest, LabelSource, LabelSymbology, LabelTemplate, LabelTemplateChoice } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
-type LabelKind = 'contenedores' | 'ubicaciones' | 'nodos';
+type LabelKind = 'contenedores' | 'lotes' | 'ubicaciones' | 'nodos';
 type LabelFormat = 'svg' | 'png' | 'zpl';
 
-const SYMBOLOGIES: readonly LabelSymbology[] = ['CODE_128', 'QR'];
+const BASIC: readonly LabelSymbology[] = ['CODE_128', 'QR'];
+const ARTICLE: readonly LabelSymbology[] = [...BASIC, 'GS1_128', 'ITF_14', 'GS1_DATA_MATRIX'];
+const LOT_GS1: LabelTemplateChoice = { value: 'lote-gs1', symbologies: ['GS1_128', 'GS1_DATA_MATRIX'] };
+const LOGISTIC_GS1: LabelTemplateChoice = { value: 'logistica-gs1', symbologies: ['GS1_128'] };
 
 @Injectable({ providedIn: 'root' })
 export class EtiquetaService extends BaseApiService {
-  contenedor(id: number, fileName: string): LabelSource { return this.source('contenedores', id, fileName); }
+  contenedor(id: number, fileName: string, productId?: number | null): LabelSource {
+    return { ...this.source('contenedores', id, fileName, ARTICLE), templates: [LOT_GS1, LOGISTIC_GS1], productId };
+  }
 
-  ubicacion(id: number, fileName: string): LabelSource { return this.source('ubicaciones', id, fileName); }
+  lote(id: number, fileName: string, productId?: number | null): LabelSource {
+    return { ...this.source('lotes', id, fileName, ARTICLE), templates: [LOT_GS1], productId };
+  }
 
-  nodo(id: number, fileName: string): LabelSource { return this.source('nodos', id, fileName); }
+  ubicacion(id: number, fileName: string): LabelSource { return this.source('ubicaciones', id, fileName, BASIC); }
+
+  nodo(id: number, fileName: string): LabelSource { return this.source('nodos', id, fileName, BASIC); }
 
   batchZpl(request: EtiquetaLoteRequest): Observable<Blob> {
     return this.http
@@ -23,17 +32,9 @@ export class EtiquetaService extends BaseApiService {
       .pipe(map(zpl => new Blob([zpl], { type: 'text/plain' })));
   }
 
-  private source(kind: LabelKind, id: number, fileName: string): LabelSource {
-    return {
-      fileName,
-      symbologies: SYMBOLOGIES,
-      preview: symbology => this.blob(kind, id, 'svg', symbology),
-      png: symbology => this.blob(kind, id, 'png', symbology),
-      zpl: symbology => this.blob(kind, id, 'zpl', symbology),
-    };
-  }
-
-  private blob(kind: LabelKind, id: number, format: LabelFormat, symbology?: LabelSymbology): Observable<Blob> {
-    return this.getBlob(`${API.ETIQUETAS}/${kind}/${id}/${format}`, { simbologia: symbology });
+  private source(kind: LabelKind, id: number, fileName: string, symbologies: readonly LabelSymbology[]): LabelSource {
+    const render = (format: LabelFormat) => (symbology?: LabelSymbology, template?: LabelTemplate | null): Observable<Blob> =>
+      this.getBlob(`${API.ETIQUETAS}/${kind}/${id}/${format}`, { simbologia: symbology, plantilla: template ?? undefined });
+    return { fileName, symbologies, preview: render('svg'), png: render('png'), zpl: render('zpl') };
   }
 }

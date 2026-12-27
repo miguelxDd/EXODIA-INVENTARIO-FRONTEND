@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -27,6 +28,8 @@ type CompanyForm = FormGroup<{
   direccion: FormControl<string>;
   telefono: FormControl<string>;
   correo: FormControl<string>;
+  prefijoGs1: FormControl<string>;
+  digitoExtensionSscc: FormControl<number | null>;
 }>;
 
 const nonNull = { nonNullable: true } as const;
@@ -35,7 +38,7 @@ const nonNull = { nonNullable: true } as const;
   selector: 'app-empresa-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule, ToastModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule, ToastModule],
   template: `
     <p-toast />
     <div class="page-header">
@@ -95,6 +98,16 @@ const nonNull = { nonNullable: true } as const;
             </app-form-field>
           </div>
         </app-form-section>
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.GS1">
+          <div class="form-grid">
+            <app-form-field [label]="labels.prefijoGs1" for="emp-gs1" [control]="form.controls.prefijoGs1" [hint]="ui.GS1_PREFIX_HELP" [messages]="{ pattern: ui.GS1_PREFIX_ERROR }">
+              <input id="emp-gs1" pInputText formControlName="prefijoGs1" maxlength="11" autocomplete="off" inputmode="numeric" />
+            </app-form-field>
+            <app-form-field [label]="labels.digitoExtensionSscc" for="emp-sscc" [control]="form.controls.digitoExtensionSscc" [hint]="ui.SSCC_DIGIT_HELP">
+              <p-inputnumber inputId="emp-sscc" formControlName="digitoExtensionSscc" [min]="0" [max]="9" [useGrouping]="false" />
+            </app-form-field>
+          </div>
+        </app-form-section>
         <div class="form-actions form-actions--sticky">
           <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
             [disabled]="form.pristine || saving()" (onClick)="reset()" />
@@ -132,6 +145,8 @@ export class EmpresaPageComponent implements OnInit {
     direccion: new FormControl('', { ...nonNull, validators: [Validators.maxLength(400)] }),
     telefono: new FormControl('', { ...nonNull, validators: [Validators.maxLength(30)] }),
     correo: new FormControl('', { ...nonNull, validators: [Validators.email, Validators.maxLength(150)] }),
+    prefijoGs1: new FormControl('', { ...nonNull, validators: [Validators.pattern(/^\s*(\d{7,11})?\s*$/)] }),
+    digitoExtensionSscc: new FormControl<number | null>(0, [Validators.min(0), Validators.max(9)]),
   });
 
   ngOnInit(): void {
@@ -187,6 +202,8 @@ export class EmpresaPageComponent implements OnInit {
       direccion: blank(value.direccion),
       telefono: blank(value.telefono),
       correo: blank(value.correo),
+      prefijoGs1: value.prefijoGs1.trim(),
+      digitoExtensionSscc: value.digitoExtensionSscc,
     };
     this.saving.set(true);
     this.saveError.set('');
@@ -216,6 +233,8 @@ export class EmpresaPageComponent implements OnInit {
       direccion: company.direccion ?? '',
       telefono: company.telefono ?? '',
       correo: company.correo ?? '',
+      prefijoGs1: company.prefijoGs1 ?? '',
+      digitoExtensionSscc: company.digitoExtensionSscc ?? 0,
     });
   }
 }

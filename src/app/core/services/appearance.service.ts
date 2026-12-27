@@ -7,6 +7,7 @@ import { API, APPEARANCE_DEFAULTS } from '@core/constants';
 import type { AparienciaRequest, AparienciaResponse } from '@core/models';
 import { buildPresetPatch, normalizeHex, primaryPalette, readableTextOn } from '@core/utils/appearance-theme';
 import { BaseApiService } from './base-api.service';
+import { ReaderPreferencesService } from './scan/reader-preferences.service';
 import { SessionService } from './session.service';
 import { ThemeService } from './theme.service';
 
@@ -16,6 +17,7 @@ export class AppearanceService extends BaseApiService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly session = inject(SessionService);
   private readonly theme = inject(ThemeService);
+  private readonly reader = inject(ReaderPreferencesService);
   private requestId = 0;
   private saved: AparienciaResponse = APPEARANCE_DEFAULTS;
 
@@ -80,6 +82,7 @@ export class AppearanceService extends BaseApiService {
 
   private applySettings(settings: AparienciaResponse): void {
     this.saved = settings;
+    this.reader.useSubstitute(settings.sustitutoGs1);
     this.render(settings);
     this.loadLogo(settings);
   }

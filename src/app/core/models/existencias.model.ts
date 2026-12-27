@@ -61,6 +61,7 @@ export interface ScopeProduct {
 export interface ScopeContainer {
   contenedorId: number;
   codigoBarras: string;
+  sscc?: string | null;
   productoId: number;
   unidadId: number;
   loteId?: number | null;

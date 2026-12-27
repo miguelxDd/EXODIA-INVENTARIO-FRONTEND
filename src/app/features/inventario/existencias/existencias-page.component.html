@@ -160,7 +160,7 @@
             </ng-template>
             <ng-template #body let-c>
               <tr>
-                <td><code>{{ c.codigoBarras }}</code></td>
+                <td><code>{{ c.codigoBarras }}</code>@if (c.sscc) { <small class="sscc">SSCC {{ c.sscc }}</small> }</td>
                 <td><app-producto-label [id]="c.productoId" /></td>
                 <td>{{ c.numeroLote || common.EMPTY_VALUE }}</td>
                 <td>

@@ -11,6 +11,9 @@
       </p>
     }
   </div>
+  @if (trace(); as data) {
+    <p-button type="button" [label]="labelUi.ACTION" icon="pi pi-tag" severity="secondary" [outlined]="true" (onClick)="openLabel(data.lote)" />
+  }
   <a pButton class="p-button-text" routerLink="/inventario/lotes">
     <i class="pi pi-arrow-left" aria-hidden="true"></i><span pButtonLabel>{{ ui.DETAIL.BACK }}</span>
   </a>
@@ -163,3 +166,5 @@
     </app-form-section>
   </div>
 }
+
+<app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />

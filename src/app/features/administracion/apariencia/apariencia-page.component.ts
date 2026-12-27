@@ -7,6 +7,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ToastModule } from 'primeng/toast';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -15,6 +16,7 @@ import type {
   AparienciaRequest, AparienciaResponse, Densidad, ModoColor, NavegacionDisposicion, Redondeo,
 } from '@core/models';
 import { AppearanceService, BrandingService } from '@core/services';
+import { GS_SUBSTITUTES } from '@core/services/scan/reader-preferences.service';
 import { contrastChecks, effectiveColor, normalizeHex } from '@core/utils/appearance-theme';
 import { adminErrorMessage } from '../admin-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -29,6 +31,7 @@ type AppearanceForm = FormGroup<{
   redondeo: FormControl<Redondeo>;
   navegacion: FormControl<NavegacionDisposicion>;
   menuColapsado: FormControl<boolean>;
+  sustitutoGs1: FormControl<string>;
 }>;
 
 type ColorField = 'colorPrimario' | 'colorSecundario';
@@ -42,7 +45,7 @@ const optionalHex = { ...nonNull, validators: [Validators.pattern(HEX)] };
   selector: 'app-apariencia-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectButtonModule, ToastModule, ToggleSwitchModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectButtonModule, SelectModule, ToastModule, ToggleSwitchModule],
   templateUrl: './apariencia-page.component.html',
   styleUrl: './apariencia-page.component.scss',
 })
@@ -60,6 +63,10 @@ export class AparienciaPageComponent implements OnInit, OnDestroy {
     redondeo: [...ADMINISTRACION_UI.APPEARANCE.OPTIONS.redondeo],
     navegacion: [...ADMINISTRACION_UI.APPEARANCE.OPTIONS.navegacion],
   };
+  readonly substitutes = [
+    { label: ADMINISTRACION_UI.APPEARANCE.NO_SUBSTITUTE, value: '' },
+    ...GS_SUBSTITUTES.map(value => ({ label: value, value })),
+  ];
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly loadError = signal('');
@@ -78,6 +85,7 @@ export class AparienciaPageComponent implements OnInit, OnDestroy {
     redondeo: new FormControl<Redondeo>('MEDIO', nonNull),
     navegacion: new FormControl<NavegacionDisposicion>('LATERAL', nonNull),
     menuColapsado: new FormControl(false, nonNull),
+    sustitutoGs1: new FormControl('', nonNull),
   });
 
   private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
@@ -225,6 +233,7 @@ export class AparienciaPageComponent implements OnInit, OnDestroy {
       redondeo: settings.redondeo,
       navegacion: settings.navegacion,
       menuColapsado: settings.menuColapsado,
+      sustitutoGs1: settings.sustitutoGs1 ?? '',
     });
   }
 }
