@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal, Injector } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, effect, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,7 +11,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { ADMINISTRACION_UI, LOGO_RULES } from '@core/constants';
 import type { LogoType, MarcaRequest, MarcaResponse } from '@core/models';
-import { BrandingService } from '@core/services';
+import { AppearanceService, BrandingService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
@@ -51,6 +51,7 @@ const emptyLogo = (): LogoState => ({ url: null, loading: false, error: '' });
 export class MarcaPageComponent implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private readonly service = inject(BrandingService);
+  private readonly appearance = inject(AppearanceService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -84,6 +85,11 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   readonly previewSecondary = computed(() => this.validColor(this.values().colorSecundario, DEFAULT_SECONDARY));
   readonly previewSlogan = computed(() => (this.values().eslogan ?? '').trim() || this.ui.PREVIEW_SLOGAN_EMPTY);
   readonly previewFooter = computed(() => (this.values().piePaginaDocumentos ?? '').trim() || this.ui.PREVIEW_FOOTER_EMPTY);
+  private readonly livePreview = effect(() => {
+    const primary = this.previewPrimary();
+    const secondary = this.previewSecondary();
+    if (this.brand()) this.appearance.previewBrandColors(primary, secondary);
+  });
   readonly logoCards = computed(() => [
     { type: 'principal' as LogoType, label: this.ui.LOGO_MAIN, help: this.ui.LOGO_MAIN_HELP, state: this.logos().principal },
     { type: 'reducido' as LogoType, label: this.ui.LOGO_SMALL, help: this.ui.LOGO_SMALL_HELP, state: this.logos().reducido },
@@ -94,6 +100,7 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.appearance.restore();
     this.revokeAll();
   }
 

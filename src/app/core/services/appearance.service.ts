@@ -54,6 +54,16 @@ export class AppearanceService extends BaseApiService {
     this.render(settings);
   }
 
+  // Shows brand colors being edited, only when the company paints the interface with its brand.
+  previewBrandColors(primary: string | null, secondary: string | null): void {
+    if (!this.saved.usarColoresMarca) return;
+    this.render({
+      ...this.saved,
+      colorPrimarioEfectivo: primary ?? this.saved.colorPrimarioEfectivo,
+      colorSecundarioEfectivo: secondary ?? this.saved.colorSecundarioEfectivo,
+    });
+  }
+
   restore(): void {
     if (this.settings() !== this.saved) this.render(this.saved);
   }
