@@ -104,6 +104,8 @@ export interface ProductoResponse extends FichaAuditoria {
   tipo?: TipoProducto;
   categoriaInventario?: CategoriaInventario;
   unidadMedidaMh?: number | null;
+  // Only in lookups by code, when the code belongs to a presentation.
+  presentacion?: { id: number; nombre: string; factor: number; activo: boolean };
 }
 
 export interface TerceroRequest {

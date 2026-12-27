@@ -13,10 +13,7 @@ export default [
     path: 'estructura',
     loadComponent: () => import('./estructura/estructura-page.component').then(m => m.EstructuraPageComponent),
   },
-  {
-    path: 'unidades',
-    loadComponent: () => import('./unidades/unidades-page.component').then(m => m.UnidadesPageComponent),
-  },
+  { path: 'unidades', redirectTo: '/catalogo/unidades' },
   {
     path: 'lotes',
     loadComponent: () => import('./lotes/lotes-page.component').then(m => m.LotesPageComponent),

@@ -13,5 +13,11 @@ export default [
     data: { navId: 'catalog-parties' },
     loadComponent: () => import('./terceros/terceros-page.component').then(m => m.TercerosPageComponent),
   },
+  {
+    path: 'unidades',
+    title: 'Unidades de medida | Exodia',
+    data: { navId: 'catalog-units' },
+    loadComponent: () => import('./unidades/unidades-page.component').then(m => m.UnidadesPageComponent),
+  },
   { path: '', redirectTo: 'productos', pathMatch: 'full' as const },
 ] satisfies Routes;

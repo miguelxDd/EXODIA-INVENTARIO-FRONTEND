@@ -120,7 +120,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
   {
     id: 'catalogos',
     label: 'Almacenes',
-    description: 'Bodegas, estructura, ubicaciones, unidades y lotes del inventario.',
+    description: 'Bodegas, estructura, ubicaciones y lotes del inventario.',
     icon: 'pi pi-folder-open',
     items: [
       {
@@ -152,16 +152,6 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'catalogs.structure',
         module: 'inventario',
         keywords: ['zona', 'pasillo', 'estante', 'nivel', 'rack', 'etiqueta', 'qr', 'layout'],
-      },
-      {
-        id: 'catalogs-unidades',
-        label: 'Unidades',
-        description: 'Unidades de medida para operar inventario.',
-        path: '/catalogos/unidades',
-        icon: 'pi pi-hashtag',
-        featureKey: 'catalogs.units',
-        module: 'inventario',
-        keywords: ['medida', 'unidad', 'conversion', 'empaque'],
       },
       {
         id: 'catalogs-lotes',
@@ -200,6 +190,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'catalog.parties',
         module: 'catalogo',
         keywords: ['cliente', 'proveedor', 'nit', 'documento', 'tercero'],
+      },
+      {
+        id: 'catalog-units',
+        label: 'Unidades',
+        description: 'Unidades de medida, equivalencias y conversión.',
+        path: '/catalogo/unidades',
+        icon: 'pi pi-hashtag',
+        featureKey: 'catalog.units',
+        module: 'catalogo',
+        keywords: ['medida', 'unidad', 'conversion', 'libra', 'kilo'],
       },
     ],
   },

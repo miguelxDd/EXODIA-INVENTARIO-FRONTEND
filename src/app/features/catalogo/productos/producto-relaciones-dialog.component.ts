@@ -19,6 +19,7 @@ import { ProductoService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { ProductoPresentacionesComponent } from './producto-presentaciones.component';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -33,6 +34,7 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
   imports: [
     ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
     SelectModule, TableModule, TabsModule, TagModule, FormFieldComponent, ProductoPickerComponent, TerceroPickerComponent,
+    ProductoPresentacionesComponent,
   ],
   template: `
     <p-dialog [header]="title()" [visible]="!!producto()" (visibleChange)="close()" [modal]="true" [draggable]="false"
@@ -40,10 +42,17 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
       @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
       <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))">
         <p-tablist>
+          <p-tab value="presentations">{{ presentationsTab }}</p-tab>
           <p-tab value="suppliers">{{ ui.SUPPLIERS_TAB }}</p-tab>
           @if (isKit()) { <p-tab value="components">{{ ui.COMPONENTS_TAB }}</p-tab> }
         </p-tablist>
         <p-tabpanels>
+          <p-tabpanel value="presentations">
+            @if (producto(); as product) {
+              <app-producto-presentaciones [producto]="product" [units]="units()" [canWrite]="canWrite()" />
+            }
+          </p-tabpanel>
+
           <p-tabpanel value="suppliers">
             <p-table [value]="suppliers()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
               <ng-template #header>
@@ -157,8 +166,9 @@ export class ProductoRelacionesDialogComponent {
   readonly changed = output<void>();
 
   readonly ui = CATALOGO_UI.PRODUCTS.RELATIONS;
+  readonly presentationsTab = CATALOGO_UI.PRESENTATIONS.TAB;
   readonly common = CATALOGO_UI.COMMON;
-  readonly tab = signal<'suppliers' | 'components'>('suppliers');
+  readonly tab = signal<'presentations' | 'suppliers' | 'components'>('presentations');
   readonly suppliers = signal<ProductoProveedorResponse[]>([]);
   readonly lines = signal<ReturnType<typeof componentLine>[]>([]);
   readonly editing = signal<ProductoProveedorResponse | null>(null);
@@ -193,7 +203,7 @@ export class ProductoRelacionesDialogComponent {
   close(): void { this.producto.set(null); }
 
   private open(product: ProductoResponse): void {
-    this.tab.set('suppliers');
+    this.tab.set('presentations');
     this.error.set(null);
     this.suppliers.set([]);
     this.lines.set([]);
