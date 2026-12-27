@@ -1,0 +1,6 @@
+.filter-product { min-width: min(16rem, 100%); flex: 1 1 16rem; max-width: 24rem; }
+.selection-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; padding: 0.75rem;
+  border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); background: var(--p-highlight-background); }
+.num { text-align: right; }
+.strong { font-weight: 600; }
+.check { width: 3rem; }

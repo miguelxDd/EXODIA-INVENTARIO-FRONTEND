@@ -20,3 +20,17 @@ export interface MoverContenedorRequest {
 export interface OperacionContenedorRequest {
   comentarios?: string;
 }
+
+/** Exactly one of `contenedorIds`, `loteId` or `recepcionId`. All or nothing. */
+export interface MoverEnBloqueRequest {
+  ubicacionDestinoId: number;
+  contenedorIds?: number[];
+  loteId?: number;
+  recepcionId?: number;
+  comentarios?: string;
+}
+
+export interface MovimientoBloqueResponse {
+  total: number;
+  movimientos: MovimientoContenedorResponse[];
+}

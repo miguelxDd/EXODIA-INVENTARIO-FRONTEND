@@ -29,7 +29,8 @@ export {
   CrearConteoFisicoRequest, RegistrarConteoLineaRequest, CrearConteoAlcanceRequest
 } from './conteo.model';
 export {
-  MovimientoContenedorResponse, MoverContenedorRequest, OperacionContenedorRequest
+  MovimientoContenedorResponse, MoverContenedorRequest, OperacionContenedorRequest,
+  MoverEnBloqueRequest, MovimientoBloqueResponse
 } from './movimiento.model';
 export { MermaResponse } from './merma.model';
 export { ReservaResponse } from './reserva.model';

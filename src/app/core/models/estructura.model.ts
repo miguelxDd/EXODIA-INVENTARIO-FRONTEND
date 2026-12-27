@@ -112,5 +112,6 @@ export interface EtiquetaLoteRequest {
   incluirNodos?: boolean;
   incluirUbicaciones?: boolean;
   simbologia?: LabelSymbology;
+  contenedorIds?: number[];
   recepcionId?: number;
 }

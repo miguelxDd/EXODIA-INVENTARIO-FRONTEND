@@ -9,7 +9,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { EXISTENCIAS_LOTE_UI, INVENTARIO_UI } from '@core/constants';
+import { EXISTENCIAS_LOTE_UI, INVENTARIO_UI, MOVEMENT_UI } from '@core/constants';
 import { LabelSource, LotContainer, LotStockPage, LotTrace, PaginaResponse } from '@core/models';
 import { EtiquetaService, ExistenciasLoteService, UnidadService } from '@core/services';
 import { PathSegment } from '@core/utils/location-path';
@@ -20,6 +20,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { LocationPathComponent } from '@shared/components/location-path/location-path.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
+import { BulkLot, BulkMoveDialogComponent } from '../movimientos/bulk-move-dialog.component';
 import { daysText, lotStateTag } from './lot-view';
 
 const CONTAINER_PAGE_SIZE = 20;
@@ -31,7 +32,7 @@ const MOVEMENT_PAGE_SIZE = 20;
   imports: [
     DatePipe, DecimalPipe, RouterLink, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TableModule,
     TagModule, DocumentRefComponent, FormSectionComponent, LocationPathComponent, ProductoLabelComponent, TerceroLabelComponent,
-    LabelPreviewDialogComponent,
+    LabelPreviewDialogComponent, BulkMoveDialogComponent,
   ],
   templateUrl: './lot-detail-page.component.html',
   styleUrl: './lot-detail-page.component.scss',
@@ -43,6 +44,9 @@ export class LotDetailPageComponent {
   private readonly etiquetas = inject(EtiquetaService);
 
   readonly labelUi = INVENTARIO_UI.LABELS;
+  readonly moveUi = MOVEMENT_UI;
+  readonly moving = signal<BulkLot | null>(null);
+  readonly notice = signal<string | null>(null);
   readonly labelVisible = signal(false);
   readonly labelTitle = signal('');
   readonly labelSource = signal<LabelSource | null>(null);
@@ -89,6 +93,7 @@ export class LotDetailPageComponent {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(id => {
       this.loteId = id;
+      this.notice.set(null);
       this.trace.set(null);
       this.containers.set(null);
       this.containerPage.set(0);
@@ -106,6 +111,12 @@ export class LotDetailPageComponent {
     this.labelTitle.set(this.labelUi.LOT_TITLE(lot.numeroLote));
     this.labelSource.set(this.etiquetas.lote(lot.id, `lote-${lot.numeroLote}`, lot.productoId));
     this.labelVisible.set(true);
+  }
+
+  onMoved(total: number): void {
+    this.moving.set(null);
+    this.notice.set(MOVEMENT_UI.BULK_DONE(total));
+    this.reload();
   }
 
   reloadContainers(): void {

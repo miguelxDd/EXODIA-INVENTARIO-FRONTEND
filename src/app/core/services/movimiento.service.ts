@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { MovimientoContenedorResponse, MoverContenedorRequest, OperacionContenedorRequest } from '@core/models';
+import {
+  MovimientoBloqueResponse, MovimientoContenedorResponse, MoverContenedorRequest, MoverEnBloqueRequest, OperacionContenedorRequest,
+} from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -20,5 +22,9 @@ export class MovimientoService extends BaseApiService {
   sacarDeStandby(contenedorId: number, request: MoverContenedorRequest): Observable<MovimientoContenedorResponse> {
     return this.post<MovimientoContenedorResponse>(
       `${API.MOVIMIENTOS}/${contenedorId}/sacar-standby`, request);
+  }
+
+  moverEnBloque(request: MoverEnBloqueRequest, idempotencyKey: string): Observable<MovimientoBloqueResponse> {
+    return this.postCommand<MovimientoBloqueResponse>(API.MOVIMIENTOS_BLOQUE, request, idempotencyKey);
   }
 }

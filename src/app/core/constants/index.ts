@@ -37,3 +37,4 @@ export * from './existencias.constants';
 export * from './existencias-lote.constants';
 export * from './notificaciones.constants';
 export { RESPALDO_UI } from './respaldo.constants';
+export * from './movimientos.constants';

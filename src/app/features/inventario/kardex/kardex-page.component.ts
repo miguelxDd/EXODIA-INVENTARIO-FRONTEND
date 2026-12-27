@@ -2,12 +2,15 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnIni
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
-import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, MOVEMENT_UI, UI_MESSAGES } from '@core/constants';
+import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
@@ -31,7 +34,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-kardex-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
+  imports: [ButtonModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
   template: `
     <div class="page-header">
       <div>
@@ -51,9 +54,18 @@ const PAGE_SIZE = 20;
         [placeholder]="ui.BARCODE_PLACEHOLDER"
         [formControl]="codigoBarrasControl"
         [attr.aria-label]="ui.BARCODE_ARIA"
-        (keyup.enter)="cargar()"
+        scanInput
+        (scanned)="scanBarcode($event)"
+        (keyup.enter)="search()"
       />
     </div>
+
+    @if (containerId() !== null) {
+      <div class="focus" role="status">
+        <span>{{ moveUi.KARDEX_OF_CONTAINER(codigoBarrasControl.value) }}</span>
+        <p-button type="button" [label]="focusUi.SHOW_ALL" [text]="true" size="small" (onClick)="showAll()" />
+      </div>
+    }
 
     @if (error()) {
       <p-message severity="error" [text]="error()!" />
@@ -107,6 +119,7 @@ const PAGE_SIZE = 20;
     </p-table>
   `,
   styles: [`
+    .focus { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
     .filter-product { min-width: 16rem; flex: 1 1 16rem; max-width: 24rem; }
     .filters { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
@@ -119,7 +132,13 @@ export class KardexPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly kardexService = inject(KardexService);
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
   readonly ui = INVENTARIO_UI.KARDEX;
+  readonly moveUi = MOVEMENT_UI;
+  readonly focusUi = INVENTARIO_UI.FOCUS;
+  readonly containerId = signal<number | null>(null);
   readonly pageSize = PAGE_SIZE;
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly catalogReadable = inject(SessionService).canReadCatalog();
@@ -151,7 +170,8 @@ export class KardexPageComponent implements OnInit {
         this.currentPage.set(page);
       }),
       switchMap(pagina => this.kardexService.consultar({
-        codigoBarras: this.codigoBarrasControl.value.trim() || undefined,
+        contenedorId: this.containerId() ?? undefined,
+        codigoBarras: this.containerId() === null ? this.codigoBarrasControl.value.trim() || undefined : undefined,
         productoId: this.productoControl.value ?? undefined,
         pagina,
         tamanio: PAGE_SIZE,
@@ -167,8 +187,30 @@ export class KardexPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cargar());
+    this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.search());
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const container = Number(params.get('contenedorId'));
+      this.containerId.set(Number.isInteger(container) && container > 0 ? container : null);
+      this.codigoBarrasControl.setValue(params.get('codigoBarras') ?? '');
+      this.cargar();
+    });
+  }
+
+  // Typing or scanning another code leaves the container the link asked for.
+  search(): void {
+    this.containerId.set(null);
     this.cargar();
+  }
+
+  scanBarcode(code: string): void {
+    this.codigoBarrasControl.setValue(code.trim());
+    this.search();
+  }
+
+  showAll(): void {
+    this.codigoBarrasControl.setValue('');
+    this.containerId.set(null);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
   }
 
   cargar(pagina = 0): void {

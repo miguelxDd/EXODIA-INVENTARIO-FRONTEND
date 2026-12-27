@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { Menu, MenuModule } from 'primeng/menu';
+import { ToastModule } from 'primeng/toast';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -10,15 +14,19 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
 import { ButtonModule } from 'primeng/button';
-import { INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, MOVEMENT_UI, SYMBOLOGY_OPTIONS, UI_MESSAGES } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
-import { inventarioErrorMessage } from '@core/utils/inventario-errors';
-import { StockService, EtiquetaService, SessionService, WarehouseCacheService } from '@core/services';
+import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { downloadBlob } from '@shared/utils/download-blob';
+import { BulkMoveDialogComponent } from '../movimientos/bulk-move-dialog.component';
+import { MoveContainerDialogComponent } from '../movimientos/move-container-dialog.component';
+import { isMovable } from '../movimientos/movement-rules';
+import { StockService, EtiquetaService, MovimientoService, SessionService, WarehouseCacheService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
-import { ContenedorStockResponse, LabelSource, PaginaResponse } from '@core/models';
+import { ContenedorStockResponse, LabelSource, LabelSymbology, PaginaResponse } from '@core/models';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -32,114 +40,15 @@ type StockRow = ContenedorStockResponse & {
 };
 
 const PAGE_SIZE = 20;
+const LABEL_LIMIT = 500;
 
 @Component({
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
-  template: `
-    <div class="page-header">
-      <div>
-        <h1>{{ ui.TITLE }}</h1>
-        <p>{{ ui.SUBTITLE }}</p>
-      </div>
-    </div>
-
-    <div class="filters">
-      <p-select
-        [options]="warehouses.bodegaOptions()"
-        [formControl]="bodegaControl"
-        optionLabel="label"
-        [filter]="true"
-        filterBy="label"
-        optionValue="id"
-        [placeholder]="ui.FILTER_BODEGA"
-        [showClear]="true"
-        [ariaLabel]="ui.FILTER_BODEGA"
-        (onChange)="cargar()"
-      />
-      @if (catalogReadable) {
-        <div class="filter-product">
-          <app-producto-picker [formControl]="productoControl" />
-        </div>
-      }
-      <input
-        pInputText
-        [placeholder]="ui.BARCODE_PLACEHOLDER"
-        [formControl]="codigoBarrasControl"
-        [attr.aria-label]="ui.BARCODE_ARIA"
-        scanInput
-        (scanned)="scanBarcode($event)"
-        (keyup.enter)="cargar()"
-      />
-    </div>
-
-    @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-    }
-    @if (warehouses.bodegasFailed()) {
-      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
-      <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="warehouses.loadBodegas(true)" />
-    }
-
-    <p-table
-      [value]="rows()"
-      [loading]="cargando()"
-      [paginator]="true"
-      [rows]="pageSize"
-      [first]="currentPage() * pageSize"
-      [totalRecords]="datos().totalElementos"
-      [lazy]="true"
-      (onLazyLoad)="onPageChange($event)"
-      [showCurrentPageReport]="true"
-      currentPageReportTemplate="{first} - {last} de {totalRecords}"
-      [rowHover]="true"
-      styleClass="p-datatable-sm"
-    >
-        <ng-template pTemplate="header">
-          <tr>
-            <th>{{ ui.COLUMNS.BARCODE }}</th>
-            <th>{{ ui.COLUMNS.PRODUCT }}</th>
-            <th>{{ ui.COLUMNS.LOCATION }}</th>
-            <th>{{ ui.COLUMNS.LOT }}</th>
-            <th>{{ ui.COLUMNS.EXPIRY }}</th>
-            <th>{{ ui.COLUMNS.STATE }}</th>
-            <th style="text-align:right">{{ ui.COLUMNS.STOCK }}</th>
-            <th style="text-align:right">{{ ui.COLUMNS.RESERVED }}</th>
-            <th style="text-align:right">{{ ui.COLUMNS.AVAILABLE }}</th>
-            <th style="width:3.5rem"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-item>
-          <tr>
-            <td><code>{{ item.codigoBarras }}</code>@if (item.sscc) { <small class="sscc">SSCC {{ item.sscc }}</small> }</td>
-            <td><app-producto-label [id]="item.productoId" /></td>
-            <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" /></td>
-            <td>{{ item.numeroLoteLabel }}</td>
-            <td>{{ item.fechaVencimientoLabel }}</td>
-            <td><p-tag [value]="item.estadoLabel" [severity]="item.estadoSeverity" /></td>
-            <td style="text-align:right;font-weight:600">{{ item.stockCantidad }}</td>
-            <td style="text-align:right">{{ item.cantidadReservadaLabel }}</td>
-            <td style="text-align:right">{{ item.cantidadDisponibleLabel }}</td>
-            <td>
-              <p-button type="button" icon="pi pi-tag" [text]="true" [rounded]="true" severity="secondary" size="small"
-                [ariaLabel]="labelUi.ACTION + ' ' + item.codigoBarras" [pTooltip]="labelUi.ACTION" (onClick)="openLabel(item)" />
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="10" class="empty-msg">{{ ui.EMPTY }}</td></tr>
-        </ng-template>
-    </p-table>
-
-    <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
-  `,
-  styles: [`
-    .filter-product { min-width: 16rem; flex: 1 1 16rem; max-width: 24rem; }
-    .filters { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
-    code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
-  `]
+  providers: [ConfirmationService, MessageService],
+  imports: [BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
+  templateUrl: './stock-page.component.html',
+  styleUrl: './stock-page.component.scss',
 })
 export class StockPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -156,6 +65,20 @@ export class StockPageComponent implements OnInit {
   };
 
   private readonly etiquetas = inject(EtiquetaService);
+  private readonly movements = inject(MovimientoService);
+  private readonly router = inject(Router);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly toasts = inject(MessageService);
+
+  readonly moveUi = MOVEMENT_UI;
+  readonly symbologies = SYMBOLOGY_OPTIONS;
+  readonly selection = signal<StockRow[]>([]);
+  readonly rowActions = signal<MenuItem[]>([]);
+  // `null` row: the container is chosen with the reader inside the dialog.
+  readonly moving = signal<{ row: ContenedorStockResponse | null } | null>(null);
+  readonly bulkRows = signal<ContenedorStockResponse[] | null>(null);
+  readonly labelling = signal(false);
+  readonly symbology = new FormControl<LabelSymbology>('CODE_128', { nonNullable: true });
 
   readonly ui = INVENTARIO_UI.STOCK;
   readonly common = INVENTARIO_UI.COMMON;
@@ -218,14 +141,14 @@ export class StockPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cargar());
+    this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.filter());
     this.warehouses.loadBodegas();
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.productoControl.setValue(this.numberParam(params.get('productoId')), { emitEvent: false });
       this.bodegaControl.setValue(this.numberParam(params.get('bodegaId')), { emitEvent: false });
       this.codigoBarrasControl.setValue(params.get('codigoBarras') ?? '', { emitEvent: false });
-      this.cargar();
+      this.filter();
     });
   }
 
@@ -237,7 +160,7 @@ export class StockPageComponent implements OnInit {
 
   scanBarcode(code: string): void {
     this.codigoBarrasControl.setValue(code.trim());
-    this.cargar();
+    this.filter();
   }
 
   private numberParam(value: string | null): number | null {
@@ -247,6 +170,90 @@ export class StockPageComponent implements OnInit {
 
   cargar(pagina = 0): void {
     this.requests.next(pagina);
+  }
+
+  /** A new filter shows other rows, so what was selected no longer applies. */
+  filter(): void {
+    this.selection.set([]);
+    this.cargar();
+  }
+
+  openActions(event: Event, menu: Menu, row: ContenedorStockResponse): void {
+    const blocked = isMovable(row) ? undefined
+      : (row.cantidadReservada ?? 0) > 0 ? MOVEMENT_UI.BLOCKED_RESERVED : MOVEMENT_UI.BLOCKED_STATE;
+    const move: MenuItem = row.estadoCodigo === 'EN_STANDBY'
+      ? { label: MOVEMENT_UI.FROM_STANDBY, icon: 'pi pi-play', command: () => this.moving.set({ row }) }
+      : { label: MOVEMENT_UI.MOVE, icon: 'pi pi-arrow-right-arrow-left', command: () => this.moving.set({ row }) };
+    this.rowActions.set([
+      { ...move, disabled: !!blocked, title: blocked },
+      ...(row.estadoCodigo === 'DISPONIBLE'
+        ? [{ label: MOVEMENT_UI.TO_STANDBY, icon: 'pi pi-pause', disabled: !!blocked, title: blocked, command: () => this.sendToStandby(row) }]
+        : []),
+      { label: MOVEMENT_UI.KARDEX, icon: 'pi pi-list', command: () => this.openKardex(row) },
+      { label: this.labelUi.ACTION, icon: 'pi pi-tag', command: () => this.openLabel(row) },
+    ]);
+    menu.toggle(event);
+  }
+
+  onMoved(code: string): void {
+    this.moving.set(null);
+    this.done(MOVEMENT_UI.MOVED(code));
+  }
+
+  onBulkMoved(total: number): void {
+    this.bulkRows.set(null);
+    this.done(MOVEMENT_UI.BULK_DONE(total));
+  }
+
+  downloadLabels(): void {
+    const ids = this.selection().map(r => r.contenedorId);
+    if (!ids.length || this.labelling()) return;
+    if (ids.length > LABEL_LIMIT) {
+      this.toasts.add({ severity: 'warn', summary: MOVEMENT_UI.LABELS_LIMIT });
+      return;
+    }
+    this.labelling.set(true);
+    this.etiquetas.batchZpl({ contenedorIds: ids, simbologia: this.symbology.value })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: blob => {
+          this.labelling.set(false);
+          downloadBlob(blob, `etiquetas-contenedores-${ids.length}.zpl`);
+          this.toasts.add({ severity: 'success', summary: MOVEMENT_UI.LABELS_DONE(ids.length) });
+        },
+        error: (err: unknown) => {
+          this.labelling.set(false);
+          this.toasts.add({ severity: 'error', summary: codedErrorMessage(err, MOVEMENT_UI.LABELS_ERROR) });
+        },
+      });
+  }
+
+  private sendToStandby(row: ContenedorStockResponse): void {
+    this.confirmation.confirm({
+      header: MOVEMENT_UI.STANDBY_HEADER,
+      message: MOVEMENT_UI.STANDBY_CONFIRM(row.codigoBarras),
+      acceptLabel: MOVEMENT_UI.YES,
+      rejectLabel: MOVEMENT_UI.NO,
+      rejectButtonProps: { severity: 'secondary', text: true },
+      accept: () => this.movements.enviarAStandby(row.contenedorId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => this.done(MOVEMENT_UI.STANDBY_DONE(row.codigoBarras)),
+        error: (err: unknown) => this.toasts.add({
+          severity: 'error', life: 10_000, summary: codedErrorMessage(err, MOVEMENT_UI.STANDBY_ERROR),
+        }),
+      }),
+    });
+  }
+
+  private openKardex(row: ContenedorStockResponse): void {
+    void this.router.navigate(['/inventario', 'kardex'], {
+      queryParams: { contenedorId: row.contenedorId, codigoBarras: row.codigoBarras },
+    });
+  }
+
+  private done(message: string): void {
+    this.toasts.add({ severity: 'success', summary: message });
+    this.selection.set([]);
+    this.cargar(this.currentPage());
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

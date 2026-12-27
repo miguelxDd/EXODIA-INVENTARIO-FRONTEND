@@ -13,12 +13,18 @@
   </div>
   <div class="page-toolbar">
     @if (trace(); as data) {
+      <p-button type="button" [label]="moveUi.MOVE_LOT" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true"
+        (onClick)="moving.set({ loteId: data.lote.id, numeroLote: data.lote.numeroLote })" />
       <p-button type="button" [label]="labelUi.ACTION" icon="pi pi-tag" severity="secondary" [outlined]="true" (onClick)="openLabel(data.lote)" />
     }
     <a pButton class="p-button-text" routerLink="/inventario/lotes">
       <i class="pi pi-arrow-left" aria-hidden="true"></i><span pButtonLabel>{{ ui.DETAIL.BACK }}</span>
     </a>
   </div>
+</div>
+
+<div aria-live="polite">
+  @if (notice(); as message) { <p-message severity="success" [text]="message" /> }
 </div>
 
 @if (error()) {
@@ -169,4 +175,7 @@
   </div>
 }
 
+@if (moving(); as lot) {
+  <app-bulk-move-dialog [lot]="lot" (moved)="onMoved($event)" (closed)="moving.set(null)" />
+}
 <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
