@@ -99,3 +99,37 @@ export interface InvitacionResponse {
   codigo: string;
   expiraEn: string;
 }
+
+export type TipoAuditoria =
+  'INICIO_SESION' | 'CIERRE_SESION' | 'CAMBIO_CLAVE' | 'BLOQUEO' | 'DESBLOQUEO' | 'SESIONES_CERRADAS';
+
+export type ResultadoAuditoria = 'EXITO' | 'FALLO';
+
+export interface AuditoriaAccesoResponse {
+  id: number;
+  tipo: TipoAuditoria;
+  resultado: ResultadoAuditoria;
+  motivo: string | null;
+  usuarioId: number | null;
+  usuarioNombre: string | null;
+  usuarioEscrito: string | null;
+  ip: string | null;
+  agente: string | null;
+  fecha: string;
+}
+
+export interface AuditoriaFiltros {
+  usuarioId?: number;
+  tipo?: TipoAuditoria;
+  resultado?: ResultadoAuditoria;
+  desde?: string;
+  hasta?: string;
+  pagina: number;
+  tamano: number;
+}
+
+export interface AuditoriaPagina {
+  contenido: AuditoriaAccesoResponse[];
+  totalElementos?: number;
+  total?: number;
+}

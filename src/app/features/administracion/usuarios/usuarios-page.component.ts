@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -53,7 +54,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
   imports: [FormFieldComponent, 
-    ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
+    ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, TooltipModule,
   ],
   templateUrl: './usuarios-page.component.html',

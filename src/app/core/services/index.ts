@@ -25,6 +25,7 @@ export { TerceroService } from './tercero.service';
 export { EmpresaService } from './empresa.service';
 export { BrandingService } from './branding.service';
 export { UsuarioService } from './usuario.service';
+export { AuditoriaAccesoService } from './auditoria-acceso.service';
 export { DteService, type DteFilters } from './dte.service';
 export { EmisorService } from './emisor.service';
 export { ReceptorService } from './receptor.service';

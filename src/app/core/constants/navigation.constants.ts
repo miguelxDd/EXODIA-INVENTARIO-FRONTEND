@@ -431,6 +431,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'administracion',
         keywords: ['usuario', 'permiso', 'invitacion', 'acceso'],
       },
+      {
+        id: 'admin-audit',
+        label: 'Auditoría de accesos',
+        description: 'Inicios de sesión, fallos, bloqueos y sesiones cerradas.',
+        path: '/administracion/auditoria',
+        icon: 'pi pi-history',
+        featureKey: 'admin.audit',
+        module: 'administracion',
+        keywords: ['auditoria', 'actividad', 'sesion', 'acceso', 'bloqueo', 'intentos'],
+      },
     ],
   },
 ] as const;

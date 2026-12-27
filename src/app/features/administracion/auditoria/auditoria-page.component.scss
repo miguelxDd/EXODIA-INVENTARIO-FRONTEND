@@ -1,0 +1,20 @@
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+.filter { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.filter label { font-size: 0.8125rem; color: var(--p-text-muted-color); }
+.filter p-select, .filter p-datepicker { width: 100%; }
+.clear { justify-self: start; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.empty-msg { text-align: center; padding: 2rem 1rem; color: var(--p-text-muted-color); }
+.nowrap { white-space: nowrap; }
+.wrap { overflow-wrap: anywhere; }
+.cards { display: none; margin: 0; padding: 0; list-style: none; gap: 0.75rem; }
+.card { min-width: 0; padding: 0.875rem; background: var(--panel-background); border: 1px solid var(--panel-border); border-radius: var(--radius-sm); }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 0.75rem; margin: 0; }
+dt { font-size: 0.8125rem; color: var(--p-text-muted-color); }
+dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .wide { display: none; }
+  .cards { display: grid; }
+}

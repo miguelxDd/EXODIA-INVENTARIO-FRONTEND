@@ -52,6 +52,9 @@
         <td><p-tag [value]="u.activo ? ui.ACTIVE : ui.SUSPENDED" [severity]="u.activo ? 'success' : 'warn'" /></td>
         <td pFrozenColumn alignFrozen="right" [frozen]="true" class="actions-col">
           <div class="row-actions">
+            <p-button icon="pi pi-history" [text]="true" [rounded]="true" severity="secondary"
+              [pTooltip]="ui.ACTIONS.ACTIVITY" [ariaLabel]="ui.ACTIONS.ACTIVITY + ': ' + u.usuario"
+              routerLink="/administracion/auditoria" [queryParams]="{ usuarioId: u.usuarioId }" />
             <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary"
               [pTooltip]="ui.ACTIONS.PERMISSIONS" [attr.aria-label]="ui.ACTIONS.PERMISSIONS + ': ' + u.usuario"
               [disabled]="busyId() === u.usuarioId" (onClick)="openPermissions(u)" />

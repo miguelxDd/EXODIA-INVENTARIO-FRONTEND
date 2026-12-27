@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { API, AUTH_MESSAGES, type AppModule, type AppNavigationItem } from '@core/constants';
 import type { ApiResponse } from '@core/models';
 
+const DEFAULT_RETRY_SECONDS = 60;
 const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'ventas', 'facturacion'];
 
 interface SessionInfo {
@@ -27,6 +28,8 @@ interface ActiveSession {
   expiresAt: number;
 }
 
+type LoginError = { status?: number; headers?: HttpHeaders };
+
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly http = inject(HttpClient);
@@ -42,6 +45,7 @@ export class SessionService {
   readonly notice = signal('');
   readonly deniedNotice = signal('');
   readonly closing = signal(false);
+  readonly retryAt = signal(0);
 
   active(): ActiveSession | null {
     const session = this.current();
@@ -87,10 +91,20 @@ export class SessionService {
       return true;
     } catch (error) {
       if (token) await this.revoke(token);
-      const invalid = !token && (error as { status?: number })?.status === 401;
-      this.notice.set(invalid ? AUTH_MESSAGES.INVALID : AUTH_MESSAGES.UNAVAILABLE);
+      this.notice.set(this.loginFailure(error as LoginError, !token));
       return false;
     }
+  }
+
+  private loginFailure(error: LoginError | undefined, credentialsStep: boolean): string {
+    if (error?.status === 429) {
+      const header = Number(error.headers?.get('Retry-After'));
+      const seconds = header > 0 ? header : DEFAULT_RETRY_SECONDS;
+      this.retryAt.set(Date.now() + seconds * 1000);
+      return AUTH_MESSAGES.RATE_LIMITED(Math.ceil(seconds / 60));
+    }
+    if (error?.status === 503) return AUTH_MESSAGES.SERVICE_DOWN;
+    return credentialsStep && error?.status === 401 ? AUTH_MESSAGES.INVALID : AUTH_MESSAGES.UNAVAILABLE;
   }
 
   companies(): Promise<number[]> {

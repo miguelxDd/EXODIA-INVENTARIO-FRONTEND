@@ -37,5 +37,12 @@ export default [
     data: { navId: 'admin-users' },
     loadComponent: () => import('./usuarios/usuarios-page.component').then(m => m.UsuariosPageComponent),
   },
+  {
+    path: 'auditoria',
+    title: 'Auditoría de accesos | Exodia',
+    canMatch: [moduleGuard('administracion')],
+    data: { navId: 'admin-audit' },
+    loadComponent: () => import('./auditoria/auditoria-page.component').then(m => m.AuditoriaPageComponent),
+  },
   { path: '', redirectTo: 'empresa', pathMatch: 'full' as const },
 ] satisfies Routes;

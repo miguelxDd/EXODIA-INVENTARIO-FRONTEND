@@ -53,6 +53,10 @@ export const UI_MESSAGES = {
 } as const;
 
 export const AUTH_MESSAGES = {
+  RATE_LIMITED: (minutes: number) =>
+    `Demasiados intentos desde esta red. Espera ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} e inténtalo de nuevo.`,
+  RETRY_IN: (countdown: string) => `Podrás volver a intentarlo en ${countdown}.`,
+  SERVICE_DOWN: 'El servicio no está disponible en este momento. Tu sesión no se ha cerrado; inténtalo en unos segundos.',
   INVALID: 'Usuario o contraseña incorrectos. Revisa tus datos e intenta de nuevo.',
   DENIED: 'Tu cuenta no tiene módulos asignados en esta empresa. Solicita los permisos al administrador.',
   UNAVAILABLE: 'No se pudo verificar tu acceso. Vuelve a intentarlo en unos minutos.',

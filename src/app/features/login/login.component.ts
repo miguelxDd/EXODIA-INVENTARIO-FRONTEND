@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
+import { AUTH_MESSAGES } from '@core/constants';
 import { SessionService } from '@core/services/session.service';
 
 @Component({
@@ -23,13 +24,16 @@ import { SessionService } from '@core/services/session.service';
           <label for="password">Contraseña</label>
           <input pInputText id="password" type="password" formControlName="password"
             [readOnly]="loading()" autocomplete="current-password" required maxlength="256" />
-          @if (submitted() && form.invalid) {
+          @if (wait(); as blocked) {
+            <p-message severity="error" role="alert">{{ blocked.message }}</p-message>
+            <p class="countdown" aria-hidden="true">{{ blocked.countdown }}</p>
+          } @else if (submitted() && form.invalid) {
             <p-message severity="warn">Completa el usuario y la contraseña.</p-message>
           } @else if (auth.notice()) {
             <p-message severity="error" role="alert">{{ auth.notice() }}</p-message>
           }
           <p-button type="submit" label="Entrar" [fluid]="true" [loading]="loading()"
-            [disabled]="loading() || auth.closing()" />
+            [disabled]="loading() || auth.closing() || !!wait()" />
         </form>
       </section>
     </main>
@@ -51,6 +55,7 @@ import { SessionService } from '@core/services/session.service';
     label { font-size: .9rem; font-weight: 600; margin-top: .85rem; }
     input { width: 100%; min-height: 2.8rem; }
     p-button, p-message { margin-top: 1rem; }
+    .countdown { margin: 0; font-variant-numeric: tabular-nums; }
   `],
 })
 export class LoginComponent {
@@ -63,8 +68,36 @@ export class LoginComponent {
     password: ['', [Validators.required, Validators.maxLength(256)]],
   });
 
+  private readonly now = signal(Date.now());
+  protected readonly wait = computed(() => {
+    const seconds = Math.ceil((this.auth.retryAt() - this.now()) / 1000);
+    if (seconds <= 0) return null;
+    return {
+      message: AUTH_MESSAGES.RATE_LIMITED(Math.ceil(seconds / 60)),
+      countdown: AUTH_MESSAGES.RETRY_IN(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`),
+    };
+  });
+  private timer?: ReturnType<typeof setInterval>;
+
+  constructor() {
+    effect(() => {
+      const until = this.auth.retryAt();
+      clearInterval(this.timer);
+      this.now.set(Date.now());
+      if (until <= Date.now()) return;
+      this.timer = setInterval(() => {
+        this.now.set(Date.now());
+        if (Date.now() < until) return;
+        clearInterval(this.timer);
+        this.auth.retryAt.set(0);
+        this.auth.notice.set('');
+      }, 1000);
+    });
+    inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
+  }
+
   protected async submit(): Promise<void> {
-    if (this.loading() || this.auth.closing()) return;
+    if (this.loading() || this.auth.closing() || this.wait()) return;
     this.submitted.set(true);
     if (this.form.invalid) {
       this.form.markAllAsTouched();

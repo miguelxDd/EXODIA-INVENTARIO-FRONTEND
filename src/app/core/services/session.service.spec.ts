@@ -158,4 +158,35 @@ describe('Inventory sessions', () => {
     await result;
     expect(auth.notice()).toBe(AUTH_MESSAGES.LOGOUT_OFFLINE);
   });
+
+  it('should report the wait after too many attempts', async () => {
+    const result = auth.login('usuario', 'prueba');
+    requests.expectOne(API.ACCESS + '/login')
+      .flush({}, { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '150' } });
+
+    expect(await result).toBeFalse();
+    expect(auth.notice()).toBe(AUTH_MESSAGES.RATE_LIMITED(3));
+    expect(auth.retryAt()).toBeGreaterThan(Date.now() + 140_000);
+  });
+
+  it('should say the service is down on a 503 at login without touching the open session', async () => {
+    await login();
+    const result = auth.login('usuario', 'prueba', 9);
+    requests.expectOne(API.ACCESS + '/login').flush({}, { status: 503, statusText: 'Unavailable' });
+
+    expect(await result).toBeFalse();
+    expect(auth.notice()).toBe(AUTH_MESSAGES.SERVICE_DOWN);
+    expect(auth.active()?.token).toBe(token);
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should keep the session after a 503 on any protected request', async () => {
+    await login();
+    const response = firstValueFrom(http.get(stock)).catch(error => error.status);
+    requests.expectOne(stock).flush({}, { status: 503, statusText: 'Unavailable' });
+
+    expect(await response).toBe(503);
+    expect(auth.active()?.token).toBe(token);
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
 });
