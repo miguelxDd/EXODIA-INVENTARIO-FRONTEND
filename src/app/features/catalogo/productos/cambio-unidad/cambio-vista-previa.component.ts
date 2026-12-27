@@ -10,9 +10,7 @@ import {
 import { WarehouseCacheService } from '@core/services/warehouse-cache.service';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { CambioBloqueosComponent } from './cambio-bloqueos.component';
-import { equivalentPrice, shortUnit, summaryOf } from './cambio-unidad.utils';
-
-const money = (value: number) => formatQuantity(value, 2, 6);
+import { equivalentPrice, shortUnit, summaryOf, usdTotal, usdUnit } from './cambio-unidad.utils';
 
 @Component({
   selector: 'app-cambio-vista-previa',
@@ -158,10 +156,10 @@ export class CambioVistaPreviaComponent {
     return sales && this.ui.SALES_SUMMARY(sales.borradores, sales.preciosConservados, sales.promocionesConvertidas);
   });
 
-  readonly costBefore = computed(() => money(this.inventory()?.costoUnitarioAntes ?? 0));
-  readonly costAfter = computed(() => money(this.inventory()?.costoUnitarioDespues ?? 0));
-  readonly totalBefore = computed(() => money(this.inventory()?.valorTotalAntes ?? 0));
-  readonly totalAfter = computed(() => money(this.inventory()?.valorTotalDespues ?? 0));
+  readonly costBefore = computed(() => usdUnit(this.inventory()?.costoUnitarioAntes ?? 0));
+  readonly costAfter = computed(() => usdUnit(this.inventory()?.costoUnitarioDespues ?? 0));
+  readonly totalBefore = computed(() => usdTotal(this.inventory()?.valorTotalAntes ?? 0));
+  readonly totalAfter = computed(() => usdTotal(this.inventory()?.valorTotalDespues ?? 0));
 
   readonly containers = computed(() => (this.inventory()?.contenedores ?? []).map(c => ({
     code: c.codigoBarras,
@@ -183,7 +181,7 @@ export class CambioVistaPreviaComponent {
   readonly orderLines = computed(() => (this.purchases()?.ordenes ?? []).flatMap(order => order.lineas.map(line => ({
     orderId: order.ordenId,
     number: order.numero,
-    ordered: this.quantity(line.cantidad, line.unidadNombre),
+    ordered: this.quantity(line.cantidad, line.unidadNombre ?? this.oldUnit()),
     base: this.ui.ARROW(this.quantity(line.cantidadBaseAnterior, this.oldUnit()), this.quantity(line.cantidadBaseNueva, this.newUnit())),
     received: this.ui.ARROW(this.quantity(line.recibidaBaseAnterior, this.oldUnit()), this.quantity(line.recibidaBaseNueva, this.newUnit())),
   }))));
@@ -193,9 +191,9 @@ export class CambioVistaPreviaComponent {
     const perOldUnit = s.unidadCompraId === this.simulation().unidadAnteriorId;
     return {
       name: s.nombre,
-      cost: s.costo == null ? '—' : this.ui.PER(money(s.costo), unit),
+      cost: s.costo == null ? '—' : this.ui.PER(usdUnit(s.costo), unit),
       equivalent: s.costo != null && perOldUnit
-        ? this.ui.SUPPLIER_EQUIVALENT(money(equivalentPrice(s.costo, this.simulation().factor)), this.newUnit()) : null,
+        ? this.ui.SUPPLIER_EQUIVALENT(usdUnit(equivalentPrice(s.costo, this.simulation().factor)), this.newUnit()) : null,
     };
   }));
 

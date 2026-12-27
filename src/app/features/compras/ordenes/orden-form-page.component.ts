@@ -135,7 +135,8 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
           }
 
           <div formArrayName="lineas" class="lines">
-            @for (line of lines.controls; track line; let i = $index) {
+            @for (view of lineViews(); track view.line; let i = $index) {
+              @let line = view.line;
               <div class="line" [formGroupName]="i">
                 <app-form-field class="product" [label]="ui.PRODUCT" [for]="'oc-prod-' + i" [control]="line.controls.productoId">
                   <app-producto-picker formControlName="productoId" [inputId]="'oc-prod-' + i" />
@@ -144,7 +145,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
                   <label [for]="'oc-uni-' + i">{{ ui.UNIT }}</label>
                   @if (line.controls.productoId.value !== null) {
                     <app-unidad-picker [inputId]="'oc-uni-' + i" [productoId]="line.controls.productoId.value" uso="compra"
-                      [cantidad]="line.controls.cantidad.value" [initial]="initialOf(line)" (selectionChange)="onUnit(line, $event)" />
+                      [cantidad]="line.controls.cantidad.value" [initial]="view.initial" (selectionChange)="onUnit(line, $event)" />
                   } @else {
                     <input pInputText class="unit" [id]="'oc-uni-' + i" [value]="ui.UNIT_PENDING" readonly />
                   }
@@ -152,13 +153,13 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
                 <app-form-field [label]="ui.QUANTITY" [for]="'oc-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
                   <p-inputNumber [inputId]="'oc-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
                 </app-form-field>
-                <app-form-field [label]="priceLabel(line)" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
+                <app-form-field [label]="view.priceLabel" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
                   <p-inputNumber [inputId]="'oc-precio-' + i" formControlName="precioUnitario" [min]="0"
                     mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
                 </app-form-field>
                 <div class="form-field subtotal">
                   <span class="label">{{ ui.SUBTOTAL }}</span>
-                  <strong>{{ subtotals()[i] | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                  <strong>{{ view.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
                 </div>
                 <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                   [pTooltip]="ui.REMOVE_LINE" [ariaLabel]="ui.REMOVE_LINE + ' ' + (i + 1)" (onClick)="removeLine(i)" />
@@ -248,6 +249,19 @@ export class OrdenFormPageComponent {
   readonly subtotals = computed(() =>
     this.value().lineas.map(l => roundQuantity((l.cantidad ?? 0) * (l.precioUnitario ?? 0))));
   readonly total = computed(() => roundQuantity(this.subtotals().reduce((sum, s) => sum + s, 0)));
+  readonly lineViews = computed(() => {
+    const subtotals = this.subtotals();
+    const selections = this.selections();
+    return this.lines.controls.map((line, i) => {
+      const name = selections.get(line)?.nombre;
+      return {
+        line,
+        subtotal: subtotals[i],
+        initial: this.initialOptions.get(line) ?? null,
+        priceLabel: name ? this.ui.UNIT_PRICE_PER(name) : this.ui.UNIT_PRICE,
+      };
+    });
+  });
 
   private readonly selections = signal<ReadonlyMap<LineForm, UnidadSeleccion | null>>(new Map());
   private readonly initialOptions = new WeakMap<LineForm, OpcionUnidad>();
@@ -265,18 +279,11 @@ export class OrdenFormPageComponent {
 
   addLine(): void { this.lines.push(this.watched(newLine())); }
 
-  initialOf(line: LineForm): OpcionUnidad | null { return this.initialOptions.get(line) ?? null; }
-
   onUnit(line: LineForm, selection: UnidadSeleccion | null): void {
     this.selections.update(current => new Map(current).set(line, selection));
     if (!selection) return;
     line.controls.unidadId.setValue(selection.unidadId ?? null);
     line.controls.presentacionId.setValue(selection.presentacionId ?? null);
-  }
-
-  priceLabel(line: LineForm): string {
-    const name = this.selections().get(line)?.nombre;
-    return name ? this.ui.UNIT_PRICE_PER(name) : this.ui.UNIT_PRICE;
   }
 
   private useOption(line: LineForm, option: OpcionUnidad | null): void {

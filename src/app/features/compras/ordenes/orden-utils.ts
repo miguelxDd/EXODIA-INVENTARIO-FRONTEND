@@ -29,7 +29,7 @@ export interface PendingSummary {
   // Total in the base unit; null when the pending lines do not share one.
   readonly quantity: number | null;
   readonly unitName: string | null;
-  // Product whose base unit names the total, when no pending line was captured in it.
+  // Product whose base unit names the total, when no pending line brings that name.
   readonly productoId: number | null;
 }
 
@@ -43,7 +43,7 @@ export function summarizePending(lines: readonly LineaOrdenCompra[]): PendingSum
     lines: pending.length,
     quantity: pending.reduce((sum, line) => roundQuantity(sum + (known ? line.saldoBase ?? line.saldo : line.saldo)), 0),
     unitName,
-    productoId: unitName === null && known ? pending[0].productoId : null,
+    productoId: unitName === null ? pending[0].productoId : null,
   };
 }
 

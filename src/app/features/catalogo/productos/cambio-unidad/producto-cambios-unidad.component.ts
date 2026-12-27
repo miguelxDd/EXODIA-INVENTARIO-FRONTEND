@@ -37,17 +37,21 @@ import { canChangeBaseUnit, isOpenChange, shortUnit } from './cambio-unidad.util
       <p-table [value]="rows()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
         <ng-template #header>
           <tr>
-            <th>{{ ui.HISTORY_COLUMNS.DATE }}</th><th>{{ ui.HISTORY_COLUMNS.CHANGE }}</th>
-            <th>{{ ui.HISTORY_COLUMNS.FACTOR }}</th><th>{{ ui.HISTORY_COLUMNS.STATE }}</th>
+            <th>{{ ui.HISTORY_COLUMNS.DATE }}</th><th class="wide-only">{{ ui.HISTORY_COLUMNS.CHANGE }}</th>
+            <th class="wide-only">{{ ui.HISTORY_COLUMNS.FACTOR }}</th><th class="wide-only">{{ ui.HISTORY_COLUMNS.STATE }}</th>
             <th><span class="sr-only">{{ common.ACTIONS }}</span></th>
           </tr>
         </ng-template>
         <ng-template #body let-row>
           <tr>
-            <td>{{ row.date | date: 'dd/MM/yyyy HH:mm' }}</td>
-            <td>{{ row.change }}</td>
-            <td>{{ row.factor }}</td>
-            <td><p-tag [value]="row.state" [severity]="row.severity" /></td>
+            <td>{{ row.date | date: 'dd/MM/yyyy HH:mm' }}
+              <span class="narrow-only">{{ row.change }}</span>
+              <small class="narrow-only muted">{{ row.factor }}</small>
+              <p-tag class="narrow-only" [value]="row.state" [severity]="row.severity" />
+            </td>
+            <td class="wide-only">{{ row.change }}</td>
+            <td class="wide-only">{{ row.factor }}</td>
+            <td class="wide-only"><p-tag [value]="row.state" [severity]="row.severity" /></td>
             <td><a [routerLink]="wizard()" [queryParams]="{ cambio: row.id }"
               [attr.aria-label]="ui.HISTORY_OPEN_ARIA((row.date | date: 'dd/MM/yyyy HH:mm') ?? '')">{{ ui.HISTORY_OPEN }}</a></td>
           </tr>
@@ -61,6 +65,12 @@ import { canChangeBaseUnit, isOpenChange, shortUnit } from './cambio-unidad.util
     a[pButton] { text-decoration: none; }
     .start { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
     td a, p-message a { color: var(--p-primary-color); margin-left: 0.5rem; }
+    .muted { color: var(--p-text-muted-color); }
+    .narrow-only { display: none; }
+    @media (max-width: 900px) {
+      .narrow-only { display: block; width: fit-content; }
+      .wide-only { display: none; }
+    }
   `,
 })
 export class ProductoCambiosUnidadComponent {

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import ExodiaPreset from '../../../../theme/exodia-preset';
 import { CambioUnidadResponse, SimulacionCambioResponse } from '@core/models';
 import { CambioUnidadService, ProductoService, SessionService, UnidadService } from '@core/services';
@@ -65,7 +65,13 @@ describe('CambioUnidadPageComponent', () => {
     settle();
   };
 
+  let version: number;
+  const button = (label: string) => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+    .find(b => b.textContent?.includes(label))!;
+  const focused = () => document.activeElement?.textContent?.trim();
+
   beforeEach(() => {
+    version = 4;
     modules = ['catalogo', 'inventario', 'ventas', 'compras'];
     changes = jasmine.createSpyObj<CambioUnidadService>('CambioUnidadService',
       ['simular', 'crear', 'delProducto', 'obtener', 'reanudar', 'cancelar', 'numeroInventario']);
@@ -80,7 +86,7 @@ describe('CambioUnidadPageComponent', () => {
         provideNoopAnimations(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }), queryParamMap: convertToParamMap({}) } } },
         { provide: CambioUnidadService, useValue: changes },
-        { provide: ProductoService, useValue: { obtenerPorId: () => of({ id: 2, sku: 'CLAV-2', nombre: 'Clavos', unidadBaseId: 3, version: 4, tipo: 'SIMPLE' }) } },
+        { provide: ProductoService, useValue: { obtenerPorId: () => of({ id: 2, sku: 'CLAV-2', nombre: 'Clavos', unidadBaseId: 3, version, tipo: 'SIMPLE' }) } },
         { provide: UnidadService, useValue: { listar: () => of(UNITS) } },
         { provide: VentaService, useValue: { precios: () => of({ contenido: [{ unidadId: 3, precio: 2.1, incluyeIva: false, vigenteDesde: '2020-01-01', vigenteHasta: null }] }) } },
         { provide: SessionService, useValue: { isAdmin: () => true, can: (m: string) => modules.includes(m), companyId: () => 1 } },
@@ -216,5 +222,93 @@ describe('CambioUnidadPageComponent', () => {
     settle();
     expect(changes.reanudar).toHaveBeenCalledWith('c-1');
     expect(text()).toContain('La unidad base se cambió en todos los servicios.');
+  }));
+
+  it('should move the focus to the heading of each step', fakeAsync(() => {
+    create();
+    preview();
+    expect(focused()).toBe('Paso 2 de 5: Vista previa');
+    button('Continuar').click();
+    settle();
+    expect(focused()).toBe('Paso 3 de 5: Precios y kits');
+    button('Atrás').click();
+    settle();
+    expect(focused()).toBe('Paso 2 de 5: Vista previa');
+  }));
+
+  it('should block continuing on a stale preview until it is simulated again', fakeAsync(() => {
+    create();
+    preview();
+    changes.simular.and.returnValue(throwError(() => ({ status: 503, error: { mensaje: 'Compras no responde' } })));
+    button('Volver a revisar').click();
+    settle();
+    expect(text()).toContain('Compras no responde La vista previa quedó desactualizada');
+    expect(button('Continuar').disabled).toBeTrue();
+    changes.simular.and.returnValue(of(SIMULATION));
+    button('Volver a revisar').click();
+    settle();
+    expect(text()).not.toContain('desactualizada');
+    expect(button('Continuar').disabled).toBeFalse();
+  }));
+
+  const running = () => throwError(() => ({ status: 409, error: { mensaje: 'El cambio se está ejecutando' } }));
+
+  it('should show the progress of the running change behind a bare 409', fakeAsync(() => {
+    changes.crear.and.returnValue(running());
+    create();
+    fillUntilConfirm();
+    changes.delProducto.and.returnValue(of([change('APLICANDO_INVENTARIO')]));
+    version = 5;
+    page.confirm();
+    settle();
+    expect(page.step()).toBe(5);
+  }));
+
+  it('should keep the key on a bare 409 while the product version is the same', fakeAsync(() => {
+    changes.crear.and.returnValue(running());
+    create();
+    fillUntilConfirm();
+    page.confirm();
+    page.confirm();
+    settle();
+    expect(page.step()).toBe(4);
+    expect(text()).toContain('El cambio se está ejecutando');
+    expect(changes.crear.calls.argsFor(0)[2]).toBe(changes.crear.calls.argsFor(1)[2]);
+  }));
+
+  it('should start over with a new key when the product version changed', fakeAsync(() => {
+    changes.crear.and.returnValue(running());
+    create();
+    fillUntilConfirm();
+    version = 5;
+    page.confirm();
+    settle();
+    expect(page.step()).toBe(1);
+    expect(text()).toContain('se modificaron mientras tanto');
+    preview(1);
+    page.targetForm.controls.factor.setValue(100);
+    preview(9);
+    page.review();
+    page.confirmForm.controls.sku.setValue('CLAV-2');
+    page.confirm();
+    settle();
+    expect(changes.crear.calls.argsFor(1)[2]).not.toBe(changes.crear.calls.argsFor(0)[2]);
+  }));
+
+  it('should announce the state in a region without buttons', fakeAsync(() => {
+    changes.delProducto.and.returnValue(of([change('INVENTARIO_APLICADO')]));
+    const answer = new Subject<CambioUnidadResponse>();
+    changes.reanudar.and.returnValue(answer);
+    create();
+    const region = () => (fixture.nativeElement as HTMLElement).querySelector('app-cambio-progreso .live')!;
+    expect(region().getAttribute('role')).toBe('status');
+    expect(region().textContent).toContain('Inventario convertido');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[aria-live] button, [role="status"] button')).toBeNull();
+    page.resume();
+    settle();
+    expect(region().textContent).toContain('Reanudando…');
+    answer.next(change('COMPLETADO'));
+    settle();
+    expect(region().textContent).toContain('Completado');
   }));
 });

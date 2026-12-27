@@ -26,12 +26,13 @@ const STEP_SEVERITY: Readonly<Record<EstadoPasoCambio, Severity>> = {
   imports: [ButtonModule, MessageModule, TagModule, LabelPreviewDialogComponent, CambioBloqueosComponent],
   template: `
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
-    <section class="surface-panel" aria-live="polite">
+    <section class="surface-panel">
       <div class="heading">
         <h2>{{ ui.PROGRESS_TITLE(from(), to()) }}</h2>
         <p-tag [value]="ui.STATES[change().estado]" [severity]="severity()" />
       </div>
       <p class="muted">{{ factorText() }}</p>
+      <p class="live muted" role="status">{{ liveText() }}</p>
       <p-message [severity]="status().severity" [text]="status().text" />
       @if (change().error) { <p-message severity="error" [text]="change().error!" /> }
       @if (number()) { <p><strong>{{ ui.DOCUMENT(number()!) }}</strong></p> }
@@ -95,6 +96,7 @@ const STEP_SEVERITY: Readonly<Record<EstadoPasoCambio, Severity>> = {
     .service { font-weight: 600; flex: 0 0 6rem; }
     .labels { list-style: none; margin: 0; padding: 0; }
     .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+    .live { font-size: 0.85rem; }
     .muted { color: var(--p-text-muted-color); }
   `,
 })
@@ -106,6 +108,7 @@ export class CambioProgresoComponent {
   readonly to = input.required<string>();
   readonly number = input<string | null>(null);
   readonly busy = input(false);
+  readonly resuming = input(false);
   readonly canAct = input(false);
   readonly resume = output<void>();
   readonly cancel = output<void>();
@@ -123,6 +126,8 @@ export class CambioProgresoComponent {
     const state = this.change().estado;
     return state === 'COMPLETADO' ? 'success' : state === 'CANCELADO' ? 'danger' : 'warn';
   });
+  readonly liveText = computed(() =>
+    this.resuming() ? this.ui.RESUMING : this.ui.LIVE_STATE(this.ui.STATES[this.change().estado]));
   readonly status = computed(() => {
     const change = this.change();
     if (change.estado === 'COMPLETADO') return { severity: 'success' as const, text: this.ui.COMPLETED };

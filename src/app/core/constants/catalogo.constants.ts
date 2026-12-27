@@ -282,6 +282,9 @@ export const CATALOGO_UI = {
     BACK: 'Atrás',
     CONTINUE: 'Continuar',
     STEPS: ['Destino', 'Vista previa', 'Precios y kits', 'Confirmar', 'Progreso'],
+    STEP_HEADING: (step: number, total: number, title: string) => `Paso ${step} de ${total}: ${title}`,
+    STALE_PREVIEW: (error: string) =>
+      `${error} La vista previa quedó desactualizada: pulsa «Volver a revisar» antes de continuar.`,
     FORBIDDEN_TITLE: 'No tienes permiso para cambiar la unidad base',
     FORBIDDEN_BODY: 'Se necesita un administrador de la empresa con los módulos de Catálogo, Inventario, Ventas y Compras.',
     LOAD_ERROR: 'No se pudo cargar el producto. Revisa tu conexión e inténtalo de nuevo.',
@@ -403,6 +406,8 @@ export const CATALOGO_UI = {
     LABEL: 'Ver etiqueta',
     LABEL_TITLE: (code: string) => `Etiqueta · ${code}`,
     RESUME: 'Reanudar',
+    RESUMING: 'Reanudando…',
+    LIVE_STATE: (state: string) => `Estado del cambio: ${state}`,
     CANCEL_CHANGE: 'Cancelar cambio',
     CANCEL_CONFIRM_TITLE: 'Cancelar el cambio de unidad',
     CANCEL_CONFIRM: 'No se aplicará nada y el producto quedará como estaba. ¿Cancelar el cambio?',

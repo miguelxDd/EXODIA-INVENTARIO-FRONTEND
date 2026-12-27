@@ -222,7 +222,8 @@ export class VentasListPageComponent {
     const wanted = this.scannedNumber.toLowerCase();
     this.scannedNumber = '';
     const exact = found.filter(sale => sale.numero.toLowerCase() === wanted);
-    if (exact.length === 1) this.open(exact[0].id);
+    // Replaces the ?numero= entry: going back to it would open the sale again.
+    if (exact.length === 1) void this.router.navigate(['/ventas/ventas', exact[0].id], { replaceUrl: true });
   }
 
   prices(): void { void this.router.navigate(['/ventas/precios']); }

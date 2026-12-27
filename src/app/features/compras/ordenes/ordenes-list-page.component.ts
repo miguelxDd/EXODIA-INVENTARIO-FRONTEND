@@ -243,7 +243,8 @@ export class OrdenesListPageComponent {
     if (!this.autoOpen) { return; }
     this.autoOpen = false;
     const exact = found.filter(o => o.numero.toLowerCase() === this.numberFilter().toLowerCase());
-    if (exact.length === 1) { this.open(exact[0].id); }
+    // Replaces the ?numero= entry: going back to it would open the order again.
+    if (exact.length === 1) { void this.router.navigate(['/compras/ordenes', exact[0].id], { replaceUrl: true }); }
   }
 
   create(): void { void this.router.navigate(['/compras/ordenes/nueva']); }

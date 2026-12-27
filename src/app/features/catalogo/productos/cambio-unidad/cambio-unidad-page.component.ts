@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -27,13 +29,12 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { CambioProgresoComponent } from './cambio-progreso.component';
 import {
-  canChangeBaseUnit, equivalentPrice, isOpenChange, localDate, shortUnit, summaryOf, universalFactor,
+  canChangeBaseUnit, equivalentPrice, isOpenChange, localDate, shortUnit, summaryOf, universalFactor, usdTotal, usdUnit,
 } from './cambio-unidad.utils';
 import { CambioVistaPreviaComponent } from './cambio-vista-previa.component';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
-const money = (value: number) => formatQuantity(value, 2, 6);
 const kitDecimals = (unit: UnidadResponse | undefined) => Math.min(unit?.decimales ?? 6, 6);
 
 @Component({
@@ -75,7 +76,7 @@ const kitDecimals = (unit: UnidadResponse | undefined) => Math.min(unit?.decimal
           }
         </p-step-list>
       </p-stepper>
-      <p class="step-caption" aria-hidden="true">{{ ui.STEPS[step() - 1] }}</p>
+      <h2 class="step-heading" tabindex="-1" #stepHeading>{{ stepTitle() }}</h2>
 
       @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
 
@@ -109,11 +110,12 @@ const kitDecimals = (unit: UnidadResponse | undefined) => Math.min(unit?.decimal
         @case (2) {
           @if (simulation(); as sim) {
             <app-cambio-vista-previa [simulation]="sim" [units]="units()" />
+            @if (reviewError()) { <p-message class="review-error" severity="error" [text]="reviewError()!" /> }
             <div class="actions">
-              <p-button [label]="ui.BACK" severity="secondary" [text]="true" (onClick)="step.set(1)" />
+              <p-button [label]="ui.BACK" severity="secondary" [text]="true" (onClick)="goTo(1)" />
               <p-button [label]="ui.REVIEW_AGAIN" icon="pi pi-refresh" severity="secondary" [loading]="busy()" (onClick)="simulate()" />
               <p-button [label]="ui.CONTINUE" icon="pi pi-arrow-right" iconPos="right"
-                [disabled]="busy() || sim.bloqueos.length > 0" (onClick)="step.set(3)" />
+                [disabled]="busy() || !!reviewError() || sim.bloqueos.length > 0" (onClick)="goTo(3)" />
             </div>
           }
         }
@@ -157,7 +159,7 @@ const kitDecimals = (unit: UnidadResponse | undefined) => Math.min(unit?.decimal
               </app-form-field>
             </section>
             <div class="actions">
-              <p-button type="button" [label]="ui.BACK" severity="secondary" [text]="true" (onClick)="step.set(2)" />
+              <p-button type="button" [label]="ui.BACK" severity="secondary" [text]="true" (onClick)="goTo(2)" />
               <p-button type="submit" [label]="ui.CONTINUE" icon="pi pi-arrow-right" iconPos="right" />
             </div>
           </form>
@@ -175,15 +177,16 @@ const kitDecimals = (unit: UnidadResponse | undefined) => Math.min(unit?.decimal
             @if (typedSku() && !skuMatches()) { <small class="muted">{{ ui.CONFIRM_MISMATCH }}</small> }
             @if (busy()) { <p class="muted" role="status">{{ ui.EXECUTING }}</p> }
             <div class="actions">
-              <p-button type="button" [label]="ui.BACK" severity="secondary" [text]="true" [disabled]="busy()" (onClick)="step.set(3)" />
+              <p-button type="button" [label]="ui.BACK" severity="secondary" [text]="true" [disabled]="busy()" (onClick)="goTo(3)" />
               <p-button type="submit" [label]="ui.CONFIRM" severity="danger" [loading]="busy()" [disabled]="!skuMatches()" />
             </div>
           </form>
         }
         @case (5) {
           @if (change(); as current) {
-            <app-cambio-progreso [change]="current" [from]="unitName(current.unidadAnteriorId)" [to]="unitName(current.unidadNuevaId)"
-              [number]="documentNumber()" [busy]="busy()" [canAct]="canChange()" (resume)="resume()" (cancel)="askCancel()"
+            <app-cambio-progreso [change]="current" [from]="progressUnits().from" [to]="progressUnits().to"
+              [number]="documentNumber()" [busy]="busy()" [resuming]="resuming()" [canAct]="canChange()" (resume)="resume()"
+              (cancel)="askCancel()"
               (refresh)="refresh()" (restart)="restart()" />
           }
         }
@@ -199,14 +202,13 @@ const kitDecimals = (unit: UnidadResponse | undefined) => Math.min(unit?.decimal
     .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
     .phrase { font-size: 1.1rem; }
     .muted { color: var(--p-text-muted-color); }
-    .step-caption { display: none; font-weight: 600; }
+    .step-heading { margin: 0; }
     dl { margin: 0; }
     dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--p-content-border-color); }
     dt { color: var(--p-text-muted-color); }
     dd { margin: 0; font-weight: 600; }
     @media (max-width: 767px) {
       .step-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      .step-caption { display: block; }
     }
   `,
 })
@@ -234,6 +236,11 @@ export class CambioUnidadPageComponent {
   readonly loadError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
+  readonly resuming = signal(false);
+  readonly reviewError = signal<string | null>(null);
+  private readonly stepHeading = viewChild<ElementRef<HTMLElement>>('stepHeading');
+  private focusAfterLoad = false;
+  readonly stepTitle = computed(() => this.ui.STEP_HEADING(this.step(), this.ui.STEPS.length, this.ui.STEPS[this.step() - 1]));
   readonly product = signal<ProductoResponse | null>(null);
   readonly units = signal<UnidadResponse[]>([]);
   readonly simulation = signal<SimulacionCambioResponse | null>(null);
@@ -281,6 +288,10 @@ export class CambioUnidadPageComponent {
       : this.ui.PHRASE(this.short(this.currentUnit()), formatQuantity(factor), this.short(this.targetUnit()));
   });
 
+  readonly progressUnits = computed(() => {
+    const change = this.change();
+    return { from: this.unitName(change?.unidadAnteriorId), to: this.unitName(change?.unidadNuevaId) };
+  });
   readonly newUnit = computed(() => this.unitName(this.simulation()?.unidadNuevaId));
   private readonly oldUnit = computed(() => this.unitName(this.simulation()?.unidadAnteriorId));
   readonly newDecimals = computed(() => kitDecimals(this.unitById().get(this.simulation()?.unidadNuevaId ?? 0)));
@@ -290,11 +301,11 @@ export class CambioUnidadPageComponent {
     const simulation = this.simulation();
     return price && simulation ? equivalentPrice(price.precio, simulation.factor) : null;
   });
-  readonly suggestionLabel = computed(() => this.ui.USE_EQUIVALENT(money(this.suggestion() ?? 0)));
+  readonly suggestionLabel = computed(() => this.ui.USE_EQUIVALENT(usdUnit(this.suggestion() ?? 0)));
   readonly currentPriceText = computed(() => {
     const price = this.currentPrice();
     return price
-      ? this.ui.CURRENT_PRICE(money(price.precio), this.oldUnit(), price.incluyeIva ? this.ui.WITH_VAT : this.ui.WITHOUT_VAT)
+      ? this.ui.CURRENT_PRICE(usdUnit(price.precio), this.oldUnit(), price.incluyeIva ? this.ui.WITH_VAT : this.ui.WITHOUT_VAT)
       : this.ui.NO_CURRENT_PRICE;
   });
   readonly kitRows = computed(() => (this.simulation()?.kits ?? []).map(kit => ({
@@ -315,6 +326,7 @@ export class CambioUnidadPageComponent {
       if (this.needsFactor()) factor.enable(); else factor.disable();
       this.simulation.set(null);
       this.error.set(null);
+      this.reviewError.set(null);
     });
     this.load();
   }
@@ -328,12 +340,15 @@ export class CambioUnidadPageComponent {
     });
   }
 
-  unitName(id: number | undefined): string {
-    return this.short(this.unitById().get(id ?? 0) ?? null);
+  goTo(step: number): void {
+    if (step === this.step()) return;
+    this.step.set(step);
+    this.focusStep();
   }
 
   simulate(): void {
     this.error.set(null);
+    this.reviewError.set(null);
     if (this.targetForm.invalid) {
       this.targetForm.markAllAsTouched();
       focusFirstError(this.injector);
@@ -351,7 +366,12 @@ export class CambioUnidadPageComponent {
           queryParams: { unidad: request.unidadNuevaId, factor: request.factor ?? null }, queryParamsHandling: 'merge',
         });
       },
-      error: (err: ApiError) => { this.busy.set(false); this.error.set(this.message(err, this.ui.SIMULATION_ERROR)); },
+      error: (err: ApiError) => {
+        this.busy.set(false);
+        const message = this.message(err, this.ui.SIMULATION_ERROR);
+        if (this.step() === 2) this.reviewError.set(this.ui.STALE_PREVIEW(message));
+        else this.error.set(message);
+      },
     });
   }
 
@@ -370,16 +390,16 @@ export class CambioUnidadPageComponent {
     const { precio, incluyeIva, nombre } = this.detailForm.getRawValue();
     const inventory = summaryOf<ResumenCambioInventario>(simulation.participantes, 'inventario');
     const price = precio == null ? this.ui.SUMMARY_NO_PRICE
-      : `${this.ui.PER(money(precio), this.newUnit())} ${incluyeIva ? this.ui.WITH_VAT : this.ui.WITHOUT_VAT}`;
+      : `${this.ui.PER(usdUnit(precio), this.newUnit())} ${incluyeIva ? this.ui.WITH_VAT : this.ui.WITHOUT_VAT}`;
     this.summary.set([
       { label: this.ui.SUMMARY_FACTOR, value: this.ui.PHRASE(this.oldUnit(), formatQuantity(simulation.factor), this.newUnit()) },
       { label: this.ui.SUMMARY_CONTAINERS, value: String(inventory?.contenedores.length ?? 0) },
-      { label: this.ui.TOTAL_VALUE, value: money(inventory?.valorTotalAntes ?? 0) },
+      { label: this.ui.TOTAL_VALUE, value: usdTotal(inventory?.valorTotalAntes ?? 0) },
       { label: this.ui.SUMMARY_PRICE, value: price },
       ...(nombre.trim() ? [{ label: this.ui.SUMMARY_NAME, value: nombre.trim() }] : []),
     ]);
     this.confirmForm.reset();
-    this.step.set(4);
+    this.goTo(4);
   }
 
   confirm(): void {
@@ -395,6 +415,7 @@ export class CambioUnidadPageComponent {
   }
 
   resume(): void {
+    this.resuming.set(true);
     this.act(this.changes.reanudar(this.change()!.id));
   }
 
@@ -419,6 +440,7 @@ export class CambioUnidadPageComponent {
     this.error.set(null);
     this.submission.reset();
     this.step.set(1);
+    this.focusAfterLoad = true;
     void this.router.navigate([], { relativeTo: this.route, replaceUrl: true, queryParams: {} });
     this.load();
   }
@@ -427,15 +449,24 @@ export class CambioUnidadPageComponent {
     this.error.set(null);
     this.busy.set(true);
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: change => { this.busy.set(false); this.showChange(change); },
+      next: change => { this.settleAction(); this.showChange(change); },
       error: (err: ApiError) => {
-        this.busy.set(false);
+        this.settleAction();
         this.error.set(this.message(err, this.ui.ACTION_ERROR));
         const card = this.cardOf(err);
         if (card) this.showChange(card);
         else this.reloadChange();
       },
     });
+  }
+
+  private settleAction(): void {
+    this.busy.set(false);
+    this.resuming.set(false);
+  }
+
+  private focusStep(): void {
+    afterNextRender(() => this.stepHeading()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private reloadChange(): void {
@@ -450,42 +481,49 @@ export class CambioUnidadPageComponent {
     const card = this.cardOf(err);
     const blockers = (err.error?.datos as { bloqueos?: BloqueoCambio[] } | undefined)?.bloqueos;
     if (card) {
-      this.busy.set(false);
-      this.error.set(this.message(err, this.ui.CREATE_ERROR));
+      this.showCreateError(err);
       this.showChange(card);
     } else if (blockers?.length) {
-      this.busy.set(false);
-      this.error.set(this.message(err, this.ui.CREATE_ERROR));
+      this.showCreateError(err);
       this.simulation.update(current => current && { ...current, bloqueos: blockers });
-      this.step.set(2);
+      this.goTo(2);
     } else if (err.status === 409) {
-      this.busy.set(false);
-      this.submission.reset();
-      this.error.set(`${this.message(err, this.ui.CREATE_ERROR)} ${this.ui.VERSION_CONFLICT}`);
-      this.step.set(1);
-      this.reloadProduct();
+      // Also the answer while the change is still running, so it is not yet a version conflict.
+      this.recover(err, () => this.checkVersion(err));
     } else {
-      this.recover(err);
+      this.recover(err, () => this.showCreateError(err));
     }
   }
 
-  // The answer was lost (network, 5xx): the change may exist, so it is looked up before offering a retry.
-  private recover(err: ApiError): void {
-    const fail = () => { this.busy.set(false); this.error.set(this.message(err, this.ui.CREATE_ERROR)); };
+  private showCreateError(err: ApiError): void {
+    this.busy.set(false);
+    this.error.set(this.message(err, this.ui.CREATE_ERROR));
+  }
+
+  // The answer was lost (network, 5xx) or refused: the change may exist, so it is looked up before offering a retry.
+  private recover(err: ApiError, none: () => void): void {
     this.changes.delProducto(this.productId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         const open = list.find(isOpenChange);
-        fail();
-        if (open) this.showChange(open);
+        if (!open) return none();
+        this.showCreateError(err);
+        this.showChange(open);
       },
-      error: fail,
+      error: () => this.showCreateError(err),
     });
   }
 
-  private reloadProduct(): void {
+  private checkVersion(err: ApiError): void {
     this.products.obtenerPorId(this.productId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: product => this.product.set(product),
-      error: (err: ApiError) => this.failLoad(err),
+      next: product => {
+        this.showCreateError(err);
+        if (product.version === this.product()!.version) return;
+        this.product.set(product);
+        this.submission.reset();
+        this.error.update(message => `${message} ${this.ui.VERSION_CONFLICT}`);
+        this.goTo(1);
+      },
+      error: () => this.showCreateError(err),
     });
   }
 
@@ -504,6 +542,8 @@ export class CambioUnidadPageComponent {
       next: result => {
         const change = Array.isArray(result) ? result.find(isOpenChange) : result;
         this.loading.set(false);
+        if (this.focusAfterLoad) this.focusStep();
+        this.focusAfterLoad = false;
         if (change) this.showChange(change);
         else this.restoreTarget();
       },
@@ -531,7 +571,7 @@ export class CambioUnidadPageComponent {
       ])] as const);
     this.detailForm.setControl('kits', new FormGroup<Record<string, FormControl<number | null>>>(Object.fromEntries(controls)));
     this.simulation.set(simulation);
-    this.step.set(2);
+    this.goTo(2);
     this.loadPrice(simulation.unidadAnteriorId);
   }
 
@@ -555,7 +595,7 @@ export class CambioUnidadPageComponent {
 
   private showChange(change: CambioUnidadResponse): void {
     this.change.set(change);
-    this.step.set(5);
+    this.goTo(5);
     // A cancelled change keeps its key bound to the failure; the next attempt is a new command.
     if (change.estado === 'CANCELADO') this.submission.reset();
     void this.router.navigate([], { relativeTo: this.route, replaceUrl: true, queryParams: { cambio: change.id } });
@@ -602,6 +642,10 @@ export class CambioUnidadPageComponent {
   private message(err: ApiError, fallback: string): string {
     const message: unknown = err.error?.mensaje;
     return typeof message === 'string' ? message : err.userMessage ?? fallback;
+  }
+
+  private unitName(id: number | undefined): string {
+    return this.short(this.unitById().get(id ?? 0) ?? null);
   }
 
   private short(unit: UnidadResponse | null): string {

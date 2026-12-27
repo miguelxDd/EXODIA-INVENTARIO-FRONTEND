@@ -1,3 +1,4 @@
+import { formatQuantity } from '@core/utils/format-quantity';
 import { BloqueoCambio, CambioUnidadResponse, ParticipanteCambio, UnidadResponse } from '@core/models';
 import { SessionService } from '@core/services';
 
@@ -63,3 +64,6 @@ export function blockerTarget(blocker: BloqueoCambio): BlockerTarget | null {
   if (blocker.codigo === 'DOCUMENTO_PENDIENTE' && !/^REC/i.test(reference)) section = ['/operaciones', 'ajustes'];
   return { commands: section, lookup: reference || undefined };
 }
+
+export const usdUnit = (value: number): string => `$${formatQuantity(value, 2, 6)}`;
+export const usdTotal = (value: number): string => `$${formatQuantity(value, 2, 2)}`;

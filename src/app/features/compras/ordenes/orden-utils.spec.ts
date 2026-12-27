@@ -25,4 +25,11 @@ describe('summarizePending', () => {
   it('ignores received lines', () => {
     expect(pendingText(summarizePending([line({ saldo: 0, saldoBase: 0 })]), null)).toBe('Sin saldo');
   });
+
+  it('takes the unit of a line older than the units from its product', () => {
+    const old = line({ unidadBaseId: undefined, unidadNombre: null, factor: undefined, saldo: 15, saldoBase: undefined });
+    const summary = summarizePending([old]);
+    expect(summary.productoId).toBe(9);
+    expect(pendingText(summary, 'Unidad')).toBe('15 Unidad');
+  });
 });

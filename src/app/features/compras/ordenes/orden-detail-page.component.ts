@@ -13,9 +13,9 @@ import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
 import { CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
-import { LineaOrdenCompra, OrdenCompra, RecepcionResponse } from '@core/models';
+import { OrdenCompra, RecepcionResponse } from '@core/models';
 import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
-import { CantidadCapturada, baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
+import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from './iso-date.pipe';
@@ -89,7 +89,7 @@ import { UiError, pendingText, summarizePending } from './orden-utils';
 
         <section aria-labelledby="oc-det-lines">
           <h2 id="oc-det-lines">{{ ui.LINES }}</h2>
-          <p-table [value]="o.lineas" styleClass="p-datatable-sm" [scrollable]="true">
+          <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
             <ng-template #header>
               <tr>
                 <th>{{ ui.COLUMNS.PRODUCT }}</th>
@@ -103,18 +103,18 @@ import { UiError, pendingText, summarizePending } from './orden-utils';
             <ng-template #body let-line>
               <tr>
                 <td><app-producto-label [id]="line.productoId" /></td>
-                <td class="num">{{ quantityText(line.cantidad, line.unidadNombre) }}
-                  @if (equivalence(line, line.cantidadBase); as text) { <small class="muted base">{{ text }}</small> }
+                <td class="num">{{ line.ordered }}
+                  @if (line.orderedBase) { <small class="muted base">{{ line.orderedBase }}</small> }
                 </td>
-                <td class="num">{{ quantityText(line.cantidadRecibida, line.unidadNombre) }}
-                  @if (equivalence(line, line.recibidaBase); as text) { <small class="muted base">{{ text }}</small> }
+                <td class="num">{{ line.received }}
+                  @if (line.receivedBase) { <small class="muted base">{{ line.receivedBase }}</small> }
                 </td>
-                <td class="num"><strong>{{ quantityText(line.saldo, line.unidadNombre) }}</strong>
-                  @if (equivalence(line, line.saldoBase); as text) { <small class="muted base">{{ text }}</small> }
+                <td class="num"><strong>{{ line.balance }}</strong>
+                  @if (line.balanceBase) { <small class="muted base">{{ line.balanceBase }}</small> }
                 </td>
                 <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}
                   @if (line.factor && line.factor !== 1) {
-                    <small class="muted base">{{ ui.COLUMNS.PRICE_PER_BASE((line.precioBase | currency: 'USD' : 'symbol' : '1.2-6') ?? '', units.baseName(line.productoId) ?? baseFallback) }}</small>
+                    <small class="muted base">{{ ui.COLUMNS.PRICE_PER_BASE((line.precioBase | currency: 'USD' : 'symbol' : '1.2-6') ?? '', line.baseName) }}</small>
                   }
                 </td>
                 <td class="num">{{ line.cantidad * line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
@@ -155,8 +155,6 @@ export class OrdenDetailPageComponent {
   private readonly router = inject(Router);
   readonly session = inject(SessionService);
   readonly units = inject(EquivalenciaCacheService);
-  readonly quantityText = quantityText;
-  readonly baseFallback = CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK;
 
   readonly ui = COMPRAS_UI.DETAIL;
   readonly receipt = COMPRAS_UI.RECEIPT;
@@ -171,6 +169,23 @@ export class OrdenDetailPageComponent {
 
   readonly receiptVisible = signal(false);
 
+  readonly lines = computed(() => (this.order()?.lineas ?? []).map(line => {
+    const baseName = this.units.baseName(line.productoId);
+    // Lines older than the units bring no name: they were captured in the base unit of the product.
+    const unit = line.unidadNombre ?? baseName;
+    const equivalence = (cantidadBase: number | undefined) =>
+      baseEquivalence({ cantidad: line.cantidad, factor: line.factor, cantidadBase }, baseName);
+    return {
+      ...line,
+      baseName: baseName ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK,
+      ordered: quantityText(line.cantidad, unit),
+      orderedBase: equivalence(line.cantidadBase),
+      received: quantityText(line.cantidadRecibida, unit),
+      receivedBase: equivalence(line.recibidaBase),
+      balance: quantityText(line.saldo, unit),
+      balanceBase: equivalence(line.saldoBase),
+    };
+  }));
   private readonly pendingSummary = computed(() => summarizePending(this.order()?.lineas ?? []));
   readonly pending = computed(() => {
     const summary = this.pendingSummary();
@@ -246,11 +261,6 @@ export class OrdenDetailPageComponent {
     this.refresh();
   }
 
-  equivalence(line: LineaOrdenCompra, baseQuantity: number | undefined): string | null {
-    const captured: CantidadCapturada = { cantidad: line.cantidad, factor: line.factor, cantidadBase: baseQuantity };
-    return baseEquivalence(captured, this.units.baseName(line.productoId));
-  }
-
   private run(action$: Observable<OrdenCompra>, successMessage: string): void {
     this.acting.set(true);
     this.actionError.set(null);
@@ -291,7 +301,7 @@ export class OrdenDetailPageComponent {
   private resolveNames(order: OrdenCompra): void {
     this.productCache.ensure(order.lineas.map(l => l.productoId));
     const { productoId } = summarizePending(order.lineas);
-    const captured = order.lineas.filter(l => l.factor != null && l.factor !== 1).map(l => l.productoId);
+    const captured = order.lineas.filter(l => !l.unidadNombre || (l.factor != null && l.factor !== 1)).map(l => l.productoId);
     this.units.ensure(productoId === null ? captured : [...captured, productoId]);
   }
 }
