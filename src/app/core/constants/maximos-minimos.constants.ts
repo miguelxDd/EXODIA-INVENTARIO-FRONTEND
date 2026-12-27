@@ -51,6 +51,7 @@ export const MINMAX_UI = {
   CANCEL: 'Cancelar',
   CREATED: 'La regla se creó.',
   UPDATED: 'La regla se actualizó.',
+  DUPLICATE: 'Ya hay una regla para este producto en esta bodega. Si está en la lista, edítala; si la desactivaste, hoy no se puede volver a crear.',
   SAVE_ERROR: 'No se pudo guardar la regla. Revisa los datos e inténtalo de nuevo.',
   NEEDS_CATALOGO: 'Para crear reglas necesitas acceso de lectura al catálogo, que dan los módulos de catálogo, inventario, compras o facturación.',
   DEACTIVATE_HEADER: 'Desactivar regla',

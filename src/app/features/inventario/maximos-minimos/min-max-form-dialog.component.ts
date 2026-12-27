@@ -172,7 +172,9 @@ export class MinMaxFormDialogComponent implements OnInit {
       next: () => this.saved.emit(rule ? MINMAX_UI.UPDATED : MINMAX_UI.CREATED),
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(codedErrorMessage(err, MINMAX_UI.SAVE_ERROR));
+        const message = codedErrorMessage(err, MINMAX_UI.SAVE_ERROR);
+        // The server names the duplicate by product and warehouse ids.
+        this.error.set(message.startsWith('Ya existe configuracion') ? MINMAX_UI.DUPLICATE : message);
       },
     });
   }
