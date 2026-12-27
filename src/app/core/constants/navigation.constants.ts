@@ -1,4 +1,4 @@
-export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes';
+export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones';
 
 export interface AppNavigationItem {
   readonly id: string;
@@ -376,6 +376,65 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
     ],
   },
   {
+    id: 'notificaciones',
+    label: 'Notificaciones',
+    description: 'Plantillas, destinatarios y envíos de los avisos.',
+    icon: 'pi pi-bell',
+    items: [
+      {
+        id: 'notifications-templates',
+        label: 'Plantillas',
+        description: 'Asunto y texto de los avisos por tipo de evento.',
+        path: '/notificaciones/plantillas',
+        icon: 'pi pi-file-edit',
+        featureKey: 'notifications.templates',
+        module: 'notificaciones',
+        keywords: ['plantilla', 'correo', 'asunto', 'aviso'],
+      },
+      {
+        id: 'notifications-rules',
+        label: 'Reglas de destinatarios',
+        description: 'Canales y destinatarios de cada evento.',
+        path: '/notificaciones/reglas',
+        icon: 'pi pi-directions',
+        featureKey: 'notifications.rules',
+        module: 'notificaciones',
+        keywords: ['regla', 'destinatario', 'canal'],
+      },
+      {
+        id: 'notifications-sender',
+        label: 'Remitente',
+        description: 'Nombre, marca y servidor de los correos.',
+        path: '/notificaciones/remitente',
+        icon: 'pi pi-send',
+        featureKey: 'notifications.sender',
+        module: 'notificaciones',
+        keywords: ['smtp', 'remitente', 'correo', 'prueba', 'marca'],
+      },
+      {
+        id: 'notifications-sends',
+        label: 'Envíos',
+        description: 'Bitácora de correos, reenvíos y envíos inciertos.',
+        path: '/notificaciones/envios',
+        icon: 'pi pi-envelope',
+        featureKey: 'notifications.sends',
+        module: 'notificaciones',
+        keywords: ['envio', 'correo', 'rebotado', 'incierto', 'reenviar'],
+      },
+      {
+        id: 'notifications-failed',
+        label: 'Eventos fallidos',
+        description: 'Reprocesar o descartar eventos con error.',
+        path: '/notificaciones/eventos-fallidos',
+        icon: 'pi pi-exclamation-triangle',
+        featureKey: 'notifications.failed',
+        module: 'notificaciones',
+        adminOnly: true,
+        keywords: ['evento', 'error', 'reprocesar', 'descartar'],
+      },
+    ],
+  },
+  {
     id: 'administracion',
     label: 'Administración',
     description: 'Empresa, marca, apariencia y usuarios.',
@@ -479,6 +538,7 @@ export const SHELL_UI = {
   OTHER_COMPANY: (position: number) => `Otra empresa (${position})`,
   ACCOUNT_COMPANY: 'Datos de la empresa',
   ACCOUNT_PASSWORD: 'Cambiar contraseña',
+  ACCOUNT_NOTICES: 'Preferencias de avisos',
   ACCOUNT_SWITCH: 'Cambiar de empresa',
   ACCOUNT_LOGOUT: 'Cerrar sesión',
   PASSWORD_CURRENT: 'Contraseña actual',

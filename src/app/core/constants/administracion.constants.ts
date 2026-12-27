@@ -6,6 +6,7 @@ export const ADMIN_MODULES = [
   { value: 'facturacion', label: 'Facturación', description: 'Documentos tributarios electrónicos' },
   { value: 'importacion', label: 'Importación', description: 'Migrar datos desde archivos CSV, Excel o JSON' },
   { value: 'reportes', label: 'Reportes', description: 'Informes fiscales y de inventario' },
+  { value: 'notificaciones', label: 'Notificaciones', description: 'Plantillas, destinatarios y envíos de avisos' },
   { value: 'configuracion', label: 'Configuración', description: 'Datos de la empresa y marca' },
   { value: 'alta_empresas', label: 'Alta de empresas', description: 'Crear empresas nuevas (requiere Configuración)' },
 ] as const;

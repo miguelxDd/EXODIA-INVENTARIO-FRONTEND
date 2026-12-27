@@ -22,6 +22,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import {
   APP_CONSTANTS,
   APP_NAVIGATION_SECTIONS,
+  NOTIFICACIONES_UI,
   SCAN_UI,
   SHELL_UI,
   type AppNavigationItem,
@@ -31,6 +32,7 @@ import { AppearanceService, BarcodeScannerService, ScanHandlerService, SessionSe
 import { ScanOutcome } from '@core/models';
 import { BarcodeCameraDialogComponent } from '@shared/components/barcode-camera-dialog/barcode-camera-dialog.component';
 import { SidebarNavComponent } from './navigation/sidebar-nav.component';
+import { NotificacionesBellComponent } from './notificaciones/notificaciones-bell.component';
 import { TopNavComponent } from './navigation/top-nav.component';
 import { isActiveRoute, toSectionViews } from './navigation/navigation.models';
 import { ChangePasswordDialogComponent, SwitchCompanyDialogComponent } from './account-dialogs.component';
@@ -48,6 +50,11 @@ interface SearchableRecord {
   readonly section: string;
   readonly path: string;
 }
+
+const OFF_MENU_PAGES: Readonly<Record<string, string>> = {
+  '/notificaciones': NOTIFICACIONES_UI.INBOX.TITLE,
+  '/notificaciones/preferencias': NOTIFICACIONES_UI.PREFERENCES.TITLE,
+};
 
 // Same breakpoint as `.nav-toggle--drawer` in styles.scss.
 const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
@@ -79,6 +86,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
     BarcodeCameraDialogComponent,
     SidebarNavComponent,
     TopNavComponent,
+    NotificacionesBellComponent,
     TooltipModule,
   ],
   template: `
@@ -169,6 +177,8 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
               tooltipPosition="bottom"
               [ariaLabel]="scanHandler.resolving() ? scanUi.BUSY_BUTTON : scanUi.OPEN_BUTTON"
             />
+
+            <app-notificaciones-bell />
 
             <span class="navbar-divider navbar-divider--end"></span>
 
@@ -329,6 +339,10 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
                 <span>{{ shellUi.ACCOUNT_COMPANY }}</span>
               </a>
             }
+            <a class="user-panel-item" routerLink="/notificaciones/preferencias" (click)="userPopover.hide()">
+              <i class="pi pi-bell"></i>
+              <span>{{ shellUi.ACCOUNT_NOTICES }}</span>
+            </a>
             <button class="user-panel-item" type="button" (click)="userPopover.hide(); passwordVisible.set(true)">
               <i class="pi pi-key"></i>
               <span>{{ shellUi.ACCOUNT_PASSWORD }}</span>
@@ -602,7 +616,9 @@ export class LayoutComponent {
   readonly activeItem = computed(
     () => this.allowedItems().find(item => isActiveRoute(item.path, this.currentUrl())),
   );
-  readonly currentPageLabel = computed(() => this.activeItem()?.label ?? this.shellUi.HOME_LABEL);
+  readonly currentPageLabel = computed(
+    () => this.activeItem()?.label ?? OFF_MENU_PAGES[this.currentUrl().split('?')[0]] ?? this.shellUi.HOME_LABEL,
+  );
   readonly activeSectionLabel = computed(() => {
     const activeId = this.activeItem()?.id;
     return this.allowedSections().find(s => s.items.some(i => i.id === activeId))?.label ?? '';

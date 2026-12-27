@@ -42,6 +42,8 @@ export class SessionService {
   readonly username = computed(() => this.current()?.username ?? '');
   readonly initials = computed(() => this.username().slice(0, 2).toUpperCase());
   readonly companyId = computed(() => this.current()?.companyId);
+  /** Changes on every login and logout; long-lived connections restart with it. */
+  readonly sessionKey = computed(() => this.current()?.token ?? null);
   readonly companyName = computed(() => this.current()?.companyName ?? '');
   readonly isAdmin = computed(() => this.current()?.admin ?? false);
   readonly modules = computed(() => this.current()?.modules ?? []);

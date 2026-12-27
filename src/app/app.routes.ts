@@ -66,6 +66,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/reportes/reportes.routes'),
       },
       {
+        path: 'notificaciones',
+        loadChildren: () => import('./features/notificaciones/notificaciones.routes'),
+      },
+      {
         path: 'administracion',
         loadChildren: () => import('./features/administracion/administracion.routes'),
       },

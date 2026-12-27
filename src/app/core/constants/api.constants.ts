@@ -55,6 +55,8 @@ export const API = {
 
   IMPORTACIONES: '/api/v1/importaciones',
 
+  NOTIFICACIONES: '/api/v1/notificaciones',
+
   REPORTES_TRABAJOS: '/api/v1/reportes/trabajos',
   REPORTES_PLANTILLAS: '/api/v1/reportes/plantillas',
 

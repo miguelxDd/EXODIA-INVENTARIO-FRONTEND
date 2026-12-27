@@ -1,0 +1,299 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
+import { MessageModule } from 'primeng/message';
+import { MultiSelectModule } from 'primeng/multiselect';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
+import { forkJoin } from 'rxjs';
+import { ADMIN_MODULES, CANAL_LABELS, NOTIFICACIONES_UI } from '@core/constants';
+import type { CanalAviso, Regla, ReglaDestinatarios, TipoEvento } from '@core/models';
+import { NotificacionService, SessionService } from '@core/services';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
+import { errorStatus, notificacionError } from '../notificaciones-errors';
+
+const UI = NOTIFICACIONES_UI.RULES;
+const COMMON = NOTIFICACIONES_UI.COMMON;
+const EMAIL = /^[^\s@]+@[^\s@]+$/;
+
+export function parseAddresses(text: string): string[] {
+  return [...new Set(text.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean))];
+}
+
+function addresses({ value }: AbstractControl<string>): ValidationErrors | null {
+  const list = parseAddresses(value);
+  return list.length > 10 || list.some(address => address.length > 150 || !EMAIL.test(address)) ? { addresses: true } : null;
+}
+
+const moduleName = (code: string) => ADMIN_MODULES.find(module => module.value === code)?.label ?? code;
+
+function recipients(rule: Regla): string {
+  const parts = [
+    rule.alReceptor ? UI.TO_RECEIVER : '',
+    rule.modulos.length ? UI.MODULES_SUMMARY(rule.modulos.map(moduleName).join(', ')) : '',
+    ...rule.correos,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : UI.REQUESTER;
+}
+
+@Component({
+  selector: 'app-reglas-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ConfirmationService],
+  imports: [
+    ReactiveFormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule, MessageModule, MultiSelectModule,
+    ProgressSpinnerModule, TagModule, TextareaModule, FormFieldComponent,
+  ],
+  template: `
+    <div class="page-header">
+      <div>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
+      </div>
+      <p-button [label]="common.REFRESH" icon="pi pi-refresh" severity="secondary" [outlined]="true" [disabled]="loading()" (onClick)="load()" />
+    </div>
+
+    @if (!canWrite()) { <p class="muted">{{ common.READ_ONLY }}</p> }
+    @if (notice()) { <p-message severity="success" role="status" [text]="notice()" /> }
+    @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()" /> }
+
+    @if (loading()) {
+      <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [ariaLabel]="ui.TITLE" /></div>
+    } @else if (loadError()) {
+      <div class="note" role="alert">
+        <p-message severity="error" [text]="loadError()" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+      </div>
+    } @else {
+      <ul class="rules">
+        @for (row of rows(); track row.rule.tipoEvento) {
+          <li class="card">
+            <div class="card-head">
+              <h2>{{ row.name }}</h2>
+              <p-tag [value]="row.rule.personalizada ? ui.CUSTOM : ui.BASE" [severity]="row.rule.personalizada ? 'success' : 'secondary'" />
+            </div>
+            <dl>
+              <dt>{{ ui.CHANNELS }}</dt><dd>{{ row.channels }}</dd>
+              <dt>{{ ui.RECIPIENTS }}</dt><dd>{{ row.recipients }}</dd>
+            </dl>
+            @if (canWrite()) {
+              <div class="card-actions">
+                @if (row.rule.personalizada) {
+                  <p-button size="small" [label]="ui.RESET" icon="pi pi-undo" severity="secondary" [text]="true"
+                    [ariaLabel]="ui.RESET_ARIA(row.name)" (onClick)="confirmReset(row.rule, row.name)" />
+                }
+                <p-button size="small" [label]="ui.EDIT" icon="pi pi-pencil" [text]="true" [ariaLabel]="ui.EDIT_ARIA(row.name)"
+                  (onClick)="edit(row.rule)" />
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="empty-msg">{{ ui.EMPTY }}</li>
+        }
+      </ul>
+    }
+
+    <p-dialog [header]="editingName()" [visible]="!!editing()" (visibleChange)="editing.set(null)" [modal]="true" [draggable]="false" styleClass="dialog-md">
+      <form class="form" [formGroup]="form" (ngSubmit)="save()">
+        @if (conflict()) {
+          <div class="note" role="alert">
+            <p-message severity="warn" [text]="common.CONFLICT" />
+            <p-button type="button" [label]="common.LOAD_CURRENT" icon="pi pi-refresh" severity="secondary" (onClick)="loadCurrent()" />
+          </div>
+        } @else if (saveError()) {
+          <p-message severity="error" role="alert" [text]="saveError()" />
+        }
+        <fieldset>
+          <legend>{{ ui.CHANNELS }}</legend>
+          <div class="form-check"><p-checkbox inputId="rule-inbox" formControlName="bandeja" [binary]="true" /><label for="rule-inbox">{{ channelLabels['bandeja'] }}</label></div>
+          <div class="form-check"><p-checkbox inputId="rule-mail" formControlName="correo" [binary]="true" /><label for="rule-mail">{{ channelLabels['correo'] }}</label></div>
+        </fieldset>
+        <div class="form-check"><p-checkbox inputId="rule-receiver" formControlName="alReceptor" [binary]="true" /><label for="rule-receiver">{{ ui.TO_RECEIVER }}</label></div>
+        <app-form-field [label]="ui.MODULES" for="rule-modules">
+          <p-multiselect inputId="rule-modules" formControlName="modulos" [options]="modules" optionLabel="label" optionValue="value"
+            [filter]="false" display="chip" appendTo="body" />
+        </app-form-field>
+        <div class="form-check"><p-checkbox inputId="rule-users-mail" formControlName="correoAUsuarios" [binary]="true" /><label for="rule-users-mail">{{ ui.USERS_BY_EMAIL }}</label></div>
+        <p class="muted">{{ ui.USERS_BY_EMAIL_HINT }}</p>
+        <app-form-field [label]="ui.ADDRESSES" for="rule-addresses" [hint]="ui.ADDRESSES_HINT" [control]="form.controls.correos"
+          [messages]="{ addresses: ui.ADDRESSES_INVALID }">
+          <textarea pTextarea id="rule-addresses" rows="3" formControlName="correos"></textarea>
+        </app-form-field>
+        <div class="form-check"><p-checkbox inputId="rule-resend" formControlName="reenviarInciertos" [binary]="true" /><label for="rule-resend">{{ ui.RESEND }}</label></div>
+        <p class="muted">{{ ui.RESEND_HINT }}</p>
+        <button type="submit" class="sr-only">{{ common.SAVE }}</button>
+      </form>
+      <ng-template #footer>
+        <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="editing.set(null)" />
+        <p-button type="button" [label]="common.SAVE" icon="pi pi-save" [loading]="saving()" [disabled]="conflict()" (onClick)="save()" />
+      </ng-template>
+    </p-dialog>
+    <p-confirmDialog />
+  `,
+  styleUrl: '../notificaciones.scss',
+  styles: `
+    .rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+    fieldset { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; padding: 0; border: 0; }
+    legend { font-weight: 600; margin-bottom: 0.375rem; }
+  `,
+})
+export class ReglasPageComponent {
+  private readonly api = inject(NotificacionService);
+  private readonly session = inject(SessionService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+
+  readonly ui = UI;
+  readonly common = COMMON;
+  readonly channelLabels = CANAL_LABELS;
+  readonly modules = ADMIN_MODULES.filter(module => module.value !== 'alta_empresas').map(({ value, label }) => ({ value: value as string, label }));
+  readonly canWrite = computed(() => this.session.isAdmin());
+  private readonly types = signal<TipoEvento[]>([]);
+  private readonly rules = signal<Regla[]>([]);
+  readonly loading = signal(true);
+  readonly loadError = signal('');
+  readonly actionError = signal('');
+  readonly notice = signal('');
+  readonly editing = signal<Regla | null>(null);
+  readonly saving = signal(false);
+  readonly conflict = signal(false);
+  readonly saveError = signal('');
+
+  readonly form = new FormGroup({
+    bandeja: new FormControl(false, { nonNullable: true }),
+    correo: new FormControl(false, { nonNullable: true }),
+    alReceptor: new FormControl(false, { nonNullable: true }),
+    modulos: new FormControl<string[]>([], { nonNullable: true }),
+    correoAUsuarios: new FormControl(false, { nonNullable: true }),
+    correos: new FormControl('', { nonNullable: true, validators: [addresses] }),
+    reenviarInciertos: new FormControl(false, { nonNullable: true }),
+  });
+
+  private readonly names = computed(() => new Map(this.types().map(type => [type.codigo, type.nombre])));
+  readonly rows = computed(() => this.rules().map(rule => ({
+    rule,
+    name: this.names().get(rule.tipoEvento) ?? COMMON.UNKNOWN_EVENT,
+    channels: rule.canales.map(channel => CANAL_LABELS[channel]).join(', ') || UI.NO_CHANNELS,
+    recipients: recipients(rule),
+  })));
+  readonly editingName = computed(() => this.names().get(this.editing()?.tipoEvento ?? '') ?? '');
+
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadError.set('');
+    forkJoin([this.api.tipos(), this.api.reglas()]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ([types, rules]) => {
+        this.types.set(types);
+        this.rules.set(rules);
+        this.loading.set(false);
+      },
+      error: error => {
+        this.loadError.set(notificacionError(error, UI.LOAD_ERROR));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  edit(rule: Regla): void {
+    this.notice.set('');
+    this.actionError.set('');
+    this.fill(rule);
+  }
+
+  save(): void {
+    const rule = this.editing();
+    if (!rule || !this.canWrite() || this.saving() || this.conflict()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      focusFirstError(this.injector);
+      return;
+    }
+    this.saving.set(true);
+    this.saveError.set('');
+    this.api.guardarRegla(rule.tipoEvento, rule.version, this.payload()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => {
+        this.rules.update(rules => rules.map(r => r.tipoEvento === saved.tipoEvento ? saved : r));
+        this.saving.set(false);
+        this.editing.set(null);
+        this.notice.set(UI.SAVED);
+      },
+      error: error => {
+        this.saving.set(false);
+        if (errorStatus(error) === 409) this.conflict.set(true);
+        else this.saveError.set(notificacionError(error, UI.SAVE_ERROR));
+      },
+    });
+  }
+
+  loadCurrent(): void {
+    const code = this.editing()?.tipoEvento;
+    this.api.reglas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: rules => {
+        this.rules.set(rules);
+        const rule = rules.find(r => r.tipoEvento === code);
+        if (rule) this.fill(rule);
+      },
+      error: error => {
+        this.conflict.set(false);
+        this.saveError.set(notificacionError(error, UI.LOAD_ERROR));
+      },
+    });
+  }
+
+  confirmReset(rule: Regla, name: string): void {
+    this.confirmation.confirm({
+      header: UI.RESET,
+      message: UI.RESET_CONFIRM(name),
+      acceptLabel: UI.RESET,
+      rejectLabel: COMMON.CANCEL,
+      accept: () => this.reset(rule),
+    });
+  }
+
+  reset(rule: Regla): void {
+    this.notice.set('');
+    this.actionError.set('');
+    this.api.restablecerRegla(rule.tipoEvento).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.notice.set(UI.RESTORED);
+        this.load();
+      },
+      error: error => this.actionError.set(notificacionError(error, UI.SAVE_ERROR)),
+    });
+  }
+
+  private fill(rule: Regla): void {
+    this.conflict.set(false);
+    this.saveError.set('');
+    this.form.reset({
+      bandeja: rule.canales.includes('bandeja'),
+      correo: rule.canales.includes('correo'),
+      alReceptor: rule.alReceptor,
+      modulos: [...rule.modulos],
+      correoAUsuarios: rule.correoAUsuarios,
+      correos: rule.correos.join('\n'),
+      reenviarInciertos: rule.reenviarInciertos,
+    });
+    this.editing.set(rule);
+  }
+
+  private payload(): ReglaDestinatarios {
+    const { bandeja, correo, correos, ...rest } = this.form.getRawValue();
+    const canales: CanalAviso[] = [];
+    if (bandeja) canales.push('bandeja');
+    if (correo) canales.push('correo');
+    return { ...rest, canales, correos: parseAddresses(correos) };
+  }
+}

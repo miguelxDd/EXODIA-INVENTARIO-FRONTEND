@@ -4,6 +4,7 @@ import { catchError, from, of, switchMap, throwError } from 'rxjs';
 import { SessionService } from '@core/services/session.service';
 import { SupportNoticeService } from '@core/services/support-notice.service';
 import { CORRELATION_HEADER, errorBody, readApiError } from '@core/utils/api-error';
+import { BACKGROUND_REQUEST } from '@core/utils/http-context';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const session = inject(SessionService);
@@ -16,7 +17,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       );
 
       console.error(`[HTTP ${error.status}] ${req.method} ${req.url}`, apiError.correlacion, error.message);
-      support.report(apiError);
+      if (!req.context.get(BACKGROUND_REQUEST)) support.report(apiError);
 
       return throwError(() => ({
         ...error,

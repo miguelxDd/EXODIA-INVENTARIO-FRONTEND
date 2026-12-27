@@ -58,3 +58,5 @@ export * from './document-reference.service';
 export * from './ref-cache';
 export { EquivalenciaCacheService } from './equivalencia-cache.service';
 export * from './existencias-lote.service';
+export { NotificacionService } from './notificacion.service';
+export { AvisosService } from './avisos.service';
