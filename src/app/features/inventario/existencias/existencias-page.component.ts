@@ -179,7 +179,7 @@ export class ExistenciasPageComponent {
         this.sheet.set(null);
         this.loading.set(false);
         this.error.set(err.status === 404 ? EXISTENCIAS_UI.NOT_FOUND
-          : err.status === 400 ? EXISTENCIAS_UI.INVALID : inventarioErrorMessage(err, EXISTENCIAS_UI.ERROR));
+          : inventarioErrorMessage(err, err.status === 400 ? EXISTENCIAS_UI.INVALID : EXISTENCIAS_UI.ERROR));
         return of(null);
       }),
     );

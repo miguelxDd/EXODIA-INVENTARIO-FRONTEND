@@ -364,7 +364,7 @@ export class RecepcionFormDialogComponent {
       },
       error: err => {
         this.saving.set(false);
-        this.submitError.set(err?.status === 400 && err.userMessage ? err.userMessage : inventarioErrorMessage(err, UI.CREATE_ERROR));
+        this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
       },
     });
   }

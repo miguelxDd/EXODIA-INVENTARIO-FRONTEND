@@ -10,6 +10,18 @@ export const INVENTARIO_UI = {
     REQUIRED: 'Este campo es obligatorio.',
     POSITIVE: 'Escribe un valor mayor que cero.',
   },
+  FIELD_ERRORS: {
+    LINE: (position: number) => `Línea ${position}`,
+    FIELDS: {
+      bodegaId: 'Bodega', bodegaOrigenId: 'Bodega de origen', bodegaDestinoId: 'Bodega de destino',
+      ubicacionId: 'Ubicación', ubicacionDestinoId: 'Ubicación de destino', productoId: 'Producto',
+      unidadId: 'Unidad', contenedorId: 'Contenedor', proveedorId: 'Proveedor', numeroLote: 'Número de lote',
+      fechaVencimiento: 'Vencimiento', precioUnitario: 'Precio unitario', codigoBarras: 'Código de barras',
+      referenciaOrigenId: 'Referencia', motivoAjusteId: 'Motivo de ajuste', terceroId: 'Tercero',
+      'documento.tipoDocumento': 'Tipo de documento', 'documento.numeroDocumento': 'Número de documento',
+      'documento.fechaDocumento': 'Fecha del documento',
+    } as Readonly<Record<string, string>>,
+  },
   FOCUS: {
     SHOWING: (number: string) => `Mostrando solo el documento ${number}.`,
     SHOW_ALL: 'Ver todos',
