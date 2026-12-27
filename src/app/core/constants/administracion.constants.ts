@@ -13,8 +13,10 @@ export const ADMIN_MODULES = [
 
 export const LOGO_RULES = {
   MAX_BYTES: 2 * 1024 * 1024,
-  TYPES: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'],
-  ACCEPT: 'image/png,image/jpeg,image/webp,image/svg+xml',
+  MAX_SVG_BYTES: 512 * 1024,
+  SVG_TYPE: 'image/svg+xml',
+  TYPES: ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'],
+  ACCEPT: 'image/png,image/jpeg,image/svg+xml',
 } as const;
 
 export const PASSWORD_RULES = { MIN: 15, MAX: 256 } as const;
@@ -94,9 +96,21 @@ export const ADMINISTRACION_UI = {
     LOGO_NONE: 'Sin logo cargado',
     LOGO_CHOOSE: 'Elegir archivo',
     LOGO_REPLACE: 'Reemplazar logo',
-    LOGO_RULES_HINT: 'PNG, JPG, WEBP o SVG de hasta 2 MB.',
-    LOGO_BAD_TYPE: 'Formato no permitido. Usa PNG, JPG, WEBP o SVG.',
-    LOGO_TOO_BIG: 'El archivo supera los 2 MB permitidos.',
+    LOGO_RULES_HINT: 'PNG o JPG de hasta 2 MB, de 32 a 4096 px por lado y 16 megapíxeles como máximo; o SVG de hasta 512 KB.',
+    LOGO_BAD_TYPE: 'Formato no permitido. Usa PNG, JPG o SVG.',
+    LOGO_TOO_BIG: 'El archivo supera los 2 MB permitidos para PNG y JPG.',
+    LOGO_SVG_TOO_BIG: 'El SVG supera los 512 KB permitidos.',
+    LOGO_REASON_HINTS: {
+      TIPO_NO_PERMITIDO: 'Usa un archivo PNG, JPG o SVG.',
+      CONTENIDO_NO_COINCIDE: 'Expórtalo de nuevo desde tu editor de imágenes y vuelve a subirlo.',
+      SVG_CONTENIDO_ACTIVO: 'Exporta el SVG sin scripts ni recursos externos, o sube un PNG.',
+      IMAGEN_DANADA: 'Abre la imagen, guárdala de nuevo y vuelve a subirla.',
+      DIMENSIONES: 'Usa entre 32 y 4096 px por lado, sin pasar de 16 megapíxeles.',
+      FORMATO_COLOR: 'Guarda el JPEG en RGB.',
+    },
+    LOGO_PENDING_REPLACE: 'Sustituir logo',
+    LOGO_CONFLICT: 'Recargamos la marca: vuelve a subir el archivo.',
+    SAVE_CONFLICT: 'Recargamos la marca y conservamos tus cambios: revísalos y guarda de nuevo.',
     LOGO_UPLOAD_SUCCESS: 'El logo se actualizó.',
     LOGO_UPLOAD_ERROR: 'No se pudo subir el logo. Inténtalo de nuevo.',
     LOGO_LOAD_ERROR: 'No se pudo mostrar el logo.',

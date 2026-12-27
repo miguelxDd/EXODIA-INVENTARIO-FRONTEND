@@ -121,7 +121,7 @@ export class AppearanceService extends BaseApiService {
     this.revokeLogo();
     if (!this.browser || !settings.tieneLogo) return;
     const id = this.requestId;
-    this.http.get(this.url(`${API.APPEARANCE}/logo`), { responseType: 'blob' })
+    this.http.get(this.url(`${API.APPEARANCE}/logo`), { responseType: 'blob', cache: 'no-cache' })
       .pipe(catchError(() => of(null)))
       .subscribe(blob => {
         if (blob && id === this.requestId) this.logoUrl.set(URL.createObjectURL(blob));

@@ -111,7 +111,9 @@ describe('AppearanceService', () => {
   it('should load the logo as a blob url and revoke it on reset', () => {
     const revoke = spyOn(URL, 'revokeObjectURL');
     login({ ...BRAND, tieneLogo: true });
-    http.expectOne(r => r.url.endsWith(`${URL_SUFFIX}/logo`)).flush(new Blob(['x'], { type: 'image/png' }));
+    const request = http.expectOne(r => r.url.endsWith(`${URL_SUFFIX}/logo`));
+    expect(request.request.cache).toBe('no-cache');
+    request.flush(new Blob(['x'], { type: 'image/png' }));
     const url = service.logoUrl();
     expect(url).toMatch(/^blob:/);
 

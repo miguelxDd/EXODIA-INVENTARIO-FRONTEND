@@ -94,13 +94,27 @@
                 <span class="field-hint">{{ ui.LOGO_NONE }}</span>
               }
             </div>
+            @if (card.pending; as pending) {
+              <div class="logo-pending">
+                <p-message severity="warn" [text]="pending.mensaje" />
+                <p-button type="button" [label]="ui.LOGO_PENDING_REPLACE" icon="pi pi-upload" severity="secondary" size="small"
+                  [ariaLabel]="card.label + ': ' + ui.LOGO_PENDING_REPLACE" [disabled]="uploading() !== null" (onClick)="picker.click()" />
+              </div>
+            }
+            @for (warning of card.state.warnings; track warning) {
+              <p-message [severity]="warningSeverity(warning)" [text]="warning" />
+            }
             @if (card.state.error) {
               <small class="field-error" role="alert">{{ card.state.error }}</small>
+              @if (card.state.retry) {
+                <p-button class="logo-retry" type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small"
+                  [ariaLabel]="card.label + ': ' + common.RETRY" (onClick)="retryLogo(card.type)" />
+              }
             }
             <label class="upload-button" [class.disabled]="uploading() !== null">
               <i class="pi pi-upload" aria-hidden="true"></i>
               {{ card.state.url ? ui.LOGO_REPLACE : ui.LOGO_CHOOSE }}
-              <input type="file" class="sr-only" [accept]="rules.ACCEPT" [disabled]="uploading() !== null"
+              <input #picker type="file" class="sr-only" [accept]="rules.ACCEPT" [disabled]="uploading() !== null"
                 [attr.aria-label]="card.label + ': ' + ui.LOGO_CHOOSE" (change)="onFileSelected(card.type, $event)" />
             </label>
           </div>

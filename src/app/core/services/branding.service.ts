@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API } from '@core/constants';
-import type { LogoType, MarcaRequest, MarcaResponse, PerfilDocumentoResponse } from '@core/models';
+import type { LogoSubidoResponse, LogoType, MarcaRequest, MarcaResponse, PerfilDocumentoResponse } from '@core/models';
 import { AppearanceService } from './appearance.service';
 import { BaseApiService } from './base-api.service';
 
@@ -22,14 +22,16 @@ export class BrandingService extends BaseApiService {
     return this.put<MarcaResponse>(API.BRANDING, request).pipe(tap(() => this.appearance.load()));
   }
 
-  uploadLogo(type: LogoType, file: File): Observable<MarcaResponse> {
+  uploadLogo(type: LogoType, file: File): Observable<LogoSubidoResponse> {
     const form = new FormData();
     form.append('archivo', file, file.name);
-    return this.postForm<MarcaResponse>(`${API.BRANDING}/logo`, form, { tipo: type })
+    return this.postForm<LogoSubidoResponse>(`${API.BRANDING}/logo`, form, { tipo: type })
       .pipe(tap(() => this.appearance.load()));
   }
 
-  logo(type: LogoType): Observable<Blob> {
-    return this.getBlob(`${API.BRANDING}/logo`, { tipo: type });
+  // The URL does not change when the logo is replaced, so the 5 minute cache must be revalidated.
+  logo(type: LogoType, version?: number): Observable<Blob> {
+    const params: Record<string, string> = version ? { tipo: type, v: String(version) } : { tipo: type };
+    return this.http.get(this.url(`${API.BRANDING}/logo`), { params, responseType: 'blob', cache: 'no-cache' });
   }
 }

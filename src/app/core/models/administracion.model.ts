@@ -44,6 +44,25 @@ export interface MarcaResponse {
   tieneLogoReducido: boolean;
   logoUrl: string | null;
   logoReducidoUrl: string | null;
+  logosPendientes: LogoPendiente[];
+}
+
+export type LogoRejectionReason =
+  | 'TIPO_NO_PERMITIDO' | 'CONTENIDO_NO_COINCIDE' | 'SVG_CONTENIDO_ACTIVO'
+  | 'IMAGEN_DANADA' | 'DIMENSIONES' | 'FORMATO_COLOR';
+
+export interface LogoPendiente {
+  tipo: LogoType;
+  motivo: LogoRejectionReason;
+  mensaje: string;
+}
+
+export interface LogoSubidoResponse extends MarcaResponse {
+  tipoContenido: string;
+  ancho?: number;
+  alto?: number;
+  tamano: number;
+  advertencias: string[];
 }
 
 export interface MarcaRequest {

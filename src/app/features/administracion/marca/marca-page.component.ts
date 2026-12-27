@@ -10,9 +10,11 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { ADMINISTRACION_UI, LOGO_RULES } from '@core/constants';
+import { HttpErrorResponse } from '@angular/common/http';
 import type { LogoType, MarcaRequest, MarcaResponse } from '@core/models';
 import { AppearanceService, BrandingService } from '@core/services';
-import { adminErrorMessage } from '../admin-errors';
+import { readApiError } from '@core/utils/api-error';
+import { brandErrorMessage, logoFileProblem, warningSeverity } from './logo-rules';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -32,13 +34,15 @@ interface LogoState {
   url: string | null;
   loading: boolean;
   error: string;
+  retry: boolean;
+  warnings: string[];
 }
 
 const HEX = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
 const DEFAULT_PRIMARY = '#4f46e5';
 const DEFAULT_SECONDARY = '#64748b';
 const nonNull = { nonNullable: true } as const;
-const emptyLogo = (): LogoState => ({ url: null, loading: false, error: '' });
+const emptyLogo = (): LogoState => ({ url: null, loading: false, error: '', retry: false, warnings: [] });
 
 @Component({
   selector: 'app-marca-page',
@@ -59,6 +63,8 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   readonly common = ADMINISTRACION_UI.COMMON;
   readonly labels = ADMINISTRACION_UI.BRAND.FIELDS;
   readonly rules = LOGO_RULES;
+  readonly warningSeverity = warningSeverity;
+  private readonly logoRequests: Record<LogoType, number> = { principal: 0, reducido: 0 };
   readonly brand = signal<MarcaResponse | null>(null);
   readonly documentName = signal('');
   readonly loading = signal(true);
@@ -90,10 +96,15 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
     const secondary = this.previewSecondary();
     if (this.brand()) this.appearance.previewBrandColors(primary, secondary);
   });
-  readonly logoCards = computed(() => [
-    { type: 'principal' as LogoType, label: this.ui.LOGO_MAIN, help: this.ui.LOGO_MAIN_HELP, state: this.logos().principal },
-    { type: 'reducido' as LogoType, label: this.ui.LOGO_SMALL, help: this.ui.LOGO_SMALL_HELP, state: this.logos().reducido },
-  ]);
+  readonly logoCards = computed(() => {
+    const pending = this.brand()?.logosPendientes ?? [];
+    const card = (type: LogoType, label: string, help: string) =>
+      ({ type, label, help, state: this.logos()[type], pending: pending.find(item => item.tipo === type) });
+    return [
+      card('principal', this.ui.LOGO_MAIN, this.ui.LOGO_MAIN_HELP),
+      card('reducido', this.ui.LOGO_SMALL, this.ui.LOGO_SMALL_HELP),
+    ];
+  });
 
   ngOnInit(): void {
     this.load();
@@ -111,11 +122,10 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
       next: brand => {
         this.apply(brand);
         this.loading.set(false);
-        this.loadLogo('principal', brand.tieneLogo);
-        this.loadLogo('reducido', brand.tieneLogoReducido);
+        this.loadLogos(brand);
       },
       error: error => {
-        this.loadError.set(adminErrorMessage(error, this.ui.LOAD_ERROR));
+        this.loadError.set(brandErrorMessage(error, this.ui.LOAD_ERROR));
         this.loading.set(false);
       },
     });
@@ -172,8 +182,11 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
         this.messages.add({ severity: 'success', summary: this.ui.SAVE_SUCCESS, life: 4000 });
       },
       error: error => {
-        this.saveError.set(adminErrorMessage(error, this.ui.SAVE_ERROR));
+        const message = brandErrorMessage(error, this.ui.SAVE_ERROR);
+        const conflict = readApiError(error).estado === 409;
+        this.saveError.set(conflict ? `${message} ${this.ui.SAVE_CONFLICT}` : message);
         this.saving.set(false);
+        if (conflict) this.refresh();
       },
     });
   }
@@ -183,50 +196,93 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    const problem = this.validateLogo(file);
+    const problem = logoFileProblem(file);
     if (problem) {
-      this.patchLogo(type, { error: problem });
+      this.patchLogo(type, { error: problem, retry: false, warnings: [] });
       return;
     }
     this.uploading.set(type);
-    this.patchLogo(type, { error: '' });
+    this.patchLogo(type, { error: '', retry: false, warnings: [] });
     this.service.uploadLogo(type, file).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: brand => {
-        this.brand.set(brand);
+      next: result => {
+        this.brand.set(result);
         this.uploading.set(null);
-        this.setLogoUrl(type, URL.createObjectURL(file));
+        // The server may have rewritten the file, so the stored one is shown instead of the local one.
+        this.setLogoUrl(type, null);
+        this.patchLogo(type, { warnings: result.advertencias ?? [] });
+        this.loadLogo(type, true, Date.now());
         this.messages.add({ severity: 'success', summary: this.ui.LOGO_UPLOAD_SUCCESS, life: 4000 });
       },
-      error: error => {
+      error: (error: HttpErrorResponse) => {
         this.uploading.set(null);
-        this.patchLogo(type, { error: adminErrorMessage(error, this.ui.LOGO_UPLOAD_ERROR) });
+        const message = brandErrorMessage(error, this.ui.LOGO_UPLOAD_ERROR);
+        const conflict = readApiError(error).estado === 409;
+        this.patchLogo(type, { error: conflict ? `${message} ${this.ui.LOGO_CONFLICT}` : message });
+        if (conflict) this.refresh();
       },
     });
   }
 
-  private validateLogo(file: File): string {
-    const allowed: readonly string[] = LOGO_RULES.TYPES;
-    if (!allowed.includes(file.type.toLowerCase())) return this.ui.LOGO_BAD_TYPE;
-    if (file.size > LOGO_RULES.MAX_BYTES) return this.ui.LOGO_TOO_BIG;
-    return '';
+  retryLogo(type: LogoType): void {
+    this.loadLogo(type, true, Date.now());
   }
 
-  private loadLogo(type: LogoType, present: boolean): void {
-    if (!present) return;
-    this.patchLogo(type, { loading: true, error: '' });
-    this.service.logo(type).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+  // Reloads after a conflict without discarding the fields the user has edited.
+  private refresh(): void {
+    this.service.current().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: brand => {
+        const edits = Object.entries(this.form.controls)
+          .filter(([, control]) => control.dirty)
+          .map(([name, control]) => ({ name: name as keyof BrandForm['controls'], value: control.value }));
+        this.apply(brand);
+        for (const { name, value } of edits) {
+          this.form.controls[name].setValue(value);
+          this.form.controls[name].markAsDirty();
+        }
+        this.loadLogos(brand, Date.now());
+      },
+      error: error => this.saveError.set(brandErrorMessage(error, this.ui.LOAD_ERROR)),
+    });
+  }
+
+  private loadLogos(brand: MarcaResponse, version?: number): void {
+    this.loadLogo('principal', brand.tieneLogo, version);
+    this.loadLogo('reducido', brand.tieneLogoReducido, version);
+  }
+
+  private loadLogo(type: LogoType, present: boolean, version?: number): void {
+    const request = ++this.logoRequests[type];
+    if (!present) {
+      this.setLogoUrl(type, null);
+      this.patchLogo(type, { loading: false });
+      return;
+    }
+    // A successful load clears its own failure, never an upload message.
+    const failedBefore = this.logos()[type].retry;
+    this.patchLogo(type, { loading: true, retry: false, ...(failedBefore ? { error: '' } : {}) });
+    this.service.logo(type, version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: blob => {
+        if (request !== this.logoRequests[type]) return;
         this.setLogoUrl(type, URL.createObjectURL(blob));
         this.patchLogo(type, { loading: false });
       },
-      error: () => this.patchLogo(type, { loading: false, error: this.ui.LOGO_LOAD_ERROR }),
+      error: error => {
+        if (request !== this.logoRequests[type]) return;
+        const missing = readApiError(error).estado === 404;
+        this.setLogoUrl(type, null);
+        this.patchLogo(type, {
+          loading: false,
+          retry: !missing,
+          ...(missing ? {} : { error: brandErrorMessage(error, this.ui.LOGO_LOAD_ERROR) }),
+        });
+      },
     });
   }
 
-  private setLogoUrl(type: LogoType, url: string): void {
+  private setLogoUrl(type: LogoType, url: string | null): void {
     const previous = this.logos()[type].url;
     if (previous) URL.revokeObjectURL(previous);
-    this.patchLogo(type, { url, error: '' });
+    this.patchLogo(type, { url });
   }
 
   private patchLogo(type: LogoType, patch: Partial<LogoState>): void {

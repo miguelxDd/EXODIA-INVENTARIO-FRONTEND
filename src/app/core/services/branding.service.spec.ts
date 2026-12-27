@@ -46,6 +46,15 @@ describe('BrandingService', () => {
     service.logo('principal').subscribe();
     const req = http.expectOne(r => r.url.endsWith('/api/v1/configuracion/branding/logo'));
     expect(req.request.responseType).toBe('blob');
+    expect(req.request.cache).toBe('no-cache');
+    expect(req.request.params.has('v')).toBeFalse();
+    req.flush(new Blob());
+  });
+
+  it('should add the version to the logo url after a replacement', () => {
+    service.logo('reducido', 1700).subscribe();
+    const req = http.expectOne(r => r.url.endsWith('/api/v1/configuracion/branding/logo'));
+    expect(req.request.urlWithParams).toContain('tipo=reducido&v=1700');
     req.flush(new Blob());
   });
 });
