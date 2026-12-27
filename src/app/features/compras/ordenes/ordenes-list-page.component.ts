@@ -170,6 +170,14 @@ export class OrdenesListPageComponent {
       const products = [...this.balances.entries().values()].flatMap(s => s?.productoId != null ? [s.productoId] : []);
       untracked(() => this.units.ensure(products));
     });
+    // A notice can point to another order while this list is already open.
+    this.route.queryParamMap?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const number = params.get('numero')?.trim();
+      if (!number || number === this.numberFilter()) return;
+      this.numberFilter.set(number);
+      this.autoOpen = true;
+      this.reload();
+    });
   }
 
   onLazy(event: TableLazyLoadEvent): void {
