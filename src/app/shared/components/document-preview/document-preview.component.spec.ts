@@ -48,6 +48,23 @@ describe('DocumentPreviewComponent', () => {
     expect(source.calls.mostRecent().args).toEqual(['TICKET_80MM']);
   });
 
+  it('should let the server choose the paper until the user picks one', async () => {
+    const source = jasmine.createSpy('source').and.returnValue(of(pdf()));
+    const automatic = jasmine.createSpy('automatic').and.returnValue(of(pdf()));
+    fixture = TestBed.createComponent(DocumentPreviewComponent);
+    fixture.componentRef.setInput('source', source);
+    fixture.componentRef.setInput('automaticSource', automatic);
+    await fixture.whenStable();
+
+    expect(automatic).toHaveBeenCalledTimes(1);
+    expect(source).not.toHaveBeenCalled();
+
+    fixture.componentInstance['select']('TICKET_58MM');
+    await fixture.whenStable();
+
+    expect(source).toHaveBeenCalledOnceWith('TICKET_58MM');
+  });
+
   it('should keep only the latest request', async () => {
     const slow = new Subject<Blob>();
     const source = jasmine.createSpy('source').and.callFake(

@@ -12,6 +12,7 @@ export const PRINT_FORMAT_OPTIONS = (Object.keys(PRINT_FORMAT_LABELS) as PrintFo
 
 export const PREVIEW_UI = {
   FORMAT: 'Papel',
+  AUTOMATIC_FORMAT: 'Según el punto de venta',
   COPIES: 'Copias',
   PRINT: 'Imprimir',
   OPEN: 'Abrir PDF',
