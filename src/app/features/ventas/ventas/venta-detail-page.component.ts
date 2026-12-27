@@ -24,6 +24,7 @@ import { DtePrintComponent } from '@shared/components/dte-print/dte-print.compon
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
+import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
 import { UiError, serverDetail } from './venta-utils';
 
 @Component({
@@ -33,6 +34,7 @@ import { UiError, serverDetail } from './venta-utils';
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
+    VentaPreviewDialogComponent,
   ],
   template: `
     <p-toast />
@@ -88,6 +90,10 @@ import { UiError, serverDetail } from './venta-utils';
           @if (s.estado === 'CONFIRMADA' && !s.despachoIncierto) {
             <p-button [label]="ui.REOPEN" icon="pi pi-undo" severity="secondary" [outlined]="true"
               [disabled]="acting() !== null" (onClick)="ask('reabrir')" />
+          }
+          @if (canPreview()) {
+            <p-button [label]="ui.PREVIEW" icon="pi pi-eye" severity="secondary" [outlined]="true"
+              [disabled]="acting() !== null" (onClick)="previewing.set(true)" />
           }
           @if (s.estado === 'DESPACHADA') {
             <p-button [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
@@ -198,6 +204,10 @@ import { UiError, serverDetail } from './venta-utils';
           }
         </section>
       </div>
+      @if (previewing()) {
+        <app-venta-preview-dialog [saleId]="s.id" [draft]="s.estado === 'BORRADOR'"
+          [canInvoice]="s.estado === 'DESPACHADA'" (invoice)="invoiceFromPreview()" (closed)="previewing.set(false)" />
+      }
     }
   `,
   styles: `
@@ -253,6 +263,11 @@ export class VentaDetailPageComponent {
   readonly actionError = signal<string | null>(null);
   readonly actionNotice = signal<string | null>(null);
   readonly justInvoiced = signal(false);
+  readonly previewing = signal(false);
+  readonly canPreview = computed(() => {
+    const state = this.sale()?.estado;
+    return state !== 'FACTURADA' && state !== 'ANULADA';
+  });
   readonly pdfLoading = signal(false);
   readonly pdfNotice = signal<string | null>(null);
 
@@ -327,6 +342,11 @@ export class VentaDetailPageComponent {
       rejectLabel: config.danger ? this.ui.CONFIRM_KEEP : this.common.CANCEL,
       accept: () => this.run(action),
     });
+  }
+
+  invoiceFromPreview(): void {
+    this.previewing.set(false);
+    this.ask('facturar');
   }
 
   // Reopening is safe to repeat and nothing left the warehouse, so it goes straight to the editor.

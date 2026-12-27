@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, model, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -14,6 +14,9 @@ export type PreviewSource = (format: PrintFormat) => Observable<Blob>;
 
 type Result = { url: string } | { error: string } | null;
 
+const AUTOMATIC = 'AUTOMATIC';
+type PaperChoice = PrintFormat | typeof AUTOMATIC;
+
 // The PDF viewer needs a moment after the frame loads before it accepts print().
 const PRINT_DELAY_MS = 500;
 
@@ -27,7 +30,7 @@ let nextId = 0;
     <div class="toolbar">
       <label [attr.for]="formatId">{{ ui.FORMAT }}</label>
       <p-select [inputId]="formatId" [options]="options()" optionLabel="label" optionValue="value"
-        [ngModel]="format()" (ngModelChange)="format.set($event)" appendTo="body" />
+        [ngModel]="selected()" (ngModelChange)="select($event)" appendTo="body" />
       <ng-content />
       <span class="spacer"></span>
       @if (url(); as current) {
@@ -71,6 +74,8 @@ export class DocumentPreviewComponent {
   readonly format = model<PrintFormat>('CARTA');
   readonly formats = input<PrintFormat[]>(['TICKET_58MM', 'TICKET_80MM', 'MEDIA_CARTA', 'CARTA']);
   readonly autoPrint = input(false);
+  /** When given, the server can choose the paper and that choice is offered first. */
+  readonly automaticSource = input<(() => Observable<Blob>) | null>(null);
   readonly printed = output<void>();
 
   private readonly sanitizer = inject(DomSanitizer);
@@ -79,7 +84,12 @@ export class DocumentPreviewComponent {
 
   protected readonly ui = PREVIEW_UI;
   protected readonly formatId = `preview-format-${++nextId}`;
-  protected readonly options = computed(() => this.formats().map(value => ({ value, label: PRINT_FORMAT_LABELS[value] })));
+  private readonly automatic = linkedSignal(() => this.automaticSource() !== null);
+  protected readonly options = computed(() => {
+    const papers = this.formats().map(value => ({ value: value as PaperChoice, label: PRINT_FORMAT_LABELS[value] }));
+    return this.automaticSource() ? [{ value: AUTOMATIC, label: PREVIEW_UI.AUTOMATIC_FORMAT }, ...papers] : papers;
+  });
+  protected readonly selected = computed<PaperChoice>(() => this.automatic() ? AUTOMATIC : this.format());
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly url = signal('');
@@ -91,10 +101,15 @@ export class DocumentPreviewComponent {
   private autoPrinted = false;
 
   constructor() {
-    const request = computed(() => ({ source: this.source(), format: this.format(), attempt: this.attempt() }));
+    const request = computed(() => {
+      const automatic = this.automatic() ? this.automaticSource() : null;
+      const source = this.source();
+      const format = automatic ? null : this.format();
+      return { load: automatic ?? (() => source(format!)), attempt: this.attempt() };
+    });
     toObservable(request).pipe(
       tap(() => this.loading.set(true)),
-      switchMap(({ source, format }) => source(format).pipe(
+      switchMap(({ load }) => load().pipe(
         map((blob): Result => ({ url: URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })) })),
         catchError(err => from(serverMessage(err)).pipe(map((error): Result => ({ error })))),
       )),
@@ -113,6 +128,11 @@ export class DocumentPreviewComponent {
       window.open(this.url(), '_blank', 'noopener');
     }
     this.printed.emit();
+  }
+
+  protected select(choice: PaperChoice): void {
+    this.automatic.set(choice === AUTOMATIC);
+    if (choice !== AUTOMATIC) this.format.set(choice);
   }
 
   protected reload(): void {

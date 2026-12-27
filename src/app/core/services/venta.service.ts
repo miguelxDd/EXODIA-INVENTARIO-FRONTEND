@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  CalculoVenta, CalculoVentaRequest, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros,
+  CalculoVenta, CalculoVentaRequest, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
   Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -76,6 +76,14 @@ export class VentaService extends BaseApiService {
 
   respaldar(id: number): Observable<Venta> {
     return this.postCommand<Venta>(`${API.VENTAS}/${id}/respaldo`, {}, crypto.randomUUID());
+  }
+
+  // Without a format the point of sale settings decide.
+  vistaPrevia(id: number, formato?: PrintFormat): Observable<Blob> {
+    return this.http.post(this.url(`${API.VENTAS}/${id}/vista-previa`), null, {
+      params: formato ? { formato } : {},
+      responseType: 'blob',
+    });
   }
 
   pdf(codigoGeneracion: string): Observable<Blob> {
