@@ -13,7 +13,7 @@ import { TagModule } from 'primeng/tag';
 import { INVENTARIO_UI, SCAN_UI, SCOPE_TYPE_LABELS } from '@core/constants';
 import { ConteoFisicoResponse, ConteoLineaResponse, ScanScopeVerdict } from '@core/models';
 import { Observable, Subject, catchError, concatMap, from, map, of, switchMap, takeWhile } from 'rxjs';
-import { ConteoFisicoService, ExistenciasService, ScanHandlerService, ScanScopeService, SessionService, UsuarioService } from '@core/services';
+import { ConteoFisicoService, ExistenciasService, ScanHandlerService, ScanScopeService, SessionService, UnidadService, UsuarioService } from '@core/services';
 import { segmentName } from '@core/utils/location-path';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -67,6 +67,7 @@ interface PendingCount {
                   <div class="container">
                     <code>{{ l.codigoBarras }}</code>
                     @if (l.productoId) { <app-producto-label [id]="l.productoId" /> }
+                    @if (l.unidadId && unitCodes().get(l.unidadId); as unit) { <small>{{ ui.UNIT_OF(unit) }}</small> }
                     @if (l.numeroLote) { <small>{{ containerUi.LOT }} {{ l.numeroLote }}</small> }
                     @if (l.ubicacionId) { <app-location-label [bodegaId]="c.bodegaId" [ubicacionId]="l.ubicacionId" /> }
                   </div>
@@ -185,6 +186,13 @@ export class ConteoDetailDialogComponent {
   readonly pending = signal<PendingCount[]>([]);
   readonly chosen = signal<{ id: number; code: string } | null>(null);
   readonly scopeName = signal<string | null>(null);
+  readonly unitCodes = toSignal(
+    inject(SessionService).canReadCatalog()
+      ? inject(UnidadService).listar().pipe(
+        map(units => new Map(units.map(u => [u.id, u.codigo]))),
+        catchError(() => of(new Map<number, string>())))
+      : of(new Map<number, string>()),
+    { initialValue: new Map<number, string>() });
   /** Only administrators may read the user list; everyone else sees «Tú» or «Otra persona». */
   private readonly userNames = toSignal(
     inject(SessionService).isAdmin()

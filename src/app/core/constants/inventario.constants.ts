@@ -449,6 +449,7 @@ export const INVENTARIO_UI = {
     APPLY_BLOCKED: 'Contaste en este conteo: lo aplica otra persona.',
     COUNTED_BY: 'Contó',
     COUNTED_BY_ME: 'Tú',
+    UNIT_OF: (unit: string) => `Unidad: ${unit}`,
     COUNTED_BY_OTHER: 'Otra persona',
     CANCEL: 'Cancelar conteo',
     APPLY_SUCCESS: 'El conteo se aplicó y generó el ajuste correspondiente.',
