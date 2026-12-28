@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  CalculoVenta, CalculoVentaRequest, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
+  CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
   Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -40,6 +40,14 @@ export class VentaService extends BaseApiService {
 
   ejecutar(id: number, accion: AccionVenta, idempotencyKey: string): Observable<Venta> {
     return this.postCommand<Venta>(`${API.VENTAS}/${id}/${accion}`, {}, idempotencyKey);
+  }
+
+  lotes(productoId: number, bodegaId: number): Observable<LoteDisponible[]> {
+    return this.get<LoteDisponible[]>(`${API.VENTAS}/lotes`, { productoId, bodegaId });
+  }
+
+  inventario(id: number): Observable<InventarioVenta> {
+    return this.get<InventarioVenta>(`${API.VENTAS}/${id}/inventario`);
   }
 
   preparacion(filtros: PreparacionLineaFiltros): Observable<PreparacionLinea> {

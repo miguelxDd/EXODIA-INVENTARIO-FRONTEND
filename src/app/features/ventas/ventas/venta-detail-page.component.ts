@@ -25,8 +25,9 @@ import { DtePrintComponent } from '@shared/components/dte-print/dte-print.compon
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
+import { VentaInventarioComponent } from './venta-inventario.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
-import { UiError, serverDetail } from './venta-utils';
+import { UiError, longDateTime, serverDetail } from './venta-utils';
 import { forbiddenText } from '@core/utils/api-error';
 
 @Component({
@@ -36,7 +37,7 @@ import { forbiddenText } from '@core/utils/api-error';
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
-    VentaPreviewDialogComponent,
+    VentaPreviewDialogComponent, VentaInventarioComponent,
   ],
   template: `
     <p-toast />
@@ -68,6 +69,15 @@ import { forbiddenText } from '@core/utils/api-error';
             @if (!s.despachoIncierto) {
               <div><p-button [label]="ui.FIX" icon="pi pi-wrench" (onClick)="fix()" [loading]="acting() === 'reabrir'"
                 [disabled]="acting() !== null" /></div>
+            }
+          </div>
+        }
+        @if (reservation(); as r) {
+          <div class="blocker" [attr.role]="r.retry ? 'alert' : 'status'">
+            <p-message [severity]="r.severity" [text]="r.text" />
+            @if (r.retry) {
+              <div><p-button [label]="r.retry" icon="pi pi-refresh" [loading]="acting() === 'confirmar'"
+                [disabled]="acting() !== null" (onClick)="retryConfirm()" /></div>
             }
           </div>
         }
@@ -134,6 +144,7 @@ import { forbiddenText } from '@core/utils/api-error';
             <ng-template #body let-line>
               <tr>
                 <td><app-producto-label [id]="line.productoId" />
+                  @if (chosenLot(line); as lot) { <small class="muted promo">{{ lot }}</small> }
                   @for (promo of line.promociones ?? []; track promo.promocionId) {
                     <small class="promo">{{ promoUi.PROMOTION(promo.nombre, (promo.descuento | currency: 'USD' : 'symbol' : '1.2-2') ?? '') }}</small>
                   }
@@ -184,6 +195,10 @@ import { forbiddenText } from '@core/utils/api-error';
           </div>
         } @else if (s.respaldoEstado === 'REGISTRADO') {
           <small class="muted">{{ promoUi.BACKUP_DONE }}</small>
+        }
+
+        @if (s.estado !== 'BORRADOR' || s.reservaEstado) {
+          <app-venta-inventario [sale]="s" />
         }
 
         <section aria-labelledby="ve-det-fiscal">
@@ -259,6 +274,7 @@ export class VentaDetailPageComponent {
   readonly ui = VENTAS_UI.DETAIL;
   readonly common = VENTAS_UI.COMMON;
   readonly lineUi = VENTAS_UI.LINE;
+  private readonly lotUi = VENTAS_UI.LOTS;
   readonly promoUi = PROMOCIONES_UI.SALE;
   readonly backingUp = signal(false);
 
@@ -295,6 +311,24 @@ export class VentaDetailPageComponent {
     return `${this.ui.DISPATCH_FAILED} ${sale?.motivoDespacho ?? ''}`;
   });
 
+  readonly reservation = computed((): { severity: 'info' | 'warn'; text: string; retry: string | null } | null => {
+    const sale = this.sale();
+    if (!sale || (sale.estado !== 'BORRADOR' && sale.estado !== 'CONFIRMADA')) return null;
+    // While the dispatch is in doubt only dispatching again makes sense.
+    const retry = (label: string): string | null => sale.despachoIncierto ? null : label;
+    if (sale.reservaEstado === 'EN_DUDA') {
+      return { severity: 'warn', text: this.ui.RESERVATION_DOUBT, retry: retry(this.ui.RETRY_CONFIRM) };
+    }
+    if (sale.estado !== 'CONFIRMADA') return null;
+    if (sale.reservaEstado !== 'APARTADA') {
+      return { severity: 'warn', text: this.ui.RESERVATION_NONE, retry: retry(this.ui.RESERVE_AGAIN) };
+    }
+    const until = sale.reservaVenceEn;
+    if (!until) return { severity: 'info', text: this.ui.RESERVATION_HELD_NO_DATE, retry: null };
+    return new Date(until).getTime() > Date.now()
+      ? { severity: 'info', text: this.ui.RESERVATION_HELD(longDateTime(until)), retry: null }
+      : { severity: 'warn', text: this.ui.RESERVATION_EXPIRED(longDateTime(until)), retry: retry(this.ui.RESERVE_AGAIN) };
+  });
   readonly canVoid = computed(() => {
     const state = this.sale()?.estado;
     return (state === 'BORRADOR' || state === 'CONFIRMADA') && this.session.isAdmin();
@@ -357,6 +391,17 @@ export class VentaDetailPageComponent {
       rejectLabel: config.danger ? this.ui.CONFIRM_KEEP : this.common.CANCEL,
       accept: () => this.run(action),
     });
+  }
+
+  // Repeating the confirmation only reserves what is missing, so it needs no dialog.
+  retryConfirm(): void { this.run('confirmar'); }
+
+  chosenLot(line: LineaVenta): string | null {
+    const parts = [
+      line.numeroLote ? this.lotUi.LOT(line.numeroLote) : null,
+      line.contenedorCodigo ? this.lotUi.CONTAINER(line.contenedorCodigo) : null,
+    ].filter(Boolean);
+    return parts.length ? parts.join(' · ') : null;
   }
 
   invoiceFromPreview(): void {
@@ -440,6 +485,7 @@ export class VentaDetailPageComponent {
     this.acting.set(action);
     this.actionError.set(null);
     this.actionNotice.set(null);
+    const reserving = action === 'confirmar' && this.sale()?.estado === 'CONFIRMADA';
     this.ventas.ejecutar(this.saleId, action, key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: sale => {
         this.acting.set(null);
@@ -451,13 +497,15 @@ export class VentaDetailPageComponent {
         }
         this.keys = new Map();
         this.justInvoiced.set(action === 'facturar');
-        this.toast.add({ severity: 'success', summary: this.confirmations[action].done });
+        this.toast.add({ severity: 'success', summary: reserving ? this.ui.DONE_RESERVE : this.confirmations[action].done });
       },
       error: (err: UiError) => {
         this.acting.set(null);
         // A failed dispatch is explained by the reason stored on the sale.
         this.actionError.set(action === 'despachar' && err.status !== 403 ? null : this.actionMessage(action, err));
         if (action === 'despachar' || err.status === 409 || err.status === 422) { this.keys = new Map(); this.refresh(action, err); }
+        // A lost answer can leave the reservation in doubt, which only the reloaded sale says.
+        else if (action === 'confirmar') { this.refresh(); }
       },
     });
   }
@@ -467,8 +515,11 @@ export class VentaDetailPageComponent {
     const suffix = detail ? ` (${detail})` : '';
     if (action === 'confirmar' && detail?.startsWith('Las promociones cambiaron')) { return detail; }
     if (err.status === 503 || err.status === 504 || err.status === 0) {
-      return action === 'facturar' ? this.ui.INVOICE_UNAVAILABLE : this.ui.ACTION_UNAVAILABLE;
+      if (action === 'facturar') return this.ui.INVOICE_UNAVAILABLE;
+      if (action === 'confirmar') return this.ui.CONFIRM_UNAVAILABLE;
+      return action === 'anular' || action === 'reabrir' ? this.ui.RELEASE_UNAVAILABLE : this.ui.ACTION_UNAVAILABLE;
     }
+    if (err.status === 422 && action === 'confirmar') { return `${this.ui.CONFIRM_REJECTED} ${detail || (err.userMessage ?? '')}`; }
     if (err.status === 422 && action === 'facturar') { return this.ui.INVOICE_REJECTED + suffix; }
     if (err.status === 409) { return this.ui.ACTION_CONFLICT + suffix; }
     if (err.status === 404) { return this.ui.ACTION_NOT_FOUND + suffix; }

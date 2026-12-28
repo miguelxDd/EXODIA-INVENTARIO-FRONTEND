@@ -37,6 +37,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { LineIssue, lineIssues } from './line-checks';
+import { LotChoice, VentaLotePickerComponent } from './venta-lote-picker.component';
 import { forbiddenText } from '@core/utils/api-error';
 import { Gs1Data } from '@core/utils/gs1';
 import { gs1Summary } from '@core/utils/gs1-summary';
@@ -51,6 +52,8 @@ type LineForm = FormGroup<{
   precioUnitario: FormControl<number | null>;
   tipoDescuento: FormControl<TipoDescuento>;
   descuento: FormControl<number | null>;
+  numeroLote: FormControl<string | null>;
+  contenedorId: FormControl<number | null>;
 }>;
 
 type SaleForm = FormGroup<{
@@ -80,6 +83,8 @@ const newLine = (): LineForm => new FormGroup({
   precioUnitario: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
   tipoDescuento: new FormControl<TipoDescuento>('MONTO', { nonNullable: true }),
   descuento: new FormControl<number | null>(0, Validators.min(0)),
+  numeroLote: new FormControl<string | null>(null),
+  contenedorId: new FormControl<number | null>(null),
 }, { validators: discountWithinAmount });
 
 interface LineState {
@@ -111,7 +116,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
-    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent,
+    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent, VentaLotePickerComponent,
   ],
   template: `
     <div class="page-header">
@@ -238,6 +243,12 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                   <span class="label">{{ ui.AMOUNT }}</span>
                   <strong>{{ amounts()[i] | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
                 </div>
+                @if (lotPickers()[i]; as lot) {
+                  <app-venta-lote-picker class="lot" [inputId]="'ve-lote-' + i" [productoId]="lot.productoId" [bodegaId]="lot.bodegaId"
+                    [numeroLote]="lot.numeroLote" [contenedorId]="lot.contenedorId" [contenedorCodigo]="savedContainer(line)"
+                    [cantidadBase]="lot.cantidadBase" [unidad]="lot.unidad" (choose)="chooseLot(line, $event)" />
+                }
+
                 <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                   [pTooltip]="ui.REMOVE_LINE" [ariaLabel]="ui.REMOVE_LINE + ' ' + (i + 1)" (onClick)="removeLine(i)" />
 
@@ -323,6 +334,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
     .issue { color: var(--p-text-muted-color); }
     .issue--error { color: var(--p-red-600); font-weight: 600; }
     .issue--warn { color: var(--p-orange-700); }
+    .lot { grid-column: 1 / -1; max-width: 36rem; }
     .subtotal { justify-content: center; }
     .discount { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     .discount p-inputNumber { flex: 1 1 6rem; min-width: 0; }
@@ -344,6 +356,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
       .product { grid-column: 1 / -1; }
       .subtotal { padding-top: 1.7rem; }
       .line > p-button { margin-top: 1.5rem; }
+      .lot { order: 1; }
+      .line-info { order: 2; }
     }
   `,
 })
@@ -391,6 +405,9 @@ export class VentaFormPageComponent {
   // Lines whose picker already answered once.
   private readonly answered = new WeakSet<LineForm>();
   private nextOption: OpcionUnidad | null = null;
+  // Survives the reloads of the line, so the lot selector does not blink when the header changes.
+  private readonly kits = signal<ReadonlyMap<LineForm, { productoId: number; kit: boolean }>>(new Map());
+  private readonly savedContainers = new WeakMap<LineForm, string | null>();
   // Toggling the type back returns the typed value instead of a rounded conversion of it.
   private readonly converted = new WeakMap<LineForm, { from: number; to: number; gross: number }>();
   private readonly maxDiscount = signal<number | null>(null);
@@ -470,6 +487,26 @@ export class VentaFormPageComponent {
       };
     });
   });
+  // A kit leaves by its components, so it never offers a lot.
+  readonly lotPickers = computed(() => {
+    const value = this.value();
+    const kits = this.kits();
+    const views = this.views();
+    return this.lines.controls.map((line, index) => {
+      const data = value.lineas[index];
+      const known = kits.get(line);
+      if (!data || data.productoId === null || value.bodegaId === null || known?.productoId !== data.productoId || known.kit) return null;
+      const view = views[index];
+      return {
+        productoId: data.productoId,
+        bodegaId: value.bodegaId,
+        numeroLote: data.numeroLote,
+        contenedorId: data.contenedorId,
+        cantidadBase: view?.selection?.cantidadBase ?? null,
+        unidad: view?.data ? this.baseName(view.data) : '',
+      };
+    });
+  });
   private readonly unitsNotReady = computed(() => {
     const selections = this.selections();
     return this.value().lineas.some((l, index) => {
@@ -500,6 +537,8 @@ export class VentaFormPageComponent {
       header.fecha.valueChanges)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.prepare(line)); } });
+    header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.chooseLot(line, null)); } });
     this.quickProduct.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
       if (id !== null) { focusFieldAfterRender(this.injector, 've-quick-qty'); }
     });
@@ -546,6 +585,7 @@ export class VentaFormPageComponent {
     line.controls.productoId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.filling) { return; }
       this.useOption(line, this.nextOption);
+      this.chooseLot(line, null);
       line.controls.precioUnitario.markAsPristine();
       line.controls.precioUnitario.reset(null);
       this.prepare(line);
@@ -586,6 +626,14 @@ export class VentaFormPageComponent {
   }
 
   focusQuick(): void { focusFieldAfterRender(this.injector, 've-quick-prod'); }
+
+  chooseLot(line: LineForm, choice: LotChoice | null): void {
+    line.patchValue({ numeroLote: choice?.numeroLote ?? null, contenedorId: choice?.contenedorId ?? null });
+  }
+
+  savedContainer(line: LineForm): string | null {
+    return this.savedContainers.get(line) ?? null;
+  }
 
   initialOf(line: LineForm): OpcionUnidad | null {
     return this.initialOptions.get(line) ?? null;
@@ -679,8 +727,8 @@ export class VentaFormPageComponent {
       text: added ? SCAN_UI.SCOPE.ADDED(label) : SCAN_UI.SCOPE.INCREASED(label, total),
     };
     const lot = gs1Summary(data && { batch: data.batch, expiry: data.expiry });
-    // A sale line has no batch field yet: say what was read instead of dropping it silently.
-    return lot ? { severity: 'info', text: `${feedback.text} ${lot}. ${SCAN_UI.GS1.BATCH_NOT_APPLIED}` } : feedback;
+    // The read lot is not chosen for the user: it may not be in this warehouse.
+    return lot ? { severity: 'info', text: `${feedback.text} ${lot}. ${this.lineUi.SCANNED_LOT}` } : feedback;
   }
 
   // The suggested price only fills a price the user has not typed.
@@ -705,6 +753,8 @@ export class VentaFormPageComponent {
       next: data => {
         if (this.latestRequest.get(line) !== request) { return; }
         this.setState(line, { loading: false, data, failed: false });
+        this.kits.update(current => new Map(current).set(line, { productoId, kit: !!data.kit }));
+        if (data.kit) { this.chooseLot(line, null); }
         if (line.controls.unidadId.value === null && line.controls.presentacionId.value === null) {
           line.controls.unidadId.setValue(data.unidadId);
         }
@@ -789,7 +839,9 @@ export class VentaFormPageComponent {
     if (!this.confirmAfterSave) { this.open(sale, notice); return; }
     this.ventas.ejecutar(sale.id, 'confirmar', crypto.randomUUID()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: confirmed => this.open(confirmed, VENTAS_UI.DETAIL.DONE_CONFIRM),
-      error: (err: UiError) => this.open(sale, notice, `${this.ui.CONFIRM_FAILED} ${serverDetail(err) || (err.userMessage ?? '')}`),
+      error: (err: UiError) => this.open(sale, notice, [0, 503, 504].includes(err.status)
+        ? VENTAS_UI.DETAIL.CONFIRM_UNAVAILABLE
+        : `${this.ui.CONFIRM_FAILED} ${serverDetail(err) || (err.userMessage ?? '')}`),
     });
   }
 
@@ -830,6 +882,8 @@ export class VentaFormPageComponent {
         cantidad: l.cantidad!,
         precioUnitario: l.precioUnitario!,
         ...discountBody(l),
+        ...(l.numeroLote !== null ? { numeroLote: l.numeroLote } : {}),
+        ...(l.contenedorId !== null ? { contenedorId: l.contenedorId } : {}),
       })),
     };
   }
@@ -849,7 +903,10 @@ export class VentaFormPageComponent {
         precioUnitario: line.precioUnitario,
         tipoDescuento: line.tipoDescuento ?? 'MONTO',
         descuento: (line.tipoDescuento === 'PORCENTAJE' ? line.descuentoPorcentaje : line.descuento) ?? 0,
+        numeroLote: line.numeroLote ?? null,
+        contenedorId: line.contenedorId ?? null,
       });
+      this.savedContainers.set(form, line.contenedorCodigo ?? null);
       form.controls.precioUnitario.markAsDirty();
     }
     this.form.patchValue({

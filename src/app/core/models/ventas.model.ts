@@ -42,6 +42,9 @@ export interface LineaVenta {
   tipoDescuento?: TipoDescuento;
   descuentoPorcentaje?: number | null;
   importe: number;
+  numeroLote?: string | null;
+  contenedorId?: number | null;
+  contenedorCodigo?: string | null;
   descuentoPromocion?: number;
   tratamientoIva?: TratamientoIvaVenta;
   promociones?: PromocionAplicada[];
@@ -70,6 +73,54 @@ export interface Venta extends VentaResumen {
   ahorro?: number;
   respaldoEstado?: 'PENDIENTE' | 'REGISTRADO' | null;
   respaldoError?: string | null;
+  reservaEstado?: ReservaEstadoVenta | null;
+  reservaVenceEn?: string | null;
+}
+
+export type ReservaEstadoVenta = 'APARTADA' | 'EN_DUDA';
+export type EstadoApartado = 'PENDIENTE' | 'PARCIAL' | 'CUMPLIDA' | 'CANCELADA' | 'EXPIRADA';
+
+export interface LoteDisponible {
+  contenedorId: number;
+  codigoContenedor: string;
+  numeroLote: string | null;
+  fechaVencimiento: string | null;
+  disponible: number;
+}
+
+export interface ReservaDeVenta {
+  productoId: number;
+  sku: string | null;
+  nombre: string | null;
+  contenedorId: number | null;
+  codigoContenedor: string | null;
+  cantidad: number;
+  pendiente: number;
+  estado: EstadoApartado;
+  venceEn: string | null;
+}
+
+export interface ContenedorSalido {
+  codigo: string;
+  numeroLote: string | null;
+  fechaVencimiento: string | null;
+  ubicacion: string | null;
+  cantidad: number;
+}
+
+export interface SalidaDeVenta {
+  productoId: number;
+  sku: string | null;
+  nombre: string | null;
+  unidadNombre: string | null;
+  cantidad: number;
+  contenedores: ContenedorSalido[];
+}
+
+export interface InventarioVenta {
+  reservas: ReservaDeVenta[] | null;
+  salida: SalidaDeVenta[] | null;
+  avisos: string[];
 }
 
 export interface LineaVentaRequest {
@@ -82,6 +133,8 @@ export interface LineaVentaRequest {
   descuento?: number;
   tipoDescuento?: TipoDescuento;
   descuentoPorcentaje?: number;
+  numeroLote?: string;
+  contenedorId?: number;
 }
 
 export interface VentaRequest {

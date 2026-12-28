@@ -166,4 +166,28 @@ describe('VentaFormPageComponent', () => {
     component.onUnit(line, unit({ presentacionId: 7, cantidadBase: 10 }));
     expect(component.views()[0]!.unitChanged).toBeFalse();
   });
+
+  it('sends the chosen lot and container, and forgets them when the warehouse changes', () => {
+    const component = create();
+    component.form.patchValue({ clienteId: 1, bodegaId: 1 });
+    add(component, 1);
+    const line = component.lines.at(0);
+    component.onUnit(line, unit({ unidadId: 3, factor: 1, cantidadBase: 1 }));
+    expect(component.lotPickers()[0]).toEqual(jasmine.objectContaining({ productoId: 2, bodegaId: 1 }));
+    component.chooseLot(line, { numeroLote: 'LP-LARGO', contenedorId: 8 });
+    ventas.crear.and.returnValue(of());
+    component.save();
+    expect(ventas.crear.calls.mostRecent().args[0].lineas[0])
+      .toEqual(jasmine.objectContaining({ numeroLote: 'LP-LARGO', contenedorId: 8 }));
+    component.form.controls.bodegaId.setValue(2);
+    expect(line.getRawValue().numeroLote).toBeNull();
+    expect(line.getRawValue().contenedorId).toBeNull();
+  });
+
+  it('offers no lot on a kit', () => {
+    const component = create({ ...data, kit: true });
+    component.form.patchValue({ bodegaId: 1 });
+    add(component, 1);
+    expect(component.lotPickers()[0]).toBeNull();
+  });
 });

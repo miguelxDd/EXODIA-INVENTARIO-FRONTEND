@@ -11,6 +11,10 @@ export const PRICE_MESSAGES: ErrorMessages = {
   min: VENTAS_UI.FORM.PRICE_NON_NEGATIVE,
 };
 
+const DATE_TIME = new Intl.DateTimeFormat('es-SV', { dateStyle: 'long', timeStyle: 'short' });
+
+export const longDateTime = (iso: string): string => DATE_TIME.format(new Date(iso));
+
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 export interface VentaTotals { subtotal: number; iva: number; total: number }
