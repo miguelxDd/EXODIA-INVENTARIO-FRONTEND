@@ -19,6 +19,7 @@ export interface MermaResponse {
   ubicacionId?: number | null;
   ubicacionCodigo?: string | null;
   numeroLote?: string | null;
+  creadoPor?: number | null;
 }
 
 export interface EvaluacionMerma {
@@ -53,6 +54,7 @@ export interface ApartadoMerma {
   motivoCodigo: MotivoMerma;
   comentarios?: string | null;
   creadoEn: string;
+  creadoPor?: number | null;
 }
 
 /** The container goes by id or by the scanned code, never both. */

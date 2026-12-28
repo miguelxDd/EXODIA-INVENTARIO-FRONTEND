@@ -12,6 +12,7 @@ export interface ReservaResponse {
   referenciaId?: number;
   fechaExpiracion?: string;
   creadoEn: string;
+  creadoPor?: number | null;
 }
 
 export interface ReservaFiltros {

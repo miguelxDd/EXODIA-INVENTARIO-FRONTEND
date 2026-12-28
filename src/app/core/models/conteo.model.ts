@@ -13,6 +13,7 @@ export interface ConteoFisicoResponse {
   ciego?: boolean;
   alcanceTipo?: ScopeType | null;
   alcanceId?: number | null;
+  creadoPor?: number | null;
 }
 
 export interface ConteoLineaResponse {

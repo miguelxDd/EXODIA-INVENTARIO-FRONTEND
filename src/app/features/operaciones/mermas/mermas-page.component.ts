@@ -10,7 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
 import { ToastModule } from 'primeng/toast';
-import { MERMA_UI } from '@core/constants';
+import { AUTHOR_UI, MERMA_UI } from '@core/constants';
 import { ApartadoMerma, MermaResponse, PaginaResponse } from '@core/models';
 import { MermaService, UnidadService, WarehouseCacheService } from '@core/services';
 import { formatQuantity } from '@core/utils/format-quantity';
@@ -20,6 +20,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { MermaByProductDialogComponent } from './merma-by-product-dialog.component';
 import { MermaLimitsComponent } from './merma-limits.component';
 import { MermaRegisterDialogComponent } from './merma-register-dialog.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 const UI = MERMA_UI;
 const PAGE_SIZE = 20;
@@ -30,6 +31,7 @@ type Tab = 'records' | 'pending' | 'limits';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [
+    UsuarioNombreComponent,
     DatePipe, ReactiveFormsModule, ButtonModule, MessageModule, SelectModule, TableModule, TabsModule, ToastModule,
     LocationLabelComponent, ProductoLabelComponent, MermaByProductDialogComponent, MermaLimitsComponent, MermaRegisterDialogComponent,
   ],
@@ -43,6 +45,7 @@ type Tab = 'records' | 'pending' | 'limits';
   `,
 })
 export class MermasPageComponent {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly service = inject(MermaService);
   private readonly messages = inject(MessageService);

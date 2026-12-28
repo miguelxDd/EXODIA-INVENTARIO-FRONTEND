@@ -13,6 +13,7 @@ export interface AjusteResponse {
   asignaciones?: AjusteAsignacion[] | null;
   motivoAjusteId?: number | null;
   motivoAjusteNombre?: string | null;
+  creadoPor?: number | null;
 }
 
 export interface AjusteLineaResponse {

@@ -11,6 +11,7 @@ export interface RecepcionResponse {
   comentarios?: string;
   lineas: RecepcionLineaResponse[];
   creadoEn: string;
+  creadoPor?: number | null;
 }
 
 export interface RecepcionLineaResponse {

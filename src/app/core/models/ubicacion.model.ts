@@ -123,6 +123,7 @@ export interface EtiquetaReemplazo {
   motivo: ReplaceReason;
   comentarios?: string | null;
   fecha: string;
+  usuarioId?: number | null;
 }
 
 export interface EtiquetasBodega {

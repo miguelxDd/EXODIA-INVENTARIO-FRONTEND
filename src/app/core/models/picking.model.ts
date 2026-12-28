@@ -10,6 +10,7 @@ export interface OrdenPickingResponse {
   comentarios?: string;
   lineas: PickingLineaResponse[];
   creadoEn: string;
+  creadoPor?: number | null;
 }
 
 export interface PickingLineaResponse {

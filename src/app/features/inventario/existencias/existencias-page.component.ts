@@ -12,7 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Observable, Subject, catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
-import { EXISTENCIAS_UI, INVENTARIO_UI, SCOPE_TYPE_LABELS } from '@core/constants';
+import { AUTHOR_UI, EXISTENCIAS_UI, INVENTARIO_UI, SCOPE_TYPE_LABELS } from '@core/constants';
 import { ExpiryLight, ScanScopeVerdict, ScopePaging, ScopeSheet, ScopeType } from '@core/models';
 import { ExistenciasService, ScanHandlerService, ScanScopeService, UnidadService, WarehouseCacheService } from '@core/services';
 import { PathSegment } from '@core/utils/location-path';
@@ -25,6 +25,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { EXPIRY_SEVERITY, childTitle, parseScope, scopePath, scopeTitle } from './scope-view';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 const PRODUCT_PAGE_SIZE = 20;
 const CONTAINER_PAGE_SIZE = 20;
@@ -37,6 +38,7 @@ const expiry = (light: ExpiryLight) => ({ expiryLabel: EXISTENCIAS_UI.EXPIRY_LAB
   selector: 'app-existencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    UsuarioNombreComponent,
     DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, PaginatorModule,
     ProgressSpinnerModule, SelectModule, TableModule, TagModule, DocumentRefComponent, FormSectionComponent, LocationLabelComponent,
     LocationPathComponent, ProductoLabelComponent, ScanScopeBarComponent, ScanInputDirective,
@@ -45,6 +47,7 @@ const expiry = (light: ExpiryLight) => ({ expiryLabel: EXISTENCIAS_UI.EXPIRY_LAB
   styleUrl: './existencias-page.component.scss',
 })
 export class ExistenciasPageComponent {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

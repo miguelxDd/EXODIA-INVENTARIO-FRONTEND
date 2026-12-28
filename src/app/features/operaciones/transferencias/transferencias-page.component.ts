@@ -10,7 +10,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
+import { AUTHOR_UI, INVENTARIO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TransferenciaService, WarehouseCacheService } from '@core/services';
@@ -22,6 +22,7 @@ import { TransferenciaShortageDialogComponent } from './transferencia-shortage-d
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { TransferenciaConfirmDialogComponent } from './transferencia-confirm-dialog.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 type TransferAction = 'confirm' | 'dispatch' | 'cancel';
@@ -52,7 +53,7 @@ const SEVERITY: Record<string, TagSeverity> = {
 @Component({
   selector: 'app-transferencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, TransferenciaConfirmDialogComponent, BodegaLabelComponent, 
+  imports: [UsuarioNombreComponent, DocumentFiltersComponent, TransferenciaConfirmDialogComponent, BodegaLabelComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ProductoLabelComponent, TransferenciaFormDialogComponent, TransferenciaReceiveDialogComponent,
     TransferenciaShortageDialogComponent, DocumentRefComponent,
@@ -114,6 +115,7 @@ const SEVERITY: Record<string, TagSeverity> = {
             <th>{{ ui.COLUMNS.STATE }}</th>
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
             <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
           </tr>
         </ng-template>
@@ -130,6 +132,7 @@ const SEVERITY: Record<string, TagSeverity> = {
             <td><p-tag [value]="t.estadoLabel" [severity]="t.estadoSeverity" /></td>
             <td>{{ t.lineCount }}</td>
             <td>{{ t.creadoEn | date:'short' }}</td>
+            <td><app-usuario-nombre [id]="t.creadoPor" /></td>
             <td class="actions">
               @if (t.canConfirm) {
                 <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.CONFIRM" [ariaLabel]="ui.CONFIRM"
@@ -159,7 +162,8 @@ const SEVERITY: Record<string, TagSeverity> = {
         <ng-template pTemplate="expandedrow" let-t>
           <tr>
             <td></td>
-            <td colspan="8">
+            <td colspan="9">
+              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="t.creadoPor" [detail]="true" /></p>
               @if (t.motivoCierre) {
                 <p class="note"><strong>{{ ui.CLOSED_REASON }}:</strong> {{ t.motivoCierre }}</p>
                 <p class="note"><strong>{{ ui.CLOSED_AT }}:</strong> {{ t.fechaCierre | date:'short' }}
@@ -192,7 +196,7 @@ const SEVERITY: Record<string, TagSeverity> = {
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
+          <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -213,6 +217,7 @@ const SEVERITY: Record<string, TagSeverity> = {
   `]
 })
 export class TransferenciasPageComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly transferenciaService = inject(TransferenciaService);
   private readonly confirmation = inject(ConfirmationService);

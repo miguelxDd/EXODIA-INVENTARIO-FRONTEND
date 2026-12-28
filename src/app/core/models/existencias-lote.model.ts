@@ -60,6 +60,7 @@ export interface LotContainer {
   reservado: number;
   disponible: number;
   ruta: ScopeSegment[];
+  sscc?: string | null;
 }
 
 export interface LotOrigin {

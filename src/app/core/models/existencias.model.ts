@@ -102,6 +102,7 @@ export interface ScopeMovement {
   referenciaTipo?: string | null;
   referenciaId?: number | null;
   referenciaLineaId?: number | null;
+  creadoPor?: number | null;
 }
 
 export interface ScopePage<T> {

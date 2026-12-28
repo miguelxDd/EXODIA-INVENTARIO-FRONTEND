@@ -11,7 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
+import { AUTHOR_UI, INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { PickingService, WarehouseCacheService } from '@core/services';
@@ -24,6 +24,7 @@ import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@share
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { PickingReservationsComponent } from './picking-reservations.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 type TagSeverity = 'success' | 'danger' | 'info' | 'warn' | 'secondary';
 type PickingAction = 'execute' | 'cancel' | 'close';
@@ -48,7 +49,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, PickingReservationsComponent, BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
+  imports: [UsuarioNombreComponent, DocumentFiltersComponent, PickingReservationsComponent, BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
     PickingExecuteDialogComponent, AdjuntarDocumentoDialogComponent],
   providers: [ConfirmationService],
   template: `
@@ -107,6 +108,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             <th>{{ ui.COLUMNS.STATE }}</th>
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
             <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
           </tr>
         </ng-template>
@@ -123,6 +125,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             <td><p-tag [value]="p.estadoLabel" [severity]="p.estadoSeverity" /></td>
             <td>{{ p.lineCount }}</td>
             <td>{{ p.creadoEn | date:'short' }}</td>
+            <td><app-usuario-nombre [id]="p.creadoPor" /></td>
             <td class="actions">
               @if (p.canAttach) {
                 <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH" [ariaLabel]="respaldoUi.ATTACH"
@@ -146,7 +149,8 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
         <ng-template pTemplate="expandedrow" let-p>
           <tr>
             <td></td>
-            <td colspan="8">
+            <td colspan="9">
+              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="p.creadoPor" [detail]="true" /></p>
               @if (p.comentarios) { <p class="note"><strong>{{ ui.COMMENTS }}:</strong> {{ p.comentarios }}</p> }
               @if (p.motivoCierre) { <p class="note"><strong>{{ ui.CLOSE_REASON }}:</strong> {{ p.motivoCierre }}</p> }
               <table class="lines-table">
@@ -179,7 +183,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
+          <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -204,6 +208,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
   `]
 })
 export class PickingPageComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly pickingService = inject(PickingService);
   private readonly confirmation = inject(ConfirmationService);

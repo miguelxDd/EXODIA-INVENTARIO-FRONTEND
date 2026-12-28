@@ -47,3 +47,13 @@ export const REFERENCE_UI = {
   } as Readonly<Record<string, string>>,
   OPEN_DOCUMENT: (text: string) => `Abrir ${text}`,
 } as const;
+
+export const AUTHOR_UI = {
+  REGISTERED_BY: 'Registrado por',
+  DONE_BY: 'Hecho por',
+  NONE: 'Sin registro de autor',
+  EMPTY: '—',
+  UNAVAILABLE: 'Usuario no disponible',
+  LOADING: 'Cargando el nombre del usuario',
+  YOU: '(tú)',
+} as const;

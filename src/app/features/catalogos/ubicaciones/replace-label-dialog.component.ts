@@ -9,13 +9,14 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { LOCATIONS_UI } from '@core/constants';
+import { AUTHOR_UI, LOCATIONS_UI } from '@core/constants';
 import { EtiquetaReemplazo, LabelOwner, ReplaceReason } from '@core/models';
 import { EtiquetaService } from '@core/services';
 import { CommandKey } from '@core/utils/command-key';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 const UI = LOCATIONS_UI.REPLACE;
 
@@ -24,6 +25,7 @@ const UI = LOCATIONS_UI.REPLACE;
   selector: 'app-replace-label-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    UsuarioNombreComponent,
     DatePipe, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule,
     TextareaModule, FormFieldComponent,
   ],
@@ -63,6 +65,7 @@ const UI = LOCATIONS_UI.REPLACE;
               <li>
                 <span class="codes"><code>{{ item.codigoAnterior }}</code> → <code>{{ item.codigoNuevo }}</code></span>
                 <span class="muted">{{ reasonLabels[item.motivo] }} · {{ item.fecha | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <span class="muted">{{ authorUi.REGISTERED_BY }}: <app-usuario-nombre [id]="item.usuarioId" [detail]="true" /></span>
                 @if (item.comentarios) { <span class="muted">{{ item.comentarios }}</span> }
               </li>
             } @empty {
@@ -93,6 +96,7 @@ const UI = LOCATIONS_UI.REPLACE;
   `,
 })
 export class ReplaceLabelDialogComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly labels = inject(EtiquetaService);

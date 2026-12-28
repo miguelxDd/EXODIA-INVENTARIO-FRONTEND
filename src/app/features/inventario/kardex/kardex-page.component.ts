@@ -15,7 +15,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { DestinationLocationComponent } from '../movimientos/destination-location.component';
 import { kardexRange } from './kardex-range';
-import { INVENTARIO_UI, MOVEMENT_UI, UI_MESSAGES } from '@core/constants';
+import { AUTHOR_UI, INVENTARIO_UI, MOVEMENT_UI, UI_MESSAGES } from '@core/constants';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -25,6 +25,7 @@ import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { KardexService, SessionService, UnidadService, WarehouseCacheService } from '@core/services';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { OperacionResponse, PaginaResponse } from '@core/models';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 type KardexTagSeverity = 'success' | 'danger' | 'info';
 
@@ -44,7 +45,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-kardex-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MultiSelectModule, DatePickerModule, SelectModule, TerceroPickerComponent, DestinationLocationComponent, ButtonModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
+  imports: [UsuarioNombreComponent, MultiSelectModule, DatePickerModule, SelectModule, TerceroPickerComponent, DestinationLocationComponent, ButtonModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
   template: `
     <div class="page-header">
       <div>
@@ -110,7 +111,7 @@ const PAGE_SIZE = 20;
       currentPageReportTemplate="{first} - {last} de {totalRecords}"
       [rowHover]="true"
       styleClass="p-datatable-sm"
-      [tableStyle]="{ 'min-width': '90rem' }"
+      [tableStyle]="{ 'min-width': '98rem' }"
     >
         <ng-template pTemplate="header">
           <tr>
@@ -127,6 +128,7 @@ const PAGE_SIZE = 20;
             <th>{{ ui.COLUMNS.LOT }}</th>
             <th>{{ ui.COLUMNS.EXPIRY }}</th>
             <th>{{ ui.COLUMNS.REFERENCE }}</th>
+            <th>{{ authorUi.DONE_BY }}</th>
             <th>{{ ui.COLUMNS.COMMENTS }}</th>
           </tr>
         </ng-template>
@@ -147,11 +149,12 @@ const PAGE_SIZE = 20;
             <td>{{ op.numeroLoteLabel }}</td>
             <td>{{ op.fechaVencimiento ? (op.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
             <td><app-document-ref [type]="op.tipoReferencia" [id]="op.referenciaId" /></td>
+            <td><app-usuario-nombre [id]="op.creadoPor" /></td>
             <td class="comments">{{ op.comentarios || emptyValue }}</td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="14" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
+          <tr><td colspan="15" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
         </ng-template>
     </p-table>
   `,
@@ -167,6 +170,7 @@ const PAGE_SIZE = 20;
   `]
 })
 export class KardexPageComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly kardexService = inject(KardexService);
   private readonly units = inject(UnidadService);

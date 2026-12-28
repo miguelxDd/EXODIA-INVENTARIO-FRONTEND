@@ -11,17 +11,19 @@ import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
+import { AUTHOR_UI, INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
 import { ConteoFisicoResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { ConteoDetailDialogComponent } from './conteo-detail-dialog.component';
+import { countersOf } from './conteo-counters';
 import { ConteoFormDialogComponent, CountScopePreset } from './conteo-form-dialog.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { parseScope } from '@features/inventario/existencias/scope-view';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 type TagSeverity = 'success' | 'danger' | 'info';
 type ConteoAction = 'apply' | 'cancel';
@@ -37,6 +39,7 @@ type ConteoRow = ConteoFisicoResponse & {
   cancelLoading: boolean;
   actionsDisabled: boolean;
   countedByMe: boolean;
+  counters: number[];
 };
 
 const PAGE_SIZE = 20;
@@ -45,7 +48,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 @Component({
   selector: 'app-conteos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent, 
+  imports: [UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ConteoFormDialogComponent, ConteoDetailDialogComponent,
   ],
@@ -97,6 +100,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.ADJUSTMENT }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
             <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
           </tr>
         </ng-template>
@@ -111,6 +115,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
             <td>{{ c.alcanceTipo && c.inProgress ? c.counted + ' / ' + c.lineCount : c.lineCount }}</td>
             <td><app-document-ref [type]="c.ajusteGeneradoId ? 'AJUSTE' : null" [id]="c.ajusteGeneradoId" /></td>
             <td>{{ c.fechaConteo | date:'short' }}</td>
+            <td><app-usuario-nombre [id]="c.creadoPor" /></td>
             <td class="actions">
               <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
                 [pTooltip]="c.inProgress ? ui.COUNT : ui.VIEW" [ariaLabel]="c.inProgress ? ui.COUNT : ui.VIEW" (onClick)="openDetail(c)" />
@@ -124,12 +129,17 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
                 <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
                   [loading]="c.cancelLoading" [disabled]="c.actionsDisabled" (onClick)="askCancel(c.id)" />
                 @if (c.countedByMe) { <small class="own-count">{{ ui.APPLY_BLOCKED }}</small> }
+                @if (c.counters.length) {
+                  <small class="own-count">{{ ui.COUNTED_BY }}:
+                    @for (id of c.counters; track id; let last = $last) { <app-usuario-nombre [id]="id" />@if (!last) {, } }
+                  </small>
+                }
               }
             </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="7" class="empty-msg">{{ emptyText() }}</td></tr>
+          <tr><td colspan="8" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -145,6 +155,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
   `]
 })
 export class ConteosPageComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly conteoService = inject(ConteoFisicoService);
   private readonly confirmation = inject(ConfirmationService);
@@ -186,6 +197,8 @@ export class ConteosPageComponent implements OnInit {
       inProgress: item.estado === 'EN_PROGRESO',
       // The server only separates counter and approver on counts loaded by scope (INV-048).
       countedByMe: !!item.alcanceTipo && item.lineas.some(line => line.contadoPorMi),
+      // Who counted only matters while someone else still has to apply it.
+      counters: item.alcanceTipo && item.estado === 'EN_PROGRESO' ? countersOf(item) : [],
       applyLoading: active?.id === item.id && active.type === 'apply',
       cancelLoading: active?.id === item.id && active.type === 'cancel',
       actionsDisabled: this.cargando() || active !== null,

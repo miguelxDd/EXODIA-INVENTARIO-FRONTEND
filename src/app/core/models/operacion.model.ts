@@ -17,4 +17,5 @@ export interface OperacionResponse {
   fechaOperacion: string;
   costoUnitario?: number | null;
   importeCosto?: number | null;
+  creadoPor?: number | null;
 }

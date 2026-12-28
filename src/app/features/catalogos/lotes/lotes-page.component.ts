@@ -17,7 +17,7 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { RouterLink } from '@angular/router';
 import { ExistenciasLoteService, LoteService, SessionService } from '@core/services';
-import { ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
+import { AUTHOR_UI, ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { availableByLot } from '../../inventario/lotes/lot-view';
 import { LoteResponse } from '@core/models';
 import { InventorySettingsService } from '@core/services/inventory-settings.service';
@@ -25,6 +25,7 @@ import { notBlank } from '@shared/forms/form-validators';
 import { lotChange } from './lot-change';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -58,7 +59,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
   selector: 'app-lotes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
+  imports: [UsuarioNombreComponent, FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
     ReactiveFormsModule,
     TableModule, TagModule, ButtonModule, SelectModule, DialogModule,
     ConfirmDialogModule, InputTextModule, TextareaModule,
@@ -148,6 +149,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
               <th>{{ stockUi.COLUMN }}</th>
               <th>{{ ui.STATUS }}</th>
               <th>{{ ui.NOTES }}</th>
+              <th>{{ authorUi.REGISTERED_BY }}</th>
               <th style="width: 5rem"></th>
             </tr>
           </ng-template>
@@ -174,6 +176,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
                 <p-tag [value]="l.estadoLabel" [severity]="l.estadoSeverity" />
               </td>
               <td class="notes-cell">{{ l.notas || '—' }}</td>
+              <td><app-usuario-nombre [id]="l.creadoPor" /></td>
               <td>
                 <p-button
                   icon="pi pi-pencil"
@@ -189,7 +192,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr><td colspan="7" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
+            <tr><td colspan="8" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
           </ng-template>
         </p-table>
       </div>
@@ -250,6 +253,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
   `],
 })
 export class LotesPageComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   readonly ui = ALMACENES_UI.LOTES;
   readonly common = ALMACENES_UI.COMMON;

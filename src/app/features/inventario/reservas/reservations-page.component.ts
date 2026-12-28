@@ -12,7 +12,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { RESERVATIONS_UI } from '@core/constants';
+import { AUTHOR_UI, RESERVATIONS_UI } from '@core/constants';
 import { ReservaResponse } from '@core/models';
 import { ReservaService, SessionService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -20,6 +20,7 @@ import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-lab
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 const PAGE_SIZE = 20;
 const OPEN_STATES = ['PENDIENTE', 'PARCIAL'];
@@ -37,6 +38,7 @@ interface ReservationPage {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
   imports: [
+    UsuarioNombreComponent,
     DatePipe, ReactiveFormsModule, ButtonModule, ConfirmDialogModule, MessageModule, MultiSelectModule, SelectModule,
     TableModule, TagModule, BodegaLabelComponent, DocumentRefComponent, ProductoLabelComponent, ProductoPickerComponent,
   ],
@@ -82,6 +84,7 @@ interface ReservationPage {
           <th>{{ ui.COLUMNS.STATE }}</th>
           <th>{{ ui.COLUMNS.REFERENCE }}</th>
           <th>{{ ui.COLUMNS.EXPIRES }}</th>
+          <th>{{ authorUi.REGISTERED_BY }}</th>
           <th></th>
         </tr>
       </ng-template>
@@ -95,6 +98,7 @@ interface ReservationPage {
           <td><p-tag [value]="stateLabel(r.estado)" [severity]="severity(r.estado)" /></td>
           <td><app-document-ref [type]="r.tipoReferencia" [id]="r.referenciaId" /></td>
           <td>{{ r.fechaExpiracion ? (r.fechaExpiracion | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+          <td><app-usuario-nombre [id]="r.creadoPor" /></td>
           <td>
             @if (isOpen(r.estado)) {
               <p-button type="button" [label]="ui.RELEASE" icon="pi pi-lock-open" size="small" severity="secondary" [outlined]="true"
@@ -117,6 +121,7 @@ interface ReservationPage {
   `,
 })
 export class ReservationsPageComponent {
+  readonly authorUi = AUTHOR_UI;
   private readonly service = inject(ReservaService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);

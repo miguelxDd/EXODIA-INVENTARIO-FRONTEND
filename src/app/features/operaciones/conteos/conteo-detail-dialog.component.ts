@@ -10,10 +10,10 @@ import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-lab
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TagModule } from 'primeng/tag';
-import { INVENTARIO_UI, SCAN_UI, SCOPE_TYPE_LABELS } from '@core/constants';
+import { AUTHOR_UI, INVENTARIO_UI, SCAN_UI, SCOPE_TYPE_LABELS } from '@core/constants';
 import { ConteoFisicoResponse, ConteoLineaResponse, ScanScopeVerdict } from '@core/models';
 import { Observable, Subject, catchError, concatMap, from, map, of, switchMap, takeWhile } from 'rxjs';
-import { ConteoFisicoService, ExistenciasService, ScanHandlerService, ScanScopeService, SessionService, UnidadService, UsuarioService } from '@core/services';
+import { ConteoFisicoService, ExistenciasService, ScanHandlerService, ScanScopeService, SessionService, UnidadService } from '@core/services';
 import { segmentName } from '@core/utils/location-path';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -22,9 +22,11 @@ import { gs1Summary } from '@core/utils/gs1-summary';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { countersOf } from './conteo-counters';
 import { CountScanService } from './conteo-scan.service';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 const UI = INVENTARIO_UI.CONTEOS;
 
@@ -37,7 +39,7 @@ interface PendingCount {
 @Component({
   selector: 'app-conteo-detail-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodegaLabelComponent, LocationLabelComponent, ProductoLabelComponent, TagModule, FormFieldComponent, ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
+  imports: [UsuarioNombreComponent, BodegaLabelComponent, LocationLabelComponent, ProductoLabelComponent, TagModule, FormFieldComponent, ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
     ScanScopeBarComponent, ScanInputDirective],
   template: `
     <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="dialog-lg">
@@ -47,7 +49,15 @@ interface PendingCount {
             @if (c.ciego) { <p-tag [value]="ui.BLIND_TAG" severity="info" /> }
           </p>
           @if (scopeName(); as scope) { <p class="muted">{{ ui.SCOPE_OF(scope) }}</p> }
-          @if (c.alcanceTipo && editable()) { <p-message severity="info" [text]="ui.OTHER_APPROVER" /> }
+          <p class="muted">{{ authorUi.REGISTERED_BY }}: <app-usuario-nombre [id]="c.creadoPor" [detail]="true" /></p>
+          @if (c.alcanceTipo && editable()) {
+            <p-message severity="info" [text]="ui.OTHER_APPROVER" />
+            @if (counters().length) {
+              <p class="muted">{{ ui.COUNTED_BY }}:
+                @for (id of counters(); track id; let last = $last) { <app-usuario-nombre [id]="id" />@if (!last) {, } }
+              </p>
+            }
+          }
           <h3 class="section-title">{{ ui.LINES }}</h3>
           @if (editable() && c.lineas.length > 0) { <p class="muted" role="status">{{ ui.REMAINING(remaining(), c.lineas.length) }}</p> }
           <p-table [value]="lines()" styleClass="p-datatable-sm" dataKey="id">
@@ -75,7 +85,10 @@ interface PendingCount {
                 <td class="num">{{ l.system }}</td>
                 <td class="num">{{ l.counted }}</td>
                 <td class="num">{{ l.difference }}</td>
-                <td>{{ l.countedBy }}</td>
+                <td>
+                  <app-usuario-nombre [id]="l.contadoPor" />
+                  @if (l.contadoPorMi) { <small>&ngsp;{{ authorUi.YOU }}</small> }
+                </td>
                 <td class="num">
                   @if (l.canCount) {
                     <p-button type="button" [label]="ui.COUNT_LINE" [ariaLabel]="ui.COUNT_LINE_ARIA(l.codigoBarras)" size="small"
@@ -167,6 +180,7 @@ interface PendingCount {
   `],
 })
 export class ConteoDetailDialogComponent {
+  readonly authorUi = AUTHOR_UI;
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -193,14 +207,6 @@ export class ConteoDetailDialogComponent {
         catchError(() => of(new Map<number, string>())))
       : of(new Map<number, string>()),
     { initialValue: new Map<number, string>() });
-  /** Only administrators may read the user list; everyone else sees «Tú» or «Otra persona». */
-  private readonly userNames = toSignal(
-    inject(SessionService).isAdmin()
-      ? inject(UsuarioService).list(0, 100).pipe(
-        map(users => new Map(users.map(user => [user.usuarioId, user.usuario]))),
-        catchError(() => of(new Map<number, string>())))
-      : of(new Map<number, string>()),
-    { initialValue: new Map<number, string>() });
   readonly message = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
   readonly editable = computed(() => this.conteo()?.estado === 'EN_PROGRESO');
@@ -215,14 +221,15 @@ export class ConteoDetailDialogComponent {
     const expected = (value: number | null | undefined) => value ?? (hidden ? UI.HIDDEN : INVENTARIO_UI.COMMON.EMPTY_VALUE);
     return conteo.lineas.map(line => ({
       ...line,
-      countedBy: line.contadoPorMi ? UI.COUNTED_BY_ME
-        : line.contadoPor == null ? INVENTARIO_UI.COMMON.EMPTY_VALUE
-        : this.userNames().get(line.contadoPor) ?? UI.COUNTED_BY_OTHER,
       system: expected(line.cantidadSistema),
       difference: line.cantidadContada == null ? INVENTARIO_UI.COMMON.EMPTY_VALUE : expected(line.diferencia),
       counted: line.cantidadContada ?? UI.NOT_COUNTED,
       canCount: this.editable() && line.cantidadContada == null,
     }));
+  });
+  readonly counters = computed(() => {
+    const conteo = this.conteo();
+    return conteo ? countersOf(conteo) : [];
   });
   readonly remaining = computed(() => (this.conteo()?.lineas ?? []).filter(l => l.cantidadContada == null).length);
   private readonly scopes = new Subject<ConteoFisicoResponse | null>();

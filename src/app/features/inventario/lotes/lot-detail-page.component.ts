@@ -13,7 +13,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, MOVEMENT_UI } from '@core/constants';
+import { AUTHOR_UI, ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, MOVEMENT_UI } from '@core/constants';
 import { LabelSource, LotContainer, LotStockPage, LotTrace, PaginaResponse } from '@core/models';
 import { EtiquetaService, ExistenciasLoteService, LoteService, UnidadService, WarehouseCacheService } from '@core/services';
 import { PathSegment } from '@core/utils/location-path';
@@ -26,6 +26,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { BulkLot, BulkMoveDialogComponent } from '../movimientos/bulk-move-dialog.component';
 import { daysText, lotStateTag } from './lot-view';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 const CONTAINER_PAGE_SIZE = 20;
 const MOVEMENT_PAGE_SIZE = 20;
@@ -34,6 +35,7 @@ const MOVEMENT_PAGE_SIZE = 20;
   selector: 'app-lot-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    UsuarioNombreComponent,
     DatePipe, DecimalPipe, RouterLink, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TableModule,
     TagModule, DocumentRefComponent, FormSectionComponent, LocationPathComponent, ProductoLabelComponent, TerceroLabelComponent,
     LabelPreviewDialogComponent, BulkMoveDialogComponent, CheckboxModule, DialogModule, SelectModule, FormsModule,
@@ -42,6 +44,7 @@ const MOVEMENT_PAGE_SIZE = 20;
   styleUrl: './lot-detail-page.component.scss',
 })
 export class LotDetailPageComponent {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly stock = inject(ExistenciasLoteService);
 
@@ -61,6 +64,12 @@ export class LotDetailPageComponent {
 
   readonly trace = signal<LotTrace | null>(null);
   readonly balance = signal<LotStockPage | null>(null);
+  // The trace does not carry the author of the lot.
+  readonly record = signal<{ creadoPor?: number | null } | 'failed' | null>(null);
+  readonly author = computed(() => {
+    const record = this.record();
+    return record === null || record === 'failed' ? record : { id: record.creadoPor };
+  });
   readonly containers = signal<PaginaResponse<LotContainer> | null>(null);
   readonly error = signal<string | null>(null);
   readonly containersError = signal(false);
@@ -109,6 +118,7 @@ export class LotDetailPageComponent {
       this.loteId = id;
       this.notice.set(null);
       this.trace.set(null);
+      this.record.set(null);
       this.containers.set(null);
       this.containerPage.set(0);
       this.movementPage.set(0);
@@ -190,8 +200,10 @@ export class LotDetailPageComponent {
     return forkJoin({
       trace: this.stock.trace(this.loteId, this.movementPage(), MOVEMENT_PAGE_SIZE),
       balance: this.stock.byLot({ loteId: this.loteId, incluirAgotados: true, tamanio: 100 }),
+      record: this.lots.obtenerPorId(this.loteId).pipe(catchError(() => of('failed' as const))),
     }).pipe(
-      tap(({ trace, balance }) => {
+      tap(({ trace, balance, record }) => {
+        this.record.set(record);
         this.trace.set(trace);
         this.balance.set(balance);
       }),

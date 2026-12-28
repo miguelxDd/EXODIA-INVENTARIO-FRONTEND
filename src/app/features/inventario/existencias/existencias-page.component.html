@@ -192,6 +192,7 @@
           <tr>
             <th>{{ ui.COLUMNS.DATE }}</th><th>{{ ui.COLUMNS.TYPE }}</th><th>{{ ui.COLUMNS.PRODUCT }}</th>
             <th>{{ ui.COLUMNS.CONTAINER }}</th><th class="num">{{ ui.COLUMNS.MOVED }}</th><th>{{ ui.COLUMNS.DOCUMENT }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
           </tr>
         </ng-template>
         <ng-template #body let-m>
@@ -202,10 +203,11 @@
             <td><code>{{ m.codigoBarras }}</code></td>
             <td class="num">{{ m.cantidad | number: '1.0-4' }}</td>
             <td><app-document-ref [type]="m.referenciaTipo" [id]="m.referenciaId" /></td>
+            <td><app-usuario-nombre [id]="m.creadoPor" /></td>
           </tr>
         </ng-template>
         <ng-template #emptymessage>
-          <tr><td colspan="6" class="empty-msg">{{ ui.MOVEMENTS_EMPTY }}</td></tr>
+          <tr><td colspan="7" class="empty-msg">{{ ui.MOVEMENTS_EMPTY }}</td></tr>
         </ng-template>
       </p-table>
     </app-form-section>

@@ -16,6 +16,7 @@ export interface TransferenciaResponse {
   motivoCierre?: string;
   fechaCierre?: string;
   ajusteCierreId?: number;
+  creadoPor?: number | null;
 }
 
 export interface TransferenciaLineaResponse {

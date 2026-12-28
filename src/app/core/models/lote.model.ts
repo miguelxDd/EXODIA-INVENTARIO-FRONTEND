@@ -12,6 +12,7 @@ export interface LoteResponse {
   creadoEn: string;
   modificadoEn?: string;
   codigoBarras?: string | null;
+  creadoPor?: number | null;
 }
 
 export interface ActualizarLoteRequest {

@@ -8,7 +8,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
+import { AUTHOR_UI, INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { CatalogoMhService, EtiquetaService, RecepcionService, SessionService, UnidadService } from '@core/services';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { RecepcionUbicarDialogComponent } from './recepcion-ubicar-dialog.component';
@@ -21,6 +21,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 type RecepcionRow = RecepcionResponse & {
   lineCount: number;
@@ -33,7 +34,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -98,6 +99,7 @@ const PAGE_SIZE = 20;
             <th>{{ ui.COLUMNS.STATE }}</th>
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
             <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
           </tr>
         </ng-template>
@@ -113,6 +115,7 @@ const PAGE_SIZE = 20;
             <td><p-tag [value]="r.estadoLabel" severity="info" /></td>
             <td>{{ r.lineCount }}</td>
             <td>{{ r.creadoEn | date:'short' }}</td>
+            <td><app-usuario-nombre [id]="r.creadoPor" /></td>
             <td class="actions">
               <p-button icon="pi pi-print" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PRINT_ALL" [ariaLabel]="ui.PRINT_ALL"
                 [loading]="printing() === r.id" (onClick)="printAll(r)" />
@@ -126,8 +129,9 @@ const PAGE_SIZE = 20;
         <ng-template pTemplate="expandedrow" let-r>
           <tr>
             <td></td>
-            <td colspan="7">
-              @if (r.proveedorId) { <p class="note"><strong>{{ ui.SUPPLIER_LABEL }}:</strong> <app-tercero-label [id]="r.proveedorId" /></p> }
+            <td colspan="8">
+              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="r.creadoPor" [detail]="true" /></p>
+              @if (r.proveedorId) { <p class="note"><strong>{{ ui.SUPPLIER_LABEL }}:</strong>&ngsp;<app-tercero-label [id]="r.proveedorId" /></p> }
               @if (r.comentarios) { <p class="note"><strong>{{ ui.COMMENTS_LABEL }}:</strong> {{ r.comentarios }}</p> }
               <table class="lines-table">
                 <thead>
@@ -167,7 +171,7 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="empty-msg">{{ emptyText() }}</td></tr>
+          <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -187,6 +191,7 @@ const PAGE_SIZE = 20;
   `]
 })
 export class RecepcionesPageComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly recepcionService = inject(RecepcionService);
   private readonly etiquetas = inject(EtiquetaService);

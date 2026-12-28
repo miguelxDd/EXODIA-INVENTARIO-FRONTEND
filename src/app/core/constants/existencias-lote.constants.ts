@@ -28,7 +28,7 @@ export const EXISTENCIAS_LOTE_UI = {
   COLUMNS: {
     PRODUCT: 'Producto', LOT: 'Lote', WAREHOUSE: 'Bodega', QUANTITY: 'Saldo', RESERVED: 'Reservado',
     AVAILABLE: 'Disponible', UNIT: 'Unidad', EXPIRY: 'Vencimiento', DAYS: 'Días', STATE: 'Estado',
-    CONTAINER: 'Contenedor', LOCATION: 'Ubicación', DATE: 'Fecha', DOCUMENT: 'Documento', SUPPLIER: 'Proveedor',
+    CONTAINER: 'Contenedor', SSCC: 'SSCC', LOCATION: 'Ubicación', DATE: 'Fecha', DOCUMENT: 'Documento', SUPPLIER: 'Proveedor',
     TYPE: 'Movimiento', MOVED: 'Cantidad', SALE: 'Venta', ISSUE: 'Salida',
   },
   TOTALS_TITLE: 'Totales por unidad',

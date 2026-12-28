@@ -7,7 +7,7 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
+import { AUTHOR_UI, INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TooltipModule } from 'primeng/tooltip';
@@ -16,6 +16,7 @@ import { AjusteService, SessionService, UnidadService, WarehouseCacheService } f
 import { AjusteResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { AjusteFormDialogComponent } from './ajuste-form-dialog.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 
 type AjusteRow = AjusteResponse & {
   lineCount: number;
@@ -28,7 +29,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ajustes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
+  imports: [UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -85,6 +86,7 @@ const PAGE_SIZE = 20;
             <th>{{ ui.COLUMNS.STATE }}</th>
             <th>{{ ui.COLUMNS.LINES }}</th>
             <th>{{ ui.COLUMNS.DATE }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
             <th [attr.aria-label]="respaldoUi.ATTACH"></th>
           </tr>
         </ng-template>
@@ -101,6 +103,7 @@ const PAGE_SIZE = 20;
             <td><p-tag [value]="a.estadoLabel" severity="info" /></td>
             <td>{{ a.lineCount }}</td>
             <td>{{ a.creadoEn | date:'short' }}</td>
+            <td><app-usuario-nombre [id]="a.creadoPor" /></td>
             <td>
               <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
                 [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(a)" />
@@ -110,7 +113,8 @@ const PAGE_SIZE = 20;
         <ng-template pTemplate="expandedrow" let-a>
           <tr>
             <td></td>
-            <td colspan="8">
+            <td colspan="9">
+              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="a.creadoPor" [detail]="true" /></p>
               <table class="lines-table">
                 <thead>
                   <tr>
@@ -150,7 +154,7 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
+          <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -158,6 +162,7 @@ const PAGE_SIZE = 20;
       <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
   `,
   styles: [`
+    .note { margin: 0.25rem 0.75rem; overflow-wrap: anywhere; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -166,6 +171,7 @@ const PAGE_SIZE = 20;
   `]
 })
 export class AjustesPageComponent implements OnInit {
+  readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly ajusteService = inject(AjusteService);
   readonly warehouses = inject(WarehouseCacheService);

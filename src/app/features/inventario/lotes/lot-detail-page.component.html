@@ -9,6 +9,11 @@
         @if (data.lote.fechaVencimiento) { <span>{{ ui.DETAIL.EXPIRES }}: {{ data.lote.fechaVencimiento | date: 'dd/MM/yyyy' }}</span> }
         @if (headerState(); as state) { <p-tag [severity]="state.stateSeverity" [value]="state.stateLabel" /> }
       </p>
+      @if (author(); as author) {
+        <p>{{ authorUi.REGISTERED_BY }}:
+          @if (author === 'failed') { {{ authorUi.UNAVAILABLE }} } @else { <app-usuario-nombre [id]="author.id" [detail]="true" /> }
+        </p>
+      }
     }
   </div>
   <div class="page-toolbar">
@@ -82,16 +87,17 @@
       } @else if (!containers()) {
         <div class="loading-center"><p-progress-spinner strokeWidth="3" [attr.aria-label]="ui.DETAIL.LOADING" /></div>
       } @else {
-        <p-table [value]="containerRows()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '48rem' }">
+        <p-table [value]="containerRows()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '58rem' }">
           <ng-template #header>
             <tr>
-              <th>{{ ui.COLUMNS.CONTAINER }}</th><th>{{ ui.COLUMNS.LOCATION }}</th><th class="num">{{ ui.COLUMNS.QUANTITY }}</th>
+              <th>{{ ui.COLUMNS.CONTAINER }}</th><th>{{ ui.COLUMNS.SSCC }}</th><th>{{ ui.COLUMNS.LOCATION }}</th><th class="num">{{ ui.COLUMNS.QUANTITY }}</th>
               <th class="num">{{ ui.COLUMNS.RESERVED }}</th><th>{{ ui.COLUMNS.UNIT }}</th>
             </tr>
           </ng-template>
           <ng-template #body let-c>
             <tr>
               <td><code>{{ c.codigoBarras }}</code></td>
+              <td class="sscc-cell">@if (c.sscc) { <code>{{ c.sscc }}</code> } @else { {{ common.EMPTY_VALUE }} }</td>
               <td><app-location-path [segments]="c.path" /></td>
               <td class="num">{{ c.saldo | number: '1.0-4' }}</td>
               <td class="num">{{ c.reservado | number: '1.0-4' }}</td>
@@ -99,7 +105,7 @@
             </tr>
           </ng-template>
           <ng-template #emptymessage>
-            <tr><td colspan="5" class="empty-msg">{{ ui.DETAIL.CONTAINERS_EMPTY }}</td></tr>
+            <tr><td colspan="6" class="empty-msg">{{ ui.DETAIL.CONTAINERS_EMPTY }}</td></tr>
           </ng-template>
         </p-table>
         @if (containers()!.totalElementos > containerPageSize) {
@@ -163,6 +169,7 @@
           <tr>
             <th>{{ ui.COLUMNS.DATE }}</th><th>{{ ui.COLUMNS.TYPE }}</th><th>{{ ui.COLUMNS.CONTAINER }}</th>
             <th class="num">{{ ui.COLUMNS.MOVED }}</th><th>{{ ui.COLUMNS.DOCUMENT }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
           </tr>
         </ng-template>
         <ng-template #body let-m>
@@ -172,10 +179,11 @@
             <td><code>{{ m.codigoBarras }}</code></td>
             <td class="num">{{ m.cantidad | number: '1.0-4' }}</td>
             <td><app-document-ref [type]="m.referenciaTipo" [id]="m.referenciaId" /></td>
+            <td><app-usuario-nombre [id]="m.creadoPor" /></td>
           </tr>
         </ng-template>
         <ng-template #emptymessage>
-          <tr><td colspan="5" class="empty-msg">{{ ui.DETAIL.MOVEMENTS_EMPTY }}</td></tr>
+          <tr><td colspan="6" class="empty-msg">{{ ui.DETAIL.MOVEMENTS_EMPTY }}</td></tr>
         </ng-template>
       </p-table>
       @if (trace()!.movimientos.totalElementos > movementPageSize) {

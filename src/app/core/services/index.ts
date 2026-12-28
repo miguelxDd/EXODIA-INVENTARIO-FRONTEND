@@ -69,3 +69,4 @@ export { MaximoMinimoService } from './maximo-minimo.service';
 export { ReservaService } from './reserva.service';
 export { ConciliacionService } from './conciliacion.service';
 export { SalidaVentaService } from './salida-venta.service';
+export { UsuarioNombreService } from './usuario-nombre.service';
