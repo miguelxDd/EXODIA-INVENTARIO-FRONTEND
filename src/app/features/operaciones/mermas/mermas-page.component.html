@@ -79,7 +79,7 @@
               <th>{{ ui.LIST.COLUMNS.PLACE }}</th>
               <th class="num">{{ ui.PENDING.COLUMN }}</th>
               <th>{{ ui.LIST.COLUMNS.REASON }}</th>
-              <th></th>
+              <th pFrozenColumn alignFrozen="right"></th>
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -94,7 +94,7 @@
               <td><app-location-label [bodegaId]="row.item.bodegaId" [ubicacionId]="row.item.ubicacionId" /></td>
               <td class="num">{{ row.quantity }}</td>
               <td>{{ row.reason }}</td>
-              <td>
+              <td pFrozenColumn alignFrozen="right">
                 <p-button type="button" [label]="ui.PENDING.WRITE_OFF" size="small" [outlined]="true" [ariaLabel]="row.aria"
                   (onClick)="registering.set({ apartado: row.item })" />
               </td>

@@ -33,7 +33,8 @@
         <h2>{{ group.heading }}</h2>
         <p class="field-hint">{{ group.help }}</p>
         <ul class="types">
-          @for (type of group.types; track type.codigo; let i = $index) {
+          @for (item of group.items; track item.row; let i = $index) {
+            @let type = item.type;
             <li class="type" [formGroupName]="i">
               <div class="type-head">
                 <p-toggleswitch [inputId]="group.key + '-' + type.codigo" formControlName="activo" [ariaLabel]="ui.ACTIVE_ARIA(type.nombreSistema)" />

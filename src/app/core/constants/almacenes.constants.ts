@@ -39,7 +39,7 @@ export const ALMACENES_UI = {
       CONTACT: 'Dirección y contacto',
       CONTACT_HELP: 'Datos para envíos, recepciones y consultas. Todos son opcionales.',
       OPERATION: 'Configuración operativa',
-      OPERATION_HELP: 'Qué inventario guarda y cuánto le cabe. La capacidad es opcional.',
+      OPERATION_HELP: 'Solo «Producto terminado» cambia el funcionamiento. Consignación, capacidades, muelles y horario son informativos: el sistema no los controla.',
     },
     OPERATION_TYPE: 'Tipo de operación',
     TEMPERATURE: 'Régimen de temperatura',

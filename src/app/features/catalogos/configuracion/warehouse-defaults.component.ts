@@ -7,13 +7,17 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { WAREHOUSE_SETUP_UI } from '@core/constants';
-import { DefaultLocationKind, DefaultLocations } from '@core/models';
+import { DefaultLocationKind, DefaultLocations, UbicacionResponse } from '@core/models';
 import { WarehouseCacheService, WarehouseSetupService } from '@core/services';
 import { locationOptionLabel, pathText } from '@core/utils/location-path';
 import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
 
 const UI = WAREHOUSE_SETUP_UI;
 const KINDS: readonly DefaultLocationKind[] = ['recibo', 'merma', 'despacho', 'cuarentena'];
+
+// Mirrors the backend rule: each purpose only takes its zone, and reception also the reception location type.
+const admits = (kind: DefaultLocationKind, location: UbicacionResponse): boolean =>
+  location.tipoZona === kind.toUpperCase() || (kind === 'recibo' && location.tipoUbicacion === 'RECEPCION');
 
 @Component({
   selector: 'app-warehouse-defaults',
@@ -46,7 +50,7 @@ const KINDS: readonly DefaultLocationKind[] = ['recibo', 'merma', 'despacho', 'c
           @for (row of rows(); track row.kind) {
             <div class="field">
               <label [for]="'default-' + row.kind">{{ row.label }}</label>
-              <p-select [inputId]="'default-' + row.kind" [formControlName]="row.kind" [options]="options()" optionLabel="label" optionValue="id"
+              <p-select [inputId]="'default-' + row.kind" [formControlName]="row.kind" [options]="row.options" optionLabel="label" optionValue="id"
                 [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.DEFAULTS.AUTOMATIC" appendTo="body" />
               <small class="field-hint">{{ row.hint }}</small>
             </div>
@@ -93,8 +97,6 @@ export class WarehouseDefaultsComponent {
     const saved = this.saved();
     return !!saved && KINDS.some(kind => (this.form.controls[kind].value ?? null) !== (saved[kind].configuradaId ?? null));
   });
-  readonly options = computed(() => this.warehouses.locationsOf(this.saved()?.bodegaId)
-    .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })));
   readonly rows = computed(() => {
     const saved = this.saved();
     if (!saved) return [];
@@ -108,6 +110,8 @@ export class WarehouseDefaultsComponent {
       return {
         kind,
         label: UI.DEFAULTS.FIELDS[kind],
+        options: locations.filter(u => admits(kind, u))
+          .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })),
         hint: choice.origen === 'NINGUNA' ? UI.DEFAULTS.ORIGIN.NINGUNA : UI.DEFAULTS.ORIGIN[choice.origen](name),
       };
     });

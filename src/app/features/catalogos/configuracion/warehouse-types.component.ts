@@ -10,7 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { WAREHOUSE_SETUP_UI } from '@core/constants';
-import { WarehouseSetup, ZonePriority } from '@core/models';
+import { WarehouseSetup, WarehouseType, ZonePriority } from '@core/models';
 import { WarehouseSetupService } from '@core/services';
 import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TypeRow, setupChange, typeRows } from './warehouse-types.form';
@@ -56,8 +56,8 @@ export class WarehouseTypesComponent {
   readonly groups = computed(() => {
     const saved = this.saved();
     return saved ? [
-      { key: 'zones' as const, heading: UI.ZONES, help: UI.ZONES_HELP, types: saved.tiposZona, rows: this.form.controls.zones.controls },
-      { key: 'locations' as const, heading: UI.LOCATIONS, help: UI.LOCATIONS_HELP, types: saved.tiposUbicacion, rows: this.form.controls.locations.controls },
+      { key: 'zones' as const, heading: UI.ZONES, help: UI.ZONES_HELP, items: this.items(saved.tiposZona, this.form.controls.zones) },
+      { key: 'locations' as const, heading: UI.LOCATIONS, help: UI.LOCATIONS_HELP, items: this.items(saved.tiposUbicacion, this.form.controls.locations) },
     ] : [];
   });
 
@@ -97,6 +97,11 @@ export class WarehouseTypesComponent {
         if (conflict) this.load();
       },
     });
+  }
+
+  // The row is tracked by its control: a saved or discarded form gets new controls and needs new inputs.
+  private items(types: readonly WarehouseType[], rows: FormArray<TypeRow>) {
+    return types.map((type, i) => ({ type, row: rows.at(i) }));
   }
 
   private apply(setup: WarehouseSetup): void {

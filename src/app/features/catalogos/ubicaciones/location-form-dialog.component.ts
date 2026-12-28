@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -60,6 +60,7 @@ export class LocationFormDialogComponent implements OnInit {
   readonly notice = signal<string | null>(null);
   readonly missingIdentity = signal(false);
   readonly missingNodes = signal<readonly string[] | null>(null);
+  private readonly confirmPanel = viewChild<ElementRef<HTMLElement>>('confirmPanel');
   readonly preview = signal<Preview>({ state: 'empty' });
 
   private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
@@ -142,6 +143,8 @@ export class LocationFormDialogComponent implements OnInit {
         if (failure.codigoError === 'INV-040') {
           const nodes = errorBody(failure.error)['nodosFaltantes'];
           this.missingNodes.set(Array.isArray(nodes) ? this.nodesToCreate(nodes as NodoPorCrear[]) : []);
+          // The panel is at the end of a long form: without this the question goes unseen.
+          afterNextRender(() => this.confirmPanel()?.nativeElement.focus(), { injector: this.injector });
         } else {
           this.error.set(codedErrorMessage(err, UI.ERROR));
         }

@@ -225,6 +225,6 @@ export class MermaRegisterDialogComponent implements OnInit {
     const apartado = this.apartado();
     const fromList = apartado?.contenedorId === evaluation.contenedorId ? apartado : null;
     this.modeControl.setValue(allowedModes(evaluation)[0]);
-    this.form.reset({ cantidad: fromList?.pendiente ?? null, motivoCodigo: fromList?.motivoCodigo ?? null, comentarios: '', ubicacionId: null });
+    this.form.reset({ cantidad: fromList?.pendiente ?? null, motivoCodigo: fromList?.motivoCodigo ?? null, comentarios: fromList?.comentarios ?? '', ubicacionId: null });
   }
 }

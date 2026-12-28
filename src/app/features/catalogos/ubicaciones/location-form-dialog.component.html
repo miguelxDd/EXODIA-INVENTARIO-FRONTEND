@@ -103,7 +103,7 @@
     </details>
 
     @if (missingNodes(); as nodes) {
-      <div class="confirm" role="alert">
+      <div #confirmPanel class="confirm" role="alert" tabindex="-1">
         <p>{{ ui.MISSING }}</p>
         <ul>@for (node of nodes; track node) { <li>{{ node }}</li> }</ul>
         <div class="confirm-actions">

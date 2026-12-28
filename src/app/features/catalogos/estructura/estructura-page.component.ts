@@ -180,6 +180,7 @@ const positiveId = (value: string | null): number | null => {
   `,
   styles: `
     .header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .page-toolbar p-select { min-width: 0; max-width: 100%; }
     .check { display: flex; align-items: center; gap: 0.5rem; }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
     .tree-pane { padding: 0.75rem; }

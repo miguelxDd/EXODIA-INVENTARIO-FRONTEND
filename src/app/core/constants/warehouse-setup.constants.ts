@@ -45,7 +45,7 @@ export const WAREHOUSE_SETUP_UI = {
     ORIGIN: {
       CONFIGURADA: (location: string) => `Elegida por tu empresa: ${location}.`,
       AUTOMATICA: (location: string) => `Automática: hoy usa ${location}.`,
-      NINGUNA: 'No hay ninguna ubicación de esta zona. Créala en Estructura y ubicaciones o elige una aquí.',
+      NINGUNA: 'No hay ninguna ubicación de esta zona. Créala en Estructura y ubicaciones con esa zona.',
     },
     EMPTY_LOCATIONS: 'Esta bodega no tiene ubicaciones.',
     OPEN_LOCATIONS: 'Ver las ubicaciones de la bodega',

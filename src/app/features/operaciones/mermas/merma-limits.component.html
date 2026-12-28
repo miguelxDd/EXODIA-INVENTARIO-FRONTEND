@@ -22,7 +22,7 @@
         <th class="num">{{ ui.COLUMNS.FIXED }}</th>
         <th>{{ ui.COLUMNS.FREQUENCY }}</th>
         <th>{{ ui.COLUMNS.TYPE }}</th>
-        <th></th>
+        <th pFrozenColumn alignFrozen="right"></th>
       </tr>
     </ng-template>
     <ng-template #body let-row>
@@ -33,7 +33,7 @@
         <td class="num">{{ row.fixed }}</td>
         <td>{{ row.frequency }}</td>
         <td>{{ row.type }}</td>
-        <td>
+        <td pFrozenColumn alignFrozen="right">
           <div class="action-buttons">
             <p-button type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="row.editAria" (onClick)="open(row.limit)" />
             <p-button type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [ariaLabel]="row.deactivateAria" (onClick)="deactivate(row.limit)" />
