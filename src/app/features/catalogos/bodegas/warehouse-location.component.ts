@@ -67,9 +67,6 @@ const GEOLOCATION_TIMEOUT_MS = 15000;
     @if (locationError()) {
       <p-message severity="warn" [text]="locationError()!" />
     }
-    @if (clearedSaved()) {
-      <p-message severity="warn" [text]="ui.CANNOT_CLEAR" />
-    }
   `,
   styles: [`
     :host { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
@@ -94,8 +91,6 @@ export class WarehouseLocationComponent {
   readonly latitude = input.required<FormControl<number | null>>();
   readonly longitude = input.required<FormControl<number | null>>();
   readonly address = input.required<FormControl<string>>();
-  /** The warehouse already has coordinates stored: the API cannot remove them. */
-  readonly saved = input(false);
 
   readonly query = new FormControl('', { nonNullable: true });
   readonly results = signal<PlaceResult[] | null>(null);
@@ -114,7 +109,6 @@ export class WarehouseLocationComponent {
     return found && found !== this.value(this.address()) ? found : null;
   });
   readonly offerLabel = computed(() => this.value(this.address())?.trim() ? this.ui.ADDRESS_REPLACE : this.ui.ADDRESS_FILL);
-  readonly clearedSaved = computed(() => this.saved() && (this.lat() == null || this.lng() == null));
 
   constructor() {
     effect(onCleanup => {

@@ -144,6 +144,21 @@ describe('BodegasPageComponent', () => {
     expect(page.form.controls.longitud.valid).toBeTrue();
   });
 
+  it('should empty the stored coordinates and contact the user removed', () => {
+    page.abrirEdicion({ ...assigned, latitud: 13.7, longitud: -89.2, telefono: '2222-1111', ciudad: 'San Salvador' });
+    page.form.patchValue({ latitud: null, longitud: null, telefono: '' });
+    page.guardar();
+
+    expect(bodegas.actualizar.calls.mostRecent().args[1].limpiar).toEqual(['latitud', 'longitud', 'telefono']);
+  });
+
+  it('should not ask to empty what was never stored', () => {
+    page.abrirEdicion(assigned);
+    page.guardar();
+
+    expect(bodegas.actualizar.calls.mostRecent().args[1].limpiar).toBeUndefined();
+  });
+
   it('should build the form map only while the dialog is open', () => {
     expect(page.formOpen()).toBeFalse();
 

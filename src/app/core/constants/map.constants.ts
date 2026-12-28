@@ -25,7 +25,6 @@ export const MAP_UI = {
   ADDRESS_FILL: 'Usar como dirección',
   ADDRESS_REPLACE: 'Reemplazar la dirección actual',
   ADDRESS_KEEP: 'No cambiar la dirección',
-  CANNOT_CLEAR: 'Las coordenadas guardadas no se pueden borrar. Para corregirlas, mueve el marcador.',
   PAIR_REQUIRED: 'Indica latitud y longitud, o deja ambas vacías.',
   VIEW: 'Ver en el mapa',
   DIRECTIONS: 'Cómo llegar',

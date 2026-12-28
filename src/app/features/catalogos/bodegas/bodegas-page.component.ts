@@ -21,7 +21,9 @@ import { distinctUntilChanged, Subscription } from 'rxjs';
 import { BodegaService, EstructuraEmpresaService, EtiquetaService, WarehouseCacheService } from '@core/services';
 import { COUNTRY_SUGGESTIONS, UI_MESSAGES, ALMACENES_UI } from '@core/constants';
 import { MAP_UI } from '@core/constants/map.constants';
-import { ActualizarBodegaRequest, BodegaResponse, CrearBodegaRequest, LabelSource, Sucursal } from '@core/models';
+import {
+  ActualizarBodegaRequest, BodegaResponse, CLEARABLE_BODEGA_FIELDS, ClearableBodegaField, CrearBodegaRequest, LabelSource, Sucursal,
+} from '@core/models';
 import { readApiError } from '@core/utils/api-error';
 import { warehouseBranchName } from '@core/utils/warehouse-branch';
 import { GeoPoint, osmDirectionsUrl, osmViewUrl, toGeoPoint } from '@core/utils/geo';
@@ -332,7 +334,7 @@ const BODEGA_LIMITS = {
             </app-form-field>
             @if (formOpen()) {
               <app-warehouse-location class="span-full" [latitude]="form.controls.latitud" [longitude]="form.controls.longitud"
-                [address]="form.controls.direccion" [saved]="hasSavedLocation()" />
+                [address]="form.controls.direccion" />
             }
             <app-form-field [label]="ui.LATITUDE" for="bodega-latitud" [error]="errors.of('latitud')" [control]="form.controls.latitud"
               [hint]="ui.COORDINATES_HINT" [messages]="coordinateMessages">
@@ -468,10 +470,6 @@ export class BodegasPageComponent implements OnInit {
     return place ? MAP_UI.DIALOG_TITLE(place.name) : '';
   });
   previewVisible = false;
-  readonly hasSavedLocation = computed(() => {
-    const bodega = this.editing();
-    return toGeoPoint(bodega?.latitud, bodega?.longitud) !== null;
-  });
   readonly rows = computed<BodegaRow[]>(() => {
     const codes = new Map(this.branches().map(s => [s.id, s.codEstable]));
     return this.bodegas().map(item => {
@@ -821,7 +819,7 @@ export class BodegasPageComponent implements OnInit {
 
   private buildUpdateRequest(): ActualizarBodegaRequest {
     const v = this.form.getRawValue();
-    return {
+    const request: ActualizarBodegaRequest = {
       ubicacionStandbyId: v.ubicacionStandbyId ?? undefined,
       sucursalId: this.changedBranch(),
       nombre: v.nombre.trim(),
@@ -840,6 +838,16 @@ export class BodegasPageComponent implements OnInit {
       latitud: v.latitud ?? undefined,
       longitud: v.longitud ?? undefined,
     };
+    const limpiar = this.clearedFields(request);
+    return limpiar.length ? { ...request, limpiar } : request;
+  }
+
+  /** What was stored and is now empty; an absent field would leave the old value in place. */
+  private clearedFields(request: ActualizarBodegaRequest): ClearableBodegaField[] {
+    const stored = this.editing();
+    if (!stored) return [];
+    const had = (value: unknown) => value != null && value !== '';
+    return CLEARABLE_BODEGA_FIELDS.filter(field => had(stored[field]) && request[field] === undefined);
   }
 
   // A cleared p-select writes null even into a non-nullable control.

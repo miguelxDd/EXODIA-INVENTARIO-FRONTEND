@@ -90,4 +90,12 @@ export interface ActualizarBodegaRequest {
   regimenTemperatura?: string;
   tipoOperacion?: string;
   ubicacionStandbyId?: number;
+  /** Stored optional fields to empty; latitude and longitude go together and the standby location never empties. */
+  limpiar?: ClearableBodegaField[];
 }
+
+export const CLEARABLE_BODEGA_FIELDS = [
+  'direccion', 'ciudad', 'latitud', 'longitud', 'capacidadAreaM2', 'capacidadVolumenM3', 'capacidadPesoKg',
+  'muellesCarga', 'telefono', 'email', 'contactoResponsable', 'horarioOperacion',
+] as const;
+export type ClearableBodegaField = typeof CLEARABLE_BODEGA_FIELDS[number];

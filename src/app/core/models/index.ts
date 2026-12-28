@@ -1,6 +1,8 @@
 export { LoteResponse, ActualizarLoteRequest, LoteFiltros } from './lote.model';
 export { ApiResponse, PaginaResponse } from './api-response.model';
-export { BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest, SucursalBodega } from './bodega.model';
+export {
+  BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest, SucursalBodega, CLEARABLE_BODEGA_FIELDS, ClearableBodegaField,
+} from './bodega.model';
 export {
   UbicacionResponse, CrearUbicacionRequest, ActualizarUbicacionRequest, NodoPorCrear, VistaPreviaUbicacion, BuscarUbicacionesFiltros,
   LabelOwner, ReplaceReason, ReemplazarEtiquetaRequest, EtiquetaReemplazo, EtiquetasBodega,

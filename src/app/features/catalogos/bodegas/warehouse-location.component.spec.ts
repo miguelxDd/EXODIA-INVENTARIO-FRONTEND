@@ -24,7 +24,7 @@ describe('WarehouseLocationComponent', () => {
     });
   });
 
-  async function render(address = '', saved = false) {
+  async function render(address = '') {
     const latitude = new FormControl<number | null>(null);
     const longitude = new FormControl<number | null>(null);
     const addressControl = new FormControl(address, { nonNullable: true });
@@ -32,7 +32,6 @@ describe('WarehouseLocationComponent', () => {
     fixture.componentRef.setInput('latitude', latitude);
     fixture.componentRef.setInput('longitude', longitude);
     fixture.componentRef.setInput('address', addressControl);
-    fixture.componentRef.setInput('saved', saved);
     fixture.autoDetectChanges();
     await fixture.whenStable();
     return { fixture, component: fixture.componentInstance, latitude, longitude, address: addressControl };
@@ -120,11 +119,5 @@ describe('WarehouseLocationComponent', () => {
     component.useDeviceLocation();
 
     expect(component.locationError()).toContain('no dio permiso');
-  });
-
-  it('should warn that stored coordinates cannot be removed', async () => {
-    const { component } = await render('', true);
-
-    expect(component.clearedSaved()).toBeTrue();
   });
 });
