@@ -20,6 +20,7 @@ import { TransferenciaFormDialogComponent } from './transferencia-form-dialog.co
 import { TransferenciaReceiveDialogComponent } from './transferencia-receive-dialog.component';
 import { TransferenciaShortageDialogComponent } from './transferencia-shortage-dialog.component';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
+import { TransferenciaConfirmDialogComponent } from './transferencia-confirm-dialog.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
@@ -51,7 +52,7 @@ const SEVERITY: Record<string, TagSeverity> = {
 @Component({
   selector: 'app-transferencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, BodegaLabelComponent, 
+  imports: [DocumentFiltersComponent, TransferenciaConfirmDialogComponent, BodegaLabelComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ProductoLabelComponent, TransferenciaFormDialogComponent, TransferenciaReceiveDialogComponent,
     TransferenciaShortageDialogComponent, DocumentRefComponent,
@@ -63,7 +64,7 @@ const SEVERITY: Record<string, TagSeverity> = {
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
+      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
     </div>
 
     @if (error()) {
@@ -132,7 +133,9 @@ const SEVERITY: Record<string, TagSeverity> = {
             <td class="actions">
               @if (t.canConfirm) {
                 <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.CONFIRM" [ariaLabel]="ui.CONFIRM"
-                  [loading]="t.confirmLoading" [disabled]="t.actionsDisabled" (onClick)="confirmTransfer(t.id)" />
+                  [loading]="t.confirmLoading" [disabled]="t.actionsDisabled" (onClick)="askConfirm(t)" />
+                <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.EDIT_LINES" [ariaLabel]="ui.EDIT_LINES"
+                  [disabled]="t.actionsDisabled" (onClick)="openForm(t)" />
               }
               @if (t.canDispatch) {
                 <p-button icon="pi pi-send" [text]="true" [rounded]="true" severity="info" [pTooltip]="ui.DISPATCH" [ariaLabel]="ui.DISPATCH"
@@ -162,6 +165,13 @@ const SEVERITY: Record<string, TagSeverity> = {
                 <p class="note"><strong>{{ ui.CLOSED_AT }}:</strong> {{ t.fechaCierre | date:'short' }}
                   · <strong>{{ ui.CLOSED_ADJUSTMENT }}:</strong> <app-document-ref type="AJUSTE" [id]="t.ajusteCierreId" /></p>
               }
+              @if (t.fechaDespacho || t.fechaRecepcion) {
+                <p class="note">
+                  @if (t.fechaDespacho) { <strong>{{ ui.DISPATCHED_AT }}:</strong> {{ t.fechaDespacho | date:'short' }} }
+                  @if (t.fechaRecepcion) { · <strong>{{ ui.RECEIVED_AT }}:</strong> {{ t.fechaRecepcion | date:'short' }} }
+                </p>
+              }
+              @if (t.comentarios) { <p class="note"><strong>{{ form.COMMENTS }}:</strong> {{ t.comentarios }}</p> }
               <table class="lines-table">
                 <thead>
                   <tr>
@@ -186,7 +196,8 @@ const SEVERITY: Record<string, TagSeverity> = {
         </ng-template>
       </p-table>
 
-      <app-transferencia-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
+      <app-transferencia-form-dialog [(visible)]="formVisible" [editing]="editing()" (created)="onCreated()" (updated)="onEdited($event)" />
+      <app-transferencia-confirm-dialog [(visible)]="confirmVisible" [transferencia]="confirming()" (confirmed)="confirmTransfer($event.id, $event.reserve)" />
       <app-transferencia-receive-dialog [(visible)]="receiveVisible" [transferencia]="receiving()" (received)="onReceived($event)" />
       <app-transferencia-shortage-dialog [(visible)]="shortageVisible" [transferencia]="shortage()" (closed)="onClosedShort($event)" />
       <p-confirmdialog />
@@ -215,6 +226,9 @@ export class TransferenciasPageComponent implements OnInit {
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   private readonly requests = new Subject<number>();
   readonly formVisible = signal(false);
+  readonly editing = signal<TransferenciaResponse | null>(null);
+  readonly confirmVisible = signal(false);
+  readonly confirming = signal<TransferenciaResponse | null>(null);
   readonly receiveVisible = signal(false);
   readonly shortageVisible = signal(false);
   readonly shortage = signal<TransferenciaResponse | null>(null);
@@ -325,8 +339,24 @@ export class TransferenciasPageComponent implements OnInit {
     this.feedback.set({ severity: 'success', text: this.ui.CLOSE_SHORT_SUCCESS(updated.numeroTransferencia) });
   }
 
-  confirmTransfer(id: number): void {
-    this.run(id, 'confirm', this.transferenciaService.confirmar(id), this.ui.CONFIRM_SUCCESS, this.ui.CONFIRM_ERROR);
+  openForm(transfer: TransferenciaResponse | null = null): void {
+    this.feedback.set(null);
+    this.editing.set(transfer);
+    this.formVisible.set(true);
+  }
+
+  onEdited(updated: TransferenciaResponse): void {
+    this.replace(updated);
+    this.feedback.set({ severity: 'success', text: this.ui.UPDATED });
+  }
+
+  askConfirm(transfer: TransferenciaResponse): void {
+    this.confirming.set(transfer);
+    this.confirmVisible.set(true);
+  }
+
+  confirmTransfer(id: number, reserve?: boolean): void {
+    this.run(id, 'confirm', this.transferenciaService.confirmar(id, reserve), this.ui.CONFIRM_SUCCESS, this.ui.CONFIRM_ERROR);
   }
 
   askDispatch(id: number): void {

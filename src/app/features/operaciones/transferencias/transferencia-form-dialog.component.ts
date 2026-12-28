@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -9,7 +9,10 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Subscription } from 'rxjs';
 import { INVENTARIO_UI, FORM_UI, } from '@core/constants';
-import { ContenedorStockResponse, CrearTransferenciaRequest, UnidadResponse } from '@core/models';
+import {
+  ContenedorStockResponse, CrearTransferenciaRequest, TransferenciaLineaResponse, TransferenciaResponse, UnidadResponse,
+} from '@core/models';
+import { AvailableStockComponent } from '@shared/components/available-stock/available-stock.component';
 import { ProductoService, SessionService, TransferenciaService, UnidadService, WarehouseCacheService } from '@core/services';
 import { bindDefaultUnit } from '@core/utils/default-unit';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -45,10 +48,10 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule,
-    ContenedorPickerComponent, ProductoPickerComponent,
+    ContenedorPickerComponent, ProductoPickerComponent, AvailableStockComponent,
   ],
   template: `
-    <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
+    <p-dialog [header]="editing() ? ui.EDIT_TITLE(editing()!.numeroTransferencia) : ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
       styleClass="dialog-xl">
       @if (!catalogoAvailable) {
         <p-message severity="warn" [text]="form_.NEEDS_CATALOGO" />
@@ -58,6 +61,7 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" id="transferencia-form" class="form" novalidate>
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
+          @if (editing()) { <p-message class="form-alert" severity="info" [text]="ui.EDIT_HINT" /> }
           <app-form-section heading="Datos de la transferencia">
             <div class="form-grid form-grid--3">
               <app-form-field [label]="ui.ORIGIN" for="tr-origen" [control]="form.controls.bodegaOrigenId">
@@ -101,9 +105,15 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                         [placeholder]="form_.UNIT_PLACEHOLDER" appendTo="body" />
                     </app-form-field>
                   }
-                  <app-form-field [label]="form_.QUANTITY" [for]="'tr-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
-                    <p-inputNumber [inputId]="'tr-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
-                  </app-form-field>
+                  <div>
+                    <app-form-field [label]="form_.QUANTITY" [for]="'tr-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
+                      <p-inputNumber [inputId]="'tr-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
+                    </app-form-field>
+                    @if (!byContainer()) {
+                      <app-available-stock [productId]="line.controls.productoId.value" [warehouseId]="originId()"
+                        [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)" />
+                    }
+                  </div>
                 </div>
               </div>
               }
@@ -131,6 +141,9 @@ export class TransferenciaFormDialogComponent {
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly visible = model(false);
+  /** A draft to edit; null creates a new transfer. */
+  readonly editing = input<TransferenciaResponse | null>(null);
+  readonly updated = output<TransferenciaResponse>();
   readonly created = output<void>();
 
   readonly ui = UI;
@@ -172,8 +185,18 @@ export class TransferenciaFormDialogComponent {
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.sameBodega.set(this.form.hasError('sameBodega')));
   }
 
-  addLine(): void {
+  unitName(id: number | null): string {
+    return this.unidades().find(u => u.id === id)?.codigo ?? '';
+  }
+
+  addLine(values?: TransferenciaLineaResponse): void {
     const group = transferLine(this.fb);
+    if (values) {
+      group.patchValue({
+        productoId: values.productoId, unidadId: values.unidadId, contenedorId: values.contenedorId ?? null,
+        cantidadSolicitada: values.cantidadSolicitada,
+      });
+    }
     const container = group.controls.contenedorId;
     container.setValidators(this.byContainer() ? [Validators.required] : []);
     container.updateValueAndValidity({ emitEvent: false });
@@ -203,17 +226,44 @@ export class TransferenciaFormDialogComponent {
     this.saving.set(true);
     this.submitError.set(null);
     const body = this.buildRequest();
-    this.transferencias.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+    const editing = this.editing();
+    const request = editing
+      ? this.transferencias.reemplazarLineas(editing.id, body.lineas)
+      : this.transferencias.crear(body, this.submission.keyFor(body));
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: transfer => {
         this.saving.set(false);
         this.visible.set(false);
-        this.created.emit();
+        if (editing) this.updated.emit(transfer);
+        else this.created.emit();
       },
       error: err => {
         this.saving.set(false);
         this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
       },
     });
+  }
+
+  // Silent patch: the listeners of origin and type would empty the lines being loaded.
+  private fill(transfer: TransferenciaResponse | null): void {
+    if (!transfer) {
+      this.form.enable({ emitEvent: false });
+      return;
+    }
+    this.form.patchValue({
+      bodegaOrigenId: transfer.bodegaOrigenId,
+      bodegaDestinoId: transfer.bodegaDestinoId,
+      tipoTransferencia: transfer.tipoTransferencia,
+      comentarios: transfer.comentarios ?? '',
+    }, { emitEvent: false });
+    for (const control of ['bodegaOrigenId', 'bodegaDestinoId', 'tipoTransferencia', 'comentarios'] as const) {
+      this.form.controls[control].disable({ emitEvent: false });
+    }
+    this.originId.set(transfer.bodegaOrigenId);
+    this.byContainer.set(transfer.tipoTransferencia === 'POR_CONTENEDOR');
+    this.lines.controls.forEach(g => this.release(g));
+    this.lines.clear();
+    transfer.lineas.forEach(line => this.addLine(line));
   }
 
   private resetLines(): void {
@@ -250,6 +300,7 @@ export class TransferenciaFormDialogComponent {
     this.byContainer.set(false);
     this.sameBodega.set(false);
     this.resetLines();
+    this.fill(this.editing());
     this.submitError.set(null);
     this.optionsError.set(null);
     if (this.catalogoAvailable) this.loadOptions();

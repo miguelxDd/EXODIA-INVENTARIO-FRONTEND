@@ -19,6 +19,7 @@ import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { AvailableStockComponent } from '@shared/components/available-stock/available-stock.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -49,7 +50,7 @@ interface ReferenceDocument {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule,
-    ContenedorPickerComponent, ProductoPickerComponent,
+    ContenedorPickerComponent, ProductoPickerComponent, AvailableStockComponent,
   ],
   template: `
     <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
@@ -113,9 +114,13 @@ interface ReferenceDocument {
                     <p-select [inputId]="'pk-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
                       [placeholder]="form_.UNIT_PLACEHOLDER" appendTo="body" />
                   </app-form-field>
-                  <app-form-field [label]="form_.QUANTITY" [for]="'pk-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
-                    <p-inputNumber [inputId]="'pk-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
-                  </app-form-field>
+                  <div>
+                    <app-form-field [label]="form_.QUANTITY" [for]="'pk-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
+                      <p-inputNumber [inputId]="'pk-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
+                    </app-form-field>
+                    <app-available-stock [productId]="line.controls.productoId.value" [warehouseId]="bodegaId()"
+                      [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)" />
+                  </div>
                   <app-form-field [label]="ui.CONTAINER_OPTIONAL" [for]="'pk-cont-' + i">
                     <app-contenedor-picker [inputId]="'pk-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()"
                       [productoId]="line.controls.productoId.value" />
@@ -190,6 +195,10 @@ export class PickingFormDialogComponent {
 
   private readonly lineSubscriptions = new Map<LineGroup, Subscription>();
   private readonly submission = new IdempotentSubmission();
+
+  unitName(id: number | null): string {
+    return this.unidades().find(u => u.id === id)?.codigo ?? '';
+  }
 
   constructor() {
     effect(() => { if (this.visible()) untracked(() => this.open()); });

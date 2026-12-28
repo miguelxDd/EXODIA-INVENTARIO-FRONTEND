@@ -23,6 +23,7 @@ export interface TransferenciaLineaResponse {
   productoId: number;
   unidadId: number;
   cantidadSolicitada: number;
+  contenedorId?: number | null;
   cantidadDespachada?: number;
   cantidadRecibida?: number;
 }

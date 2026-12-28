@@ -10,6 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { INVENTARIO_UI } from '@core/constants';
 import { RecibirTransferenciaRequest, TransferenciaResponse } from '@core/models';
 import { locationOptionLabel } from '@core/utils/location-path';
+import { roundQuantity } from '@core/utils/unidad-opcion';
 import { TransferenciaService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -113,7 +114,9 @@ export class TransferenciaReceiveDialogComponent {
         this.form.reset();
         this.rows.clear();
         transfer.contenedores.filter(c => !c.recibido)
-          .forEach(c => this.rows.push(receiveRow(this.fb, c.contenedorId, c.codigoBarras, c.cantidad)));
+          .map(c => ({ ...c, pending: roundQuantity(c.cantidad - (c.cantidadRecibida ?? 0)) }))
+          .filter(c => c.pending > 0)
+          .forEach(c => this.rows.push(receiveRow(this.fb, c.contenedorId, c.codigoBarras, c.pending)));
         this.submitError.set(null);
         this.warehouses.ensureLocations([transfer.bodegaDestinoId], true);
       });
