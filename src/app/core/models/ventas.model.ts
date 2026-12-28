@@ -17,6 +17,8 @@ export interface VentaResumen {
   fecha: string;
   estado: EstadoVenta;
   estadoDte: EstadoDteVenta | null;
+  reservaEstado?: ReservaEstadoVenta | null;
+  reservaVenceEn?: string | null;
   version: number;
   subtotal: number;
   iva: number;
@@ -73,8 +75,6 @@ export interface Venta extends VentaResumen {
   ahorro?: number;
   respaldoEstado?: 'PENDIENTE' | 'REGISTRADO' | null;
   respaldoError?: string | null;
-  reservaEstado?: ReservaEstadoVenta | null;
-  reservaVenceEn?: string | null;
 }
 
 export type ReservaEstadoVenta = 'APARTADA' | 'EN_DUDA';
@@ -149,6 +149,7 @@ export interface VentaRequest {
 
 export interface VentasFiltros {
   estado?: EstadoVenta | null;
+  reservaEstado?: ReservaEstadoVenta | null;
   clienteId?: number | null;
   desde?: string | null;
   hasta?: string | null;

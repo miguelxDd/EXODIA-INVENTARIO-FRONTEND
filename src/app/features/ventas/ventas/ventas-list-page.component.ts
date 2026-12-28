@@ -10,25 +10,39 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subscription, catchError, debounceTime, merge, of } from 'rxjs';
 import { TIPO_DOCUMENTO_LABELS, VENTAS_UI, VENTA_ESTADO_LABELS } from '@core/constants';
-import { EstadoVenta, VentaResumen } from '@core/models';
+import { EstadoVenta, ReservaEstadoVenta, VentaResumen } from '@core/models';
 import { SessionService, VentaService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
-import { UiError, toIsoDate } from './venta-utils';
+import { UiError, longDateTime, toIsoDate } from './venta-utils';
 import { forbiddenText } from '@core/utils/api-error';
 
 const PAGE_SIZE = 20;
+
+interface ReservationBadge { label: string; detail: string; severity: 'info' | 'warn' }
+
+const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
+  const ui = VENTAS_UI.LIST;
+  if (sale.reservaEstado === 'EN_DUDA') return { label: ui.RESERVATION.EN_DUDA, detail: ui.RESERVATION_DOUBT, severity: 'warn' };
+  if (sale.reservaEstado !== 'APARTADA') return null;
+  const until = sale.reservaVenceEn;
+  if (!until) return { label: ui.RESERVATION.APARTADA, detail: ui.RESERVATION_HELD, severity: 'info' };
+  return new Date(until).getTime() > Date.now()
+    ? { label: ui.RESERVATION.APARTADA, detail: ui.RESERVATION_UNTIL(longDateTime(until)), severity: 'info' }
+    : { label: ui.RESERVATION_EXPIRED, detail: ui.RESERVATION_EXPIRED_AT(longDateTime(until)), severity: 'warn' };
+};
 
 @Component({
   selector: 'app-ventas-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TerceroLabelComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule, DatePickerModule,
-    InputTextModule, CurrencyPipe, IsoDatePipe, VentaEstadoTagComponent, TerceroPickerComponent,
+    InputTextModule, TagModule, CurrencyPipe, IsoDatePipe, VentaEstadoTagComponent, TerceroPickerComponent,
   ],
   template: `
     <div class="page-header">
@@ -49,6 +63,8 @@ const PAGE_SIZE = 20;
     <div class="page-toolbar">
       <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
         [placeholder]="ui.FILTER_STATE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
+      <p-select [options]="reservationOptions" [formControl]="reservation" optionLabel="label" optionValue="value"
+        [placeholder]="ui.FILTER_RESERVATION_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_RESERVATION" appendTo="body" />
       <div class="customer-filter">
         <app-tercero-picker [formControl]="customer" partyRole="CLIENTE" [placeholder]="ui.FILTER_CUSTOMER_PLACEHOLDER" />
       </div>
@@ -73,7 +89,7 @@ const PAGE_SIZE = 20;
 
     <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
       [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true"
-      styleClass="p-datatable-sm" currentPageReportTemplate="{first} - {last} de {totalRecords}"
+      styleClass="p-datatable-sm sales-table" currentPageReportTemplate="{first} - {last} de {totalRecords}"
       [showCurrentPageReport]="true">
       <ng-template #header>
         <tr>
@@ -87,13 +103,20 @@ const PAGE_SIZE = 20;
         </tr>
       </ng-template>
       <ng-template #body let-row>
-        <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero"
+        <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero + (row.badge ? '. ' + row.badge.detail : '')"
           (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
-          <td><strong>{{ row.numero }}</strong></td>
-          <td><app-tercero-label [id]="row.clienteId" /></td>
+          <td class="number"><strong>{{ row.numero }}</strong></td>
+          <td class="customer"><app-tercero-label [id]="row.clienteId" /></td>
           <td>{{ row.fecha | isoDate }}</td>
           <td>{{ row.documento }}</td>
-          <td><app-venta-estado-tag [estado]="row.estado" /></td>
+          <td class="state">
+            <span class="tags">
+              <app-venta-estado-tag [estado]="row.estado" />
+              @if (row.badge; as badge) {
+                <p-tag [value]="badge.label" [severity]="badge.severity" [title]="badge.detail" />
+              }
+            </span>
+          </td>
           <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
           <td class="actions-col">
             <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
@@ -119,6 +142,20 @@ const PAGE_SIZE = 20;
     .actions-col { width: 4rem; text-align: right; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     .note { margin-bottom: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .tags { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+    @media (max-width: 40rem) {
+      :host ::ng-deep .sales-table thead { display: none; }
+      :host ::ng-deep .sales-table table, :host ::ng-deep .sales-table tbody { display: block; width: 100%; }
+      :host ::ng-deep .sales-table tbody > tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 0.75rem;
+        padding: 0.75rem; margin-bottom: 0.75rem; border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); }
+      :host ::ng-deep .sales-table tbody > tr > td { display: block; border: 0; padding: 0; }
+      .customer { order: 1; flex-basis: 100%; }
+      .state { order: -1; }
+      .number { order: -2; }
+      .actions-col { display: none !important; }
+      .num { margin-left: auto; }
+      .empty-msg { flex-basis: 100%; }
+    }
   `,
 })
 export class VentasListPageComponent {
@@ -135,7 +172,11 @@ export class VentasListPageComponent {
   readonly stateOptions = (Object.keys(VENTA_ESTADO_LABELS) as EstadoVenta[])
     .map(value => ({ value, label: VENTA_ESTADO_LABELS[value] }));
 
+  readonly reservationOptions = (Object.keys(VENTAS_UI.LIST.RESERVATION) as ReservaEstadoVenta[])
+    .map(value => ({ value, label: VENTAS_UI.LIST.RESERVATION[value] }));
+
   readonly state = new FormControl<EstadoVenta | null>(null);
+  readonly reservation = new FormControl<ReservaEstadoVenta | null>(null);
   readonly customer = new FormControl<number | null>(null);
   readonly from = new FormControl<Date | null>(null);
   readonly to = new FormControl<Date | null>(null);
@@ -152,6 +193,7 @@ export class VentasListPageComponent {
   readonly rows = computed(() => this.items().map(sale => ({
     ...sale,
     documento: TIPO_DOCUMENTO_LABELS[sale.tipoDocumento],
+    badge: reservationBadge(sale),
   })));
 
   private request?: Subscription;
@@ -164,7 +206,7 @@ export class VentasListPageComponent {
       this.number.setValue(this.scannedNumber, { emitEvent: false });
       this.hasFilters.set(true);
     }
-    merge(this.state.valueChanges, this.customer.valueChanges, this.from.valueChanges, this.to.valueChanges)
+    merge(this.state.valueChanges, this.reservation.valueChanges, this.customer.valueChanges, this.from.valueChanges, this.to.valueChanges)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.number.valueChanges.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
   }
@@ -175,7 +217,7 @@ export class VentasListPageComponent {
   }
 
   reload(): void {
-    this.hasFilters.set(this.state.value !== null || this.customer.value !== null || this.from.value !== null
+    this.hasFilters.set(this.state.value !== null || this.reservation.value !== null || this.customer.value !== null || this.from.value !== null
       || this.to.value !== null || this.number.value.trim() !== '');
     this.first.set(0);
     this.load();
@@ -183,6 +225,7 @@ export class VentasListPageComponent {
 
   clearFilters(): void {
     this.state.setValue(null, { emitEvent: false });
+    this.reservation.setValue(null, { emitEvent: false });
     this.customer.setValue(null, { emitEvent: false });
     this.from.setValue(null, { emitEvent: false });
     this.to.setValue(null, { emitEvent: false });
@@ -196,6 +239,7 @@ export class VentasListPageComponent {
     this.loadError.set(null);
     this.request = this.ventas.listar({
       estado: this.state.value,
+      reservaEstado: this.reservation.value,
       clienteId: this.customer.value,
       desde: this.from.value ? toIsoDate(this.from.value) : null,
       hasta: this.to.value ? toIsoDate(this.to.value) : null,

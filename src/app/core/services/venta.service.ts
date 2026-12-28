@@ -17,6 +17,7 @@ export class VentaService extends BaseApiService {
   listar(filtros: VentasFiltros = {}): Observable<VentasPagina<VentaResumen>> {
     return this.get<VentasPagina<VentaResumen>>(API.VENTAS, {
       estado: filtros.estado ?? undefined,
+      reservaEstado: filtros.reservaEstado ?? undefined,
       clienteId: filtros.clienteId ?? undefined,
       desde: filtros.desde ?? undefined,
       hasta: filtros.hasta ?? undefined,

@@ -22,4 +22,27 @@ describe('VentasListPageComponent', () => {
 
     expect(router.navigate).toHaveBeenCalledOnceWith(['/ventas/ventas', 10], { replaceUrl: true });
   });
+
+  it('filters by reservation and marks an expired one', () => {
+    const listar = jasmine.createSpy('listar').and.returnValue(of({
+      contenido: [{ id: 1, numero: 'VE-000001', tipoDocumento: '01', reservaEstado: 'APARTADA', reservaVenceEn: '2020-01-01T00:00:00Z' }],
+      total: 1,
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: VentaService, useValue: { listar } },
+        { provide: SessionService, useValue: { can: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(VentasListPageComponent, { set: { template: '', imports: [] } });
+    const component = TestBed.createComponent(VentasListPageComponent).componentInstance;
+
+    component.reservation.setValue('APARTADA');
+
+    expect(listar.calls.mostRecent().args[0].reservaEstado).toBe('APARTADA');
+    expect(component.hasFilters()).toBeTrue();
+    expect(component.rows()[0].badge!.severity).toBe('warn');
+  });
 });
