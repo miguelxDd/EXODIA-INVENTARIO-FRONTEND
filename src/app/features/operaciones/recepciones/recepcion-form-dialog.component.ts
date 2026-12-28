@@ -14,11 +14,12 @@ import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } fro
 import { CATALOGO_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
-  RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse,
+  RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse, PaisMh
 } from '@core/models';
 import {
   BodegaService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService,
-  ScanScopeService, SessionService, UbicacionService, UnidadService, WarehouseCacheService } from '@core/services';
+  ScanScopeService, SessionService, UbicacionService, UnidadService, WarehouseCacheService, CatalogoMhService,
+} from '@core/services';
 import { locationOptionLabel } from '@core/utils/location-path';
 import { baseEquivalence, quantityText, roundQuantity } from '@core/utils/unidad-opcion';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -54,6 +55,7 @@ function lineGroup(fb: NonNullableFormBuilder) {
     codigoNuevo: fb.control(false),
     numeroSerie: fb.control('', Validators.maxLength(100)),
     infoGarantia: fb.control('', Validators.maxLength(500)),
+    paisOrigenCodigo: fb.control<string | null>(null),
     proveedorId: new FormControl<number | null>(null),
   });
 }
@@ -177,6 +179,12 @@ type LineGroup = ReturnType<typeof lineGroup>;
                     <app-form-field [label]="ui.WARRANTY" [for]="'rec-warranty-' + i" [control]="line.controls.infoGarantia">
                       <input pInputText [id]="'rec-warranty-' + i" formControlName="infoGarantia" maxlength="500" autocomplete="off" />
                     </app-form-field>
+                    <app-form-field [label]="ui.ORIGIN_COUNTRY" [for]="'rec-country-' + i"
+                      [hint]="countriesError() ? ui.ORIGIN_COUNTRY_ERROR : ''">
+                      <p-select [inputId]="'rec-country-' + i" formControlName="paisOrigenCodigo" [options]="countries()"
+                        optionLabel="nombre" optionValue="codigo" [filter]="true" filterBy="nombre" [showClear]="true"
+                        [placeholder]="ui.ORIGIN_COUNTRY_PLACEHOLDER" [virtualScroll]="true" [virtualScrollItemSize]="38" appendTo="body" />
+                    </app-form-field>
                     <app-form-field [label]="ui.LINE_SUPPLIER" [for]="'rec-line-supplier-' + i">
                       <app-tercero-picker [inputId]="'rec-line-supplier-' + i" formControlName="proveedorId" partyRole="PROVEEDOR" />
                     </app-form-field>
@@ -226,6 +234,9 @@ export class RecepcionFormDialogComponent {
   readonly created = output<RecepcionResponse>();
 
   readonly ui = UI;
+  private readonly catalogMh = inject(CatalogoMhService);
+  readonly countries = signal<PaisMh[]>([]);
+  readonly countriesError = signal(false);
   private readonly warehouses = inject(WarehouseCacheService);
   readonly common = INVENTARIO_UI.COMMON;
   readonly types = [...UI.TYPES];
@@ -267,13 +278,25 @@ export class RecepcionFormDialogComponent {
   private lastBody = '';
   private saleLines = false;
 
+  private loadCountries(): void {
+    this.countriesError.set(false);
+    this.catalogMh.paises().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.countries.set(list),
+      error: () => this.countriesError.set(true),
+    });
+  }
+
   constructor() {
+    this.loadCountries();
     this.scanScopes.bind(
       this.scanFactory.create((product, data) => this.addScanned(product, data)),
       () => this.visible() && this.catalogoAvailable && !this.optionsError(),
     );
     effect(() => {
-      if (this.visible()) untracked(() => this.open());
+      if (this.visible()) untracked(() => {
+        if (this.countriesError()) this.loadCountries();
+        this.open();
+      });
     });
     this.form.controls.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => this.loadLocations(id));
     this.form.controls.tipoRecepcion.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
@@ -428,6 +451,7 @@ export class RecepcionFormDialogComponent {
       codigoNuevo: l.codigoBarras.trim() && l.codigoNuevo ? true : undefined,
       numeroSerie: l.numeroSerie.trim() || undefined,
       infoGarantia: l.infoGarantia.trim() || undefined,
+      paisOrigenCodigo: l.paisOrigenCodigo ?? undefined,
       proveedorId: l.proveedorId ?? undefined,
     }));
     return {

@@ -318,7 +318,7 @@ const BODEGA_LIMITS = {
             <div class="form-grid">
               <app-form-field class="span-full" [label]="ui.STANDBY" for="bodega-standby" [hint]="ui.STANDBY_HINT">
                 <app-destination-location inputId="bodega-standby" [control]="form.controls.ubicacionStandbyId" [bodegaId]="id"
-                  [label]="ui.STANDBY" [placeholder]="ui.STANDBY_PLACEHOLDER" [hint]="false" />
+                  [label]="ui.STANDBY" [placeholder]="ui.STANDBY_PLACEHOLDER" [hint]="false" [clearable]="false" />
               </app-form-field>
             </div>
           }

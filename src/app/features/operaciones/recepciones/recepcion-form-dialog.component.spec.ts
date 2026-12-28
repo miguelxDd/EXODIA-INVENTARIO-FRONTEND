@@ -5,6 +5,7 @@ import {
   BodegaService, OrdenCompraService, ProductoService, RecepcionService, SessionService, UbicacionService, UnidadService,
   WarehouseCacheService,
 } from '@core/services';
+import { CatalogoMhService } from '@core/services';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
 
 const order = {
@@ -26,6 +27,7 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: UbicacionService, useValue: { listarPorBodega: () => EMPTY } },
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
         { provide: RecepcionService, useValue: {} },
+        { provide: CatalogoMhService, useValue: { paises: () => of([]) } },
         { provide: WarehouseCacheService, useValue: { loadBodegas: () => undefined, ensureLocations: () => undefined } },
         { provide: SessionService, useValue: { canReadCatalog: () => true } },
       ],

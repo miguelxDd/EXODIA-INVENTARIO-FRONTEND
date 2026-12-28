@@ -29,6 +29,7 @@ export interface RecepcionLineaResponse {
   cantidadMerma?: number | null;
   numeroSerie?: string | null;
   infoGarantia?: string | null;
+  paisOrigenCodigo?: string | null;
 }
 
 export interface CrearRecepcionRequest {
@@ -55,4 +56,5 @@ export interface RecepcionLineaRequest {
   codigoNuevo?: boolean;
   numeroSerie?: string;
   infoGarantia?: string;
+  paisOrigenCodigo?: string;
 }

@@ -9,7 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
-import { EtiquetaService, RecepcionService, SessionService, UnidadService } from '@core/services';
+import { CatalogoMhService, EtiquetaService, RecepcionService, SessionService, UnidadService } from '@core/services';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { RecepcionUbicarDialogComponent } from './recepcion-ubicar-dialog.component';
 import { RecepcionResponse, PaginaResponse, DocumentFilters } from '@core/models';
@@ -151,6 +151,7 @@ const PAGE_SIZE = 20;
                       <td><code>{{ l.codigoBarras }}</code>
                         @if (l.barcodeReutilizado) { <small class="extra">{{ ui.REUSED }}</small> }
                         @if (l.numeroSerie) { <small class="extra">{{ ui.SERIAL_SHORT }} {{ l.numeroSerie }}</small> }
+                        @if (l.paisOrigenCodigo) { <small class="extra">{{ ui.ORIGIN_SHORT }}: {{ countryName(l.paisOrigenCodigo) }}</small> }
                         @if (l.infoGarantia) { <small class="extra">{{ ui.WARRANTY }}: {{ l.infoGarantia }}</small> }
                         @if (l.proveedorId && l.proveedorId !== r.proveedorId) { <small class="extra"><app-tercero-label [id]="l.proveedorId" /></small> }
                       </td>
@@ -193,6 +194,12 @@ export class RecepcionesPageComponent implements OnInit {
   readonly ui = INVENTARIO_UI.RECEPCIONES;
   readonly common = INVENTARIO_UI.COMMON;
   readonly pageSize = PAGE_SIZE;
+  private readonly countryNames = toSignal(
+    inject(CatalogoMhService).paises().pipe(
+      map(list => new Map(list.map(c => [c.codigo, c.nombre]))),
+      catchError(() => of(new Map<string, string>())),
+    ),
+    { initialValue: new Map<string, string>() });
   private readonly units = toSignal(
     inject(SessionService).canReadCatalog()
       ? inject(UnidadService).listar().pipe(
@@ -266,6 +273,10 @@ export class RecepcionesPageComponent implements OnInit {
     this.filters.set(filters);
     this.focus.clear();
     this.cargar(0);
+  }
+
+  countryName(code: string): string {
+    return this.countryNames().get(code) ?? this.ui.ORIGIN_UNKNOWN;
   }
 
   unitName(id: number | null | undefined): string {

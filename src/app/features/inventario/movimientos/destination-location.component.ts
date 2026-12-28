@@ -19,7 +19,7 @@ import { destinationsFor } from './movement-rules';
       <p-button type="button" [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="retry()" />
     } @else {
       <p-select [inputId]="inputId()" [formControl]="control()" [options]="options()" optionLabel="label" optionValue="id"
-        [filter]="true" filterBy="label" [showClear]="true" appendTo="body" [loading]="loading()" [ariaLabel]="label()"
+        [filter]="true" filterBy="label" [showClear]="clearable()" appendTo="body" [loading]="loading()" [ariaLabel]="label()"
         [placeholder]="bodegaId() == null ? needsWarehouse() : placeholder()" (onChange)="changed.emit()"
         [virtualScroll]="options().length > 100" [virtualScrollItemSize]="38" [style]="{ width: '100%' }" />
       @if (empty() && hint()) {
@@ -42,6 +42,7 @@ export class DestinationLocationComponent {
   readonly needsWarehouse = input<string>(MOVEMENT_UI.DESTINATION_NEEDS_ORIGIN);
   readonly changed = output<void>();
   readonly hint = input(true);
+  readonly clearable = input(true);
 
   protected readonly emptyText = MOVEMENT_UI.DESTINATION_EMPTY;
   protected readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
