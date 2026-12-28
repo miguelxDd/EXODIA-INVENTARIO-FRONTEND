@@ -21,9 +21,9 @@ import type { NavSectionView } from './navigation.models';
             class="sidebar-trigger"
             data-nav-focus
             [class.sidebar-trigger--active]="section.active"
-            [attr.aria-expanded]="collapsed() ? null : isOpen(section.id)"
-            [attr.aria-controls]="collapsed() ? null : panelId(section.id)"
-            [attr.aria-haspopup]="collapsed() ? 'true' : null"
+            [attr.aria-expanded]="collapsed() ? flyoutExpandedId() === section.id : isOpen(section.id)"
+            [attr.aria-controls]="controlledId(section.id)"
+            [attr.aria-haspopup]="collapsed() ? 'dialog' : null"
             [attr.aria-label]="collapsed() ? section.label : null"
             [pTooltip]="collapsed() ? section.label : ''"
             tooltipPosition="right"
@@ -58,8 +58,8 @@ import type { NavSectionView } from './navigation.models';
       }
     </nav>
 
-    <p-popover #flyout>
-      <app-nav-flyout [sections]="flyoutSections()" (navigated)="flyout.hide()" />
+    <p-popover #flyout [ariaLabel]="ui.SIDEBAR_ARIA" (onShow)="flyoutOpen.set(true)" (onHide)="flyoutOpen.set(false)">
+      <app-nav-flyout [id]="flyoutId" [sections]="flyoutSections()" (navigated)="flyout.hide()" />
     </p-popover>
   `,
   styles: `
@@ -100,6 +100,9 @@ export class SidebarNavComponent {
   private readonly flyout = viewChild.required<Popover>('flyout');
   private readonly flyoutSectionId = signal<string | null>(null);
   readonly flyoutSections = computed(() => this.sections().filter(s => s.id === this.flyoutSectionId()));
+  readonly flyoutId = 'app-sidebar-flyout';
+  readonly flyoutOpen = signal(false);
+  readonly flyoutExpandedId = computed(() => (this.flyoutOpen() ? this.flyoutSectionId() : null));
 
   constructor() {
     effect(() => {
@@ -114,6 +117,11 @@ export class SidebarNavComponent {
 
   panelId(id: string): string {
     return `sidebar-panel-${id}`;
+  }
+
+  controlledId(id: string): string | null {
+    if (this.collapsed()) return this.flyoutExpandedId() === id ? this.flyoutId : null;
+    return this.isOpen(id) ? this.panelId(id) : null;
   }
 
   onTrigger(section: NavSectionView, event: Event): void {

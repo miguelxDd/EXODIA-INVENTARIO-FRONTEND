@@ -59,6 +59,10 @@ const OFF_MENU_PAGES: Readonly<Record<string, string>> = {
 // Same breakpoint as `.nav-toggle--drawer` in styles.scss.
 const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
 
+function dialogOpenerPt(dialogId: string, open: boolean) {
+  return { root: { 'aria-haspopup': 'dialog', 'aria-expanded': open, 'aria-controls': open ? dialogId : null } };
+}
+
 @Component({
   selector: 'app-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,9 +106,8 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
               [rounded]="true"
               severity="secondary"
               (onClick)="openNavigation()"
-              [attr.aria-controls]="navigationDrawerId"
-              [attr.aria-expanded]="drawerVisible()"
-              [attr.aria-label]="shellUi.MENU_BUTTON_ARIA"
+              [ariaLabel]="shellUi.MENU_BUTTON_ARIA"
+              [pt]="drawerButtonPt()"
             />
             @if (lateral()) {
               <p-button
@@ -114,8 +117,8 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
                 [rounded]="true"
                 severity="secondary"
                 (onClick)="sidebar.toggle()"
-                [attr.aria-expanded]="!collapsed()"
-                [attr.aria-label]="collapsed() ? shellUi.SIDEBAR_EXPAND : shellUi.SIDEBAR_COLLAPSE"
+                [ariaLabel]="collapsed() ? shellUi.SIDEBAR_EXPAND : shellUi.SIDEBAR_COLLAPSE"
+                [pt]="sidebarButtonPt()"
                 [pTooltip]="collapsed() ? shellUi.SIDEBAR_EXPAND : shellUi.SIDEBAR_COLLAPSE"
                 tooltipPosition="bottom"
               />
@@ -150,8 +153,11 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
               class="navbar-search-trigger"
               (click)="openSearch()"
               [attr.aria-label]="shellUi.GLOBAL_SEARCH_LABEL"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="searchVisible()"
+              [attr.aria-controls]="searchVisible() ? searchPanelId : null"
             >
-              <i class="pi pi-search navbar-search-trigger-icon"></i>
+              <i class="pi pi-search navbar-search-trigger-icon" aria-hidden="true"></i>
               <span class="navbar-search-trigger-text">{{ shellUi.GLOBAL_SEARCH_PLACEHOLDER }}</span>
               <kbd class="navbar-search-trigger-kbd">Ctrl+K</kbd>
             </button>
@@ -163,6 +169,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
               severity="secondary"
               (onClick)="openSearch()"
               [ariaLabel]="shellUi.SEARCH_BUTTON"
+              [pt]="searchButtonPt()"
               styleClass="navbar-search-mobile"
             />
 
@@ -176,6 +183,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
               [pTooltip]="scanUi.OPEN_BUTTON"
               tooltipPosition="bottom"
               [ariaLabel]="scanHandler.resolving() ? scanUi.BUSY_BUTTON : scanUi.OPEN_BUTTON"
+              [pt]="cameraButtonPt()"
             />
 
             <app-notificaciones-bell />
@@ -190,7 +198,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
               (onClick)="theme.toggle()"
               [pTooltip]="shellUi.THEME_ARIA_LABEL"
               tooltipPosition="bottom"
-              [attr.aria-label]="shellUi.THEME_ARIA_LABEL"
+              [ariaLabel]="shellUi.THEME_ARIA_LABEL"
             />
 
             @if (companyCount() > 1) {
@@ -203,28 +211,37 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
                 (onClick)="switchVisible.set(true)"
                 [pTooltip]="shellUi.SWITCH_COMPANY_ARIA"
                 tooltipPosition="bottom"
-                [attr.aria-label]="shellUi.SWITCH_COMPANY_ARIA"
+                [ariaLabel]="shellUi.SWITCH_COMPANY_ARIA"
+                [pt]="switchButtonPt()"
               />
             }
 
-            <p-avatar
-              [label]="auth.initials()"
-              shape="circle"
-              size="normal"
-              [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)', cursor: 'pointer', 'font-size': '0.75rem', 'font-weight': '700' }"
-              role="button" tabindex="0" [attr.aria-label]="shellUi.ACCOUNT_ARIA"
-              (keydown.enter)="userPopover.toggle($event)"
-              (keydown.space)="$event.preventDefault(); userPopover.toggle($event)"
+            <button
+              type="button"
+              class="navbar-account"
+              aria-haspopup="dialog"
+              [attr.aria-label]="shellUi.ACCOUNT_ARIA"
+              [attr.aria-expanded]="accountOpen()"
+              [attr.aria-controls]="accountOpen() ? accountPanelId : null"
               (click)="userPopover.toggle($event)"
               [pTooltip]="shellUi.ACCOUNT_ARIA"
               tooltipPosition="bottom"
-            />
+            >
+              <p-avatar
+                [label]="auth.initials()"
+                shape="circle"
+                size="normal"
+                aria-hidden="true"
+                [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)', 'font-size': '0.75rem', 'font-weight': '700' }"
+              />
+            </button>
           </div>
         </ng-template>
       </p-toolbar>
 
       <!-- ═══ SEARCH DIALOG ═══ -->
       <p-dialog
+        [id]="searchPanelId"
         [visible]="searchVisible()"
         (visibleChange)="searchVisible.set($event)"
         [modal]="true"
@@ -235,12 +252,13 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
         position="top"
         [style]="{ width: 'min(40rem, 94vw)', 'margin-top': '6rem' }"
         styleClass="search-dialog"
+        [pt]="searchDialogPt"
         (onShow)="onSearchDialogShow()"
         (onHide)="onSearchDialogHide()"
       >
         <div class="search-overlay">
           <div class="search-overlay-input">
-            <i class="pi pi-search search-overlay-input-icon"></i>
+            <i class="pi pi-search search-overlay-input-icon" aria-hidden="true"></i>
             <input
               #globalSearchInput
               type="text"
@@ -314,8 +332,8 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
       </p-dialog>
 
       <!-- ═══ USER MENU POPOVER ═══ -->
-      <p-popover #userPopover [style]="{ width: 'min(18rem, 88vw)' }">
-        <div class="user-panel">
+      <p-popover #userPopover [ariaLabel]="shellUi.ACCOUNT_ARIA" [style]="{ width: 'min(18rem, 88vw)' }" (onShow)="accountOpen.set(true)" (onHide)="accountOpen.set(false)">
+        <div class="user-panel" [id]="accountPanelId">
           <div class="user-panel-header">
             <p-avatar
               [label]="auth.initials()"
@@ -335,21 +353,21 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
           <div class="user-panel-menu">
             @if (auth.can('configuracion')) {
               <a class="user-panel-item" routerLink="/administracion/empresa" (click)="userPopover.hide()">
-                <i class="pi pi-building"></i>
+                <i class="pi pi-building" aria-hidden="true"></i>
                 <span>{{ shellUi.ACCOUNT_COMPANY }}</span>
               </a>
             }
             <a class="user-panel-item" routerLink="/notificaciones/preferencias" (click)="userPopover.hide()">
-              <i class="pi pi-bell"></i>
+              <i class="pi pi-bell" aria-hidden="true"></i>
               <span>{{ shellUi.ACCOUNT_NOTICES }}</span>
             </a>
             <button class="user-panel-item" type="button" (click)="userPopover.hide(); passwordVisible.set(true)">
-              <i class="pi pi-key"></i>
+              <i class="pi pi-key" aria-hidden="true"></i>
               <span>{{ shellUi.ACCOUNT_PASSWORD }}</span>
             </button>
             @if (companyCount() > 1) {
               <button class="user-panel-item" type="button" (click)="userPopover.hide(); switchVisible.set(true)">
-                <i class="pi pi-sync"></i>
+                <i class="pi pi-sync" aria-hidden="true"></i>
                 <span>{{ shellUi.ACCOUNT_SWITCH }}</span>
               </button>
             }
@@ -359,18 +377,18 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
 
           <div class="user-panel-menu">
             <button class="user-panel-item user-panel-item--danger" type="button" (click)="auth.logout()">
-              <i class="pi pi-sign-out"></i>
+              <i class="pi pi-sign-out" aria-hidden="true"></i>
               <span>{{ shellUi.ACCOUNT_LOGOUT }}</span>
             </button>
           </div>
         </div>
       </p-popover>
 
-      <app-barcode-camera-dialog [(visible)]="cameraVisible" (detected)="scanHandler.handle($event)" />
+      <app-barcode-camera-dialog [id]="cameraDialogId" [(visible)]="cameraVisible" (detected)="scanHandler.handle($event)" />
       <p-toast key="scan" position="bottom-right" />
 
       <app-change-password-dialog [(visible)]="passwordVisible" />
-      <app-switch-company-dialog [(visible)]="switchVisible" />
+      <app-switch-company-dialog [id]="switchDialogId" [(visible)]="switchVisible" />
 
       <!-- ═══ DRAWER / SIDEBAR ═══ -->
       <p-drawer
@@ -463,7 +481,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
               <p-toggleswitch
                 inputId="drawer-theme-mode"
                 [formControl]="themeControl"
-                [attr.aria-label]="shellUi.THEME_ARIA_LABEL"
+                [ariaLabel]="shellUi.THEME_ARIA_LABEL"
               ></p-toggleswitch>
             </label>
           </div>
@@ -472,7 +490,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
 
       <div class="shell-body">
         @if (lateral()) {
-          <aside class="shell-sidebar" [class.shell-sidebar--collapsed]="collapsed()">
+          <aside class="shell-sidebar" [id]="sidebarId" [class.shell-sidebar--collapsed]="collapsed()">
             <app-sidebar-nav [sections]="navSections()" [collapsed]="collapsed()" />
           </aside>
         }
@@ -480,12 +498,12 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
           <!-- ═══ BREADCRUMB BAR ═══ -->
           <div class="shell-breadcrumb">
             <div class="breadcrumb-inner">
-              <a routerLink="/inicio" class="breadcrumb-icon" [attr.aria-label]="shellUi.HOME_LABEL"><i class="pi pi-home"></i></a>
+              <a routerLink="/inicio" class="breadcrumb-icon" [attr.aria-label]="shellUi.HOME_LABEL"><i class="pi pi-home" aria-hidden="true"></i></a>
               @if (activeSectionLabel()) {
-                <span class="breadcrumb-separator">/</span>
+                <span class="breadcrumb-separator" aria-hidden="true">/</span>
                 <span class="breadcrumb-section">{{ activeSectionLabel() }}</span>
               }
-              <span class="breadcrumb-separator">/</span>
+              <span class="breadcrumb-separator" aria-hidden="true">/</span>
               <strong class="breadcrumb-current">{{ currentPageLabel() }}</strong>
             </div>
           </div>
@@ -499,7 +517,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 993px)';
           <footer class="shell-footer">
             <div class="footer-inner">
               <div class="footer-brand">
-                <i class="pi pi-th-large footer-brand-icon"></i>
+                <i class="pi pi-th-large footer-brand-icon" aria-hidden="true"></i>
                 <strong>{{ appName }}</strong>
               </div>
               <span class="footer-service">@if (activeSectionLabel()) {{{ activeSectionLabel() }} &mdash; }{{ currentPageLabel() }}</span>
@@ -529,7 +547,13 @@ export class LayoutComponent {
 
   readonly appName = APP_CONSTANTS.APP_NAME;
   readonly navigationDrawerId = 'app-navigation-drawer';
+  readonly sidebarId = 'app-sidebar';
+  readonly searchPanelId = 'app-search-dialog';
+  readonly accountPanelId = 'app-account-panel';
+  readonly cameraDialogId = 'app-camera-dialog';
+  readonly switchDialogId = 'app-switch-company-dialog';
   readonly shellUi = SHELL_UI;
+  readonly searchDialogPt = { root: { 'aria-label': SHELL_UI.GLOBAL_SEARCH_LABEL, 'aria-labelledby': null } };
   readonly currentYear = new Date().getFullYear();
 
   // ── Drawer state ──
@@ -539,6 +563,17 @@ export class LayoutComponent {
   // ── Search dialog state ──
   readonly searchVisible = signal(false);
   readonly globalSearchControl = new FormControl('', { nonNullable: true });
+
+  readonly accountOpen = signal(false);
+
+  // p-button does not forward ARIA attributes to its inner button, so they go through passthrough.
+  readonly drawerButtonPt = computed(() =>
+    ({ root: { 'aria-controls': this.navigationDrawerId, 'aria-expanded': this.drawerVisible() } }));
+  readonly sidebarButtonPt = computed(() =>
+    ({ root: { 'aria-controls': this.sidebarId, 'aria-expanded': !this.collapsed() } }));
+  readonly searchButtonPt = computed(() => dialogOpenerPt(this.searchPanelId, this.searchVisible()));
+  readonly cameraButtonPt = computed(() => dialogOpenerPt(this.cameraDialogId, this.cameraVisible()));
+  readonly switchButtonPt = computed(() => dialogOpenerPt(this.switchDialogId, this.switchVisible()));
 
   // ── Theme ──
   readonly isDark = this.theme.isDark;

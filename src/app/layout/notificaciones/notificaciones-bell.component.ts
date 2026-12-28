@@ -20,15 +20,16 @@ const PANEL_SIZE = 8;
   imports: [RouterLink, ButtonModule, MessageModule, PopoverModule, ProgressSpinnerModule, AvisoItemComponent],
   template: `
     <button #trigger type="button" class="bell" (click)="panel.toggle($event)" aria-haspopup="dialog"
-      [attr.aria-expanded]="open()" [attr.aria-label]="ui.BELL(avisos.unread())">
+      [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? panelId : null"
+      [attr.aria-label]="ui.BELL(avisos.unread())">
       <i class="pi pi-bell" aria-hidden="true"></i>
       @if (avisos.unread()) { <span class="badge" aria-hidden="true">{{ ui.BADGE(avisos.unread()) }}</span> }
     </button>
     <span class="visually-hidden" role="status">{{ avisos.lastTitle() && ui.ARRIVED(avisos.lastTitle()) }}</span>
 
-    <p-popover #panel [style]="{ width: 'min(24rem, 94vw)' }" [focusOnShow]="false" (onShow)="shown()" (onHide)="open.set(false)">
+    <p-popover #panel [ariaLabel]="ui.TITLE" [style]="{ width: 'min(24rem, 94vw)' }" [focusOnShow]="false" (onShow)="shown()" (onHide)="open.set(false)">
       <ng-template #content>
-        <div #dialog class="panel" role="dialog" aria-labelledby="notices-title" tabindex="-1" (keydown.escape)="close()">
+        <div #dialog class="panel" [id]="panelId" role="dialog" aria-labelledby="notices-title" tabindex="-1" (keydown.escape)="close()">
           <header>
             <h2 id="notices-title">{{ ui.TITLE }}</h2>
             <p-button [label]="ui.MARK_ALL" icon="pi pi-check-circle" size="small" [text]="true"
@@ -88,6 +89,7 @@ export class NotificacionesBellComponent {
 
   readonly ui = NOTIFICACIONES_UI.INBOX;
   readonly common = NOTIFICACIONES_UI.COMMON;
+  readonly panelId = 'app-notices-panel';
   readonly open = signal(false);
   readonly items = signal<Aviso[]>([]);
   readonly loading = signal(false);

@@ -1,0 +1,80 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { SHELL_UI } from '@core/constants';
+import { AvisosService, NotificacionService, SessionService, provideScanResolvers } from '@core/services';
+import { LayoutComponent } from './layout.component';
+
+describe('LayoutComponent accessibility', () => {
+  let fixture: ComponentFixture<LayoutComponent>;
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const button = (label: string) => root().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+  const settle = async () => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), ...provideScanResolvers(),
+        { provide: NotificacionService, useValue: {} },
+        { provide: AvisosService, useValue: {
+          unread: signal(0), revision: signal(0), lastTitle: signal(''), markAll: () => of(undefined), connect: () => undefined, disconnect: () => undefined,
+        } },
+        { provide: SessionService, useValue: {
+          username: signal('admin'), initials: signal('AD'), companyName: signal('Empresa de prueba'), companyId: signal(undefined),
+          sessionKey: signal(null), isAdmin: signal(true), modules: signal([]), closing: signal(false),
+          can: () => true, canOpen: () => true, companies: () => Promise.resolve([{ id: 1 }, { id: 2 }]), logout: () => undefined,
+        } },
+      ],
+    });
+    fixture = TestBed.createComponent(LayoutComponent);
+    fixture.autoDetectChanges();
+    await settle();
+  });
+
+  it('should give every button of the navigation bar an accessible name', () => {
+    const buttons = Array.from(root().querySelectorAll<HTMLButtonElement>('.shell-navbar button'));
+
+    expect(buttons.length).toBeGreaterThan(5);
+    for (const item of buttons) {
+      expect((item.getAttribute('aria-label') || item.textContent || '').trim()).withContext(item.outerHTML).not.toBe('');
+    }
+  });
+
+  it('should name the icon buttons on the button itself', () => {
+    for (const label of [SHELL_UI.MENU_BUTTON_ARIA, SHELL_UI.SIDEBAR_COLLAPSE, SHELL_UI.THEME_ARIA_LABEL,
+      SHELL_UI.SWITCH_COMPANY_ARIA, SHELL_UI.ACCOUNT_ARIA]) {
+      expect(button(label)).withContext(label).not.toBeNull();
+    }
+  });
+
+  it('should tell which regions the menu buttons control and whether they are open', () => {
+    const drawer = button(SHELL_UI.MENU_BUTTON_ARIA);
+    const sidebar = button(SHELL_UI.SIDEBAR_COLLAPSE);
+
+    expect(drawer.getAttribute('aria-controls')).toBe('app-navigation-drawer');
+    expect(drawer.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar.getAttribute('aria-expanded')).toBe('true');
+    expect(root().querySelector(`#${sidebar.getAttribute('aria-controls')}`)).not.toBeNull();
+  });
+
+  it('should mark the account menu as expanded only while it is open', async () => {
+    const account = button(SHELL_UI.ACCOUNT_ARIA);
+    expect(account.getAttribute('aria-expanded')).toBe('false');
+    expect(account.getAttribute('aria-controls')).toBeNull();
+
+    account.click();
+    await settle();
+
+    expect(account.getAttribute('aria-expanded')).toBe('true');
+    const panel = document.getElementById(account.getAttribute('aria-controls')!);
+    expect(panel?.closest('[role="dialog"]')?.getAttribute('aria-label')).toBe(SHELL_UI.ACCOUNT_ARIA);
+  });
+});

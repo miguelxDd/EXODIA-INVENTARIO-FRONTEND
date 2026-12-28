@@ -20,7 +20,9 @@ const MORE_RESERVE_PX = 96;
           type="button"
           class="topnav-trigger"
           [class.topnav-trigger--active]="section.active"
-          aria-haspopup="true"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="expandedKey() === section.id"
+          [attr.aria-controls]="expandedKey() === section.id ? flyoutId : null"
           (click)="open(section.id, $event)"
         >
           <i [class]="section.icon" aria-hidden="true"></i>
@@ -33,7 +35,9 @@ const MORE_RESERVE_PX = 96;
           type="button"
           class="topnav-trigger"
           [class.topnav-trigger--active]="overflowActive()"
-          aria-haspopup="true"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="expandedKey() === 'more'"
+          [attr.aria-controls]="expandedKey() === 'more' ? flyoutId : null"
           [attr.aria-label]="ui.MORE_ARIA"
           (click)="open('more', $event)"
         >
@@ -51,8 +55,8 @@ const MORE_RESERVE_PX = 96;
       }
     </div>
 
-    <p-popover #flyout>
-      <app-nav-flyout [sections]="flyoutSections()" (navigated)="flyout.hide()" />
+    <p-popover #flyout [ariaLabel]="ui.MAIN_NAV_ARIA" (onShow)="flyoutOpen.set(true)" (onHide)="flyoutOpen.set(false)">
+      <app-nav-flyout [id]="flyoutId" [sections]="flyoutSections()" (navigated)="flyout.hide()" />
     </p-popover>
   `,
   styles: `
@@ -81,6 +85,9 @@ export class TopNavComponent {
   private readonly width = signal(Number.POSITIVE_INFINITY);
   private readonly widths = signal<Readonly<Record<string, number>>>({});
   private readonly flyoutKey = signal<string | null>(null);
+  readonly flyoutId = 'app-top-nav-flyout';
+  readonly flyoutOpen = signal(false);
+  readonly expandedKey = computed(() => (this.flyoutOpen() ? this.flyoutKey() : null));
 
   private readonly visibleCount = computed(() => {
     const sections = this.sections();
