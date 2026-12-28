@@ -106,4 +106,51 @@ describe('BodegasPageComponent', () => {
   it('should not open any dialog without the parameter', () => {
     expect(page.dialogoVisible).toBeFalse();
   });
+
+  it('should link each located warehouse to OpenStreetMap', () => {
+    bodegas.listar.and.returnValue(of([{ ...assigned, latitud: 13.7, longitud: -89.2 }, unassigned]));
+    page.cargar();
+
+    const [located, unlocated] = page.rows();
+    expect(located.mapUrl).toBe('https://www.openstreetmap.org/?mlat=13.7&mlon=-89.2#map=17/13.7/-89.2');
+    expect(unlocated.mapUrl).toBeNull();
+
+    page.openPreview(located);
+    expect(page.preview()?.directionsUrl).toBe('https://www.openstreetmap.org/directions?to=13.7%2C-89.2');
+    expect(page.previewTitle()).toBe('Ubicación de BS · Secundaria');
+  });
+
+  it('should ask for both coordinates or none', () => {
+    page.abrirDialogo();
+    page.form.patchValue({ codigo: 'N', nombre: 'Nueva' });
+    page.form.controls.latitud.setValue(13.7);
+    page.guardar();
+
+    expect(page.form.controls.longitud.hasError('coordinatePair')).toBeTrue();
+    expect(bodegas.crear).not.toHaveBeenCalled();
+
+    page.form.controls.longitud.setValue(-89.2);
+    page.guardar();
+
+    expect(bodegas.crear.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ latitud: 13.7, longitud: -89.2 }));
+  });
+
+  it('should accept clearing both coordinates of a new warehouse', () => {
+    page.abrirDialogo();
+    page.form.patchValue({ latitud: 1, longitud: 2 });
+    page.form.patchValue({ latitud: null, longitud: null });
+
+    expect(page.form.controls.latitud.valid).toBeTrue();
+    expect(page.form.controls.longitud.valid).toBeTrue();
+  });
+
+  it('should build the form map only while the dialog is open', () => {
+    expect(page.formOpen()).toBeFalse();
+
+    page.abrirEdicion(assigned);
+    expect(page.formOpen()).toBeTrue();
+
+    page.resetDialog();
+    expect(page.formOpen()).toBeFalse();
+  });
 });

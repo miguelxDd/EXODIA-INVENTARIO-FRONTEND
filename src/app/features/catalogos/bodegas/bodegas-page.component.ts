@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AutoCompleteModule } from 'primeng/autocomplete';
@@ -17,12 +17,16 @@ import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subscription } from 'rxjs';
+import { distinctUntilChanged, Subscription } from 'rxjs';
 import { BodegaService, EstructuraEmpresaService, EtiquetaService, WarehouseCacheService } from '@core/services';
 import { COUNTRY_SUGGESTIONS, UI_MESSAGES, ALMACENES_UI } from '@core/constants';
+import { MAP_UI } from '@core/constants/map.constants';
 import { ActualizarBodegaRequest, BodegaResponse, CrearBodegaRequest, LabelSource, Sucursal } from '@core/models';
 import { readApiError } from '@core/utils/api-error';
 import { warehouseBranchName } from '@core/utils/warehouse-branch';
+import { GeoPoint, osmDirectionsUrl, osmViewUrl, toGeoPoint } from '@core/utils/geo';
+import { LocationMapComponent } from '@shared/components/location-map/location-map.component';
+import { WarehouseLocationComponent } from './warehouse-location.component';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -67,7 +71,16 @@ type BodegaRow = BodegaResponse & {
   editLabel: string;
   labelLabel: string;
   deactivateLabel: string;
+  previewLabel: string;
+  point: GeoPoint | null;
+  mapUrl: string | null;
+  mapLinkLabel: string;
 };
+
+type MapPreview = { name: string; address: string | null; point: GeoPoint; viewUrl: string; directionsUrl: string };
+
+const pairedWith = (other: 'latitud' | 'longitud'): ValidatorFn =>
+  control => control.value == null && control.parent?.get(other)?.value != null ? { coordinatePair: true } : null;
 
 const BODEGA_LIMITS = {
   CODE: 30,
@@ -89,7 +102,7 @@ const BODEGA_LIMITS = {
     ReactiveFormsModule, TableModule, ButtonModule, ConfirmDialogModule, DialogModule,
     InputTextModule, InputNumberModule, SelectModule, CheckboxModule,
     ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
-    AutoCompleteModule, TextareaModule,
+    AutoCompleteModule, TextareaModule, LocationMapComponent, WarehouseLocationComponent,
   ],
   template: `
     <p-toast />
@@ -137,7 +150,8 @@ const BODEGA_LIMITS = {
                 {{ ui.CONSIGNMENT }}
                 <i class="pi pi-info-circle info-icon" [pTooltip]="ui.CONSIGNMENT_TOOLTIP" tooltipPosition="top"></i>
               </th>
-              <th style="width: 9rem"></th>
+              <th>{{ map.COLUMN }}</th>
+              <th style="width: 12rem"></th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-b>
@@ -153,8 +167,27 @@ const BODEGA_LIMITS = {
               <td>{{ b.paisLabel }}</td>
               <td>{{ b.productoTerminadoLabel }}</td>
               <td>{{ b.consignacionLabel }}</td>
+              <td class="map-cell">
+                @if (b.mapUrl) {
+                  <a [href]="b.mapUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="b.mapLinkLabel">{{ map.VIEW }}</a>
+                } @else {
+                  <span class="unlocated">{{ map.NOT_LOCATED }}</span>
+                }
+              </td>
               <td>
                 <div class="action-buttons">
+                  @if (b.point) {
+                    <p-button
+                      icon="pi pi-map"
+                      [text]="true"
+                      [rounded]="true"
+                      severity="secondary"
+                      [ariaLabel]="b.previewLabel"
+                      [pTooltip]="map.PREVIEW_ACTION"
+                      tooltipPosition="top"
+                      (onClick)="openPreview(b)"
+                    />
+                  }
                   <p-button
                     icon="pi pi-qrcode"
                     [text]="true"
@@ -190,13 +223,35 @@ const BODEGA_LIMITS = {
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
+            <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
           </ng-template>
         </p-table>
       </div>
     }
 
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
+
+    <p-dialog [header]="previewTitle()" [(visible)]="previewVisible" [modal]="true" [draggable]="false" [dismissableMask]="true"
+      styleClass="dialog-md" (onHide)="preview.set(null)">
+      @if (preview(); as place) {
+        <div class="preview">
+          <app-location-map [latitude]="place.point.lat" [longitude]="place.point.lng" [label]="map.VIEW_LABEL(place.name)" />
+          @if (place.address) { <p>{{ place.address }}</p> }
+          <p class="coordinates"><code>{{ place.point.lat }}, {{ place.point.lng }}</code></p>
+          <div class="preview-links">
+            <a [href]="place.viewUrl" target="_blank" rel="noopener noreferrer">
+              <i class="pi pi-external-link" aria-hidden="true"></i> {{ map.VIEW }} <span class="sr-only">{{ map.NEW_TAB }}</span>
+            </a>
+            <a [href]="place.directionsUrl" target="_blank" rel="noopener noreferrer">
+              <i class="pi pi-directions" aria-hidden="true"></i> {{ map.DIRECTIONS }} <span class="sr-only">{{ map.NEW_TAB }}</span>
+            </a>
+          </div>
+        </div>
+      }
+      <ng-template pTemplate="footer">
+        <p-button [label]="map.CLOSE" [text]="true" severity="secondary" (onClick)="previewVisible = false" />
+      </ng-template>
+    </p-dialog>
 
     <p-dialog
       [header]="editingId() ? ui.EDIT_TITLE : ui.NEW_TITLE"
@@ -275,11 +330,17 @@ const BODEGA_LIMITS = {
               <input id="bodega-horario" pInputText formControlName="horarioOperacion" maxlength="200"
                 [placeholder]="ui.PLACEHOLDERS.SCHEDULE" />
             </app-form-field>
-            <app-form-field [label]="ui.LATITUDE" for="bodega-latitud" [error]="errors.of('latitud')" [control]="form.controls.latitud" [hint]="ui.COORDINATES_HINT">
+            @if (formOpen()) {
+              <app-warehouse-location class="span-full" [latitude]="form.controls.latitud" [longitude]="form.controls.longitud"
+                [address]="form.controls.direccion" [saved]="hasSavedLocation()" />
+            }
+            <app-form-field [label]="ui.LATITUDE" for="bodega-latitud" [error]="errors.of('latitud')" [control]="form.controls.latitud"
+              [hint]="ui.COORDINATES_HINT" [messages]="coordinateMessages">
               <p-inputnumber inputId="bodega-latitud" formControlName="latitud" [min]="-90" [max]="90" [maxFractionDigits]="7"
                 [useGrouping]="false" />
             </app-form-field>
-            <app-form-field [label]="ui.LONGITUDE" for="bodega-longitud" [error]="errors.of('longitud')" [control]="form.controls.longitud">
+            <app-form-field [label]="ui.LONGITUDE" for="bodega-longitud" [error]="errors.of('longitud')" [control]="form.controls.longitud"
+              [messages]="coordinateMessages">
               <p-inputnumber inputId="bodega-longitud" formControlName="longitud" [min]="-180" [max]="180" [maxFractionDigits]="7"
                 [useGrouping]="false" />
             </app-form-field>
@@ -336,6 +397,11 @@ const BODEGA_LIMITS = {
     td code { white-space: nowrap; }
     .branch-code { margin-left: 0.4rem; color: var(--p-text-muted-color); }
     .branch-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .map-cell { white-space: nowrap; }
+    .map-cell a, .preview-links a { color: var(--p-primary-color); }
+    .unlocated, .coordinates { color: var(--p-text-muted-color); }
+    .preview p { overflow-wrap: anywhere; }
+    .preview-links { display: flex; flex-wrap: wrap; gap: 1.25rem; }
     .info-icon { font-size: 0.8rem; color: var(--p-text-muted-color); cursor: help; margin-left: 0.3rem; }
   `],
 })
@@ -344,6 +410,8 @@ export class BodegasPageComponent implements OnInit {
   readonly ui = ALMACENES_UI.BODEGAS;
   readonly common = ALMACENES_UI.COMMON;
   readonly branch = ALMACENES_UI.BODEGAS.BRANCH;
+  readonly map = MAP_UI;
+  readonly coordinateMessages = { coordinatePair: MAP_UI.PAIR_REQUIRED };
   private readonly bodegaService = inject(BodegaService);
   private readonly structure = inject(EstructuraEmpresaService);
   private readonly labels = inject(EtiquetaService);
@@ -394,21 +462,38 @@ export class BodegasPageComponent implements OnInit {
   readonly labelVisible = signal(false);
   readonly labelSource = signal<LabelSource | null>(null);
   readonly labelTitle = signal('');
+  readonly preview = signal<MapPreview | null>(null);
+  readonly previewTitle = computed(() => {
+    const place = this.preview();
+    return place ? MAP_UI.DIALOG_TITLE(place.name) : '';
+  });
+  previewVisible = false;
+  readonly hasSavedLocation = computed(() => {
+    const bodega = this.editing();
+    return toGeoPoint(bodega?.latitud, bodega?.longitud) !== null;
+  });
   readonly rows = computed<BodegaRow[]>(() => {
     const codes = new Map(this.branches().map(s => [s.id, s.codEstable]));
-    return this.bodegas().map(item => ({
-      ...item,
-      sucursalLabel: warehouseBranchName(item.sucursal),
-      sucursalCode: item.sucursal?.asignada && item.sucursal.id != null ? codes.get(item.sucursal.id) ?? null : null,
-      editLabel: this.ui.ROW_ACTION(this.common.EDIT, `${item.codigo} · ${item.nombre}`),
-      labelLabel: this.ui.ROW_ACTION(this.ui.LABEL_ACTION, `${item.codigo} · ${item.nombre}`),
-      deactivateLabel: this.ui.ROW_ACTION(this.common.DEACTIVATE, `${item.codigo} · ${item.nombre}`),
-      direccionLabel: item.direccion || this.emptyValue,
-      ciudadLabel: item.ciudad || this.emptyValue,
-      paisLabel: item.pais || this.emptyValue,
-      productoTerminadoLabel: item.esProductoTerminado ? this.common.YES : this.common.NO,
-      consignacionLabel: item.esConsignacion ? this.common.YES : this.common.NO,
-    }));
+    return this.bodegas().map(item => {
+      const point = toGeoPoint(item.latitud, item.longitud);
+      return {
+        ...item,
+        point,
+        mapUrl: point && osmViewUrl(point),
+        mapLinkLabel: `${MAP_UI.VIEW}: ${item.codigo} · ${item.nombre} ${MAP_UI.NEW_TAB}`,
+        previewLabel: this.ui.ROW_ACTION(MAP_UI.PREVIEW_ACTION, `${item.codigo} · ${item.nombre}`),
+        sucursalLabel: warehouseBranchName(item.sucursal),
+        sucursalCode: item.sucursal?.asignada && item.sucursal.id != null ? codes.get(item.sucursal.id) ?? null : null,
+        editLabel: this.ui.ROW_ACTION(this.common.EDIT, `${item.codigo} · ${item.nombre}`),
+        labelLabel: this.ui.ROW_ACTION(this.ui.LABEL_ACTION, `${item.codigo} · ${item.nombre}`),
+        deactivateLabel: this.ui.ROW_ACTION(this.common.DEACTIVATE, `${item.codigo} · ${item.nombre}`),
+        direccionLabel: item.direccion || this.emptyValue,
+        ciudadLabel: item.ciudad || this.emptyValue,
+        paisLabel: item.pais || this.emptyValue,
+        productoTerminadoLabel: item.esProductoTerminado ? this.common.YES : this.common.NO,
+        consignacionLabel: item.esConsignacion ? this.common.YES : this.common.NO,
+      };
+    });
   });
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
@@ -418,6 +503,8 @@ export class BodegasPageComponent implements OnInit {
   readonly editingId = signal<number | null>(null);
 
   dialogoVisible = false;
+  // Dialog content is created with the page: the map waits for the dialog and starts fresh each time.
+  readonly formOpen = signal(false);
 
   readonly form: BodegaForm = new FormGroup({
     sucursalId: new FormControl<number | null>(null),
@@ -445,8 +532,8 @@ export class BodegasPageComponent implements OnInit {
     contactoResponsable: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BODEGA_LIMITS.CONTACT)] }),
     horarioOperacion: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BODEGA_LIMITS.SCHEDULE)] }),
     ubicacionStandbyId: new FormControl<number | null>(null),
-    latitud: new FormControl<number | null>(null),
-    longitud: new FormControl<number | null>(null),
+    latitud: new FormControl<number | null>(null, pairedWith('longitud')),
+    longitud: new FormControl<number | null>(null, pairedWith('latitud')),
   });
 
   readonly errors = serverFieldErrors([this.form]);
@@ -458,6 +545,12 @@ export class BodegasPageComponent implements OnInit {
       this.filteredBranch.set(id);
       this.cargar();
     });
+    const { latitud, longitud } = this.form.controls;
+    // Each coordinate is validated against the other one.
+    for (const [changed, other] of [[latitud, longitud], [longitud, latitud]]) {
+      changed.valueChanges.pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => other.updateValueAndValidity());
+    }
     this.requestedBranch = this.route.snapshot.queryParamMap.get('nuevaEn');
     this.cargarSucursales();
     this.cargar();
@@ -486,6 +579,18 @@ export class BodegasPageComponent implements OnInit {
     this.labelVisible.set(true);
   }
 
+  openPreview(bodega: BodegaRow): void {
+    if (!bodega.point) return;
+    this.preview.set({
+      name: `${bodega.codigo} · ${bodega.nombre}`,
+      address: bodega.direccion || null,
+      point: bodega.point,
+      viewUrl: osmViewUrl(bodega.point),
+      directionsUrl: osmDirectionsUrl(bodega.point),
+    });
+    this.previewVisible = true;
+  }
+
   cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
@@ -507,6 +612,7 @@ export class BodegasPageComponent implements OnInit {
     this.selectHeadOffice();
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.dialogoVisible = true;
+    this.formOpen.set(true);
   }
 
   abrirEdicion(bodega: BodegaResponse): void {
@@ -539,6 +645,7 @@ export class BodegasPageComponent implements OnInit {
     });
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.dialogoVisible = true;
+    this.formOpen.set(true);
   }
 
   guardar(): void {
@@ -612,6 +719,7 @@ export class BodegasPageComponent implements OnInit {
     this.branchError.set(null);
     this.editingId.set(null);
     this.editing.set(null);
+    this.formOpen.set(false);
   }
 
   normalizeCode(): void {
