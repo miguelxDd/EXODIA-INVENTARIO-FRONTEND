@@ -15,6 +15,10 @@ export class RecepcionService extends BaseApiService {
     return this.get<RecepcionResponse>(`${API.RECEPCIONES}/${id}`);
   }
 
+  mermaSugerida(productoId: number, bodegaId: number, cantidad: number): Observable<number> {
+    return this.get<number>(`${API.RECEPCIONES}/merma-sugerida`, { productoId, bodegaId, cantidad });
+  }
+
   crear(request: CrearRecepcionRequest, idempotencyKey: string = crypto.randomUUID()): Observable<RecepcionResponse> {
     return this.postCommand<RecepcionResponse>(API.RECEPCIONES, request, idempotencyKey);
   }

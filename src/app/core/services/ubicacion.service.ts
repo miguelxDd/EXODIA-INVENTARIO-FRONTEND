@@ -9,10 +9,6 @@ import { BaseApiService } from './base-api.service';
 @Injectable({ providedIn: 'root' })
 export class UbicacionService extends BaseApiService {
 
-  listarPorBodega(bodegaId: number): Observable<UbicacionResponse[]> {
-    return this.get<UbicacionResponse[]>(API.UBICACIONES, { bodegaId });
-  }
-
   obtenerPorId(id: number): Observable<UbicacionResponse> {
     return this.get<UbicacionResponse>(`${API.UBICACIONES}/${id}`);
   }

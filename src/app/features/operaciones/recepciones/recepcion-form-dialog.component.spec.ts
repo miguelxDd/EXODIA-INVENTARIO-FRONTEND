@@ -3,7 +3,6 @@ import { EMPTY, of } from 'rxjs';
 import { OrdenCompra, ProductoResponse } from '@core/models';
 import {
   BodegaService, OrdenCompraService, ProductoService, RecepcionService, SessionService, UbicacionService, UnidadService,
-  WarehouseCacheService,
 } from '@core/services';
 import { CatalogoMhService } from '@core/services';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
@@ -24,11 +23,10 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: OrdenCompraService, useValue: { obtener: () => of(order), listar: () => EMPTY } },
         { provide: BodegaService, useValue: { listar: () => of([]) } },
         { provide: UnidadService, useValue: { listar: () => of([{ id: 2, codigo: 'UND', nombre: 'Unidad' }]) } },
-        { provide: UbicacionService, useValue: { listarPorBodega: () => EMPTY } },
+        { provide: UbicacionService, useValue: { buscar: () => EMPTY } },
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
         { provide: RecepcionService, useValue: {} },
         { provide: CatalogoMhService, useValue: { paises: () => of([]) } },
-        { provide: WarehouseCacheService, useValue: { loadBodegas: () => undefined, ensureLocations: () => undefined } },
         { provide: SessionService, useValue: { canReadCatalog: () => true } },
       ],
     });
@@ -56,7 +54,6 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: OrdenCompraService, useValue: {} },
         { provide: UbicacionService, useValue: {} },
         { provide: RecepcionService, useValue: {} },
-        { provide: WarehouseCacheService, useValue: {} },
         { provide: SessionService, useValue: { canReadCatalog: () => true } },
       ],
     });
@@ -88,7 +85,6 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: OrdenCompraService, useValue: {} },
         { provide: UbicacionService, useValue: {} },
         { provide: RecepcionService, useValue: {} },
-        { provide: WarehouseCacheService, useValue: {} },
         { provide: SessionService, useValue: { canReadCatalog: () => true } },
       ],
     });
@@ -107,5 +103,42 @@ describe('RecepcionFormDialogComponent', () => {
     expect(component.lines.controls.map(line => [line.controls.numeroLote.value, line.controls.cantidad.value]))
       .toEqual([['A12', 6], ['B7', 1]]);
     expect(component.lines.at(0).controls.fechaVencimiento.value).toEqual(new Date(2027, 11, 31));
+  });
+
+  it('sends the waste of a line, or asks for the suggested one only when the field is empty', () => {
+    const create = jasmine.createSpy('crear').and.returnValue(EMPTY);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: UnidadService, useValue: { listar: () => of([]) } },
+        { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
+        { provide: OrdenCompraService, useValue: {} },
+        { provide: UbicacionService, useValue: { buscar: () => EMPTY } },
+        { provide: RecepcionService, useValue: { crear: create } },
+        { provide: CatalogoMhService, useValue: { paises: () => of([]) } },
+        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
+    const fixture = TestBed.createComponent(RecepcionFormDialogComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const data = { productoId: 9, unidadId: 2, ubicacionId: 3, cantidad: 10, aplicarMermaSugerida: true };
+    component.addLine();
+    component.addLine();
+    component.form.controls.bodegaId.setValue(1);
+    component.lines.at(0).patchValue({ ...data, cantidadMerma: 2 });
+    component.lines.at(1).patchValue(data);
+    component.lines.at(2).patchValue({ ...data, cantidadMerma: 0 });
+
+    component.submit();
+
+    const lines = create.calls.mostRecent().args[0].lineas;
+    expect(lines.map((l: { cantidadMerma?: number }) => l.cantidadMerma)).toEqual([2, undefined, undefined]);
+    expect(lines.map((l: { aplicarMermaSugerida?: boolean }) => l.aplicarMermaSugerida)).toEqual([undefined, true, undefined]);
+
+    component.lines.at(0).controls.cantidad.setValue(1);
+    expect(component.lines.at(0).controls.cantidadMerma.hasError('max')).toBeTrue();
   });
 });

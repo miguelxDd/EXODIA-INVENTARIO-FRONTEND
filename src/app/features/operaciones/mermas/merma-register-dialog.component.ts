@@ -20,7 +20,6 @@ import { ScanScopeService } from '@core/services/scan/scan-scope.service';
 import { CommandKey } from '@core/utils/command-key';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
-import { locationOptionLabel } from '@core/utils/location-path';
 import { replacedLabelText } from '@core/utils/replaced-label';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { DocumentoRespaldoComponent } from '@shared/components/documento-respaldo/documento-respaldo.component';
@@ -32,6 +31,8 @@ import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { MermaMode, allowedModes, maxQuantity } from './merma-register';
 
+import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
+
 const UI = MERMA_UI.REGISTER_DIALOG;
 
 /** Create it when needed and destroy it on `closed`. */
@@ -41,7 +42,7 @@ const UI = MERMA_UI.REGISTER_DIALOG;
   imports: [
     ReactiveFormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
     ProgressSpinnerModule, SelectModule, SelectButtonModule, TextareaModule, ContenedorPickerComponent, DocumentoRespaldoComponent,
-    FormFieldComponent, LocationLabelComponent, ProductoLabelComponent, ScanInputDirective,
+    FormFieldComponent, LocationLabelComponent, ProductoLabelComponent, ScanInputDirective, DestinationLocationComponent,
   ],
   templateUrl: './merma-register-dialog.component.html',
   styles: `
@@ -73,6 +74,7 @@ export class MermaRegisterDialogComponent implements OnInit {
   readonly ui = UI;
   readonly mermaUi = MERMA_UI;
   readonly respaldoUi = RESPALDO_UI;
+  readonly wasteZone = [{ tipoZona: 'MERMA' }];
   readonly reasons = Object.entries(MERMA_UI.REASONS).map(([value, label]) => ({ value: value as MotivoMerma, label }));
   readonly codeControl = new FormControl('', { nonNullable: true });
   readonly warehouseControl = new FormControl<number | null>(null);
@@ -120,14 +122,6 @@ export class MermaRegisterDialogComponent implements OnInit {
       maxHint: UI.QUANTITY_MAX(quantity(this.max())),
     };
   });
-  readonly destinations = computed(() => {
-    const e = this.evaluation();
-    if (!e) return [];
-    return this.warehouses.locationsOf(e.bodegaId)
-      .filter(u => u.tipoZona === 'MERMA')
-      .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) }));
-  });
-
   constructor() {
     this.warehouses.loadBodegas();
     inject(UnidadService).listar().pipe(takeUntilDestroyed()).subscribe({
@@ -221,7 +215,6 @@ export class MermaRegisterDialogComponent implements OnInit {
   private show(evaluation: EvaluacionMerma): void {
     this.evaluating.set(false);
     this.evaluation.set(evaluation);
-    this.warehouses.ensureLocations([evaluation.bodegaId], true);
     const apartado = this.apartado();
     const fromList = apartado?.contenedorId === evaluation.contenedorId ? apartado : null;
     this.modeControl.setValue(allowedModes(evaluation)[0]);

@@ -115,7 +115,7 @@ export class StructureNodeDetailComponent {
   constructor() {
     this.warehouses.loadBodegas();
     toObservable(this.detail).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(detail => {
-      if (detail) this.warehouses.ensureLocations([detail.nodo.bodegaId]);
+      if (detail) this.warehouses.ensureTrees([detail.nodo.bodegaId]);
     });
 
     combineLatest([toObservable(this.nodeId), toObservable(this.refreshToken), toObservable(this.retry)]).pipe(

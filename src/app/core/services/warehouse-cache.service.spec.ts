@@ -17,7 +17,7 @@ describe('WarehouseCacheService', () => {
 
   beforeEach(() => {
     bodegaService = jasmine.createSpyObj('BodegaService', ['listar']);
-    ubicacionService = jasmine.createSpyObj('UbicacionService', ['listarPorBodega', 'obtenerPorId']);
+    ubicacionService = jasmine.createSpyObj('UbicacionService', ['obtenerPorId']);
     structureService = jasmine.createSpyObj('StructureService', ['tree']);
     structureService.tree.and.returnValue(of([]));
     TestBed.configureTestingModule({
@@ -32,49 +32,49 @@ describe('WarehouseCacheService', () => {
 
   it('names the path of a location and offers bodegas as code and name', () => {
     bodegaService.listar.and.returnValue(of(bodegas));
-    ubicacionService.listarPorBodega.and.returnValue(of([{ ...ubicaciones[0], nodoId: 5 }]));
+    ubicacionService.obtenerPorId.and.returnValue(of({ ...ubicaciones[0], nodoId: 5 }));
     structureService.tree.and.returnValue(of([{
       nodo: { id: 5, bodegaId: 1, tipo: 'ZONA', segmento: 'Z01', codigo: 'Z01', nombre: 'Zona A' } as NodoResponse, ubicaciones: 1, hijos: [],
     }]));
     const cache = TestBed.inject(WarehouseCacheService);
     cache.loadBodegas();
-    cache.ensureLocations([1]);
+    cache.ensureLocations([{ bodegaId: 1, ubicacionId: 7 }]);
 
     expect(cache.bodegaOptions()).toEqual([{ id: 1, label: 'B1 · Central' }]);
-    expect(pathText(cache.locationPathOf(7, 1)!)).toBe('Bodega Central › Zona A › Ubicación Pasillo A');
-    expect(cache.locationPathOf(8, 1)).toBeUndefined();
+    expect(pathText(cache.locationPathOf(7)!)).toBe('Bodega Central › Zona A › Ubicación Pasillo A');
+    expect(cache.locationPathOf(8)).toBeUndefined();
   });
 
-  it('requests each bodega once and flags a failure', () => {
+  it('reads each location once by its id, never the whole warehouse', () => {
+    ubicacionService.obtenerPorId.and.callFake(id => of({ ...ubicaciones[0], id }));
+    const cache = TestBed.inject(WarehouseCacheService);
+    const refs = [7, 7, 8].map(ubicacionId => ({ bodegaId: 1, ubicacionId }));
+
+    cache.ensureLocations(refs);
+    cache.ensureLocations(refs);
+
+    expect(ubicacionService.obtenerPorId.calls.allArgs()).toEqual([[7], [8]]);
+  });
+
+  it('flags a failure and a location that does not exist', () => {
     bodegaService.listar.and.returnValue(throwError(() => new Error('down')));
-    ubicacionService.listarPorBodega.and.returnValue(of(ubicaciones));
+    ubicacionService.obtenerPorId.and.callFake(id => throwError(() => ({ status: id === 9 ? 404 : 500 })));
     const cache = TestBed.inject(WarehouseCacheService);
+
     cache.loadBodegas();
+    cache.ensureLocations([{ bodegaId: 1, ubicacionId: 9 }, { bodegaId: 1, ubicacionId: 10 }]);
+
     expect(cache.bodegasFailed()).toBeTrue();
-    cache.ensureLocations([1]);
-    cache.ensureLocations([1]);
-    expect(ubicacionService.listarPorBodega).toHaveBeenCalledTimes(1);
+    expect(cache.locationState(9).status).toBe('unavailable');
+    expect(cache.locationState(10).status).toBe('failed');
   });
 
-  it('names a location missing from the active list by its code', () => {
-    ubicacionService.listarPorBodega.and.returnValue(of(ubicaciones));
-    ubicacionService.obtenerPorId.and.returnValue(of({ ...ubicaciones[0], id: 9, codigo: 'A-99' }));
+  it('takes the locations a search already brought', () => {
     const cache = TestBed.inject(WarehouseCacheService);
-    cache.ensureLocations([1]);
-    cache.resolveMissing(9, 1);
-    cache.resolveMissing(9, 1);
 
-    expect(cache.inactiveCodes().get(9)).toBe('A-99');
-    expect(ubicacionService.obtenerPorId).toHaveBeenCalledTimes(1);
-  });
+    cache.rememberLocations(ubicaciones);
 
-  it('does not ask for a code the screen already has', () => {
-    ubicacionService.listarPorBodega.and.returnValue(of(ubicaciones));
-    const cache = TestBed.inject(WarehouseCacheService);
-    cache.ensureLocations([1]);
-    cache.resolveMissing(9, 1, 'A-99');
-
-    expect(cache.inactiveCodes().get(9)).toBe('A-99');
+    expect(cache.locationOf(7)?.codigo).toBe('A-01');
     expect(ubicacionService.obtenerPorId).not.toHaveBeenCalled();
   });
 });

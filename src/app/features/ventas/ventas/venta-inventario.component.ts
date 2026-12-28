@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
-import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { EMPTY, catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { APARTADO_ESTADO_LABELS, APARTADO_ESTADO_SEVERITY, VENTAS_UI } from '@core/constants';
 import { InventarioVenta, Venta } from '@core/models';
-import { EquivalenciaCacheService, VentaService, WarehouseCacheService } from '@core/services';
+import { EquivalenciaCacheService, VentaService, UbicacionService, WarehouseCacheService } from '@core/services';
 import { quantityText } from '@core/utils/unidad-opcion';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { LocationPathComponent } from '@shared/components/location-path/location-path.component';
@@ -136,6 +136,7 @@ export class VentaInventarioComponent {
   private readonly ventas = inject(VentaService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly warehouses = inject(WarehouseCacheService);
+  private readonly ubicaciones = inject(UbicacionService);
   private readonly units = inject(EquivalenciaCacheService);
 
   readonly sale = input.required<Venta>();
@@ -161,7 +162,7 @@ export class VentaInventarioComponent {
     })),
   })) ?? null);
   // Without a named route, the path needs the location record behind the printed code.
-  readonly locationIds = computed(() => new Map(this.warehouses.locationsOf(this.sale().bodegaId).map(u => [u.codigo, u.id])));
+  readonly locationIds = signal<ReadonlyMap<string, number>>(new Map());
 
   constructor() {
     combineLatest([toObservable(this.sale), toObservable(this.attempt)]).pipe(
@@ -177,13 +178,22 @@ export class VentaInventarioComponent {
       this.failed.set(state.failed);
       this.units.ensure(state.data?.reservas?.map(r => r.productoId) ?? []);
     });
-    effect(() => {
-      const bodegaId = this.sale().bodegaId;
-      if (!this.issuedLines()?.some(l => l.contenedores.some(p => p.ubicacion && !p.path.length))) return;
-      untracked(() => {
+    combineLatest([toObservable(this.sale), toObservable(this.issuedLines)]).pipe(
+      switchMap(([sale, lines]) => {
+        const codes = [...new Set((lines ?? []).flatMap(l => l.contenedores)
+          .filter(p => p.ubicacion && !p.path.length).map(p => p.ubicacion!))];
+        if (!codes.length) return EMPTY;
         this.warehouses.loadBodegas();
-        this.warehouses.ensureLocations([bodegaId]);
-      });
+        return forkJoin(codes.map(code => this.ubicaciones.buscar({ bodegaId: sale.bodegaId, texto: code, page: 0, size: 20 }).pipe(
+          map(page => page.contenido.find(u => u.codigo === code)),
+          catchError(() => of(undefined)),
+        )));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(found => {
+      const locations = found.filter(u => u !== undefined);
+      this.warehouses.rememberLocations(locations);
+      this.locationIds.set(new Map(locations.map(u => [u.codigo, u.id])));
     });
   }
 

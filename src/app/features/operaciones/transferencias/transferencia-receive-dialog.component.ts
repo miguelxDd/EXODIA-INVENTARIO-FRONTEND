@@ -6,16 +6,15 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
-import { SelectModule } from 'primeng/select';
 import { INVENTARIO_UI } from '@core/constants';
 import { RecibirTransferenciaRequest, TransferenciaResponse } from '@core/models';
-import { locationOptionLabel } from '@core/utils/location-path';
 import { roundQuantity } from '@core/utils/unidad-opcion';
-import { TransferenciaService, WarehouseCacheService } from '@core/services';
+import { TransferenciaService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 
 const UI = INVENTARIO_UI.TRANSFERENCIAS;
 
@@ -34,23 +33,20 @@ type RowGroup = ReturnType<typeof receiveRow>;
 @Component({
   selector: 'app-transferencia-receive-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, InputNumberModule, MessageModule, SelectModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, InputNumberModule, MessageModule, DestinationLocationComponent],
   template: `
     <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
       styleClass="dialog-md">
       @if (transferencia()) {
-        @if (warehouses.locationsFailed()) {
-          <p-message severity="error" [text]="warehouseUi.LOCATIONS_ERROR" />
-          <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="retryLocations()" />
-        }
         @if (rows.length === 0) {
           <p-message severity="info" [text]="ui.RECEIVE_NOTHING" />
         } @else {
           <form [formGroup]="form" (ngSubmit)="submit()" id="receive-form" class="form" novalidate>
             @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
             <app-form-field [label]="ui.RECEIVE_LOCATION" for="rc-ubicacion" [control]="form.controls.ubicacionDestinoId">
-              <p-select inputId="rc-ubicacion" formControlName="ubicacionDestinoId" [options]="locations()" optionLabel="label" optionValue="id"
-                [placeholder]="ui.RECEIVE_LOCATION_PLACEHOLDER" [filter]="true" filterBy="label" [emptyMessage]="ui.RECEIVE_NO_LOCATIONS" appendTo="body" />
+              <app-destination-location inputId="rc-ubicacion" [control]="form.controls.ubicacionDestinoId"
+                [bodegaId]="transferencia()?.bodegaDestinoId" [label]="ui.RECEIVE_LOCATION"
+                [placeholder]="ui.RECEIVE_LOCATION_PLACEHOLDER" [emptyText]="ui.RECEIVE_NO_LOCATIONS" />
             </app-form-field>
             <app-form-section [heading]="ui.RECEIVE_CONTAINERS">
               <div formArrayName="contenedores" class="form-lines">
@@ -83,7 +79,6 @@ export class TransferenciaReceiveDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly transferencias = inject(TransferenciaService);
-  readonly warehouses = inject(WarehouseCacheService);
 
   readonly visible = model(false);
   readonly transferencia = input<TransferenciaResponse | null>(null);
@@ -91,15 +86,10 @@ export class TransferenciaReceiveDialogComponent {
 
   readonly ui = UI;
   readonly common = INVENTARIO_UI.COMMON;
-  readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
 
   readonly title = computed(() => `${UI.RECEIVE_TITLE} ${this.transferencia()?.numeroTransferencia ?? ''}`.trim());
-  readonly locations = computed(() =>
-    this.warehouses.locationsOf(this.transferencia()?.bodegaDestinoId)
-      .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })));
-
   readonly form = this.fb.group({
     ubicacionDestinoId: new FormControl<number | null>(null, Validators.required),
     contenedores: this.fb.array<RowGroup>([]),
@@ -118,13 +108,8 @@ export class TransferenciaReceiveDialogComponent {
           .filter(c => c.pending > 0)
           .forEach(c => this.rows.push(receiveRow(this.fb, c.contenedorId, c.codigoBarras, c.pending)));
         this.submitError.set(null);
-        this.warehouses.ensureLocations([transfer.bodegaDestinoId], true);
       });
     });
-  }
-
-  retryLocations(): void {
-    this.warehouses.ensureLocations([this.transferencia()?.bodegaDestinoId], true);
   }
 
   submit(): void {

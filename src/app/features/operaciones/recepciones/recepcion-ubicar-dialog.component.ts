@@ -4,40 +4,34 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
-import { SelectModule } from 'primeng/select';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { INVENTARIO_UI } from '@core/constants';
 import { RecepcionResponse, ScanScopeVerdict } from '@core/models';
-import { InventoryScanService, RecepcionService, ScanHandlerService, ScanScopeService, WarehouseCacheService } from '@core/services';
+import { InventoryScanService, RecepcionService, ScanHandlerService, ScanScopeService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
-import { locationOptionLabel } from '@core/utils/location-path';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
 
 @Component({
   selector: 'app-recepcion-ubicar-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, FormFieldComponent,
-    ScanScopeBarComponent, ScanInputDirective],
+  imports: [ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, FormFieldComponent,
+    ScanScopeBarComponent, ScanInputDirective, DestinationLocationComponent],
   template: `
     <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false" styleClass="dialog-md">
       <div class="form" scanInput scanEditableOnly (scanned)="scanHandler.handle($event)">
         <p>{{ ui.PUT_AWAY_HELP }}</p>
         @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
-        @if (locationsFailed()) {
-          <p-message severity="error" [text]="warehouseUi.LOCATIONS_ERROR" />
-          <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadLocations(true)" />
-        }
         <app-scan-scope-bar [message]="ui.PUT_AWAY_SCAN" />
         <app-form-field [label]="ui.PUT_AWAY_DESTINATION" for="ubicar-destino" [control]="destination">
-          <p-select inputId="ubicar-destino" [formControl]="destination" [options]="options()" optionLabel="label" optionValue="id"
-            [placeholder]="ui.PUT_AWAY_DESTINATION_PLACEHOLDER" [filter]="true" filterBy="label" [loading]="loading()"
-            [emptyMessage]="ui.NO_LOCATIONS" appendTo="body" />
+          <app-destination-location inputId="ubicar-destino" [control]="destination" [bodegaId]="recepcion()?.bodegaId"
+            [label]="ui.PUT_AWAY_DESTINATION" [placeholder]="ui.PUT_AWAY_DESTINATION_PLACEHOLDER" [emptyText]="ui.NO_LOCATIONS" />
         </app-form-field>
       </div>
       <ng-template #footer>
@@ -51,7 +45,6 @@ export class RecepcionUbicarDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly recepciones = inject(RecepcionService);
-  private readonly warehouses = inject(WarehouseCacheService);
   private readonly scanner = inject(InventoryScanService);
   private readonly scanScopes = inject(ScanScopeService);
   private readonly submission = new IdempotentSubmission();
@@ -63,20 +56,11 @@ export class RecepcionUbicarDialogComponent {
 
   readonly ui = UI;
   readonly common = INVENTARIO_UI.COMMON;
-  readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
   readonly destination = new FormControl<number | null>(null, Validators.required);
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
 
   readonly title = computed(() => UI.PUT_AWAY_TITLE(this.recepcion()?.numeroRecepcion ?? ''));
-  readonly options = computed(() => this.warehouses.locationsOf(this.recepcion()?.bodegaId)
-    .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })));
-  readonly locationsFailed = computed(() => this.warehouses.failedBodegas().has(this.recepcion()?.bodegaId ?? -1));
-  readonly loading = computed(() => {
-    const bodegaId = this.recepcion()?.bodegaId;
-    return bodegaId != null && !this.locationsFailed() && !this.warehouses.locationsByBodega().has(bodegaId);
-  });
-
   constructor() {
     this.scanScopes.bind({ handle: code => this.onScan(code) }, () => this.visible());
     effect(() => {
@@ -85,14 +69,8 @@ export class RecepcionUbicarDialogComponent {
         this.submission.reset();
         this.destination.reset();
         this.submitError.set(null);
-        this.loadLocations();
       });
     });
-  }
-
-  loadLocations(force = false): void {
-    this.warehouses.loadBodegas(force);
-    this.warehouses.ensureLocations([this.recepcion()?.bodegaId], force);
   }
 
   submit(): void {

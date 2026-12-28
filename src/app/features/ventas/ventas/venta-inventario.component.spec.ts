@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ContenedorSalido, InventarioVenta, Venta } from '@core/models';
-import { VentaService, WarehouseCacheService } from '@core/services';
+import { UbicacionService, VentaService, WarehouseCacheService } from '@core/services';
 import { EquivalenciaCacheService } from '@core/services/equivalencia-cache.service';
 import { VentaInventarioComponent } from './venta-inventario.component';
 
@@ -19,12 +19,13 @@ describe('VentaInventarioComponent', () => {
   } as InventarioVenta;
 
   it('should show the named route Ventas sends without reading the warehouse locations', () => {
-    const warehouses = jasmine.createSpyObj('WarehouseCacheService', ['loadBodegas', 'ensureLocations', 'locationsOf']);
-    warehouses.locationsOf.and.returnValue([]);
+    const warehouses = jasmine.createSpyObj('WarehouseCacheService', ['loadBodegas', 'rememberLocations']);
+    const locations = jasmine.createSpyObj('UbicacionService', ['buscar']);
     TestBed.configureTestingModule({
       providers: [
         { provide: VentaService, useValue: { inventario: () => of(inventory) } },
         { provide: WarehouseCacheService, useValue: warehouses },
+        { provide: UbicacionService, useValue: locations },
         { provide: EquivalenciaCacheService, useValue: { ensure: () => undefined, baseName: () => '' } },
       ],
     });
@@ -35,6 +36,6 @@ describe('VentaInventarioComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Bodega Central › Zona Seco');
     expect(text).toContain('A-01-01');
-    expect(warehouses.ensureLocations).not.toHaveBeenCalled();
+    expect(locations.buscar).not.toHaveBeenCalled();
   });
 });

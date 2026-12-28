@@ -50,8 +50,8 @@
         @if (setApart()) {
           @if (e.ubicacionMermaId) {
             <app-form-field [label]="ui.DESTINATION" for="merma-destination">
-              <p-select inputId="merma-destination" formControlName="ubicacionId" [options]="destinations()" optionLabel="label" optionValue="id"
-                [showClear]="true" [placeholder]="ui.DESTINATION_DEFAULT(e.ubicacionMermaCodigo ?? '')" appendTo="body" />
+              <app-destination-location inputId="merma-destination" [control]="form.controls.ubicacionId" [bodegaId]="e.bodegaId"
+                [filters]="wasteZone" [label]="ui.DESTINATION" [placeholder]="ui.DESTINATION_DEFAULT(e.ubicacionMermaCodigo ?? '')" />
             </app-form-field>
           } @else {
             <p-message severity="warn" [text]="ui.NO_DESTINATION" />

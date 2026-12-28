@@ -6,6 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { RESPALDO_UI } from '@core/constants';
 import { SessionService } from '@core/services';
+import type { ServerFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { TerceroPickerComponent } from '../tercero-picker/tercero-picker.component';
 import type { RespaldoForm } from './respaldo-form';
@@ -28,7 +29,7 @@ import type { RespaldoForm } from './respaldo-form';
         <p-datepicker [inputId]="idPrefix() + '-doc-fecha'" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
       </app-form-field>
       @if (showParty()) {
-        <app-form-field class="span-full" [label]="ui.PARTY" [for]="idPrefix() + '-doc-tercero'">
+        <app-form-field class="span-full" [label]="ui.PARTY" [for]="idPrefix() + '-doc-tercero'" [error]="server()?.of('terceroId') ?? null">
           <app-tercero-picker [inputId]="idPrefix() + '-doc-tercero'" formControlName="terceroId" />
         </app-form-field>
       }
@@ -46,6 +47,7 @@ export class DocumentoRespaldoComponent {
   readonly form = input.required<RespaldoForm>();
   readonly idPrefix = input.required<string>();
   readonly withParty = input(false);
+  readonly server = input<ServerFieldErrors | null>(null);
 
   readonly ui = RESPALDO_UI;
   readonly types = [...RESPALDO_UI.TYPES];
@@ -59,6 +61,8 @@ export class DocumentoRespaldoComponent {
   }
 
   errorOf(field: string): string | null {
+    const rejected = this.server()?.of(`documento.${field}`);
+    if (rejected) return rejected;
     this.revision();
     const form = this.form();
     const missing: readonly string[] = form.errors?.['incompleteDocument'] ?? [];

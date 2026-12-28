@@ -172,7 +172,6 @@ export class StockPageComponent implements OnInit {
     ).subscribe(data => {
       if (data) {
         this.datos.set(data);
-        this.warehouses.ensureLocations(data.contenido.map(c => c.bodegaId));
       }
       this.cargando.set(false);
     });

@@ -17,13 +17,14 @@ import {
 } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
-import { locationOptionLabel, segmentName } from '@core/utils/location-path';
+import { segmentName } from '@core/utils/location-path';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 
 const UI = INVENTARIO_UI.CONTEOS;
 const FORM = INVENTARIO_UI.FORM;
@@ -59,7 +60,7 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, InputTextModule, MessageModule,
     SelectButtonModule, SelectModule, TextareaModule, ProductoPickerComponent, StructureNodePickerComponent, ScanScopeBarComponent,
-    ScanInputDirective],
+    ScanInputDirective, DestinationLocationComponent],
   template: `
     <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
       styleClass="dialog-md">
@@ -107,8 +108,9 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
               }
               @if (scopeType() === 'UBICACION') {
                 <app-form-field [label]="ui.SCOPE_ITEM" for="ct-ubicacion">
-                  <p-select inputId="ct-ubicacion" formControlName="locationId" [options]="locationOptions()" optionLabel="label" optionValue="id"
-                    [filter]="true" filterBy="label" [placeholder]="ui.SCOPE_LOCATION_PLACEHOLDER" appendTo="body" />
+                  <app-destination-location inputId="ct-ubicacion" [control]="form.controls.locationId" [bodegaId]="warehouseId()"
+                    [label]="ui.SCOPE_ITEM" [placeholder]="ui.SCOPE_LOCATION_PLACEHOLDER" [needsWarehouse]="ui.SCOPE_LOCATION_PLACEHOLDER"
+                    [emptyText]="ui.SCOPE_NO_LOCATIONS" />
                 </app-form-field>
               }
               @if (canReadCatalog && (scopeType() === 'PRODUCTO' || scopeType() === 'LOTE')) {
@@ -205,9 +207,6 @@ export class ConteoFormDialogComponent {
   readonly warehouseId = toSignal(this.form.controls.bodegaId.valueChanges, { initialValue: null });
   readonly isNodeType = computed(() => NODE_TYPES.includes(this.scopeType()!));
   readonly needsWarehouse = computed(() => this.isNodeType() || this.scopeType() === 'UBICACION' || this.scopeType() === 'BODEGA');
-  readonly locationOptions = computed(() => this.warehouses.locationsOf(this.warehouseId())
-    .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })));
-
   constructor() {
     const controls = this.form.controls;
     this.queries.pipe(
@@ -243,7 +242,6 @@ export class ConteoFormDialogComponent {
     controls.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
       controls.nodeId.reset();
       controls.locationId.reset();
-      this.warehouses.ensureLocations([id]);
       if (controls.mode.value === 'SCOPE') {
         this.queries.next(controls.scopeType.value === 'BODEGA' ? this.queryFor('BODEGA', id) : null);
       }

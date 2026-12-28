@@ -6,23 +6,30 @@ import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
+import {
+  DestinationFilter, DestinationLocationComponent,
+} from '../../inventario/movimientos/destination-location.component';
 import { WAREHOUSE_SETUP_UI } from '@core/constants';
-import { DefaultLocationKind, DefaultLocations, UbicacionResponse } from '@core/models';
+import { DefaultLocationKind, DefaultLocations } from '@core/models';
 import { WarehouseCacheService, WarehouseSetupService } from '@core/services';
-import { locationOptionLabel, pathText } from '@core/utils/location-path';
+import { pathText } from '@core/utils/location-path';
 import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
 
 const UI = WAREHOUSE_SETUP_UI;
 const KINDS: readonly DefaultLocationKind[] = ['recibo', 'merma', 'despacho', 'cuarentena'];
 
 // Mirrors the backend rule: each purpose only takes its zone, and reception also the reception location type.
-const admits = (kind: DefaultLocationKind, location: UbicacionResponse): boolean =>
-  location.tipoZona === kind.toUpperCase() || (kind === 'recibo' && location.tipoUbicacion === 'RECEPCION');
+const FILTERS: Record<DefaultLocationKind, readonly DestinationFilter[]> = {
+  recibo: [{ tipoZona: 'RECIBO' }, { tipoUbicacion: 'RECEPCION' }],
+  merma: [{ tipoZona: 'MERMA' }],
+  despacho: [{ tipoZona: 'DESPACHO' }],
+  cuarentena: [{ tipoZona: 'CUARENTENA' }],
+};
 
 @Component({
   selector: 'app-warehouse-defaults',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, SelectModule],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, SelectModule, DestinationLocationComponent],
   template: `
     <div class="stack">
       <p class="field-hint">{{ ui.DEFAULTS.INTRO }}</p>
@@ -46,12 +53,12 @@ const admits = (kind: DefaultLocationKind, location: UbicacionResponse): boolean
       } @else if (!saved()) {
         <p-message severity="info" [text]="ui.DEFAULTS.SELECT_WAREHOUSE" />
       } @else {
-        <div class="form-grid" [formGroup]="form">
+        <div class="form-grid">
           @for (row of rows(); track row.kind) {
             <div class="field">
               <label [for]="'default-' + row.kind">{{ row.label }}</label>
-              <p-select [inputId]="'default-' + row.kind" [formControlName]="row.kind" [options]="row.options" optionLabel="label" optionValue="id"
-                [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.DEFAULTS.AUTOMATIC" appendTo="body" />
+              <app-destination-location [inputId]="'default-' + row.kind" [control]="form.controls[row.kind]" [bodegaId]="saved()!.bodegaId"
+                [filters]="row.filters" [label]="row.label" [placeholder]="ui.DEFAULTS.AUTOMATIC" [emptyText]="ui.DEFAULTS.NO_CANDIDATES" />
               <small class="field-hint">{{ row.hint }}</small>
             </div>
           }
@@ -100,18 +107,16 @@ export class WarehouseDefaultsComponent {
   readonly rows = computed(() => {
     const saved = this.saved();
     if (!saved) return [];
-    const locations = this.warehouses.locationsOf(saved.bodegaId);
     return KINDS.map(kind => {
       const choice = saved[kind];
-      const location = locations.find(u => u.id === choice.efectivaId);
+      const location = choice.efectivaId == null ? undefined : this.warehouses.locationOf(choice.efectivaId);
       const name = location
         ? `${pathText(this.warehouses.pathOfLocation(location).slice(1))} (${location.codigo})`
         : choice.efectivaCodigo ?? '';
       return {
         kind,
         label: UI.DEFAULTS.FIELDS[kind],
-        options: locations.filter(u => admits(kind, u))
-          .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })),
+        filters: FILTERS[kind],
         hint: choice.origen === 'NINGUNA' ? UI.DEFAULTS.ORIGIN.NINGUNA : UI.DEFAULTS.ORIGIN[choice.origen](name),
       };
     });
@@ -131,7 +136,7 @@ export class WarehouseDefaultsComponent {
     this.loadError.set(null);
     this.loading.set(bodegaId != null);
     if (bodegaId == null) return;
-    this.warehouses.ensureLocations([bodegaId], true);
+    this.warehouses.ensureTrees([bodegaId], true);
     this.service.defaultLocations(bodegaId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: defaults => {
         if (bodegaId !== this.warehouseControl.value) return;
@@ -176,6 +181,7 @@ export class WarehouseDefaultsComponent {
 
   private apply(defaults: DefaultLocations): void {
     this.saved.set(defaults);
+    this.warehouses.ensureLocations(KINDS.map(kind => ({ bodegaId: defaults.bodegaId, ubicacionId: defaults[kind].efectivaId })));
     this.form.reset({
       recibo: defaults.recibo.configuradaId ?? null,
       merma: defaults.merma.configuradaId ?? null,

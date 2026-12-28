@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, Injector, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl, FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators,
+} from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -10,17 +12,17 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { EMPTY, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
+import { EMPTY, Subject, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
 import { CATALOGO_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
-  RecepcionResponse, ScanFeedback, UbicacionResponse, UnidadResponse, PaisMh
+  RecepcionResponse, ScanFeedback, UnidadResponse, PaisMh
 } from '@core/models';
 import {
   BodegaService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService,
-  ScanScopeService, SessionService, UbicacionService, UnidadService, WarehouseCacheService, CatalogoMhService,
+  ScanScopeService, SessionService, UbicacionService, UnidadService, CatalogoMhService,
 } from '@core/services';
-import { locationOptionLabel } from '@core/utils/location-path';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { baseEquivalence, quantityText, roundQuantity } from '@core/utils/unidad-opcion';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { Gs1Data } from '@core/utils/gs1';
@@ -28,6 +30,8 @@ import { gs1Summary, withSummary } from '@core/utils/gs1-summary';
 import { toIsoDate, toLocalDate } from './recepcion-dates';
 import { RecepcionLotFieldComponent } from './recepcion-lot-field.component';
 import { RecepcionReturnSaleComponent, ReturnedSale } from './recepcion-return-sale.component';
+import { RecepcionWasteFieldsComponent } from './recepcion-waste-fields.component';
+import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
@@ -57,7 +61,14 @@ function lineGroup(fb: NonNullableFormBuilder) {
     infoGarantia: fb.control('', Validators.maxLength(500)),
     paisOrigenCodigo: fb.control<string | null>(null),
     proveedorId: new FormControl<number | null>(null),
+    cantidadMerma: new FormControl<number | null>(null, [Validators.min(0), withinQuantity]),
+    aplicarMermaSugerida: fb.control(false),
   });
+}
+
+function withinQuantity(control: AbstractControl): ValidationErrors | null {
+  const received: number | null | undefined = control.parent?.get('cantidad')?.value;
+  return control.value != null && received != null && control.value > received ? { max: true } : null;
 }
 
 type LineGroup = ReturnType<typeof lineGroup>;
@@ -69,7 +80,7 @@ type LineGroup = ReturnType<typeof lineGroup>;
     ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective, DocumentoRespaldoComponent, CheckboxModule,
-    RecepcionLotFieldComponent, RecepcionReturnSaleComponent,
+    RecepcionLotFieldComponent, RecepcionReturnSaleComponent, RecepcionWasteFieldsComponent, DestinationLocationComponent,
   ],
   template: `
     <p-dialog
@@ -91,15 +102,15 @@ type LineGroup = ReturnType<typeof lineGroup>;
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <app-form-section heading="Datos de la recepción">
             <div class="form-grid form-grid--3">
-              <app-form-field [label]="ui.BODEGA" for="rec-bodega" [control]="form.controls.bodegaId">
+              <app-form-field [label]="ui.BODEGA" for="rec-bodega" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
                 <p-select inputId="rec-bodega" formControlName="bodegaId" [options]="bodegas()" optionLabel="label" optionValue="id"
                   [placeholder]="ui.BODEGA_PLACEHOLDER" [loading]="loadingOptions()" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.TYPE" for="rec-tipo">
+              <app-form-field [label]="ui.TYPE" for="rec-tipo" [error]="errors.of('tipoRecepcion')">
                 <p-select inputId="rec-tipo" formControlName="tipoRecepcion" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
               @if (isOrderType()) {
-                <app-form-field [label]="ui.ORDER" for="rec-orden" [control]="form.controls.ordenId" [messages]="{ required: ui.ORDER_REQUIRED }" [hint]="order() ? ui.ORDER_LOCKED : null">
+                <app-form-field [label]="ui.ORDER" for="rec-orden" [error]="errors.of('referenciaOrigenId')" [control]="form.controls.ordenId" [messages]="{ required: ui.ORDER_REQUIRED }" [hint]="order() ? ui.ORDER_LOCKED : null">
                   <p-select inputId="rec-orden" formControlName="ordenId" [options]="orders()" optionLabel="label" optionValue="id"
                     [placeholder]="loadingOrder() ? ui.ORDER_LOADING : ui.ORDER_PLACEHOLDER" [loading]="loadingOrders() || loadingOrder()"
                     [filter]="true" [emptyMessage]="ui.ORDER_EMPTY" appendTo="body" />
@@ -108,11 +119,11 @@ type LineGroup = ReturnType<typeof lineGroup>;
               @if (isReturnType()) {
                 <app-recepcion-return-sale (chosen)="onSaleChosen($event)" />
               } @else {
-                <app-form-field [label]="ui.SUPPLIER" for="rec-proveedor">
+                <app-form-field [label]="ui.SUPPLIER" for="rec-proveedor" [error]="errors.of('proveedorId')">
                   <app-tercero-picker inputId="rec-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
                 </app-form-field>
               }
-              <app-form-field class="span-full" [label]="ui.COMMENTS" for="rec-comentarios" [control]="form.controls.comentarios">
+              <app-form-field class="span-full" [label]="ui.COMMENTS" for="rec-comentarios" [error]="errors.of('comentarios')" [control]="form.controls.comentarios">
                 <textarea pTextarea id="rec-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
               </app-form-field>
             </div>
@@ -124,9 +135,9 @@ type LineGroup = ReturnType<typeof lineGroup>;
               <p-button sectionActions type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" size="small" (onClick)="addLine()" />
             }
             <app-scan-scope-bar [message]="scanUi.RECEPTION" />
-            @if (!locationsReady()) {
+            @if (warehouseId() === null) {
               <small class="field-hint">{{ ui.LOCATION_NEEDS_BODEGA }}</small>
-            } @else if (locations().length === 0) {
+            } @else if (noLocations()) {
               <p-message severity="warn" [text]="ui.NO_LOCATIONS" />
             }
             <div formArrayName="lineas" class="form-lines">
@@ -138,56 +149,59 @@ type LineGroup = ReturnType<typeof lineGroup>;
                     [ariaLabel]="ui.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
                 </div>
                 <div class="form-grid form-grid--4">
-                  <app-form-field [label]="ui.PRODUCT" [for]="'rec-prod-' + i" [control]="line.controls.productoId">
+                  <app-form-field [label]="ui.PRODUCT" [for]="'rec-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId">
                     <app-producto-picker [inputId]="'rec-prod-' + i" formControlName="productoId" />
                   </app-form-field>
-                  <app-form-field [label]="ui.UNIT" [for]="'rec-uni-' + i" [control]="line.controls.unidadId">
+                  <app-form-field [label]="ui.UNIT" [for]="'rec-uni-' + i" [error]="errors.of('lineas.' + i + '.unidadId')" [control]="line.controls.unidadId">
                     <p-select [inputId]="'rec-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
                       [placeholder]="ui.UNIT_PLACEHOLDER" appendTo="body" />
                   </app-form-field>
-                  <app-form-field [label]="ui.LOCATION" [for]="'rec-ubi-' + i" [control]="line.controls.ubicacionId">
-                    <p-select [inputId]="'rec-ubi-' + i" formControlName="ubicacionId" [options]="locationOptions()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
-                      [placeholder]="ui.LOCATION_PLACEHOLDER" appendTo="body" />
+                  <app-form-field [label]="ui.LOCATION" [for]="'rec-ubi-' + i" [error]="errors.of('lineas.' + i + '.ubicacionId')" [control]="line.controls.ubicacionId">
+                    <app-destination-location [inputId]="'rec-ubi-' + i" [control]="line.controls.ubicacionId" [bodegaId]="warehouseId()"
+                      [label]="ui.LOCATION" [placeholder]="ui.LOCATION_PLACEHOLDER" [needsWarehouse]="ui.LOCATION_NEEDS_BODEGA"
+                      [emptyText]="ui.NO_LOCATIONS" [hint]="false" />
                   </app-form-field>
-                  <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [control]="line.controls.cantidad" [messages]="{ required: common.POSITIVE, min: common.POSITIVE, max: isReturnType() ? ui.RETURN_QTY_OVER : ui.ORDER_QTY_OVER }" [hint]="balanceHint(line)">
+                  <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidad')" [control]="line.controls.cantidad" [messages]="{ required: common.POSITIVE, min: common.POSITIVE, max: isReturnType() ? ui.RETURN_QTY_OVER : ui.ORDER_QTY_OVER }" [hint]="balanceHint(line)">
                     <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
                   </app-form-field>
-                  <app-form-field [label]="ui.UNIT_PRICE" [for]="'rec-price-' + i" [control]="line.controls.precioUnitario">
+                  <app-form-field [label]="ui.UNIT_PRICE" [for]="'rec-price-' + i" [error]="errors.of('lineas.' + i + '.precioUnitario')" [control]="line.controls.precioUnitario">
                     <p-inputNumber [inputId]="'rec-price-' + i" formControlName="precioUnitario" [min]="0" [maxFractionDigits]="6" />
                   </app-form-field>
-                  <app-form-field [label]="ui.LOT" [for]="'rec-lot-' + i" [control]="line.controls.numeroLote">
+                  <app-form-field [label]="ui.LOT" [for]="'rec-lot-' + i" [error]="errors.of('lineas.' + i + '.numeroLote')" [control]="line.controls.numeroLote">
                     <app-recepcion-lot-field [inputId]="'rec-lot-' + i" [lot]="line.controls.numeroLote"
                       [expiry]="line.controls.fechaVencimiento" [product]="line.controls.productoId" />
                   </app-form-field>
-                  <app-form-field [label]="ui.EXPIRY" [for]="'rec-exp-' + i">
+                  <app-form-field [label]="ui.EXPIRY" [for]="'rec-exp-' + i" [error]="errors.of('lineas.' + i + '.fechaVencimiento')">
                     <p-datepicker [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
                   </app-form-field>
                 </div>
                 <details class="more">
                   <summary>{{ ui.MORE }}</summary>
                   <div class="form-grid form-grid--3">
-                    <app-form-field [label]="ui.BARCODE" [for]="'rec-code-' + i" [control]="line.controls.codigoBarras" [hint]="ui.BARCODE_HINT">
+                    <app-form-field [label]="ui.BARCODE" [for]="'rec-code-' + i" [error]="errors.of('lineas.' + i + '.codigoBarras')" [control]="line.controls.codigoBarras" [hint]="ui.BARCODE_HINT">
                       <input pInputText [id]="'rec-code-' + i" formControlName="codigoBarras" maxlength="100" autocomplete="off" />
                     </app-form-field>
                     <div class="form-check">
                       <p-checkbox [inputId]="'rec-new-' + i" formControlName="codigoNuevo" [binary]="true" />
                       <label [for]="'rec-new-' + i">{{ ui.NEW_CODE }}</label>
                     </div>
-                    <app-form-field [label]="ui.SERIAL" [for]="'rec-serial-' + i" [control]="line.controls.numeroSerie">
+                    <app-form-field [label]="ui.SERIAL" [for]="'rec-serial-' + i" [error]="errors.of('lineas.' + i + '.numeroSerie')" [control]="line.controls.numeroSerie">
                       <input pInputText [id]="'rec-serial-' + i" formControlName="numeroSerie" maxlength="100" autocomplete="off" />
                     </app-form-field>
-                    <app-form-field [label]="ui.WARRANTY" [for]="'rec-warranty-' + i" [control]="line.controls.infoGarantia">
+                    <app-form-field [label]="ui.WARRANTY" [for]="'rec-warranty-' + i" [error]="errors.of('lineas.' + i + '.infoGarantia')" [control]="line.controls.infoGarantia">
                       <input pInputText [id]="'rec-warranty-' + i" formControlName="infoGarantia" maxlength="500" autocomplete="off" />
                     </app-form-field>
-                    <app-form-field [label]="ui.ORIGIN_COUNTRY" [for]="'rec-country-' + i"
+                    <app-form-field [label]="ui.ORIGIN_COUNTRY" [for]="'rec-country-' + i" [error]="errors.of('lineas.' + i + '.paisOrigenCodigo')"
                       [hint]="countriesError() ? ui.ORIGIN_COUNTRY_ERROR : ''">
                       <p-select [inputId]="'rec-country-' + i" formControlName="paisOrigenCodigo" [options]="countries()"
                         optionLabel="nombre" optionValue="codigo" [filter]="true" filterBy="nombre" [showClear]="true"
                         [placeholder]="ui.ORIGIN_COUNTRY_PLACEHOLDER" [virtualScroll]="true" [virtualScrollItemSize]="38" appendTo="body" />
                     </app-form-field>
-                    <app-form-field [label]="ui.LINE_SUPPLIER" [for]="'rec-line-supplier-' + i">
+                    <app-form-field [label]="ui.LINE_SUPPLIER" [for]="'rec-line-supplier-' + i" [error]="errors.of('lineas.' + i + '.proveedorId')">
                       <app-tercero-picker [inputId]="'rec-line-supplier-' + i" formControlName="proveedorId" partyRole="PROVEEDOR" />
                     </app-form-field>
+                    <app-recepcion-waste-fields [line]="line.controls" [index]="i" [bodegaId]="warehouseId()" [unit]="unitName(line)"
+                      [error]="errors.of('lineas.' + i + '.cantidadMerma')" />
                   </div>
                 </details>
               </div>
@@ -196,7 +210,7 @@ type LineGroup = ReturnType<typeof lineGroup>;
           </app-form-section>
 
           <app-form-section [heading]="respaldoUi.HEADING">
-            <app-documento-respaldo [form]="respaldo" idPrefix="rec" />
+            <app-documento-respaldo [form]="respaldo" idPrefix="rec" [server]="errors" />
           </app-form-section>
         </form>
       }
@@ -237,17 +251,15 @@ export class RecepcionFormDialogComponent {
   private readonly catalogMh = inject(CatalogoMhService);
   readonly countries = signal<PaisMh[]>([]);
   readonly countriesError = signal(false);
-  private readonly warehouses = inject(WarehouseCacheService);
   readonly common = INVENTARIO_UI.COMMON;
   readonly types = [...UI.TYPES];
   readonly catalogoAvailable = inject(SessionService).canReadCatalog();
 
   readonly bodegas = signal<(BodegaResponse & { label: string })[]>([]);
   readonly unidades = signal<(UnidadResponse & { label: string })[]>([]);
-  readonly locations = signal<UbicacionResponse[]>([]);
-  readonly locationOptions = computed(() => this.locations()
-    .map(u => ({ id: u.id, label: locationOptionLabel(this.warehouses.pathOfLocation(u), u.codigo) })));
-  readonly locationsReady = signal(false);
+  readonly warehouseId = signal<number | null>(null);
+  readonly noLocations = signal(false);
+  private readonly locationProbe = new Subject<number | null>();
   readonly loadingOptions = signal(false);
   readonly optionsError = signal<string | null>(null);
   readonly orders = signal<{ id: number; label: string }[]>([]);
@@ -272,6 +284,7 @@ export class RecepcionFormDialogComponent {
     lineas: this.fb.array<LineGroup>([]),
   });
   get lines(): FormArray<LineGroup> { return this.form.controls.lineas; }
+  readonly errors = serverFieldErrors([this.form, this.respaldo], { ordenId: 'referenciaOrigenId' });
 
   private readonly lineSubscriptions = new Map<LineGroup, Subscription>();
   private idempotencyKey = crypto.randomUUID();
@@ -288,6 +301,12 @@ export class RecepcionFormDialogComponent {
 
   constructor() {
     this.loadCountries();
+    // Only tells an empty warehouse apart; each line searches its own location.
+    this.locationProbe.pipe(
+      switchMap(bodegaId => bodegaId == null ? EMPTY : this.ubicacionService.buscar({ bodegaId, page: 0, size: 1 })
+        .pipe(catchError(() => EMPTY))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(page => this.noLocations.set(page.totalElementos === 0));
     this.scanScopes.bind(
       this.scanFactory.create((product, data) => this.addScanned(product, data)),
       () => this.visible() && this.catalogoAvailable && !this.optionsError(),
@@ -315,6 +334,8 @@ export class RecepcionFormDialogComponent {
       switchMap(id => this.productoService.obtenerPorId(id).pipe(catchError(() => EMPTY))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(p => { if (group.controls.unidadId.value == null) group.controls.unidadId.setValue(p.unidadBaseId); });
+    subscription.add(group.controls.cantidad.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => group.controls.cantidadMerma.updateValueAndValidity()));
     this.lineSubscriptions.set(group, subscription);
   }
 
@@ -424,6 +445,7 @@ export class RecepcionFormDialogComponent {
     }
     this.saving.set(true);
     this.submitError.set(null);
+    this.errors.clear();
     this.recepciones.crear(body, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: recepcion => {
         this.saving.set(false);
@@ -433,6 +455,7 @@ export class RecepcionFormDialogComponent {
       error: err => {
         this.saving.set(false);
         this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }
@@ -453,6 +476,9 @@ export class RecepcionFormDialogComponent {
       infoGarantia: l.infoGarantia.trim() || undefined,
       paisOrigenCodigo: l.paisOrigenCodigo ?? undefined,
       proveedorId: l.proveedorId ?? undefined,
+      cantidadMerma: l.cantidadMerma || undefined,
+      // An explicit zero means no waste, so the suggestion only fills an empty field.
+      aplicarMermaSugerida: l.cantidadMerma == null && l.aplicarMermaSugerida ? true : undefined,
     }));
     return {
       bodegaId: v.bodegaId!,
@@ -480,8 +506,8 @@ export class RecepcionFormDialogComponent {
     this.saleLines = false;
     this.clearLines();
     this.addLine();
-    this.locations.set([]);
-    this.locationsReady.set(false);
+    this.warehouseId.set(null);
+    this.noLocations.set(false);
     this.submitError.set(null);
     this.optionsError.set(null);
     this.idempotencyKey = crypto.randomUUID();
@@ -644,16 +670,14 @@ export class RecepcionFormDialogComponent {
     this.addLine();
   }
 
+  unitName(line: LineGroup): string | null {
+    return this.unidades().find(u => u.id === line.controls.unidadId.value)?.nombre ?? null;
+  }
+
   private loadLocations(bodegaId: number | null): void {
-    this.locations.set([]);
     this.lines.controls.forEach(l => l.controls.ubicacionId.setValue(null));
-    this.locationsReady.set(bodegaId != null);
-    if (bodegaId == null) return;
-    this.warehouses.loadBodegas();
-    this.warehouses.ensureLocations([bodegaId]);
-    this.ubicacionService.listarPorBodega(bodegaId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: list => this.locations.set(list),
-      error: err => this.optionsError.set(inventarioErrorMessage(err, UI.LOAD_OPTIONS_ERROR)),
-    });
+    this.noLocations.set(false);
+    this.warehouseId.set(bodegaId);
+    this.locationProbe.next(bodegaId);
   }
 }

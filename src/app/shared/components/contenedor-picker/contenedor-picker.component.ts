@@ -73,7 +73,7 @@ export class ContenedorPickerComponent implements ControlValueAccessor {
       const product = this.productos.state(c.productoId);
       const name = product.status === 'ready' ? `${product.value.sku} · ${product.value.nombre}`
         : product.status === 'loading' ? REFERENCE_UI.LOADING : REFERENCE_UI.PRODUCT_UNAVAILABLE;
-      const path = c.ubicacionId ? this.warehouses.locationPathOf(c.ubicacionId, c.bodegaId) : undefined;
+      const path = c.ubicacionId ? this.warehouses.locationPathOf(c.ubicacionId) : undefined;
       const place = path ? ` · ${pathText(path.slice(1))}` : '';
       const lot = c.numeroLote ? ` · ${UI.LOT} ${c.numeroLote}` : '';
       const sscc = c.sscc ? ` · SSCC ${c.sscc}` : '';
@@ -97,7 +97,7 @@ export class ContenedorPickerComponent implements ControlValueAccessor {
       this.loading.set(false);
       this.productos.ensure(list.map(c => c.productoId));
       this.warehouses.loadBodegas();
-      this.warehouses.ensureLocations(list.map(c => c.bodegaId));
+      this.warehouses.ensureLocations(list);
       const current = this.control.value;
       if (current != null && !list.some(c => c.contenedorId === current)) this.control.setValue(null);
     });

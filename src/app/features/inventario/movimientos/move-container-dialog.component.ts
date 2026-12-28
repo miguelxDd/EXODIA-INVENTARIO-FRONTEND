@@ -168,8 +168,7 @@ export class MoveContainerDialogComponent {
           return this.pick(code, read.codigo);
         }
         if (read.tipo !== 'UBICACION') return of(this.scopes.notify('warn', MOVEMENT_UI.SCAN_NOT_LOCATION(code)));
-        this.chooseDestination(read.id, read.bodegaId);
-        return of(null);
+        return this.chooseDestination(read.id, read.bodegaId);
       }),
       catchError((err: { status?: number }) => of(this.scopes.notify(err.status === 404 ? 'warn' : 'error',
         err.status === 404 ? MOVEMENT_UI.SCAN_NOT_LOCATION(code) : MOVEMENT_UI.SCAN_FAILED(code)))),
@@ -177,12 +176,14 @@ export class MoveContainerDialogComponent {
     );
   }
 
-  private chooseDestination(id: number, bodegaId: number | undefined): void {
+  private chooseDestination(id: number, bodegaId: number | undefined): Observable<unknown> {
     const container = this.container();
-    if (!container) return this.scopes.notify('warn', MOVEMENT_UI.ORIGIN_REQUIRED);
-    if (bodegaId !== container.bodegaId) return this.scopes.notify('warn', MOVEMENT_UI.SCAN_OTHER_WAREHOUSE);
-    if (!this.destination()?.options().some(o => o.id === id)) return this.scopes.notify('warn', MOVEMENT_UI.SCAN_NOT_ALLOWED);
-    this.form.controls.ubicacionId.setValue(id);
+    const destination = this.destination();
+    if (!container || !destination) return of(this.scopes.notify('warn', MOVEMENT_UI.ORIGIN_REQUIRED));
+    if (bodegaId !== container.bodegaId) return of(this.scopes.notify('warn', MOVEMENT_UI.SCAN_OTHER_WAREHOUSE));
+    return destination.choose(id).pipe(tap(chosen => {
+      if (!chosen) this.scopes.notify('warn', MOVEMENT_UI.SCAN_NOT_ALLOWED);
+    }));
   }
 
   // `registered` is undefined when the reading service failed.

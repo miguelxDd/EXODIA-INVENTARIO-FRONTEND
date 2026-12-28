@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { MOVEMENT_UI, INVENTARIO_UI } from '@core/constants';
 import { ContenedorStockResponse, LotStockRow, MoverEnBloqueRequest, RecepcionResponse, ScanScopeVerdict } from '@core/models';
 import {
@@ -279,13 +279,17 @@ export class BulkMoveDialogComponent implements OnInit {
 
   private onScan(code: string): Observable<ScanScopeVerdict> {
     return this.lecturas.read(code).pipe(
-      map(read => {
-        if (read.tipo !== 'UBICACION') this.scopes.notify('warn', MOVEMENT_UI.SCAN_NOT_LOCATION(code));
-        else if (read.bodegaId !== this.warehouseId()) this.scopes.notify('warn', MOVEMENT_UI.SCAN_OTHER_WAREHOUSE);
-        else if (this.destination()?.options().some(o => o.id === read.id)) this.form.controls.ubicacionId.setValue(read.id);
-        else this.scopes.notify('warn', MOVEMENT_UI.SCAN_NOT_ALLOWED);
-        return 'handled' as const;
+      switchMap(read => {
+        const destination = this.destination();
+        if (read.tipo !== 'UBICACION') return of(this.scopes.notify('warn', MOVEMENT_UI.SCAN_NOT_LOCATION(code)));
+        if (read.bodegaId !== this.warehouseId() || !destination) {
+          return of(this.scopes.notify('warn', MOVEMENT_UI.SCAN_OTHER_WAREHOUSE));
+        }
+        return destination.choose(read.id).pipe(map(chosen => {
+          if (!chosen) this.scopes.notify('warn', MOVEMENT_UI.SCAN_NOT_ALLOWED);
+        }));
       }),
+      map(() => 'handled' as const),
       catchError((err: { status?: number }) => {
         this.scopes.notify(err.status === 404 ? 'warn' : 'error',
           err.status === 404 ? MOVEMENT_UI.SCAN_NOT_LOCATION(code) : MOVEMENT_UI.SCAN_FAILED(code));

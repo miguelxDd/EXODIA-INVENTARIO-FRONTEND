@@ -458,7 +458,7 @@ export class EstructuraPageComponent implements OnInit {
   }
 
   private refreshLocations(): void {
-    this.warehouseCache.ensureLocations([this.bodegaId()], true);
+    this.warehouseCache.refreshLocations(this.bodegaId()!);
     this.refresh();
   }
 

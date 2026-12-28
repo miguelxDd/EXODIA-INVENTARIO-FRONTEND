@@ -24,6 +24,8 @@ export const MOVEMENT_UI = {
   DESTINATION_PLACEHOLDER: 'Elige o escanea la ubicación',
   DESTINATION_NEEDS_ORIGIN: 'Elige primero lo que vas a mover.',
   DESTINATION_EMPTY: 'La bodega no tiene otra ubicación donde dejarlo. Créala en Almacenes > Ubicaciones.',
+  DESTINATION_SEARCH: 'Busca por código o nombre',
+  DESTINATION_MORE: (shown: number) => `Se muestran ${shown} ubicaciones. Escribe para buscar las demás.`,
   DESTINATION_REQUIRED: 'Elige la ubicación de destino.',
   COMMENTS: 'Comentarios',
   SCAN_HINT_MOVE: 'El lector elige el contenedor y la ubicación de destino',

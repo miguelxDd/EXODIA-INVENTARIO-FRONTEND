@@ -44,6 +44,22 @@ export abstract class RefCache<K, V> {
     this.ensure([key]);
   }
 
+  /** Takes values another request already brought. */
+  put(entries: readonly (readonly [K, V])[]): void {
+    this.ensure([]);
+    entries.forEach(([key]) => this.requested.add(key));
+    this.entries.update(current => new Map<K, V | null>([...current, ...entries]));
+    this.failed.update(current => entries.reduce((set, [key]) => without(set, key), current));
+  }
+
+  /** Reads every known value again, showing the former one meanwhile. */
+  reload(): void {
+    const known = [...this.requested];
+    this.requested.clear();
+    this.retryAfter.clear();
+    this.ensure(known);
+  }
+
   ensure(keys: readonly K[]): void {
     const company = this.session.companyId();
     if (company !== this.company) {

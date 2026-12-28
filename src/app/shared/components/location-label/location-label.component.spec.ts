@@ -1,6 +1,5 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ScopeSegment } from '@core/models';
+import { ScopeSegment, UbicacionResponse } from '@core/models';
 import { WarehouseCacheService } from '@core/services';
 import { LocationLabelComponent } from './location-label.component';
 
@@ -10,22 +9,19 @@ describe('LocationLabelComponent', () => {
     { tipo: 'ZONA', id: 2, codigo: 'ZSECO', nombre: 'Zona Seco' },
     { tipo: 'UBICACION', id: 9, codigo: 'ZSECO-99', nombre: 'ZSECO-99' },
   ];
-  let inactive: ReturnType<typeof signal<ReadonlyMap<number, string | null>>>;
+  let location: UbicacionResponse | undefined;
 
   beforeEach(() => {
-    inactive = signal(new Map());
+    location = { id: 9, bodegaId: 1, codigo: 'ZSECO-99', nombre: 'ZSECO-99', activo: false };
     TestBed.configureTestingModule({
       providers: [{
         provide: WarehouseCacheService,
         useValue: {
-          inactiveCodes: inactive,
-          locationsByBodega: signal(new Map([[1, []]])),
-          failedBodegas: signal(new Set()),
-          locationsOf: () => [],
-          locationPathOf: () => null,
+          locationOf: () => location,
+          locationState: () => ({ status: 'unavailable' }),
+          pathOfLocation: () => route.map(s => ({ type: s.tipo, id: s.id, code: s.codigo, name: s.nombre })),
           loadBodegas: () => undefined,
           ensureLocations: () => undefined,
-          resolveMissing: (id: number, _bodega: number, code: string) => inactive.set(new Map([[id, code]])),
         },
       }],
     });
@@ -47,7 +43,19 @@ describe('LocationLabelComponent', () => {
     expect(text).toContain('(inactiva)');
   });
 
-  it('should fall back to the code when the API sends no route', () => {
-    expect(render({ code: 'ZSECO-99' })).toContain('ZSECO-99 (inactiva)');
+  it('should mark an inactive location it reads by id', () => {
+    expect(render({})).toContain('(inactiva)');
+  });
+
+  it('should not mark an active location', () => {
+    location = { ...location!, activo: true };
+
+    expect(render({ route })).not.toContain('(inactiva)');
+  });
+
+  it('should fall back to the code when the location cannot be read', () => {
+    location = undefined;
+
+    expect(render({ code: 'ZSECO-99' })).toContain('ZSECO-99');
   });
 });

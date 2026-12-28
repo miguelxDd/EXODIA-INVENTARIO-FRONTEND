@@ -4,6 +4,7 @@ import { Injector, afterNextRender } from '@angular/core';
 export function focusFirstError(injector: Injector): void {
   afterNextRender(() => {
     const field = document.querySelector<HTMLElement>('.form-field--invalid');
+    field?.closest('details')?.setAttribute('open', '');
     field?.querySelector<HTMLElement>('input, textarea, [role="combobox"]')?.focus({ preventScroll: true });
     field?.scrollIntoView({ block: 'center' });
   }, { injector });

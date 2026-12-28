@@ -26,6 +26,7 @@ export interface UbicacionResponse {
   maximoContenedores?: number | null;
   /** Readable route of the structure node; null without a node. */
   ruta?: string | null;
+  activo?: boolean;
 }
 
 export interface CrearUbicacionRequest {

@@ -14,6 +14,7 @@ export const SCOPE_TYPE_LABELS: Readonly<Record<ScopeType, string>> = {
 
 export const REFERENCE_UI = {
   LOADING: 'Cargando…',
+  NO_MATCHES: 'No hay coincidencias. Prueba con el código o el nombre.',
   RETRY: 'Reintentar',
   RETRY_ARIA: (what: string) => `Reintentar la carga de ${what}`,
   FAILED: (what: string) => `No se pudo cargar ${what}`,
@@ -28,7 +29,6 @@ export const REFERENCE_UI = {
   BODEGA_UNAVAILABLE: 'Bodega no disponible',
   LOCATION_UNAVAILABLE: 'Ubicación no disponible',
   INACTIVE_MARK: '(inactiva)',
-  INACTIVE_LOCATION: (code: string) => `${code} (inactiva)`,
   CONTAINER_UNAVAILABLE: 'Contenedor no disponible',
   DOCUMENT_UNAVAILABLE: (type: string) => `${type} sin acceso al detalle`,
   PICKER_LOAD_ERROR: 'No se pudo cargar lo elegido. Vuelve a buscarlo.',

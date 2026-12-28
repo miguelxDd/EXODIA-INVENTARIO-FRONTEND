@@ -49,6 +49,7 @@ export interface RecepcionLineaRequest {
   ubicacionId: number;
   cantidad: number;
   cantidadMerma?: number;
+  aplicarMermaSugerida?: boolean;
   precioUnitario?: number;
   numeroLote?: string;
   fechaVencimiento?: string;

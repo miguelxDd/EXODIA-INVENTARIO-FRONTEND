@@ -26,8 +26,8 @@ interface ResolvedPath {
           @if (path.segments.length) {
             <app-location-path [segments]="shown()" [code]="path.code" [compact]="compact()" />
             @if (path.inactive) { <small class="inactive">{{ ui.INACTIVE_MARK }}</small> }
-          } @else if (path.inactive) {
-            <span>{{ ui.INACTIVE_LOCATION(path.code!) }}</span>
+          } @else {
+            <code>{{ path.code }}</code>
           }
         }
       </app-ref-text>
@@ -60,28 +60,21 @@ export class LocationLabelComponent {
       if (this.warehouses.bodegasFailed()) return { status: 'failed' };
       return { status: this.warehouses.bodegasLoading() ? 'loading' : 'unavailable' };
     }
+    const location = this.warehouses.locationOf(ubicacionId);
+    const inactive = location?.activo === false;
     const route = this.route();
     if (route?.length) {
-      const listed = this.warehouses.locationsOf(bodegaId).some(u => u.id === ubicacionId);
-      return {
-        status: 'ready',
-        value: {
-          segments: route.map(s => ({ type: s.tipo, id: s.id, code: s.codigo, name: s.nombre })),
-          code: this.routeCode(),
-          inactive: !listed && this.warehouses.inactiveCodes().has(ubicacionId),
-        },
-      };
+      const segments = route.map(s => ({ type: s.tipo, id: s.id, code: s.codigo, name: s.nombre }));
+      return { status: 'ready', value: { segments, code: this.routeCode(), inactive } };
     }
-    const segments = this.warehouses.locationPathOf(ubicacionId, bodegaId);
-    if (segments) {
-      const location = this.warehouses.locationsOf(bodegaId).find(u => u.id === ubicacionId);
-      return { status: 'ready', value: { segments, code: location?.codigo ?? null } };
+    if (location) {
+      return { status: 'ready', value: { segments: this.warehouses.pathOfLocation(location), code: location.codigo, inactive } };
     }
-    if (this.warehouses.failedBodegas().has(bodegaId)) return { status: 'failed' };
-    // Only active locations are listed.
-    const missing = this.warehouses.inactiveCodes().get(ubicacionId);
-    if (missing) return { status: 'ready', value: { segments: [], code: missing, inactive: true } };
-    return { status: missing === null ? 'unavailable' : 'loading' };
+    const state = this.warehouses.locationState(ubicacionId);
+    // The code the API sent still names a location that cannot be read.
+    const code = this.code();
+    if (state.status === 'unavailable' && code) return { status: 'ready', value: { segments: [], code } };
+    return { status: state.status === 'ready' ? 'loading' : state.status };
   });
   protected readonly resolved = computed(() => {
     const state = this.state();
@@ -106,22 +99,14 @@ export class LocationLabelComponent {
       if (bodegaId == null) return;
       untracked(() => {
         this.warehouses.loadBodegas();
-        if (ubicacionId != null) this.warehouses.ensureLocations([bodegaId]);
+        this.warehouses.ensureLocations([{ bodegaId, ubicacionId }]);
       });
-    });
-    effect(() => {
-      const bodegaId = this.bodegaId();
-      const ubicacionId = this.ubicacionId();
-      if (bodegaId == null || ubicacionId == null) return;
-      const listed = this.warehouses.locationsByBodega().get(bodegaId);
-      if (listed && !listed.some(u => u.id === ubicacionId)) {
-        untracked(() => this.warehouses.resolveMissing(ubicacionId, bodegaId, this.code() ?? this.routeCode()));
-      }
     });
   }
 
   protected retry(): void {
     this.warehouses.loadBodegas(true);
-    if (this.ubicacionId() != null) this.warehouses.ensureLocations([this.bodegaId()], true);
+    const ubicacionId = this.ubicacionId();
+    if (ubicacionId != null) this.warehouses.retryLocation(ubicacionId, this.bodegaId()!);
   }
 }
