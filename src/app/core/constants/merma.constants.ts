@@ -25,6 +25,8 @@ export const MERMA_UI = {
     EMPTY: 'Todavía no hay mermas registradas. Usa «Registrar merma» cuando algo se dañe o se pierda.',
     COLUMNS: { DATE: 'Fecha', PRODUCT: 'Producto', CONTAINER: 'Contenedor', PLACE: 'Ubicación', QUANTITY: 'Cantidad', REASON: 'Motivo' },
     LOT: (lot: string) => `Lote ${lot}`,
+    RECORD: (container: string) => `la merma del contenedor ${container}`,
+    ATTACH_ARIA: (container: string) => `Adjuntar documento a la merma del contenedor ${container}`,
     COUNT: (n: number) => (n === 1 ? '1 merma' : `${n} mermas`),
   },
 

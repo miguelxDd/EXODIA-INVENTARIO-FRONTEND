@@ -149,7 +149,7 @@ const PAGE_SIZE = 20;
             <td style="text-align:right">{{ op.amountLabel }}</td>
             <td>{{ op.numeroLoteLabel }}</td>
             <td>{{ op.fechaVencimiento ? (op.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
-            <td><app-document-ref [type]="op.tipoReferencia" [id]="op.referenciaId" /></td>
+            <td><app-document-ref [type]="op.tipoReferencia" [id]="op.referenciaId" [number]="op.numeroDocumento" /></td>
             <td><app-usuario-nombre [id]="op.creadoPor" /></td>
             <td class="comments">{{ op.comentarios || emptyValue }}</td>
           </tr>

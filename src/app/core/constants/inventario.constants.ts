@@ -145,6 +145,7 @@ export const INVENTARIO_UI = {
     SERIAL_SHORT: 'Serie',
     ORIGIN_SHORT: 'Origen',
     ORIGIN_UNKNOWN: 'país no disponible',
+    SOURCE_DOCUMENT: 'Documento de origen',
     SUPPLIER_LABEL: 'Proveedor',
     COMMENTS_LABEL: 'Comentarios',
   },

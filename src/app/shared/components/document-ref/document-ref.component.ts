@@ -12,8 +12,8 @@ import { RefTextComponent } from '../ref-text/ref-text.component';
   template: `
     @if (!type()) {
       {{ empty }}
-    } @else if (!linkable()) {
-      {{ label() }}
+    } @else if (!linkable() || (number() && state().status === 'unavailable')) {
+      {{ label() }} {{ number() }}
     } @else {
       <app-ref-text [state]="state()" [what]="ui.DOCUMENT" [unavailable]="ui.DOCUMENT_UNAVAILABLE(label())" (retry)="retry()">
         @if (document(); as doc) {
@@ -30,6 +30,8 @@ export class DocumentRefComponent {
 
   readonly type = input.required<string | null | undefined>();
   readonly id = input.required<number | null | undefined>();
+  // Sent by the API; names what has no screen or cannot be opened with this session.
+  readonly number = input<string | null | undefined>(null);
 
   protected readonly ui = REFERENCE_UI;
   protected readonly empty = INVENTARIO_UI.COMMON.EMPTY_VALUE;

@@ -10,6 +10,7 @@ import { LocationLabelComponent } from '@shared/components/location-label/locati
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { AUTHOR_UI, INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { CatalogoMhService, EtiquetaService, RecepcionService, SessionService, UnidadService } from '@core/services';
+import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { RecepcionUbicarDialogComponent } from './recepcion-ubicar-dialog.component';
 import { RecepcionResponse, PaginaResponse, DocumentFilters } from '@core/models';
@@ -37,7 +38,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -135,6 +136,9 @@ const PAGE_SIZE = 20;
             <td colspan="8">
               <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="r.creadoPor" [detail]="true" /></p>
               @if (r.proveedorId) { <p class="note"><strong>{{ ui.SUPPLIER_LABEL }}:</strong>&ngsp;<app-tercero-label [id]="r.proveedorId" /></p> }
+              @if (sourceType(r.tipoRecepcion); as type) {
+                <p class="note"><strong>{{ ui.SOURCE_DOCUMENT }}:</strong>&ngsp;<app-document-ref [type]="type" [id]="r.referenciaOrigenId" /></p>
+              }
               @if (r.comentarios) { <p class="note"><strong>{{ ui.COMMENTS_LABEL }}:</strong> {{ r.comentarios }}</p> }
               <table class="lines-table">
                 <thead>
@@ -333,6 +337,12 @@ export class RecepcionesPageComponent implements OnInit {
   onMoved(message: string): void {
     this.feedback.set(message);
     this.cargar(this.currentPage());
+  }
+
+  /** Kind of the document a receipt comes from; null for one captured by hand. */
+  sourceType(receptionType: string): 'ORDEN_COMPRA' | 'VENTA' | null {
+    if (receptionType === 'ORDEN_COMPRA') return 'ORDEN_COMPRA';
+    return receptionType === 'DEVOLUCION' ? 'VENTA' : null;
   }
 
   askAttach(item: RecepcionResponse): void {

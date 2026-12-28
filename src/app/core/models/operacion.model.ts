@@ -15,6 +15,7 @@ export interface OperacionResponse {
   fechaVencimiento?: string;
   tipoReferencia?: string;
   referenciaId?: number;
+  numeroDocumento?: string | null;
   comentarios?: string;
   fechaOperacion: string;
   costoUnitario?: number | null;

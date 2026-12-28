@@ -8,12 +8,16 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
+import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
-import { AUTHOR_UI, MERMA_UI } from '@core/constants';
+import { AUTHOR_UI, MERMA_UI, RESPALDO_UI } from '@core/constants';
 import { ApartadoMerma, MermaResponse, PaginaResponse } from '@core/models';
 import { MermaService, UnidadService, WarehouseCacheService } from '@core/services';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
+import {
+  AdjuntarDocumentoDialogComponent, MovimientoSinDocumento,
+} from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { MermaByProductDialogComponent } from './merma-by-product-dialog.component';
@@ -32,7 +36,8 @@ type Tab = 'records' | 'pending' | 'limits';
   providers: [MessageService],
   imports: [DayTimePipe,
     UsuarioNombreComponent,
-    ReactiveFormsModule, ButtonModule, MessageModule, SelectModule, TableModule, TabsModule, ToastModule,
+    ReactiveFormsModule, ButtonModule, MessageModule, SelectModule, TableModule, TabsModule, ToastModule, TooltipModule,
+    AdjuntarDocumentoDialogComponent,
     LocationLabelComponent, ProductoLabelComponent, MermaByProductDialogComponent, MermaLimitsComponent, MermaRegisterDialogComponent,
   ],
   templateUrl: './mermas-page.component.html',
@@ -75,7 +80,12 @@ export class MermasPageComponent {
     merma,
     quantity: this.quantity(merma.cantidadMerma, merma.unidadId),
     reason: merma.motivoCodigo ? UI.REASONS[merma.motivoCodigo] : UI.EMPTY_VALUE,
+    attachAria: UI.LIST.ATTACH_ARIA(merma.contenedorCodigo),
   })));
+
+  readonly attachVisible = signal(false);
+  readonly attaching = signal<MovimientoSinDocumento | null>(null);
+  readonly respaldoUi = RESPALDO_UI;
   readonly pendingRows = computed(() => (this.pending() ?? []).map(item => ({
     item,
     quantity: this.quantity(item.pendiente, item.unidadId),
@@ -138,6 +148,15 @@ export class MermasPageComponent {
     this.tab.set(tab);
     this.loadRecords(0);
     this.loadPending();
+  }
+
+  askAttach(merma: MermaResponse): void {
+    this.attaching.set({ tipo: 'MERMA', id: merma.id, numero: UI.LIST.RECORD(merma.contenedorCodigo) });
+    this.attachVisible.set(true);
+  }
+
+  onAttached(movement: MovimientoSinDocumento): void {
+    this.messages.add({ severity: 'success', summary: RESPALDO_UI.ATTACH_SUCCESS(movement.numero) });
   }
 
   private quantity(value: number, unitId: number): string {

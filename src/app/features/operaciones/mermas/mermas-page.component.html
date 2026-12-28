@@ -34,6 +34,7 @@
               <th class="num">{{ ui.LIST.COLUMNS.QUANTITY }}</th>
               <th>{{ ui.LIST.COLUMNS.REASON }}</th>
               <th>{{ authorUi.REGISTERED_BY }}</th>
+              <th><span class="sr-only">{{ respaldoUi.ATTACH }}</span></th>
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -55,10 +56,14 @@
                 </div>
               </td>
               <td><app-usuario-nombre [id]="row.merma.creadoPor" /></td>
+              <td>
+                <p-button type="button" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                  [ariaLabel]="row.attachAria" (onClick)="askAttach(row.merma)" />
+              </td>
             </tr>
           </ng-template>
           <ng-template #emptymessage>
-            <tr><td colspan="7" class="empty-msg">{{ ui.LIST.EMPTY }}</td></tr>
+            <tr><td colspan="8" class="empty-msg">{{ ui.LIST.EMPTY }}</td></tr>
           </ng-template>
         </p-table>
       }
@@ -124,3 +129,5 @@
 @if (byProduct()) {
   <app-merma-by-product-dialog (done)="onDone($event, 'records')" (closed)="byProduct.set(false)" />
 }
+
+<app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />

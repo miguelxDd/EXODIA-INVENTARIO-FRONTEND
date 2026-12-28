@@ -9,7 +9,7 @@ export interface RespaldoRequest {
   terceroId?: number;
 }
 
-export type ReferenciaRespaldo = 'RECEPCION' | 'PICKING' | 'AJUSTE' | 'CONTEO_FISICO';
+export type ReferenciaRespaldo = 'RECEPCION' | 'PICKING' | 'AJUSTE' | 'CONTEO_FISICO' | 'MERMA';
 
 export interface AdjuntarDocumentoRequest extends RespaldoRequest {
   tipoReferencia: ReferenciaRespaldo;

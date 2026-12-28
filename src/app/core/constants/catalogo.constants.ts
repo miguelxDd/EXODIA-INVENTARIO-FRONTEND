@@ -513,6 +513,7 @@ export const CATALOGO_UI = {
     PENDING_RELEASE: 'El cambio se canceló, pero algún servicio no confirmó que liberó el producto. Reanúdalo para terminar.',
     INTERRUPTED: 'El cambio quedó a medias: el producto sigue bloqueado hasta que lo reanudes.',
     DOCUMENT: (number: string) => `Documento de Inventario ${number}`,
+    BACKED: (number: string) => `El cambio ya tiene su documento de respaldo interno (${number}): no hace falta adjuntar otro.`,
     LABELS_TITLE: 'Etiquetas por reimprimir',
     LABELS_HINT: 'El código de barras no cambia, pero la etiqueta impresa muestra la unidad anterior.',
     LABEL_ARIA: (code: string) => `Ver etiqueta de ${code}`,

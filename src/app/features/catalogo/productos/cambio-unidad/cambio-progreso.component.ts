@@ -35,7 +35,10 @@ const STEP_SEVERITY: Readonly<Record<EstadoPasoCambio, Severity>> = {
       <p class="live muted" role="status">{{ liveText() }}</p>
       <p-message [severity]="status().severity" [text]="status().text" />
       @if (change().error) { <p-message severity="error" [text]="change().error!" /> }
-      @if (number()) { <p><strong>{{ ui.DOCUMENT(number()!) }}</strong></p> }
+      @if (number()) {
+        <p><strong>{{ ui.DOCUMENT(number()!) }}</strong></p>
+        <p class="muted">{{ ui.BACKED(number()!) }}</p>
+      }
 
       <ol class="steps">
         @for (step of steps(); track step.participant) {
