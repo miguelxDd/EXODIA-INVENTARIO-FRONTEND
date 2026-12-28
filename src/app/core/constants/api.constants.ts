@@ -26,6 +26,7 @@ export const API = {
   MOVIMIENTOS_BLOQUE: '/api/v1/movimientos/lotes',
 
   RESERVAS: '/api/v1/reservas',
+  CONFIG_ALMACEN: '/api/v1/config-almacen',
   MERMAS: '/api/v1/mermas',
   CONFIG_MERMA: '/api/v1/config-merma',
   CONFIG_EMPRESA: '/api/v1/configuracion-empresa',

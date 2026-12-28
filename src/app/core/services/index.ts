@@ -8,6 +8,7 @@ export { SessionService } from './session.service';
 export { BaseApiService } from './base-api.service';
 export { BodegaService } from './bodega.service';
 export { UbicacionService } from './ubicacion.service';
+export { WarehouseSetupService, TypeOption, typeOptions } from './warehouse-setup.service';
 export { UnidadService } from './unidad.service';
 export { PresentacionService } from './presentacion.service';
 export { ConversionUnidadService } from './conversion-unidad.service';

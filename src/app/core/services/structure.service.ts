@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  ActualizarNodoRequest, CrearNodoRequest, CrearUbicacionEnNodoRequest, GeneracionEstructuraResponse,
+  ActualizarNodoRequest, CrearNodoRequest, GeneracionEstructuraResponse,
   GenerarEstructuraRequest, NodoArbolResponse, NodoDetalleResponse, NodoResponse, UbicacionResponse,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -31,10 +31,6 @@ export class StructureService extends BaseApiService {
 
   deactivateNode(nodeId: number): Observable<void> {
     return this.delete(`${API.ESTRUCTURA}/nodos/${nodeId}`);
-  }
-
-  createLocation(nodeId: number, request: CrearUbicacionEnNodoRequest): Observable<UbicacionResponse> {
-    return this.post<UbicacionResponse>(`${API.ESTRUCTURA}/nodos/${nodeId}/ubicaciones`, request);
   }
 
   // A simulation neither creates anything nor needs a key; the real run requires one.

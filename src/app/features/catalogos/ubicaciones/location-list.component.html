@@ -1,0 +1,74 @@
+<form class="filters" [formGroup]="filters" (ngSubmit)="search()" role="search">
+  <div class="field grow">
+    <label for="location-search">{{ ui.SEARCH }}</label>
+    <input id="location-search" pInputText formControlName="texto" [placeholder]="ui.SEARCH_PLACEHOLDER" autocomplete="off"
+      scanInput (scanned)="scanned($event)" />
+  </div>
+  <div class="field">
+    <label for="location-filter-type">{{ ui.FILTER_TYPE }}</label>
+    <p-select inputId="location-filter-type" formControlName="tipoUbicacion" [options]="typeOptions()" optionLabel="label" optionValue="value"
+      [showClear]="true" [placeholder]="ui.ALL_TYPES" (onChange)="search()" />
+  </div>
+  <div class="field">
+    <label for="location-filter-zone">{{ ui.FILTER_ZONE }}</label>
+    <p-select inputId="location-filter-zone" formControlName="tipoZona" [options]="zoneOptions()" optionLabel="label" optionValue="value"
+      [showClear]="true" [placeholder]="ui.ALL_ZONES" (onChange)="search()" />
+  </div>
+  <div class="actions">
+    <p-button type="submit" [label]="ui.SEARCH_ACTION" icon="pi pi-search" />
+    @if (filtered()) { <p-button type="button" [label]="ui.CLEAR" [text]="true" (onClick)="clear()" /> }
+  </div>
+</form>
+
+<div aria-live="polite">
+  @if (scanMessage(); as message) { <p-message [severity]="message.severity" [text]="message.text" /> }
+  @if (focused(); as one) {
+    <div class="focused">
+      <p-message severity="info" [text]="one.message" />
+      <p-button type="button" [label]="ui.SHOW_ALL" [text]="true" (onClick)="search()" />
+    </div>
+  }
+</div>
+
+@if (error()) {
+  <p-message severity="error" [text]="error()!" />
+  <p-button type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="reload()" />
+} @else if (loading() && !focused()) {
+  <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
+} @else if (!rows().length) {
+  <p class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</p>
+} @else {
+  @if (!focused()) { <p class="total" role="status">{{ ui.TOTAL(total()) }}</p> }
+  <ul class="list">
+    @for (row of rows(); track row.location.id) {
+      <li class="item" [class.highlight]="focused()">
+        <div class="identity">
+          <code>{{ row.location.codigo }}</code>
+          @if (row.name) { <span class="name">{{ row.name }}</span> }
+          <span class="muted">{{ row.route }}</span>
+        </div>
+        <div class="tags">
+          @if (row.zone) { <p-tag [value]="row.zone" severity="info" /> }
+          @if (row.type) { <p-tag [value]="row.type" severity="secondary" /> }
+          @if (row.location.permitePicking === false) { <p-tag [value]="ui.NO_PICKING" severity="warn" /> }
+          @if (row.location.permiteReserva === false) { <p-tag [value]="ui.NO_RESERVE" severity="warn" /> }
+          @if (row.location.permiteCuarentena) { <p-tag [value]="ui.QUARANTINE" severity="secondary" /> }
+          @if (row.capacity) { <span class="muted">{{ row.capacity }}</span> }
+        </div>
+        <div class="row-actions">
+          <p-button type="button" icon="pi pi-pencil" [label]="ui.EDIT" [text]="true" size="small" [ariaLabel]="row.aria.edit" (onClick)="edit.emit(row.location)" />
+          <p-button type="button" icon="pi pi-print" [label]="ui.PRINT" [text]="true" size="small" [ariaLabel]="row.aria.print" (onClick)="label.emit(row.location)" />
+          <p-button type="button" icon="pi pi-sync" [label]="ui.REPLACE" [text]="true" size="small" [ariaLabel]="row.aria.replace" (onClick)="replace.emit(row.location)" />
+          <a class="p-button p-button-text p-button-sm" routerLink="/inventario/existencias" [queryParams]="{ tipo: 'UBICACION', id: row.location.id }"
+            [attr.aria-label]="row.aria.stock"><i class="pi pi-box p-button-icon p-button-icon-left" aria-hidden="true"></i><span class="p-button-label">{{ ui.STOCK }}</span></a>
+          <p-button type="button" icon="pi pi-trash" [label]="ui.DEACTIVATE" [text]="true" size="small" severity="danger" [ariaLabel]="row.aria.deactivate"
+            (onClick)="deactivate.emit(row.location)" />
+        </div>
+      </li>
+    }
+  </ul>
+  @if (!focused() && total() > pageSize) {
+    <p-paginator [first]="pageIndex() * pageSize" [rows]="pageSize" [totalRecords]="total()" (onPageChange)="changePage($event)"
+      [attr.aria-label]="ui.PAGE_ARIA" />
+  }
+}

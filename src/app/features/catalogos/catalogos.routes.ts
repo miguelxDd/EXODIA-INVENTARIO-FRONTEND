@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 export default [
   {
@@ -7,7 +8,9 @@ export default [
   },
   {
     path: 'ubicaciones',
-    loadComponent: () => import('./ubicaciones/ubicaciones-page.component').then(m => m.UbicacionesPageComponent),
+    redirectTo: ({ queryParams }) => inject(Router).createUrlTree(['/catalogos/estructura'], {
+      queryParams: { ...queryParams, vista: 'ubicaciones' },
+    }),
   },
   {
     path: 'estructura',

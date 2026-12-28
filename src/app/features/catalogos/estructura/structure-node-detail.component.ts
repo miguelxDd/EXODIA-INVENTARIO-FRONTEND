@@ -10,7 +10,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
-import { ESTRUCTURA_UI, STRUCTURE_TYPE_LABELS, STRUCTURE_TYPE_SEVERITY } from '@core/constants';
+import { ESTRUCTURA_UI, LOCATIONS_UI, STRUCTURE_TYPE_LABELS, STRUCTURE_TYPE_SEVERITY } from '@core/constants';
 import { NodoDetalleResponse, NodoResponse, ScopeSheet, UbicacionResponse } from '@core/models';
 import { ExistenciasService, StructureService, WarehouseCacheService } from '@core/services';
 import { PathSegment, bodegaSegment, nodeSegment } from '@core/utils/location-path';
@@ -50,12 +50,16 @@ export class StructureNodeDetailComponent {
   readonly label = output<NodoResponse>();
   readonly batchLabels = output<NodoResponse>();
   readonly locationLabel = output<UbicacionResponse>();
+  readonly editLocation = output<UbicacionResponse>();
+  readonly replaceLabel = output<NodoResponse>();
+  readonly replaceLocation = output<UbicacionResponse>();
   readonly clearSelection = output<void>();
 
   readonly ui = UI;
   readonly retryLabel = ESTRUCTURA_UI.RETRY;
   readonly inactiveLabel = ESTRUCTURA_UI.INACTIVE;
   readonly batchLabel = ESTRUCTURA_UI.LABELS_BATCH;
+  readonly locationUi = LOCATIONS_UI.LIST;
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -91,6 +95,8 @@ export class StructureNodeDetailComponent {
       location,
       route: relativeRoute(location, this.warehouses.pathOfLocation(location), node),
       name: location.nombre && location.nombre !== location.codigo ? location.nombre : null,
+      editAria: LOCATIONS_UI.LIST.ACTION_ARIA(LOCATIONS_UI.LIST.EDIT, location.codigo),
+      replaceAria: LOCATIONS_UI.LIST.ACTION_ARIA(LOCATIONS_UI.LIST.REPLACE, location.codigo),
       stock: stock ? (stock.get(location.id) ?? { containers: 0, products: 0 }) : null,
     }));
   });

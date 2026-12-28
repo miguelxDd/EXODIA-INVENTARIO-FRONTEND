@@ -52,16 +52,6 @@ export interface ActualizarNodoRequest {
   orden?: number;
 }
 
-export interface CrearUbicacionEnNodoRequest {
-  codigo?: string;
-  posicion?: string;
-  nombre?: string;
-  codigoBarras?: string;
-  tipoUbicacion?: string;
-  tipoZona?: string;
-  ambiente?: string;
-}
-
 export interface GeneracionNivelRequest {
   tipo: NodeType;
   cantidad: number;

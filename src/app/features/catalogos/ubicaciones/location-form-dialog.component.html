@@ -1,0 +1,123 @@
+<p-dialog [header]="title()" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" styleClass="dialog-lg">
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
+
+    <app-form-section [heading]="ui.PLACE" [description]="location() ? '' : ui.PLACE_HELP">
+      <div class="form-grid">
+        <app-form-field class="span-full" [label]="ui.NODE" for="location-node" [hint]="nodeRemoved() ? ui.NODE_REMOVED : ui.NODE_HINT">
+          <app-structure-node-picker inputId="location-node" formControlName="nodoId" [bodegaId]="bodegaId()" />
+        </app-form-field>
+        <app-form-field [label]="ui.POSITION" for="location-position" [control]="form.controls.posicion">
+          <input id="location-position" pInputText formControlName="posicion" maxlength="20" [placeholder]="ui.POSITION_PLACEHOLDER" />
+        </app-form-field>
+        <app-form-field [label]="location() ? ui.CODE : ui.CODE_OPTIONAL" for="location-code" [control]="form.controls.codigo"
+          [hint]="location() ? ui.CODE_LOCKED : ui.CODE_HINT" [error]="missingIdentity() ? ui.CODE_REQUIRED : null">
+          <input id="location-code" pInputText formControlName="codigo" maxlength="50" />
+        </app-form-field>
+        <app-form-field class="span-full" [label]="ui.NAME" for="location-name" [control]="form.controls.nombre" [hint]="ui.NAME_HINT">
+          <input id="location-name" pInputText formControlName="nombre" maxlength="200" />
+        </app-form-field>
+      </div>
+      @if (textRoute()) {
+        <p class="subheading">{{ ui.TEXT_ROUTE }}</p>
+        <div class="form-grid form-grid--4">
+          <app-form-field [label]="ui.ZONE" for="location-zone"><input id="location-zone" pInputText formControlName="zona" maxlength="30" /></app-form-field>
+          <app-form-field [label]="ui.AISLE" for="location-aisle"><input id="location-aisle" pInputText formControlName="pasillo" maxlength="20" /></app-form-field>
+          <app-form-field [label]="ui.RACK" for="location-rack"><input id="location-rack" pInputText formControlName="estante" maxlength="20" /></app-form-field>
+          <app-form-field [label]="ui.LEVEL" for="location-level"><input id="location-level" pInputText formControlName="nivel" maxlength="20" /></app-form-field>
+        </div>
+      } @else if (location()?.ruta && nodeId() === location()?.nodoId) {
+        <p class="route"><strong>{{ ui.ROUTE }}:</strong> {{ location()!.ruta }}</p>
+        <p class="field-hint">{{ ui.ROUTE_FROM_NODE }}</p>
+      }
+    </app-form-section>
+
+    @if (!location()) {
+      <section class="preview" aria-live="polite" [attr.aria-label]="ui.PREVIEW">
+        <h3>{{ ui.PREVIEW }}</h3>
+        @switch (preview().state) {
+          @case ('empty') { <p class="field-hint">{{ ui.PREVIEW_HINT }}</p> }
+          @case ('loading') { <p class="field-hint">{{ ui.PREVIEW_LOADING }}</p> }
+          @case ('error') { <p-message severity="warn" [text]="preview().message!" /> }
+          @case ('ready') {
+            @if (preview().data; as data) {
+              <dl>
+                <div><dt>{{ ui.PREVIEW_CODE }}</dt><dd><code>{{ data.codigo }}</code></dd></div>
+                @if (data.codigoBarras) { <div><dt>{{ ui.PREVIEW_BARCODE }}</dt><dd><code>{{ data.codigoBarras }}</code></dd></div> }
+                @if (previewRoute(data); as route) { <div><dt>{{ ui.PREVIEW_ROUTE }}</dt><dd>{{ route }}</dd></div> }
+              </dl>
+              @if (data.codigoOcupado) { <p-message severity="warn" [text]="ui.CODE_TAKEN" /> }
+              @if (data.nodosACrear.length) {
+                <p class="field-hint">{{ ui.WILL_CREATE }} {{ nodesToCreate(data.nodosACrear).join(', ') }}</p>
+              }
+            }
+          }
+        }
+      </section>
+    }
+
+    <app-form-section [heading]="ui.USE">
+      <div class="form-grid">
+        <app-form-field [label]="ui.TYPE" for="location-type" [hint]="typeEffect()">
+          <p-select inputId="location-type" formControlName="tipoUbicacion" [options]="locationTypes()" optionLabel="label" optionValue="value"
+            appendTo="body" />
+        </app-form-field>
+        <app-form-field [label]="ui.ZONE_TYPE" for="location-zone-type" [hint]="zoneEffect()">
+          <p-select inputId="location-zone-type" formControlName="tipoZona" [options]="zoneTypes()" optionLabel="label" optionValue="value"
+            [showClear]="true" [placeholder]="ui.ZONE_TYPE_NONE" appendTo="body" />
+        </app-form-field>
+        <app-form-field [label]="ui.CAPACITY" for="location-capacity" [control]="form.controls.maximoContenedores" [hint]="ui.CAPACITY_HINT">
+          <p-inputNumber inputId="location-capacity" formControlName="maximoContenedores" [min]="1" [useGrouping]="false" />
+        </app-form-field>
+      </div>
+      <div class="checks">
+        <div class="form-check">
+          <p-checkbox inputId="location-picking" formControlName="permitePicking" [binary]="true" />
+          <label for="location-picking">{{ ui.PICKING }} <span class="field-hint">{{ ui.PICKING_HINT }}</span></label>
+        </div>
+        <div class="form-check">
+          <p-checkbox inputId="location-reservation" formControlName="permiteReserva" [binary]="true" />
+          <label for="location-reservation">{{ ui.RESERVATION }} <span class="field-hint">{{ ui.RESERVATION_HINT }}</span></label>
+        </div>
+        <div class="form-check">
+          <p-checkbox inputId="location-quarantine" formControlName="permiteCuarentena" [binary]="true" />
+          <label for="location-quarantine">{{ ui.QUARANTINE }} <span class="field-hint">{{ ui.QUARANTINE_HINT }}</span></label>
+        </div>
+      </div>
+    </app-form-section>
+
+    <details>
+      <summary>{{ ui.EXTRA }}</summary>
+      <div class="form-grid form-grid--3">
+        <app-form-field [label]="ui.SUBZONE" for="location-subzone"><input id="location-subzone" pInputText formControlName="subzona" maxlength="30" /></app-form-field>
+        <app-form-field [label]="ui.ENVIRONMENT" for="location-environment"><input id="location-environment" pInputText formControlName="ambiente" maxlength="20" /></app-form-field>
+        <app-form-field [label]="ui.BARCODE" for="location-barcode" [hint]="location() ? ui.BARCODE_LOCKED : ui.BARCODE_HINT">
+          <input id="location-barcode" pInputText formControlName="codigoBarras" maxlength="100" />
+        </app-form-field>
+        <app-form-field [label]="ui.WIDTH" for="location-width" [hint]="ui.INFO_ONLY"><p-inputNumber inputId="location-width" formControlName="anchoCm" [min]="0" [maxFractionDigits]="2" /></app-form-field>
+        <app-form-field [label]="ui.HEIGHT" for="location-height" [hint]="ui.INFO_ONLY"><p-inputNumber inputId="location-height" formControlName="altoCm" [min]="0" [maxFractionDigits]="2" /></app-form-field>
+        <app-form-field [label]="ui.DEPTH" for="location-depth" [hint]="ui.INFO_ONLY"><p-inputNumber inputId="location-depth" formControlName="profundidadCm" [min]="0" [maxFractionDigits]="2" /></app-form-field>
+        <app-form-field [label]="ui.MAX_VOLUME" for="location-volume" [hint]="ui.INFO_ONLY"><p-inputNumber inputId="location-volume" formControlName="volumenMaximoM3" [min]="0" [maxFractionDigits]="2" /></app-form-field>
+        <app-form-field [label]="ui.MAX_WEIGHT" for="location-weight" [hint]="ui.INFO_ONLY"><p-inputNumber inputId="location-weight" formControlName="pesoMaximoKg" [min]="0" [maxFractionDigits]="2" /></app-form-field>
+      </div>
+    </details>
+
+    @if (missingNodes(); as nodes) {
+      <div class="confirm" role="alert">
+        <p>{{ ui.MISSING }}</p>
+        <ul>@for (node of nodes; track node) { <li>{{ node }}</li> }</ul>
+        <div class="confirm-actions">
+          <p-button type="button" [label]="ui.CONFIRM_NODES" icon="pi pi-check" [loading]="saving()" (onClick)="save(true)" />
+          <p-button type="button" [label]="ui.CANCEL_NODES" severity="secondary" [text]="true" (onClick)="missingNodes.set(null)" />
+        </div>
+      </div>
+    }
+    @if (notice()) { <p-message severity="info" [text]="notice()!" /> }
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.SAVE }}</button>
+  </form>
+  <ng-template #footer>
+    <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="closed.emit()" />
+    <p-button type="button" [label]="location() ? ui.SAVE : ui.CREATE" icon="pi pi-check" [loading]="saving()"
+      [disabled]="missingNodes() !== null" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

@@ -28,6 +28,8 @@
           [disabled]="!d.nodo.activo" (onClick)="addLocation.emit(d.nodo)" />
         <p-button type="button" [label]="ui.LABEL" icon="pi pi-tag" size="small" severity="secondary" [outlined]="true"
           (onClick)="label.emit(d.nodo)" />
+        <p-button type="button" [label]="locationUi.REPLACE" icon="pi pi-sync" size="small" severity="secondary" [outlined]="true"
+          [disabled]="!d.nodo.activo" (onClick)="replaceLabel.emit(d.nodo)" />
         <p-button type="button" [label]="batchLabel" icon="pi pi-print" size="small" severity="secondary" [outlined]="true"
           (onClick)="batchLabels.emit(d.nodo)" />
         <p-button type="button" [label]="ui.EDIT" icon="pi pi-pencil" size="small" severity="secondary" [text]="true"
@@ -113,11 +115,10 @@
                     [attr.aria-label]="ui.VIEW_STOCK + ' ' + row.location.codigo" [title]="ui.VIEW_STOCK">
                     <i class="pi pi-box" aria-hidden="true"></i>
                   </a>
-                  <a class="icon-link" routerLink="/catalogos/ubicaciones"
-                    [queryParams]="{ bodegaId: row.location.bodegaId, id: row.location.id }"
-                    [attr.aria-label]="ui.OPEN_LOCATIONS + ' ' + row.location.codigo" [title]="ui.OPEN_LOCATIONS">
-                    <i class="pi pi-external-link" aria-hidden="true"></i>
-                  </a>
+<p-button type="button" icon="pi pi-sync" [text]="true" [rounded]="true" severity="secondary"
+                    [ariaLabel]="row.replaceAria" (onClick)="replaceLocation.emit(row.location)" />
+                  <p-button type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
+                    [ariaLabel]="row.editAria" (onClick)="editLocation.emit(row.location)" />
                 </div>
               </td>
             </tr>

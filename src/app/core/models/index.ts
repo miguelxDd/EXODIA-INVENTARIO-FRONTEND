@@ -1,7 +1,10 @@
 export { LoteResponse, ActualizarLoteRequest } from './lote.model';
 export { ApiResponse, PaginaResponse } from './api-response.model';
 export { BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest, SucursalBodega } from './bodega.model';
-export { UbicacionResponse, CrearUbicacionRequest, ActualizarUbicacionRequest } from './ubicacion.model';
+export {
+  UbicacionResponse, CrearUbicacionRequest, ActualizarUbicacionRequest, NodoPorCrear, VistaPreviaUbicacion, BuscarUbicacionesFiltros,
+  LabelOwner, ReplaceReason, ReemplazarEtiquetaRequest, EtiquetaReemplazo, EtiquetasBodega,
+} from './ubicacion.model';
 export * from './unidad.model';
 export * from './presentacion.model';
 export { ConversionUnidadResponse, CrearConversionUnidadRequest, ActualizarConversionUnidadRequest } from './conversion-unidad.model';
@@ -55,3 +58,4 @@ export * from './api-error.model';
 export * from './notificaciones.model';
 export * from './respaldo.model';
 export * from './maximo-minimo.model';
+export * from './warehouse-setup.model';

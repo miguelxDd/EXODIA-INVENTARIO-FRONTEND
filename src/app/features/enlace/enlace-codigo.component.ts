@@ -15,7 +15,7 @@ type LinkState =
   | { readonly status: 'opening'; readonly destination: ScanDestination }
   | { readonly status: 'foreign'; readonly companyId: number | null }
   | { readonly status: 'not-found' }
-  | { readonly status: 'failed' };
+  | { readonly status: 'failed'; readonly message?: string };
 
 const UI = SCAN_UI.LINK;
 
@@ -91,10 +91,11 @@ export class EnlaceCodigoComponent {
     }
   });
   readonly hint = computed(() => {
-    switch (this.state().status) {
+    const state = this.state();
+    switch (state.status) {
       case 'foreign': return UI.FOREIGN_HINT;
       case 'not-found': return UI.NOT_FOUND_HINT(this.code());
-      default: return UI.FAILED_HINT;
+      default: return state.status === 'failed' && state.message ? state.message : UI.FAILED_HINT;
     }
   });
 
@@ -128,7 +129,7 @@ export class EnlaceCodigoComponent {
         map((companyId): LinkState => ({ status: 'foreign', companyId })))
       : this.resolution.resolve(code).pipe(map((outcome): LinkState => outcome.status === 'resolved'
         ? { status: 'opening', destination: outcome.destination }
-        : { status: outcome.status }));
+        : outcome.status === 'failed' ? { status: 'failed', message: outcome.message } : { status: 'not-found' }));
     return result.pipe(startWith(searching));
   }
 }

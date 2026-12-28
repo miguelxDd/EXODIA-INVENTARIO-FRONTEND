@@ -10,9 +10,9 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { ESTRUCTURA_UI, LOCATION_TYPE_OPTIONS, STRUCTURE_TYPE_LABELS, ZONE_TYPE_OPTIONS } from '@core/constants';
+import { ESTRUCTURA_UI, LOCATIONS_UI, STRUCTURE_TYPE_LABELS } from '@core/constants';
 import { GeneracionEstructuraResponse, GenerarEstructuraRequest, NodeType, NodoResponse } from '@core/models';
-import { StructureService } from '@core/services';
+import { StructureService, WarehouseSetupService, typeOptions } from '@core/services';
 import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
@@ -116,11 +116,11 @@ function newLevel(tipo: NodeType): LevelForm {
                 <p-inputnumber inputId="gen-loc-digits" formControlName="digitos" [useGrouping]="false" [min]="1" [max]="6" placeholder="2" />
               </app-form-field>
               <app-form-field [label]="ui.LOCATION_TYPE" for="gen-loc-type">
-                <p-select inputId="gen-loc-type" formControlName="tipoUbicacion" [options]="locationTypes" optionLabel="label" optionValue="value"
+                <p-select inputId="gen-loc-type" formControlName="tipoUbicacion" [options]="locationTypes()" optionLabel="label" optionValue="value"
                   [showClear]="true" appendTo="body" />
               </app-form-field>
               <app-form-field [label]="ui.ZONE_TYPE" for="gen-loc-zone">
-                <p-select inputId="gen-loc-zone" formControlName="tipoZona" [options]="zoneTypes" optionLabel="label" optionValue="value"
+                <p-select inputId="gen-loc-zone" formControlName="tipoZona" [options]="zoneTypes()" optionLabel="label" optionValue="value"
                   [showClear]="true" appendTo="body" />
               </app-form-field>
               <app-form-field [label]="ui.ENVIRONMENT" for="gen-loc-env">
@@ -199,8 +199,9 @@ export class StructureGeneratorDialogComponent {
 
   readonly ui = UI;
   readonly maxLevels = MAX_GENERATION_LEVELS;
-  readonly locationTypes = LOCATION_TYPE_OPTIONS;
-  readonly zoneTypes = ZONE_TYPE_OPTIONS;
+  private readonly setup = inject(WarehouseSetupService);
+  readonly locationTypes = computed(() => typeOptions(this.setup.setup()?.tiposUbicacion, null, LOCATIONS_UI.FORM.INACTIVE_TYPE));
+  readonly zoneTypes = computed(() => typeOptions(this.setup.setup()?.tiposZona, null, LOCATIONS_UI.FORM.INACTIVE_TYPE));
 
   readonly parentNode = signal<NodoResponse | null>(null);
   readonly busy = signal<'simulate' | 'generate' | null>(null);
@@ -256,6 +257,7 @@ export class StructureGeneratorDialogComponent {
   });
 
   constructor() {
+    this.setup.ensure();
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
     effect(() => {
       if (this.visible()) untracked(() => this.open());

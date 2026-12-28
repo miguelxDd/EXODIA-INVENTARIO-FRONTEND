@@ -721,7 +721,7 @@ export class LayoutComponent {
     if (outcome.status === 'not-found') {
       this.messages.add({ key: 'scan', severity: 'info', summary: SCAN_UI.NOT_RECOGNIZED_SUMMARY, detail: SCAN_UI.NOT_RECOGNIZED(outcome.code), life: 5000 });
     } else if (outcome.status === 'failed') {
-      this.messages.add({ key: 'scan', severity: 'warn', summary: SCAN_UI.FAILED_SUMMARY, detail: SCAN_UI.FAILED(outcome.code), life: 6000 });
+      this.messages.add({ key: 'scan', severity: 'warn', summary: SCAN_UI.FAILED_SUMMARY, detail: outcome.message ?? SCAN_UI.FAILED(outcome.code), life: 6000 });
     }
   }
 

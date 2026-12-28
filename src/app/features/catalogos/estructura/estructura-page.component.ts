@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -10,23 +10,35 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
+import { TabsModule } from 'primeng/tabs';
 import { ToastModule } from 'primeng/toast';
 import { TreeTableModule, TreeTableNodeExpandEvent, TreeTableNodeCollapseEvent, TreeTableNodeSelectEvent } from 'primeng/treetable';
-import { ESTRUCTURA_UI } from '@core/constants';
-import { BodegaResponse, GeneracionEstructuraResponse, LabelSource, NodoArbolResponse, NodoResponse, UbicacionResponse } from '@core/models';
-import { BodegaService, EtiquetaService, StructureService } from '@core/services';
+import { ESTRUCTURA_UI, LOCATIONS_UI } from '@core/constants';
+import { BodegaResponse, GeneracionEstructuraResponse, LabelOwner, LabelSource, NodoArbolResponse, NodoResponse, UbicacionResponse } from '@core/models';
+import { BodegaService, EtiquetaService, StructureService, UbicacionService, WarehouseCacheService } from '@core/services';
+import { LocationFormDialogComponent } from '../ubicaciones/location-form-dialog.component';
+import { LocationListComponent } from '../ubicaciones/location-list.component';
+import { ReplaceLabelDialogComponent } from '../ubicaciones/replace-label-dialog.component';
+import { WarehouseLabelsDialogComponent } from '../ubicaciones/warehouse-labels-dialog.component';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { allowedChildTypes } from '@core/utils/structure-hierarchy';
 import { StructureTreeNode, buildTreeNodes, findNode, findTreeNode, initialExpansion, pathTo } from '@core/utils/structure-tree';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { StructureBatchLabelsDialogComponent } from './structure-batch-labels-dialog.component';
 import { StructureGeneratorDialogComponent } from './structure-generator-dialog.component';
-import { StructureLocationDialogComponent } from './structure-location-dialog.component';
 import { StructureNodeDetailComponent } from './structure-node-detail.component';
 import { StructureNodeDialogComponent } from './structure-node-dialog.component';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 
 const UI = ESTRUCTURA_UI;
+
+type View = 'estructura' | 'ubicaciones';
+
+interface LabelTarget {
+  readonly owner: LabelOwner;
+  readonly id: number;
+  readonly code: string;
+}
 
 const positiveId = (value: string | null): number | null => {
   const n = Number(value);
@@ -40,7 +52,8 @@ const positiveId = (value: string | null): number | null => {
   imports: [
     ReactiveFormsModule, FormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TagModule, ToastModule, TreeTableModule, LabelPreviewDialogComponent, StructureBatchLabelsDialogComponent,
-    StructureGeneratorDialogComponent, StructureLocationDialogComponent, StructureNodeDetailComponent, StructureNodeDialogComponent,
+    StructureGeneratorDialogComponent, StructureNodeDetailComponent, StructureNodeDialogComponent, RouterLink, TabsModule,
+    LocationFormDialogComponent, LocationListComponent, ReplaceLabelDialogComponent, WarehouseLabelsDialogComponent,
   ],
   template: `
     <p-toast />
@@ -48,23 +61,30 @@ const positiveId = (value: string | null): number | null => {
 
     <div class="page-header">
       <div>
-        <h1>{{ ui.TITLE }}</h1>
-        <p>{{ ui.SUBTITLE }}</p>
+        <h1>{{ pageUi.TITLE }}</h1>
+        <p>{{ pageUi.SUBTITLE }}</p>
       </div>
       <div class="header-actions">
-        <p-button type="button" [label]="ui.GENERATE" icon="pi pi-sitemap" severity="secondary" [outlined]="true"
-          [disabled]="!bodegaId()" (onClick)="generatorVisible.set(true)" />
-        <p-button type="button" [label]="ui.NEW_ROOT" icon="pi pi-plus" [disabled]="!bodegaId()" (onClick)="openRootDialog()" />
+        <p-button type="button" [label]="pageUi.LABEL_WAREHOUSE" icon="pi pi-print" severity="secondary" [outlined]="true"
+          [disabled]="!warehouse()" (onClick)="allLabelsVisible.set(true)" />
+        @if (view() === 'estructura') {
+          <p-button type="button" [label]="ui.GENERATE" icon="pi pi-sitemap" severity="secondary" [outlined]="true"
+            [disabled]="!bodegaId()" (onClick)="generatorVisible.set(true)" />
+          <p-button type="button" [label]="ui.NEW_ROOT" icon="pi pi-plus" severity="secondary" [outlined]="true"
+            [disabled]="!bodegaId()" (onClick)="openRootDialog()" />
+        }
+        <p-button type="button" [label]="pageUi.NEW" icon="pi pi-map-marker" [disabled]="!bodegaId()" (onClick)="openNewLocation(null)" />
       </div>
     </div>
 
     <div class="page-toolbar">
       <p-select [options]="warehouseOptions()" [formControl]="bodegaControl" optionLabel="label" filterBy="label" optionValue="id" [filter]="warehouses().length > 8"
         [placeholder]="ui.WAREHOUSE_PLACEHOLDER" [ariaLabel]="ui.WAREHOUSE_ARIA" [loading]="warehousesLoading()" />
-      <div class="check">
+      <div class="check" [hidden]="view() !== 'estructura'">
         <p-checkbox inputId="show-inactive" [ngModel]="includeInactive()" (ngModelChange)="toggleInactive($event)" [binary]="true" [disabled]="!bodegaId()" />
         <label for="show-inactive">{{ ui.SHOW_INACTIVE }}</label>
       </div>
+      <a class="config-link" routerLink="/catalogos/configuracion" [queryParams]="{ seccion: 'types' }">{{ pageUi.CONFIGURE_TYPES }}</a>
     </div>
 
     @if (warehousesError()) {
@@ -72,7 +92,19 @@ const positiveId = (value: string | null): number | null => {
     } @else if (!bodegaId()) {
       <p-message severity="info" [text]="ui.SELECT_WAREHOUSE" />
     } @else {
-      <div class="layout">
+      <p-tabs [value]="view()" (valueChange)="showView($any($event))">
+        <p-tablist>
+          <p-tab value="estructura">{{ pageUi.VIEWS.STRUCTURE }}</p-tab>
+          <p-tab value="ubicaciones">{{ pageUi.VIEWS.LOCATIONS }}</p-tab>
+        </p-tablist>
+      </p-tabs>
+
+      @if (view() === 'ubicaciones') {
+        <app-location-list [bodegaId]="bodegaId()!" [focusId]="focusId()" [refreshToken]="refreshToken()"
+          [active]="!dialogOpen()" (edit)="openEdit($event)" (label)="openLocationLabel($event)" (replace)="openReplaceLocation($event)"
+          (deactivate)="confirmDeactivateLocation($event)" (openWarehouse)="openScannedLocation($event)" (openNode)="openScannedNode($event)" />
+      }
+      <div class="layout" [hidden]="view() !== 'estructura'">
         <section class="tree-pane surface-panel" [attr.aria-label]="ui.TREE_ARIA">
           @if (loading()) {
             <div class="loading-center"><p-progress-spinner strokeWidth="3" /></div>
@@ -115,7 +147,8 @@ const positiveId = (value: string | null): number | null => {
           }
           @if (selectedId(); as id) {
             <app-structure-node-detail [nodeId]="id" [refreshToken]="refreshToken()"
-              (select)="selectNode($event)" (clearSelection)="clearSelection()" (addChild)="openChildDialog($event)" (addLocation)="openLocationDialog($event)"
+              (select)="selectNode($event)" (clearSelection)="clearSelection()" (addChild)="openChildDialog($event)" (addLocation)="openNewLocation($event.id)" (editLocation)="openEdit($event)" (replaceLabel)="openReplaceNode($event)"
+              (replaceLocation)="openReplaceLocation($event)"
               (edit)="openEditDialog($event)" (deactivate)="confirmDeactivate($event)" (label)="openNodeLabel($event)"
               (batchLabels)="openBatchLabels($event)" (locationLabel)="openLocationLabel($event)" />
           } @else if (!loading() && tree().length) {
@@ -131,7 +164,17 @@ const positiveId = (value: string | null): number | null => {
       <app-structure-generator-dialog [(visible)]="generatorVisible" [bodegaId]="warehouseId" [initialParent]="generatorParent()"
         (generated)="onGenerated($event)" />
     }
-    <app-structure-location-dialog [(visible)]="locationDialogVisible" [node]="dialogParent()" (saved)="onLocationSaved($event)" />
+    @if (locationForm(); as target) {
+      <app-location-form-dialog [bodegaId]="bodegaId()!" [location]="target.location" [presetNodeId]="target.nodeId"
+        (saved)="onLocationSaved($event)" (closed)="locationForm.set(null)" />
+    }
+    @if (replaceTarget(); as target) {
+      <app-replace-label-dialog [owner]="target.owner" [ownerId]="target.id" [code]="target.code" (replaced)="refresh()"
+        (print)="printReplaced(target)" (closed)="replaceTarget.set(null)" />
+    }
+    @if (allLabelsVisible() && warehouse(); as current) {
+      <app-warehouse-labels-dialog [warehouse]="current" (closed)="allLabelsVisible.set(false)" />
+    }
     <app-structure-batch-labels-dialog [(visible)]="batchVisible" [root]="batchRoot()" />
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
   `,
@@ -147,6 +190,9 @@ const positiveId = (value: string | null): number | null => {
     }
     .code-cell { display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
     .count-col { width: 6.5rem; text-align: right; }
+    .layout[hidden], .check[hidden] { display: none; }
+    .config-link { margin-left: auto; }
+    p-tabs { display: block; margin-bottom: 1rem; }
   `,
 })
 export class EstructuraPageComponent implements OnInit {
@@ -160,7 +206,16 @@ export class EstructuraPageComponent implements OnInit {
   private readonly messages = inject(MessageService);
   private expandedIds = new Set<number>();
 
+  private readonly locations = inject(UbicacionService);
+  private readonly warehouseCache = inject(WarehouseCacheService);
+
   readonly ui = UI;
+  readonly pageUi = LOCATIONS_UI;
+  readonly view = signal<View>('estructura');
+  readonly focusId = signal<number | null>(null);
+  readonly locationForm = signal<{ location: UbicacionResponse | null; nodeId: number | null } | null>(null);
+  readonly replaceTarget = signal<LabelTarget | null>(null);
+  readonly allLabelsVisible = signal(false);
 
   readonly bodegaControl = new FormControl<number | null>(null);
   readonly bodegaId = signal<number | null>(null);
@@ -182,13 +237,15 @@ export class EstructuraPageComponent implements OnInit {
     const id = this.selectedId();
     return id ? findTreeNode(this.nodes(), id) : null;
   });
+  readonly warehouse = computed(() => this.warehouses().find(w => w.id === this.bodegaId()) ?? null);
+  // While a dialog is open the list must not claim the scanner.
+  readonly dialogOpen = computed(() => !!this.locationForm() || !!this.replaceTarget() || this.allLabelsVisible() || this.labelVisible());
   readonly selectedNode = computed(() => {
     const id = this.selectedId();
     return id ? findNode(this.tree(), id) : null;
   });
 
   readonly nodeDialogVisible = signal(false);
-  readonly locationDialogVisible = signal(false);
   readonly generatorVisible = signal(false);
   readonly batchVisible = signal(false);
   readonly labelVisible = signal(false);
@@ -217,6 +274,8 @@ export class EstructuraPageComponent implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const warehouse = positiveId(params.get('bodegaId'));
       const node = positiveId(params.get('nodoId'));
+      this.view.set(params.get('vista') === 'ubicaciones' ? 'ubicaciones' : 'estructura');
+      this.focusId.set(positiveId(params.get('id')));
       this.selectedId.set(node);
       this.selectionMissing.set(false);
       if (!warehouse && node) {
@@ -291,9 +350,62 @@ export class EstructuraPageComponent implements OnInit {
     this.nodeDialogVisible.set(true);
   }
 
-  openLocationDialog(node: NodoResponse): void {
-    this.dialogParent.set(node);
-    this.locationDialogVisible.set(true);
+  showView(view: View): void {
+    this.navigate({ vista: view === 'ubicaciones' ? view : null, id: null });
+  }
+
+  openNewLocation(nodeId: number | null): void {
+    this.locationForm.set({ location: null, nodeId });
+  }
+
+  openEdit(location: UbicacionResponse): void {
+    this.locationForm.set({ location, nodeId: null });
+  }
+
+  openReplaceNode(node: NodoResponse): void {
+    this.replaceTarget.set({ owner: 'nodos', id: node.id, code: node.codigo });
+  }
+
+  openReplaceLocation(location: UbicacionResponse): void {
+    this.replaceTarget.set({ owner: 'ubicaciones', id: location.id, code: location.codigo });
+  }
+
+  printReplaced(target: LabelTarget): void {
+    this.replaceTarget.set(null);
+    const nodes = target.owner === 'nodos';
+    this.labelTitle.set(nodes ? UI.LABELS.NODE_TITLE(target.code) : UI.DETAIL.LABEL_LOCATION(target.code));
+    this.labelSource.set(nodes ? this.labels.nodo(target.id, `nodo-${target.code}`) : this.labels.ubicacion(target.id, `ubicacion-${target.code}`));
+    this.labelVisible.set(true);
+  }
+
+  openScannedLocation({ bodegaId, ubicacionId }: { bodegaId: number; ubicacionId: number }): void {
+    this.navigate({ bodegaId, nodoId: null, id: ubicacionId });
+  }
+
+  openScannedNode({ bodegaId, nodeId }: { bodegaId: number | null; nodeId: number }): void {
+    this.navigate({ bodegaId: bodegaId ?? this.bodegaId(), nodoId: nodeId, vista: null, id: null });
+  }
+
+  confirmDeactivateLocation(location: UbicacionResponse): void {
+    const copy = LOCATIONS_UI.DEACTIVATE;
+    this.confirmation.confirm({
+      header: copy.HEADER(location.codigo),
+      message: copy.MESSAGE,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: copy.ACCEPT,
+      rejectLabel: copy.REJECT,
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.locations.desactivar(location.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => {
+          this.toast('success', copy.DONE(location.codigo));
+          this.navigate({ id: null });
+          this.refreshLocations();
+        },
+        error: (err: unknown) => this.messages.add({
+          severity: 'error', summary: copy.HEADER(location.codigo), detail: codedErrorMessage(err, copy.ERROR),
+        }),
+      }),
+    });
   }
 
   openNodeLabel(node: NodoResponse): void {
@@ -333,13 +445,19 @@ export class EstructuraPageComponent implements OnInit {
     this.refresh();
   }
 
-  onLocationSaved(location: UbicacionResponse): void {
-    this.toast('success', UI.LOCATION_DIALOG.CREATED(location.codigo));
-    this.refresh();
+  onLocationSaved({ message }: { location: UbicacionResponse; message: string }): void {
+    this.locationForm.set(null);
+    this.toast('success', message);
+    this.refreshLocations();
   }
 
   onGenerated(result: GeneracionEstructuraResponse): void {
     this.toast('success', UI.GENERATOR.DONE_TOAST(result.creados));
+    this.refresh();
+  }
+
+  private refreshLocations(): void {
+    this.warehouseCache.ensureLocations([this.bodegaId()], true);
     this.refresh();
   }
 
@@ -371,11 +489,11 @@ export class EstructuraPageComponent implements OnInit {
     this.nodes.set(buildTreeNodes(this.tree(), this.expandedIds));
   }
 
-  private navigate(queryParams: Record<string, number | null>): void {
+  private navigate(queryParams: Record<string, number | string | null>): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   private toast(severity: 'success' | 'error', detail: string): void {
-    this.messages.add({ severity, summary: UI.TITLE, detail });
+    this.messages.add({ severity, summary: LOCATIONS_UI.TITLE, detail });
   }
 }

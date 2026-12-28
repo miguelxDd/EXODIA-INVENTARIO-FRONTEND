@@ -19,26 +19,6 @@ export const SYMBOLOGY_OPTIONS: { label: string; value: LabelSymbology }[] = [
   { label: 'Código QR', value: 'QR' },
 ];
 
-export const ZONE_TYPE_OPTIONS: { label: string; value: string }[] = [
-  { label: 'General', value: 'GENERAL' },
-  { label: 'Picking', value: 'PICKING' },
-  { label: 'Reserva', value: 'RESERVA' },
-  { label: 'Cuarentena', value: 'CUARENTENA' },
-  { label: 'Devoluciones', value: 'DEVOLUCIONES' },
-  { label: 'Recibo', value: 'RECIBO' },
-  { label: 'Despacho', value: 'DESPACHO' },
-  { label: 'Merma', value: 'MERMA' },
-  { label: 'Bulk / A granel', value: 'BULK' },
-];
-
-export const LOCATION_TYPE_OPTIONS: { label: string; value: string }[] = [
-  { label: 'General', value: 'GENERAL' },
-  { label: 'Standby', value: 'STANDBY' },
-  { label: 'Temporal', value: 'TEMPORAL' },
-  { label: 'Recepción', value: 'RECEPCION' },
-  { label: 'Producción', value: 'PRODUCCION' },
-];
-
 export const ESTRUCTURA_UI = {
   TITLE: 'Estructura de bodega',
   SUBTITLE: 'Zonas, pasillos, estantes y niveles con su código y su etiqueta',
@@ -81,7 +61,6 @@ export const ESTRUCTURA_UI = {
     NO_LOCATIONS: 'No hay ubicaciones en este nodo.',
     LOCATIONS_ERROR: 'No se pudieron cargar las ubicaciones del nodo. Reintenta.',
     LOCATION_COLUMNS: { LOCATION: 'Ubicación', CONTAINERS: 'Contenedores', PRODUCTS: 'Productos' },
-    OPEN_LOCATIONS: 'Abrir en Ubicaciones',
     EDIT: 'Editar',
     DEACTIVATE: 'Desactivar',
     ADD_CHILD: 'Agregar hijo',
@@ -127,24 +106,6 @@ export const ESTRUCTURA_UI = {
     DONE: (code: string) => `El nodo ${code} quedó desactivado.`,
     BLOCKED: 'No se puede desactivar: tiene hijos, ubicaciones o existencias activas. Vacíalo primero.',
     ERROR: 'No se pudo desactivar el nodo. Intenta de nuevo.',
-  },
-
-  LOCATION_DIALOG: {
-    TITLE: (code: string) => `Nueva ubicación en ${code}`,
-    POSITION: 'Posición',
-    POSITION_HELP: 'Se agrega al código del nodo: en Z01-P03-E02-N4, «01» da Z01-P03-E02-N4-01.',
-    CODE: 'Código propio',
-    CODE_HELP: 'Opcional: si lo escribes sustituye al código generado con la posición.',
-    NAME: 'Nombre',
-    BARCODE: 'Código de barras o QR',
-    TYPE: 'Tipo de ubicación',
-    ZONE_TYPE: 'Tipo de zona',
-    ENVIRONMENT: 'Ambiente',
-    NEED_ONE: 'Indica la posición o un código propio.',
-    CREATE: 'Crear ubicación',
-    CREATED: (code: string) => `La ubicación ${code} se creó correctamente.`,
-    ERROR: 'No se pudo crear la ubicación. Revisa los datos e intenta de nuevo.',
-    CODE_CONFLICT: 'Ya existe una ubicación con ese código o código de barras. Cambia la posición o el código.',
   },
 
   GENERATOR: {
@@ -210,7 +171,7 @@ export const ESTRUCTURA_UI = {
   LOCATION_PICKER: {
     NODE: 'Nodo de la estructura',
     PLACEHOLDER: 'Sin nodo (ruta en texto)',
-    EMPTY: 'La bodega no tiene nodos activos. Crea la estructura en Almacenes > Estructura.',
+    EMPTY: 'La bodega no tiene nodos activos. Créalos en Almacenes > Estructura y ubicaciones.',
     HELP: 'Elige el nodo del que cuelga la ubicación; zona, pasillo, estante y nivel se derivan de él.',
     LOADING: 'Cargando nodos…',
     LOAD_ERROR: 'No se pudieron cargar los nodos de la bodega.',

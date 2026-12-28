@@ -21,7 +21,6 @@ export const INVENTORY_SETTINGS_UI = {
     OPTIONS: [
       { value: 'FEFO', label: 'FEFO: primero lo que vence antes', help: 'Recomendada si manejas productos con vencimiento.' },
       { value: 'FIFO', label: 'FIFO: primero lo que entró antes', help: 'Sale la mercadería más antigua, venza cuando venza.' },
-      { value: 'MANUAL', label: 'Manual: elegir contenedor en cada salida', help: 'Todavía no disponible: Ventas no permite indicar el contenedor y el despacho fallaría.' },
     ],
     MANUAL_ACTIVE: 'La empresa tiene la política manual: los despachos de Ventas fallan. Elige FEFO o FIFO y guarda.',
   },

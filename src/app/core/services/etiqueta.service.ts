@@ -1,7 +1,10 @@
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
-import { EtiquetaLoteRequest, LabelSource, LabelSymbology, LabelTemplate, LabelTemplateChoice } from '@core/models';
+import {
+  EtiquetaLoteRequest, EtiquetaReemplazo, EtiquetasBodega, LabelOwner, LabelSource, LabelSymbology, LabelTemplate, LabelTemplateChoice,
+  ReemplazarEtiquetaRequest,
+} from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 type LabelKind = 'bodegas' | 'contenedores' | 'lotes' | 'ubicaciones' | 'nodos';
@@ -32,6 +35,22 @@ export class EtiquetaService extends BaseApiService {
     return this.http
       .post(this.url(`${API.ETIQUETAS}/lotes/zpl`), request, { responseType: 'text' })
       .pipe(map(zpl => new Blob([zpl], { type: 'text/plain' })));
+  }
+
+  warehouseCount(bodegaId: number): Observable<EtiquetasBodega> {
+    return this.get<EtiquetasBodega>(`${API.ETIQUETAS}/bodegas/${bodegaId}/todas`);
+  }
+
+  warehouseZpl(bodegaId: number, simbologia: LabelSymbology, incluirNodos: boolean, incluirUbicaciones: boolean): Observable<Blob> {
+    return this.getBlob(`${API.ETIQUETAS}/bodegas/${bodegaId}/todas/zpl`, { simbologia, incluirNodos, incluirUbicaciones });
+  }
+
+  replace(owner: LabelOwner, id: number, request: ReemplazarEtiquetaRequest, idempotencyKey: string): Observable<EtiquetaReemplazo> {
+    return this.postCommand<EtiquetaReemplazo>(`${API.ETIQUETAS}/${owner}/${id}/reemplazar`, request, idempotencyKey);
+  }
+
+  history(owner: LabelOwner, id: number): Observable<EtiquetaReemplazo[]> {
+    return this.get<EtiquetaReemplazo[]>(`${API.ETIQUETAS}/${owner}/${id}/historial`);
   }
 
   private source(kind: LabelKind, id: number, fileName: string, symbologies: readonly LabelSymbology[]): LabelSource {

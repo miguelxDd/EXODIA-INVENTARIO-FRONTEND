@@ -31,7 +31,7 @@ export type ScanSource = 'laser' | 'camera';
 export type ScanOutcome =
   | { readonly status: 'resolved'; readonly code: string; readonly destination: ScanDestination }
   | { readonly status: 'not-found'; readonly code: string }
-  | { readonly status: 'failed'; readonly code: string };
+  | { readonly status: 'failed'; readonly code: string; readonly message?: string };
 
 export type ScanScopeVerdict = 'handled' | 'pass';
 export type ScanFeedbackSeverity = 'success' | 'info' | 'warn' | 'error';

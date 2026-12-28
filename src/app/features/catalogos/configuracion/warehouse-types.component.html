@@ -1,0 +1,74 @@
+@if (loadError()) {
+  <div role="alert">
+    <p-message severity="error" [text]="loadError()!" />
+    <p-button type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+  </div>
+} @else if (!saved()) {
+  <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
+} @else {
+  <div class="stack" [formGroup]="form">
+    <div aria-live="polite">
+      @if (notice(); as message) { <p-message [severity]="message.severity" [text]="message.text" /> }
+    </div>
+
+    <section [attr.aria-label]="ui.RULES_HEADING">
+      <h2>{{ ui.RULES_HEADING }}</h2>
+      <div class="rule">
+        <label for="zone-priority">{{ ui.PRIORITY }}</label>
+        <p-select inputId="zone-priority" formControlName="prioridadZona" [options]="priorities" optionLabel="label" optionValue="value"
+          appendTo="body" />
+        <small class="field-hint">{{ ui.PRIORITY_HELP }}</small>
+      </div>
+      <div class="switch-row">
+        <p-toggleswitch inputId="must-set-apart" formControlName="mermaExigeApartar" />
+        <div>
+          <label for="must-set-apart">{{ ui.MUST_SET_APART }}</label>
+          <small class="field-hint">{{ ui.MUST_SET_APART_HELP }}</small>
+        </div>
+      </div>
+    </section>
+
+    @for (group of groups(); track group.key) {
+      <section [formArrayName]="group.key" [attr.aria-label]="group.heading">
+        <h2>{{ group.heading }}</h2>
+        <p class="field-hint">{{ group.help }}</p>
+        <ul class="types">
+          @for (type of group.types; track type.codigo; let i = $index) {
+            <li class="type" [formGroupName]="i">
+              <div class="type-head">
+                <p-toggleswitch [inputId]="group.key + '-' + type.codigo" formControlName="activo" [ariaLabel]="ui.ACTIVE_ARIA(type.nombreSistema)" />
+                <label [for]="group.key + '-' + type.codigo">{{ type.nombreSistema }}</label>
+                @if (type.retirado) { <p-tag [value]="ui.RETIRED" severity="secondary" /> }
+              </div>
+              <div class="type-fields">
+                <label class="field">
+                  <span>{{ ui.NAME }}</span>
+                  <input pInputText formControlName="nombre" maxlength="60" [placeholder]="type.nombreSistema" [attr.aria-label]="ui.NAME_ARIA(type.nombreSistema)" />
+                </label>
+                <label class="field order">
+                  <span>{{ ui.ORDER }}</span>
+                  <p-inputNumber formControlName="orden" [useGrouping]="false" [min]="0" [max]="999" [inputStyle]="{ width: '100%' }" [ariaLabel]="ui.ORDER_ARIA(type.nombreSistema)" />
+                </label>
+              </div>
+              <div class="effect">
+                <p>{{ type.efecto }}</p>
+                @if (type.motivoFijo && !type.retirado) { <p class="field-hint">{{ type.motivoFijo }}</p> }
+                <div class="tags">
+                  <p-tag [value]="type.despacha ? ui.SELLS : ui.NOT_SELLS" [severity]="type.despacha ? 'success' : 'warn'" />
+                  <p-tag [value]="type.reserva ? ui.RESERVES : ui.NOT_RESERVES" [severity]="type.reserva ? 'success' : 'warn'" />
+                  @if (type.exigeMotivo) { <p-tag [value]="ui.NEEDS_REASON" severity="info" /> }
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <div class="form-actions form-actions--sticky">
+      @if (pending()) { <span class="field-hint" role="status">{{ ui.PENDING }}</span> }
+      <p-button type="button" [label]="ui.DISCARD" severity="secondary" [text]="true" [disabled]="!pending() || saving()" (onClick)="discard()" />
+      <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!pending()" (onClick)="save()" />
+    </div>
+  </div>
+}
