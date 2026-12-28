@@ -55,6 +55,13 @@ export const PROMOCIONES_UI = {
     DAYS_LABEL: 'Días de reserva',
     DAYS_HINT: 'Días que una venta confirmada aparta la mercadería, de 1 a 90. Al vencer, las existencias quedan libres para otras ventas; se pueden volver a apartar desde el detalle.',
     DAYS_REQUIRED: 'Escribe los días de reserva, de 1 a 90.',
+    NUMBERING_LABEL: 'Numeración de las ventas',
+    NUMBERING: [{ value: 'EMPRESA', label: 'Por empresa' }, { value: 'SUCURSAL', label: 'Por sucursal' }],
+    NUMBERING_HINT: {
+      EMPRESA: 'Una sola secuencia para toda la empresa. Ejemplo: VE-000001.',
+      SUCURSAL: 'Cada sucursal lleva su secuencia, con su código por delante. Ejemplo: S002-VE-000001.',
+    },
+    NUMBERING_NOTE: 'Solo cambia las ventas nuevas: las ya creadas conservan su número.',
     LOADING: 'Cargando la configuración…',
     LOAD_ERROR: 'No se pudo cargar la configuración de Ventas. Reintenta antes de cambiarla.',
     SAVE: 'Guardar configuración',

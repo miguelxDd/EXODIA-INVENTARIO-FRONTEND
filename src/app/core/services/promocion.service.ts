@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  ConfiguracionVentas, Promocion, PromocionRequest, PromocionesFiltros, SimulacionPromocion,
+  ConfiguracionVentas, NumeracionVentas, Promocion, PromocionRequest, PromocionesFiltros, SimulacionPromocion,
   SimulacionPromocionRequest, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -45,7 +45,9 @@ export class PromocionService extends BaseApiService {
     return this.get<ConfiguracionVentas>(`${API.VENTAS}/configuracion`);
   }
 
-  guardarConfiguracion(descuentoMaximo: number | null, diasReserva: number): Observable<ConfiguracionVentas> {
-    return this.put<ConfiguracionVentas>(`${API.VENTAS}/configuracion`, { descuentoMaximo, diasReserva });
+  guardarConfiguracion(
+    descuentoMaximo: number | null, diasReserva: number, numeracion: NumeracionVentas,
+  ): Observable<ConfiguracionVentas> {
+    return this.put<ConfiguracionVentas>(`${API.VENTAS}/configuracion`, { descuentoMaximo, diasReserva, numeracion });
   }
 }

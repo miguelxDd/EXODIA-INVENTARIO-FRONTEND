@@ -9,6 +9,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
@@ -17,7 +18,7 @@ import { debounceTime } from 'rxjs';
 import {
   PROMOCIONES_UI, PROMOCION_SITUACION_LABELS, PROMOCION_SITUACION_SEVERITY, PROMOCION_TIPO_LABELS, VENTAS_UI,
 } from '@core/constants';
-import { Promocion, TipoPromocion } from '@core/models';
+import { NumeracionVentas, Promocion, TipoPromocion } from '@core/models';
 import { PromocionService, SessionService } from '@core/services';
 import { UiError, serverDetail } from '../ventas/venta-utils';
 
@@ -28,7 +29,7 @@ const PAGE_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [
-    ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, TableModule,
+    ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, SelectButtonModule, TableModule,
     TagModule, ToastModule, TooltipModule, DatePipe,
   ],
   template: `
@@ -117,6 +118,12 @@ const PAGE_SIZE = 20;
                 <small class="muted" id="pr-days-hint">{{ limitUi.DAYS_HINT }}</small>
                 @if (days.invalid && days.touched) { <small class="field-error" role="alert">{{ limitUi.DAYS_REQUIRED }}</small> }
               </div>
+              <div class="form-field">
+                <span class="field-label" id="pr-numbering">{{ limitUi.NUMBERING_LABEL }}</span>
+                <p-selectButton [options]="numberingOptions" [formControl]="numbering" optionLabel="label" optionValue="value"
+                  [allowEmpty]="false" ariaLabelledBy="pr-numbering" />
+                <small class="muted" role="status">{{ limitUi.NUMBERING_HINT[numbering.value] }} {{ limitUi.NUMBERING_NOTE }}</small>
+              </div>
             </div>
             <div><p-button [label]="limitUi.SAVE" icon="pi pi-check" severity="secondary" [loading]="savingConfig()" (onClick)="saveConfig()" /></div>
           }
@@ -161,6 +168,8 @@ export class PromocionesListPageComponent {
   readonly type = new FormControl<TipoPromocion | null>(null);
   readonly limit = new FormControl<number | null>(null);
   readonly days = new FormControl<number | null>(null, Validators.required);
+  readonly numbering = new FormControl<NumeracionVentas>('EMPRESA', { nonNullable: true });
+  readonly numberingOptions = [...PROMOCIONES_UI.LIMIT.NUMBERING];
   readonly configState = signal<'loading' | 'failed' | 'ready'>('loading');
   readonly savingConfig = signal(false);
 
@@ -176,6 +185,7 @@ export class PromocionesListPageComponent {
       next: config => {
         this.limit.setValue(config.descuentoMaximo);
         this.days.setValue(config.diasReserva);
+        this.numbering.setValue(config.numeracion ?? 'EMPRESA');
         this.configState.set('ready');
       },
       error: () => this.configState.set('failed'),
@@ -226,7 +236,7 @@ export class PromocionesListPageComponent {
     const days = this.days.value;
     if (days === null) return;
     this.savingConfig.set(true);
-    this.promociones.guardarConfiguracion(this.limit.value, days).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.promociones.guardarConfiguracion(this.limit.value, days, this.numbering.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.savingConfig.set(false); this.toast.add({ severity: 'success', summary: this.limitUi.SAVED }); },
       error: (err: UiError) => {
         this.savingConfig.set(false);

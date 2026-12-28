@@ -6,7 +6,8 @@ import { SessionService } from '../session.service';
 import { ScanResolver } from './scan-resolver';
 
 const PURCHASE_ORDER_PATTERN = /^OC-\d{3,}$/i;
-const SALE_PATTERN = /^VE-\d{3,}$/i;
+// With numbering per branch the number carries the branch code in front.
+const SALE_PATTERN = /^(S\d+-)?VE-\d{3,}$/i;
 const GENERATION_CODE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The QR printed on a DTE points to the MH query page with the generation code in `codGen`.

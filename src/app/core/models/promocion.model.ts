@@ -50,7 +50,10 @@ export interface SimulacionPromocionRequest {
 
 export type SimulacionPromocion = CalculoVenta;
 
+export type NumeracionVentas = 'EMPRESA' | 'SUCURSAL';
+
 export interface ConfiguracionVentas {
+  numeracion: NumeracionVentas;
   descuentoMaximo: number | null;
   puedeAutorizar: boolean;
   diasReserva: number;
