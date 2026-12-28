@@ -22,11 +22,12 @@
   [formControl]="viewControl" [ariaLabel]="ui.VIEWS_ARIA" />
 
 <div class="page-toolbar">
-  <p-select [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" [filter]="true" filterBy="label"
-    optionValue="id" [placeholder]="ui.FILTER_BODEGA" [showClear]="true" [ariaLabel]="ui.FILTER_BODEGA" (onChange)="filter()" />
+  <p-multiselect class="filter-warehouse" [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" [filter]="true"
+    filterBy="label" optionValue="id" [placeholder]="ui.FILTER_BODEGA" [showClear]="true" [maxSelectedLabels]="1"
+    [selectedItemsLabel]="ui.WAREHOUSES_SELECTED" [ariaLabel]="ui.FILTER_BODEGA" (onChange)="filter()" (onClear)="filter()" />
   @if (catalogReadable) {
     <div class="filter-product">
-      <app-producto-picker [formControl]="productoControl" />
+      <app-producto-picker [formControl]="productoControl" [placeholder]="ui.ADD_PRODUCT" />
     </div>
   }
   @if (view() === 'containers') {
@@ -44,6 +45,18 @@
   }
 </div>
 
+@if (productIds().length) {
+  <ul class="chosen-products" [attr.aria-label]="ui.CHOSEN_PRODUCTS">
+    @for (id of productIds(); track id) {
+      <li>
+        <app-producto-label [id]="id" />
+        <p-button type="button" icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary" size="small"
+          [ariaLabel]="ui.REMOVE_PRODUCT($index + 1)" (onClick)="removeProduct(id)" />
+      </li>
+    }
+  </ul>
+}
+
 @if (error() && view() === 'containers') {
   <app-load-error [message]="error()!" (retry)="retry()" />
 }
@@ -52,7 +65,7 @@
 }
 
 @if (view() === 'products') {
-  <app-stock-by-product [bodegaId]="bodegaId()" [productoId]="productId()" [unitNames]="unitNames()" />
+  <app-stock-by-product [bodegaIds]="bodegaIds()" [productoIds]="productIds()" [unitNames]="unitNames()" />
 } @else if (!error()) {
 
 <div class="total" role="status">

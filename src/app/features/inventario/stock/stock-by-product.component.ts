@@ -1,4 +1,4 @@
-// Uso: <app-stock-by-product [bodegaId]="bodegaId" [productoId]="productoId" [unitNames]="nombres" />
+// Uso: <app-stock-by-product [bodegaIds]="bodegas" [productoIds]="productos" [unitNames]="nombres" />
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
@@ -57,8 +57,8 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 export class StockByProductComponent {
   private readonly stock = inject(StockService);
 
-  readonly bodegaId = input<number | null>(null);
-  readonly productoId = input<number | null>(null);
+  readonly bodegaIds = input<readonly number[]>([]);
+  readonly productoIds = input<readonly number[]>([]);
   readonly unitNames = input<ReadonlyMap<number, string>>(new Map());
 
   protected readonly ui = INVENTARIO_UI.STOCK;
@@ -80,7 +80,7 @@ export class StockByProductComponent {
       switchMap(() => {
         this.loading.set(true);
         this.error.set(null);
-        return this.stock.stockAgrupado(this.bodegaId() ?? undefined, this.productoId() ?? undefined).pipe(catchError((err: unknown) => {
+        return this.stock.stockAgrupado(this.bodegaIds(), this.productoIds()).pipe(catchError((err: unknown) => {
           this.error.set(inventarioErrorMessage(err, INVENTARIO_UI.STOCK.BY_PRODUCT_ERROR));
           return of([]);
         }));
@@ -91,8 +91,8 @@ export class StockByProductComponent {
       this.loading.set(false);
     });
     effect(() => {
-      this.bodegaId();
-      this.productoId();
+      this.bodegaIds();
+      this.productoIds();
       untracked(() => this.load());
     });
   }

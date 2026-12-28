@@ -17,6 +17,7 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { MessageModule } from 'primeng/message';
 import { ButtonModule } from 'primeng/button';
 import { INVENTARIO_UI, MOVEMENT_UI, SYMBOLOGY_OPTIONS, UI_MESSAGES, RESERVATIONS_UI, CONVERSION_UI } from '@core/constants';
@@ -61,7 +62,7 @@ const LABEL_LIMIT = 500;
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [LoadErrorComponent, ConvertContainerDialogComponent, SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
+  imports: [LoadErrorComponent, ConvertContainerDialogComponent, SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MultiSelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
 })
@@ -119,8 +120,10 @@ export class StockPageComponent implements OnInit {
   readonly ubicacionControl = new FormControl<number | null>(null);
   readonly loteControl = new FormControl('', { nonNullable: true });
   readonly proveedorControl = new FormControl<number | null>(null);
-  readonly bodegaId = signal<number | null>(null);
-  readonly productId = signal<number | null>(null);
+  readonly bodegaIds = signal<readonly number[]>([]);
+  readonly productIds = signal<readonly number[]>([]);
+  // The location filter only makes sense inside one warehouse.
+  readonly bodegaId = computed(() => (this.bodegaIds().length === 1 ? this.bodegaIds()[0] : null));
   readonly unitNames = signal<ReadonlyMap<number, string>>(new Map());
   private readonly total = signal<TotalStockResponse | null>(null);
   readonly totalFailed = signal(false);
@@ -154,7 +157,7 @@ export class StockPageComponent implements OnInit {
   readonly catalogReadable = inject(SessionService).canReadCatalog();
   private readonly requests = new Subject<number>();
   readonly productoControl = new FormControl<number | null>(null);
-  readonly bodegaControl = new FormControl<number | null>(null);
+  readonly bodegaControl = new FormControl<number[]>([], { nonNullable: true });
   readonly codigoBarrasControl = new FormControl('', { nonNullable: true });
 
   constructor() {
@@ -185,7 +188,15 @@ export class StockPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.filter());
+    // The picker only adds: the chosen products are listed under the filters.
+    this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
+      if (id == null) return;
+      this.productoControl.setValue(null, { emitEvent: false });
+      if (!this.productIds().includes(id)) {
+        this.productIds.update(ids => [...ids, id]);
+        this.filter();
+      }
+    });
     this.warehouses.loadBodegas();
     this.settings.settings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: settings => this.alertDays.set(settings.diasAlertaVencimiento),
@@ -200,8 +211,8 @@ export class StockPageComponent implements OnInit {
     });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
-      this.productoControl.setValue(this.numberParam(params.get('productoId')), { emitEvent: false });
-      this.bodegaControl.setValue(this.numberParam(params.get('bodegaId')), { emitEvent: false });
+      this.productIds.set(this.numberParams(params.getAll('productoId')));
+      this.bodegaControl.setValue(this.numberParams(params.getAll('bodegaId')), { emitEvent: false });
       this.codigoBarrasControl.setValue(params.get('codigoBarras') ?? '', { emitEvent: false });
       this.filter();
     });
@@ -218,9 +229,13 @@ export class StockPageComponent implements OnInit {
     this.filter();
   }
 
-  private numberParam(value: string | null): number | null {
-    const parsed = Number(value);
-    return value && Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  removeProduct(id: number): void {
+    this.productIds.update(ids => ids.filter(chosen => chosen !== id));
+    this.filter();
+  }
+
+  private numberParams(values: string[]): number[] {
+    return values.map(Number).filter(id => Number.isInteger(id) && id > 0);
   }
 
   cargar(pagina = 0): void {
@@ -229,10 +244,9 @@ export class StockPageComponent implements OnInit {
 
   /** A new filter shows other rows, so what was selected no longer applies. */
   filter(): void {
-    const bodegaId = this.bodegaControl.value;
-    if (bodegaId !== this.bodegaId()) this.ubicacionControl.setValue(null);
-    this.bodegaId.set(bodegaId);
-    this.productId.set(this.productoControl.value);
+    const previous = this.bodegaId();
+    this.bodegaIds.set(this.bodegaControl.value ?? []);
+    if (previous !== this.bodegaId()) this.ubicacionControl.setValue(null);
     this.selection.set([]);
     this.cargar();
     this.loadTotal();
@@ -342,8 +356,8 @@ export class StockPageComponent implements OnInit {
 
   private filters() {
     return {
-      bodegaId: this.bodegaControl.value ?? undefined,
-      productoId: this.productoControl.value ?? undefined,
+      bodegaIds: this.bodegaIds().length ? this.bodegaIds() : undefined,
+      productoIds: this.productIds().length ? this.productIds() : undefined,
       codigoBarras: this.codigoBarrasControl.value.trim() || undefined,
       ubicacionId: this.ubicacionControl.value ?? undefined,
       numeroLote: this.loteControl.value.trim() || undefined,
@@ -354,7 +368,7 @@ export class StockPageComponent implements OnInit {
   private page(pagina: number) {
     const filters = this.filters();
     return this.expiring()
-      ? this.stockService.proximosAVencer(filters.bodegaId).pipe(map(list => expiringPage(list, filters, pagina, PAGE_SIZE)))
+      ? this.stockService.proximosAVencer(this.bodegaId() ?? undefined).pipe(map(list => expiringPage(list, filters, pagina, PAGE_SIZE)))
       : this.stockService.stockConsolidado({ ...filters, pagina, tamanio: PAGE_SIZE });
   }
 

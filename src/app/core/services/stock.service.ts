@@ -7,6 +7,8 @@ import { BaseApiService } from './base-api.service';
 export interface StockConsolidadoFiltros {
   bodegaId?: number;
   productoId?: number;
+  bodegaIds?: readonly number[];
+  productoIds?: readonly number[];
   proveedorId?: number;
   codigoBarras?: string;
   numeroLote?: string;
@@ -30,8 +32,8 @@ export class StockService extends BaseApiService {
     return this.get<TotalStockResponse>(`${API.STOCK}/consolidado/total`, { ...filtros });
   }
 
-  stockAgrupado(bodegaId?: number, productoId?: number): Observable<ProductoBodegaStockResponse[]> {
-    return this.get<ProductoBodegaStockResponse[]>(`${API.STOCK}/agrupado`, { bodegaId, productoId });
+  stockAgrupado(bodegaIds?: readonly number[], productoIds?: readonly number[]): Observable<ProductoBodegaStockResponse[]> {
+    return this.get<ProductoBodegaStockResponse[]>(`${API.STOCK}/agrupado`, { bodegaIds, productoIds });
   }
 
   // Expired containers come too; the window is the company's expiry alert.

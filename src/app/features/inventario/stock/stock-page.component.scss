@@ -7,3 +7,7 @@
 .views { display: block; margin-bottom: 0.75rem; }
 .filter-location { min-width: min(16rem, 100%); }
 .total { min-height: 1.25rem; margin-bottom: 0.5rem; color: var(--p-text-muted-color); }
+.filter-warehouse { min-width: min(14rem, 100%); max-width: 100%; }
+.chosen-products { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.chosen-products li { display: flex; align-items: center; gap: 0.25rem; max-width: 100%; padding: 0.15rem 0.25rem 0.15rem 0.75rem;
+  border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); }
