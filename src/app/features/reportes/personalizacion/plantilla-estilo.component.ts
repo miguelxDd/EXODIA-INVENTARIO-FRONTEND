@@ -25,7 +25,7 @@ const NO_BRAND_COLOR = '#4b5563';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, InputTextModule, SelectButtonModule, PlantillaOrigenComponent],
   templateUrl: './plantilla-estilo.component.html',
-  styleUrl: './plantilla-estilo.component.scss',
+  styleUrls: ['./plantilla-estilo.component.scss', './plantilla-estilo-miniatura.scss'],
 })
 export class PlantillaEstiloComponent {
   readonly views = input.required<TemplateViews>();
