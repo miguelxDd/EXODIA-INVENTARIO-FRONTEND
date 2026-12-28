@@ -7,7 +7,6 @@ export {
 } from './ubicacion.model';
 export * from './unidad.model';
 export * from './presentacion.model';
-export { ConversionUnidadResponse, CrearConversionUnidadRequest, ActualizarConversionUnidadRequest } from './conversion-unidad.model';
 export { ContenedorStockResponse, ProductoBodegaStockResponse, TotalStockResponse } from './stock.model';
 export { OperacionResponse } from './operacion.model';
 export {
@@ -62,3 +61,4 @@ export * from './warehouse-setup.model';
 export * from './document-filters.model';
 export * from './conciliacion.model';
 export * from './salida-venta.model';
+export * from './conversion-inventario.model';

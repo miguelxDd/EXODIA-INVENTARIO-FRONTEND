@@ -137,6 +137,9 @@
 <p-menu #actionsMenu [model]="rowActions()" [popup]="true" appendTo="body" />
 }
 
+@if (converting(); as target) {
+  <app-convert-container-dialog [row]="target" (converted)="onConverted($event)" (closed)="converting.set(null)" />
+}
 @if (moving(); as target) {
   <app-move-container-dialog [row]="target.row" (moved)="onMoved($event)" (closed)="moving.set(null)" />
 }

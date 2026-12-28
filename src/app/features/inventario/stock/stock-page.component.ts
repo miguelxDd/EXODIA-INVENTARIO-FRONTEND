@@ -19,7 +19,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
 import { ButtonModule } from 'primeng/button';
-import { INVENTARIO_UI, MOVEMENT_UI, SYMBOLOGY_OPTIONS, UI_MESSAGES, RESERVATIONS_UI } from '@core/constants';
+import { INVENTARIO_UI, MOVEMENT_UI, SYMBOLOGY_OPTIONS, UI_MESSAGES, RESERVATIONS_UI, CONVERSION_UI } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -28,6 +28,7 @@ import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventari
 import { downloadBlob } from '@shared/utils/download-blob';
 import { BulkMoveDialogComponent } from '../movimientos/bulk-move-dialog.component';
 import { MoveContainerDialogComponent } from '../movimientos/move-container-dialog.component';
+import { ConvertContainerDialogComponent } from '../movimientos/convert-container-dialog.component';
 import { isMovable } from '../movimientos/movement-rules';
 import { StockService, EtiquetaService, MovimientoService, SessionService, UnidadService, WarehouseCacheService } from '@core/services';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
@@ -55,7 +56,7 @@ const LABEL_LIMIT = 500;
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
+  imports: [ConvertContainerDialogComponent, SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
 })
@@ -84,6 +85,7 @@ export class StockPageComponent implements OnInit {
   readonly symbologies = SYMBOLOGY_OPTIONS;
   readonly selection = signal<StockRow[]>([]);
   readonly rowActions = signal<MenuItem[]>([]);
+  readonly converting = signal<ContenedorStockResponse | null>(null);
   // `null` row: the container is chosen with the reader inside the dialog.
   readonly moving = signal<{ row: ContenedorStockResponse | null } | null>(null);
   readonly bulkRows = signal<ContenedorStockResponse[] | null>(null);
@@ -240,10 +242,19 @@ export class StockPageComponent implements OnInit {
       ...((row.cantidadReservada ?? 0) > 0
         ? [{ label: RESERVATIONS_UI.VIEW_FROM_STOCK, icon: 'pi pi-lock', command: () => this.openReservations(row) }]
         : []),
+      ...(this.catalogReadable
+        ? [{ label: CONVERSION_UI.ACTION, icon: 'pi pi-clone', disabled: !!blocked, title: blocked,
+          command: () => this.converting.set(row) }]
+        : []),
       { label: MOVEMENT_UI.KARDEX, icon: 'pi pi-list', command: () => this.openKardex(row) },
       { label: this.labelUi.ACTION, icon: 'pi pi-tag', command: () => this.openLabel(row) },
     ]);
     menu.toggle(event);
+  }
+
+  onConverted(message: string): void {
+    this.converting.set(null);
+    this.done(message);
   }
 
   onMoved(code: string): void {

@@ -77,3 +77,18 @@ export const MOVEMENT_UI = {
   LABELS_LIMIT: 'Un archivo admite hasta 500 etiquetas. Quita parte de la selección.',
   KARDEX_OF_CONTAINER: (code: string) => `Mostrando el kardex del contenedor ${code}.`,
 } as const;
+
+export const CONVERSION_UI = {
+  ACTION: 'Convertir de unidad',
+  TITLE: (code: string) => `Convertir ${code}`,
+  HELP: 'Cambia la unidad de todo o parte del contenedor. Si conviertes solo una parte, el resultado sale en un contenedor nuevo.',
+  UNIT: 'Unidad de destino',
+  QUANTITY: 'Cantidad a convertir',
+  AVAILABLE: (quantity: number, unit: string) => `El contenedor tiene ${quantity} ${unit}.`,
+  COMMENTS: 'Comentarios',
+  SUBMIT: 'Convertir',
+  CANCEL: 'Cancelar',
+  UNITS_ERROR: 'No se pudieron cargar las unidades. Cierra y vuelve a intentar.',
+  ERROR: 'No se pudo convertir. Comprueba que las dos unidades midan lo mismo y que la cantidad no supere la del contenedor.',
+  DONE: (code: string, quantity: number, unit: string) => `Quedaron ${quantity} ${unit} en el contenedor ${code}.`,
+} as const;

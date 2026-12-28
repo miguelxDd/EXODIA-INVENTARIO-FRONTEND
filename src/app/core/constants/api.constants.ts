@@ -10,7 +10,6 @@ export const API = {
   UNIDADES: '/api/v1/unidades',
   UNIDADES_ESTANDAR: '/api/v1/unidades-estandar',
   LOTES: '/api/v1/lotes',
-  CONVERSIONES_UNIDAD: '/api/v1/conversiones-unidad',
 
   STOCK: '/api/v1/inventario/stock',
   KARDEX: '/api/v1/inventario/kardex',

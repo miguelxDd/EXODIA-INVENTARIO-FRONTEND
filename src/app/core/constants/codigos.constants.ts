@@ -15,3 +15,16 @@ export const CODE_SETTINGS_UI = {
   SAVE_ERROR: 'No se pudo guardar. El interruptor volvió a su valor anterior; inténtalo de nuevo.',
   RETRY: 'Reintentar',
 } as const;
+
+export const LABEL_RANGE_UI = {
+  SECTION: 'Etiquetas preimpresas',
+  HELP: 'Reserva códigos nuevos y descarga su archivo ZPL para pegarlos antes de recibir. Al recibir, escanea la etiqueta en «Más datos» de la línea.',
+  QUANTITY: 'Cuántos códigos',
+  QUANTITY_HINT: 'Entre 1 y 500.',
+  SYMBOLOGY: 'Tipo de código',
+  RESERVE: 'Reservar y descargar ZPL',
+  DONE: (from: string, to: string) => `Se reservaron los códigos de ${from} a ${to}. El archivo ZPL se descargó.`,
+  AGAIN: 'Volver a descargar',
+  ERROR: 'No se pudieron reservar los códigos. Intenta de nuevo.',
+  FILE: (from: string, to: string) => `etiquetas-${from}-${to}.zpl`,
+} as const;

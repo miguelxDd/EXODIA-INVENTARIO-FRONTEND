@@ -12,7 +12,6 @@ export { WarehouseSetupService, TypeOption, typeOptions } from './warehouse-setu
 export { MermaService } from './merma.service';
 export { UnidadService } from './unidad.service';
 export { PresentacionService } from './presentacion.service';
-export { ConversionUnidadService } from './conversion-unidad.service';
 export { StockService, type StockConsolidadoFiltros } from './stock.service';
 export { KardexService, type KardexFiltros } from './kardex.service';
 export { RecepcionService } from './recepcion.service';

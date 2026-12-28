@@ -45,3 +45,4 @@ export * from './locations.constants';
 export * from './merma.constants';
 export * from './documentos.constants';
 export * from './reservas.constants';
+export { LABEL_RANGE_UI } from './codigos.constants';

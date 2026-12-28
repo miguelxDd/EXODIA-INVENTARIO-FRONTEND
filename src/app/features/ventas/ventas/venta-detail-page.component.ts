@@ -26,6 +26,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
+import { VentaIssueComponent } from './venta-issue.component';
 import { UiError, serverDetail } from './venta-utils';
 import { forbiddenText } from '@core/utils/api-error';
 
@@ -36,7 +37,7 @@ import { forbiddenText } from '@core/utils/api-error';
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
-    VentaPreviewDialogComponent,
+    VentaPreviewDialogComponent, VentaIssueComponent,
   ],
   template: `
     <p-toast />
@@ -186,6 +187,8 @@ import { forbiddenText } from '@core/utils/api-error';
           <small class="muted">{{ promoUi.BACKUP_DONE }}</small>
         }
 
+        @if (showIssue()) { <app-venta-issue aria-labelledby="ve-det-issue" [saleId]="s.id" [warehouseId]="s.bodegaId" /> }
+
         <section aria-labelledby="ve-det-fiscal">
           <h2 id="ve-det-fiscal">{{ ui.FISCAL_TITLE }}</h2>
           @if (s.codigoGeneracion || s.estadoDte) {
@@ -279,6 +282,10 @@ export class VentaDetailPageComponent {
   readonly actionNotice = signal<string | null>(null);
   readonly justInvoiced = signal(false);
   readonly previewing = signal(false);
+  readonly showIssue = computed(() => {
+    const state = this.sale()?.estado;
+    return (state === 'DESPACHADA' || state === 'FACTURADA') && this.session.can('inventario');
+  });
   readonly canPreview = computed(() => {
     const state = this.sale()?.estado;
     return state !== 'FACTURADA' && state !== 'ANULADA';

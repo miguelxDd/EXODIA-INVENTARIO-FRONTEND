@@ -1,3 +1,4 @@
+import { RangoEtiquetasRequest, RangoEtiquetasResponse } from '@core/models';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
@@ -17,6 +18,11 @@ const LOGISTIC_GS1: LabelTemplateChoice = { value: 'logistica-gs1', symbologies:
 
 @Injectable({ providedIn: 'root' })
 export class EtiquetaService extends BaseApiService {
+  /** New codes to print before the goods arrive; the same key returns the same ones. */
+  reservarRango(request: RangoEtiquetasRequest, idempotencyKey: string): Observable<RangoEtiquetasResponse> {
+    return this.postCommand<RangoEtiquetasResponse>(`${API.ETIQUETAS}/rangos`, request, idempotencyKey);
+  }
+
   contenedor(id: number, fileName: string, productId?: number | null): LabelSource {
     return { ...this.source('contenedores', id, fileName, ARTICLE), templates: [LOT_GS1, LOGISTIC_GS1], productId };
   }

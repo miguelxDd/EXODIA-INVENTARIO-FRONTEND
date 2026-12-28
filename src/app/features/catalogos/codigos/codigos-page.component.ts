@@ -11,11 +11,12 @@ import { InventoryCodeSettings, InventorySettingsService } from '@core/services/
 import { SessionService } from '@core/services/session.service';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { PreprintedLabelsComponent } from './preprinted-labels.component';
 
 @Component({
   selector: 'app-codigos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, ToggleSwitchModule, FormSectionComponent],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, ToggleSwitchModule, FormSectionComponent, PreprintedLabelsComponent],
   template: `
     <div class="page-header">
       <div>
@@ -53,6 +54,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
             <small class="field-hint">{{ ui.PREFIX_ADMIN }}</small>
           }
         </app-form-section>
+        <app-preprinted-labels />
       </div>
     }
   `,
