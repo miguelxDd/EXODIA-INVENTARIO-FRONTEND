@@ -24,6 +24,7 @@ import { ActualizarBodegaRequest, BodegaResponse, CrearBodegaRequest, LabelSourc
 import { readApiError } from '@core/utils/api-error';
 import { warehouseBranchName } from '@core/utils/warehouse-branch';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
+import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 
@@ -49,6 +50,7 @@ type BodegaForm = FormGroup<{
   email: FormControl<string>;
   contactoResponsable: FormControl<string>;
   horarioOperacion: FormControl<string>;
+  ubicacionStandbyId: FormControl<number | null>;
 }>;
 
 type BodegaRow = BodegaResponse & {
@@ -80,7 +82,7 @@ const BODEGA_LIMITS = {
   selector: 'app-bodegas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, LabelPreviewDialogComponent,
+  imports: [DestinationLocationComponent, FormFieldComponent, FormSectionComponent, LabelPreviewDialogComponent,
     ReactiveFormsModule, TableModule, ButtonModule, ConfirmDialogModule, DialogModule,
     InputTextModule, InputNumberModule, SelectModule, CheckboxModule,
     ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
@@ -302,6 +304,14 @@ const BODEGA_LIMITS = {
               <p-inputnumber inputId="bodega-muelles" formControlName="muellesCarga" [min]="0" [maxFractionDigits]="0" [placeholder]="ui.PLACEHOLDERS.DOCKS" />
             </app-form-field>
           </div>
+          @if (editingId(); as id) {
+            <div class="form-grid">
+              <app-form-field class="span-full" [label]="ui.STANDBY" for="bodega-standby" [hint]="ui.STANDBY_HINT">
+                <app-destination-location inputId="bodega-standby" [control]="form.controls.ubicacionStandbyId" [bodegaId]="id"
+                  [label]="ui.STANDBY" [placeholder]="ui.STANDBY_PLACEHOLDER" [hint]="false" />
+              </app-form-field>
+            </div>
+          }
         </app-form-section>
       </form>
       <ng-template pTemplate="footer">
@@ -423,6 +433,7 @@ export class BodegasPageComponent implements OnInit {
     email: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BODEGA_LIMITS.EMAIL), Validators.email] }),
     contactoResponsable: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BODEGA_LIMITS.CONTACT)] }),
     horarioOperacion: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BODEGA_LIMITS.SCHEDULE)] }),
+    ubicacionStandbyId: new FormControl<number | null>(null),
   });
 
   readonly regimenOpciones = [...ALMACENES_UI.BODEGAS.TEMPERATURE_OPTIONS];
@@ -508,6 +519,7 @@ export class BodegasPageComponent implements OnInit {
       email: bodega.email ?? '',
       contactoResponsable: bodega.contactoResponsable ?? '',
       horarioOperacion: bodega.horarioOperacion ?? '',
+      ubicacionStandbyId: bodega.ubicacionStandbyId ?? null,
     });
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.dialogoVisible = true;
@@ -572,7 +584,7 @@ export class BodegasPageComponent implements OnInit {
       esProductoTerminado: false, esConsignacion: false,
       regimenTemperatura: '', tipoOperacion: '',
       capacidadAreaM2: null, capacidadVolumenM3: null, capacidadPesoKg: null, muellesCarga: null,
-      telefono: '', email: '', contactoResponsable: '', horarioOperacion: '',
+      telefono: '', email: '', contactoResponsable: '', horarioOperacion: '', ubicacionStandbyId: null,
     });
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.form.markAsPristine();
@@ -681,6 +693,7 @@ export class BodegasPageComponent implements OnInit {
   private buildUpdateRequest(): ActualizarBodegaRequest {
     const v = this.form.getRawValue();
     return {
+      ubicacionStandbyId: v.ubicacionStandbyId ?? undefined,
       sucursalId: this.changedBranch(),
       nombre: v.nombre.trim(),
       direccion: this.opt(v.direccion), ciudad: this.opt(v.ciudad), pais: this.opt(v.pais),

@@ -89,4 +89,5 @@ export interface ActualizarBodegaRequest {
   horarioOperacion?: string;
   regimenTemperatura?: string;
   tipoOperacion?: string;
+  ubicacionStandbyId?: number;
 }
