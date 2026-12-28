@@ -9,7 +9,15 @@ export type TipoDescuento = 'MONTO' | 'PORCENTAJE';
 
 export type VentasPagina<T> = CatalogoPagina<T>;
 
+export interface ReferenciaEstablecimiento {
+  id: number;
+  nombre: string;
+  codigo: string;
+}
+
 export interface VentaResumen {
+  sucursal?: ReferenciaEstablecimiento | null;
+  puntoVenta?: ReferenciaEstablecimiento | null;
   id: number;
   numero: string;
   clienteId: number;
@@ -146,6 +154,7 @@ export interface LineaVentaRequest {
 }
 
 export interface VentaRequest {
+  puntoVentaId?: number;
   clienteId: number;
   bodegaId: number;
   tipoDocumento: TipoDocumentoVenta;
@@ -156,6 +165,8 @@ export interface VentaRequest {
 }
 
 export interface VentasFiltros {
+  sucursalId?: number | null;
+  puntoVentaId?: number | null;
   estado?: EstadoVenta | null;
   reservaEstado?: ReservaEstadoVenta | null;
   clienteId?: number | null;

@@ -14,8 +14,9 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subscription, catchError, debounceTime, merge, of } from 'rxjs';
 import { TIPO_DOCUMENTO_LABELS, VENTAS_UI, VENTA_ESTADO_LABELS } from '@core/constants';
-import { EstadoVenta, ReservaEstadoVenta, VentaResumen } from '@core/models';
-import { SessionService, VentaService } from '@core/services';
+import { EstadoVenta, ReservaEstadoVenta, Sucursal, VentaResumen } from '@core/models';
+import { EstructuraEmpresaService, SessionService, VentaService } from '@core/services';
+import { establishmentName } from './registers';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
@@ -72,6 +73,14 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
         [placeholder]="ui.FILTER_FROM" [ariaLabel]="ui.FILTER_FROM" [maxDate]="to.value" />
       <p-datepicker [formControl]="to" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body"
         [placeholder]="ui.FILTER_TO" [ariaLabel]="ui.FILTER_TO" [minDate]="from.value" />
+      @if (branchOptions().length > 1) {
+        <p-select [options]="branchOptions()" [formControl]="branch" optionLabel="label" optionValue="id"
+          [placeholder]="place.ALL_BRANCHES" [showClear]="true" [ariaLabel]="place.BRANCH" appendTo="body" />
+      }
+      @if (hasRegisterFilter()) {
+        <p-select [options]="registerFilterOptions()" [formControl]="register" optionLabel="label" optionValue="id"
+          [placeholder]="place.ALL_REGISTERS" [showClear]="true" [ariaLabel]="place.REGISTER" appendTo="body" />
+      }
       <input pInputText type="search" [formControl]="number" [placeholder]="ui.FILTER_NUMBER_PLACEHOLDER"
         [attr.aria-label]="ui.FILTER_NUMBER" maxlength="20" class="number-filter" />
       @if (hasFilters()) {
@@ -79,6 +88,13 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
           (onClick)="clearFilters()" />
       }
     </div>
+
+    @if (branchesFailed()) {
+      <div class="note" role="alert">
+        <p-message severity="warn" [text]="place.FILTERS_ERROR" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBranches()" />
+      </div>
+    }
 
     @if (loadError()) {
       <div class="note" role="alert">
@@ -96,6 +112,7 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
           <th>{{ ui.COLUMNS.NUMBER }}</th>
           <th>{{ ui.COLUMNS.CUSTOMER }}</th>
           <th>{{ ui.COLUMNS.DATE }}</th>
+          <th>{{ place.COLUMN }}</th>
           <th>{{ ui.COLUMNS.DOCUMENT }}</th>
           <th>{{ ui.COLUMNS.STATE }}</th>
           <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
@@ -108,6 +125,13 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
           <td class="number"><strong>{{ row.numero }}</strong></td>
           <td class="customer"><app-tercero-label [id]="row.clienteId" /></td>
           <td>{{ row.fecha | isoDate }}</td>
+          <td class="place">
+            @if (row.sucursal || row.puntoVenta) {
+              <span>{{ row.branchName }}</span><small class="register">{{ row.registerName }}</small>
+            } @else {
+              <span class="unassigned">{{ place.UNASSIGNED }}</span>
+            }
+          </td>
           <td>{{ row.documento }}</td>
           <td class="state">
             <span class="tags">
@@ -125,7 +149,7 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="7" class="empty-msg">
+        <tr><td colspan="8" class="empty-msg">
           @if (!loadError()) {
             <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
           }
@@ -142,6 +166,8 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
     .actions-col { width: 4rem; text-align: right; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     .note { margin-bottom: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .register { display: block; color: var(--p-text-muted-color); }
+    .unassigned { color: var(--p-text-muted-color); }
     .tags { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
     @media (max-width: 40rem) {
       :host ::ng-deep .sales-table thead { display: none; }
@@ -151,6 +177,7 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
       :host ::ng-deep .sales-table tbody > tr > td { display: block; border: 0; padding: 0; }
       .customer { order: 1; flex-basis: 100%; }
       .state { order: -1; }
+      .place { order: 2; flex-basis: 100%; }
       .number { order: -2; }
       .actions-col { display: none !important; }
       .num { margin-left: auto; }
@@ -181,6 +208,27 @@ export class VentasListPageComponent {
   readonly from = new FormControl<Date | null>(null);
   readonly to = new FormControl<Date | null>(null);
   readonly number = new FormControl('', { nonNullable: true });
+  readonly branch = new FormControl<number | null>(null);
+  readonly register = new FormControl<number | null>(null);
+
+  readonly place = VENTAS_UI.ESTABLISHMENT;
+  private readonly estructura = inject(EstructuraEmpresaService);
+  private readonly branches = signal<readonly Sucursal[]>([]);
+  readonly branchesFailed = signal(false);
+  private readonly selectedBranch = signal<number | null>(null);
+  readonly branchOptions = computed(() => this.branches().map(branch => ({
+    id: branch.id,
+    label: branch.esCasaMatriz ? this.place.HEAD_OFFICE_OPTION(branch.nombre) : branch.nombre,
+  })));
+  // Inactive registers stay: their past sales must still be found.
+  readonly registerFilterOptions = computed(() => {
+    const chosen = this.selectedBranch();
+    return this.branches().filter(branch => chosen === null || branch.id === chosen)
+      .flatMap(branch => branch.puntosVenta.map(register => ({
+        id: register.id, label: this.place.REGISTER_OPTION(register.nombre, branch.nombre),
+      })));
+  });
+  readonly hasRegisterFilter = computed(() => this.branches().reduce((sum, b) => sum + b.puntosVenta.length, 0) > 1);
 
   readonly canUse = computed(() => this.session.can('ventas'));
   readonly items = signal<VentaResumen[]>([]);
@@ -194,6 +242,8 @@ export class VentasListPageComponent {
     ...sale,
     documento: TIPO_DOCUMENTO_LABELS[sale.tipoDocumento],
     badge: reservationBadge(sale),
+    branchName: establishmentName(sale.sucursal),
+    registerName: establishmentName(sale.puntoVenta),
   })));
 
   private request?: Subscription;
@@ -209,6 +259,24 @@ export class VentasListPageComponent {
     merge(this.state.valueChanges, this.reservation.valueChanges, this.customer.valueChanges, this.from.valueChanges, this.to.valueChanges)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.number.valueChanges.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    this.branch.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
+      this.selectedBranch.set(id);
+      // A register of another branch would leave the list empty.
+      if (!this.registerFilterOptions().some(option => option.id === this.register.value)) {
+        this.register.setValue(null, { emitEvent: false });
+      }
+      this.reload();
+    });
+    this.register.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    this.loadBranches();
+  }
+
+  loadBranches(): void {
+    this.branchesFailed.set(false);
+    this.estructura.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: branches => this.branches.set(branches),
+      error: () => this.branchesFailed.set(true),
+    });
   }
 
   onLazy(event: TableLazyLoadEvent): void {
@@ -218,7 +286,7 @@ export class VentasListPageComponent {
 
   reload(): void {
     this.hasFilters.set(this.state.value !== null || this.reservation.value !== null || this.customer.value !== null || this.from.value !== null
-      || this.to.value !== null || this.number.value.trim() !== '');
+      || this.to.value !== null || this.number.value.trim() !== '' || this.branch.value !== null || this.register.value !== null);
     this.first.set(0);
     this.load();
   }
@@ -230,6 +298,9 @@ export class VentasListPageComponent {
     this.from.setValue(null, { emitEvent: false });
     this.to.setValue(null, { emitEvent: false });
     this.number.setValue('', { emitEvent: false });
+    this.branch.setValue(null, { emitEvent: false });
+    this.register.setValue(null, { emitEvent: false });
+    this.selectedBranch.set(null);
     this.reload();
   }
 
@@ -241,6 +312,8 @@ export class VentasListPageComponent {
       estado: this.state.value,
       reservaEstado: this.reservation.value,
       clienteId: this.customer.value,
+      sucursalId: this.branch.value,
+      puntoVentaId: this.register.value,
       desde: this.from.value ? toIsoDate(this.from.value) : null,
       hasta: this.to.value ? toIsoDate(this.to.value) : null,
       q: this.number.value,

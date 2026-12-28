@@ -14,16 +14,16 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { catchError, debounceTime, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
+import { Subscription, catchError, debounceTime, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
 import { DISCOUNT_RULES, lineGross } from './discount';
 import { InputTextModule } from 'primeng/inputtext';
 import { PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { TagModule } from 'primeng/tag';
 import {
-  BodegaResponse, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
+  BodegaResponse, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, Sucursal, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
 } from '@core/models';
 import {
-  BodegaService, ProductScanScopeFactory, PromocionService, ScanHandlerService, ScanScopeService, VentaService,
+  BodegaService, EstructuraEmpresaService, ProductScanScopeFactory, PromocionService, ScanHandlerService, ScanScopeService, VentaService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -38,7 +38,9 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { LineIssue, lineIssues } from './line-checks';
 import { LotChoice, VentaLotePickerComponent } from './venta-lote-picker.component';
-import { forbiddenText } from '@core/utils/api-error';
+import { forbiddenText, readApiError } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { defaultRegister, registerOptions, ruleField } from './registers';
 import { Gs1Data } from '@core/utils/gs1';
 import { gs1Summary } from '@core/utils/gs1-summary';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
@@ -57,6 +59,7 @@ type LineForm = FormGroup<{
 }>;
 
 type SaleForm = FormGroup<{
+  puntoVentaId: FormControl<number | null>;
   clienteId: FormControl<number | null>;
   bodegaId: FormControl<number | null>;
   tipoDocumento: FormControl<TipoDocumentoVenta>;
@@ -144,7 +147,23 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
             <app-form-field [label]="ui.CUSTOMER" for="ve-cliente" [control]="form.controls.clienteId">
               <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" inputId="ve-cliente" />
             </app-form-field>
-            <app-form-field [label]="ui.WAREHOUSE" for="ve-bodega" [control]="form.controls.bodegaId">
+            @if (showRegister()) {
+              <app-form-field [label]="place.REGISTER" for="ve-caja" [control]="form.controls.puntoVentaId"
+                [error]="fieldErrors.of('puntoVentaId')" [hint]="place.REGISTER_HINT">
+                @if (registersFailed()) {
+                  <small class="field-error" role="alert">{{ place.REGISTERS_ERROR }}</small>
+                  <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadRegisters()" />
+                } @else if (fixedRegister(); as only) {
+                  <input pInputText id="ve-caja" class="unit" [value]="only.label" readonly />
+                } @else {
+                  <p-select inputId="ve-caja" [options]="registers()" formControlName="puntoVentaId" optionLabel="label" optionValue="id"
+                    optionDisabled="disabled" [filter]="registers().length > 8" filterBy="label" [placeholder]="place.REGISTER_PLACEHOLDER"
+                    appendTo="body" [loading]="registersLoading()" />
+                }
+              </app-form-field>
+            }
+            <app-form-field [label]="ui.WAREHOUSE" for="ve-bodega" [control]="form.controls.bodegaId"
+              [error]="fieldErrors.of('bodegaId')" [hint]="warehouseNotice()">
               @if (warehousesFailed()) {
                 <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
                 <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadWarehouses()" />
@@ -365,6 +384,7 @@ export class VentaFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
   private readonly bodegas = inject(BodegaService);
+  private readonly estructura = inject(EstructuraEmpresaService);
   private readonly promociones = inject(PromocionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -418,6 +438,7 @@ export class VentaFormPageComponent {
   readonly quickQuantity = new FormControl<number | null>(1);
 
   readonly form: SaleForm = new FormGroup({
+    puntoVentaId: new FormControl<number | null>(null),
     clienteId: new FormControl<number | null>(null, Validators.required),
     bodegaId: new FormControl<number | null>(null, Validators.required),
     tipoDocumento: new FormControl<TipoDocumentoVenta>('01', { nonNullable: true }),
@@ -428,6 +449,23 @@ export class VentaFormPageComponent {
   });
 
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
+
+  readonly place = VENTAS_UI.ESTABLISHMENT;
+  readonly fieldErrors = serverFieldErrors([this.form]);
+  private readonly branches = signal<readonly Sucursal[]>([]);
+  readonly registersLoading = signal(true);
+  readonly registersFailed = signal(false);
+  readonly warehouseNotice = signal<string | null>(null);
+  private readonly savedRegister = signal<number | null>(null);
+  readonly registers = computed(() => registerOptions(this.branches(), this.savedRegister()));
+  // With a single register there is nothing to choose.
+  readonly fixedRegister = computed(() => {
+    const options = this.registers();
+    return options.length === 1 && !options[0].disabled ? options[0] : null;
+  });
+  readonly showRegister = computed(() => this.registersLoading() || this.registersFailed() || this.registers().length > 0);
+  private warehouseBranch: number | undefined;
+  private warehouseRequest?: Subscription;
 
   private readonly value = toSignal(
     this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())),
@@ -528,6 +566,13 @@ export class VentaFormPageComponent {
   constructor() {
     this.scanScopes.bind(this.scanFactory.create((product, data) => this.addScanned(product, data)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
+    this.loadRegisters();
+    this.form.controls.puntoVentaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.warehouseNotice.set(null);
+      this.syncWarehouses();
+    });
+    this.form.controls.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(id => { if (id !== null) { this.warehouseNotice.set(null); } });
     this.promociones.configuracion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: config => this.maxDiscount.set(config.descuentoMaximo),
       error: () => undefined,
@@ -810,6 +855,7 @@ export class VentaFormPageComponent {
     this.submitted.set(true);
     this.saveError.set(null);
     this.problems.set([]);
+    this.fieldErrors.clear();
     this.form.markAllAsTouched();
     if (this.form.invalid || this.lines.length === 0) { focusFirstError(this.injector); return; }
     if (this.unitsNotReady()) { this.saveError.set(this.ui.UNIT_NOT_READY); return; }
@@ -855,7 +901,14 @@ export class VentaFormPageComponent {
     const problems = (err.error as { datos?: ProblemaVenta[] } | undefined)?.datos;
     this.problems.set(Array.isArray(problems) ? problems : []);
     const detail = serverDetail(err);
-    if (err.status === 409) {
+    const field = ruleField(readApiError(err).codigo);
+    const shown = field === 'bodegaId' || (field === 'puntoVentaId' && this.showRegister());
+    if (field && detail && shown) {
+      this.fieldErrors.show({ error: { errores: [{ campo: field, mensaje: detail }] } });
+      focusFirstError(this.injector);
+    } else if (field && detail) {
+      this.saveError.set(detail);
+    } else if (err.status === 409) {
       this.saveError.set(`${this.ui.CONFLICT_HINT}${detail ? ` (${detail})` : ''}`);
     } else if (err.status === 403) {
       this.saveError.set(forbiddenText(err, detail || this.common.FORBIDDEN_HINT));
@@ -871,6 +924,7 @@ export class VentaFormPageComponent {
     return {
       clienteId: v.clienteId!,
       bodegaId: v.bodegaId!,
+      ...(v.puntoVentaId !== null ? { puntoVentaId: v.puntoVentaId } : {}),
       tipoDocumento: v.tipoDocumento,
       fecha: toIsoDate(v.fecha!),
       observaciones: v.observaciones.trim() || null,
@@ -912,21 +966,68 @@ export class VentaFormPageComponent {
     this.form.patchValue({
       clienteId: sale.clienteId,
       bodegaId: sale.bodegaId,
+      puntoVentaId: sale.puntoVenta?.id ?? null,
       tipoDocumento: sale.tipoDocumento,
       fecha: fromIsoDate(sale.fecha),
       observaciones: sale.observaciones ?? '',
       cupon: sale.cupon ?? '',
     });
     this.filling = false;
+    this.savedRegister.set(sale.puntoVenta?.id ?? null);
+    this.syncWarehouses();
     this.lines.controls.forEach(line => this.prepare(line));
   }
 
+  protected loadRegisters(): void {
+    this.registersFailed.set(false);
+    this.registersLoading.set(true);
+    // Inactive ones too, to name the register a saved draft still points to.
+    this.estructura.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: branches => {
+        this.branches.set(branches);
+        this.registersLoading.set(false);
+        const control = this.form.controls.puntoVentaId;
+        if (this.saleId === null && control.value === null) { control.setValue(defaultRegister(branches)); }
+        this.syncWarehouses();
+      },
+      error: () => { this.registersFailed.set(true); this.registersLoading.set(false); },
+    });
+  }
+
+  private chosenBranch(): Sucursal | undefined {
+    const id = this.form.controls.puntoVentaId.value;
+    return this.branches().find(branch => branch.puntosVenta.some(register => register.id === id));
+  }
+
+  // Only a company with several branches restricts the warehouses.
+  private branchFilter(): number | undefined {
+    return this.branches().filter(branch => branch.activa).length > 1 ? this.chosenBranch()?.id : undefined;
+  }
+
+  private syncWarehouses(): void {
+    if (this.branchFilter() !== this.warehouseBranch) { this.loadWarehouses(); }
+  }
+
   protected loadWarehouses(): void {
+    const branchId = this.branchFilter();
+    this.warehouseBranch = branchId;
+    this.warehouseRequest?.unsubscribe();
     this.warehousesFailed.set(false);
     this.warehousesLoading.set(true);
-    this.bodegas.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: list => { this.warehouses.set(list); this.warehousesLoading.set(false); },
+    this.warehouseRequest = this.bodegas.listar(branchId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.warehouses.set(list);
+        this.warehousesLoading.set(false);
+        if (branchId !== undefined) { this.dropForeignWarehouse(list); }
+      },
       error: () => { this.warehousesFailed.set(true); this.warehousesLoading.set(false); },
     });
+  }
+
+  private dropForeignWarehouse(allowed: readonly BodegaResponse[]): void {
+    const control = this.form.controls.bodegaId;
+    if (control.value === null || allowed.some(warehouse => warehouse.id === control.value)) return;
+    control.setValue(null);
+    this.warehouseNotice.set(this.place.WAREHOUSE_CLEARED(this.chosenBranch()?.nombre ?? ''));
   }
 }

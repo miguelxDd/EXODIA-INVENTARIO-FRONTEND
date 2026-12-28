@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
-import { SessionService } from '@core/services';
+import { EstructuraEmpresaService, SessionService } from '@core/services';
 import { VentaService } from '@core/services/venta.service';
+import { branch } from './registers.spec';
 import { VentasListPageComponent } from './ventas-list-page.component';
 
 describe('VentasListPageComponent', () => {
@@ -14,6 +15,7 @@ describe('VentasListPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ numero: 'VE-000010' }) } } },
         { provide: VentaService, useValue: { listar: () => of({ contenido: [{ id: 10, numero: 'VE-000010' }], total: 1 }) } },
         { provide: SessionService, useValue: { can: () => true } },
+        { provide: EstructuraEmpresaService, useValue: { list: () => of([]) } },
       ],
     });
     TestBed.overrideComponent(VentasListPageComponent, { set: { template: '', imports: [] } });
@@ -21,6 +23,27 @@ describe('VentasListPageComponent', () => {
     TestBed.createComponent(VentasListPageComponent).componentInstance.load();
 
     expect(router.navigate).toHaveBeenCalledOnceWith(['/ventas/ventas', 10], { replaceUrl: true });
+  });
+
+  it('drops the register filter when another branch is chosen', () => {
+    const listar = jasmine.createSpy('listar').and.returnValue(of({ contenido: [], total: 0 }));
+    const branches = [branch(1, true, [[1, true]]), branch(2, false, [[3, false]])];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: VentaService, useValue: { listar } },
+        { provide: SessionService, useValue: { can: () => true } },
+        { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
+      ],
+    });
+    TestBed.overrideComponent(VentasListPageComponent, { set: { template: '', imports: [] } });
+    const component = TestBed.createComponent(VentasListPageComponent).componentInstance;
+
+    component.register.setValue(1);
+    component.branch.setValue(2);
+
+    expect(listar.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ sucursalId: 2, puntoVentaId: null }));
   });
 
   it('filters by reservation and marks an expired one', () => {
@@ -34,6 +57,7 @@ describe('VentasListPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
         { provide: VentaService, useValue: { listar } },
         { provide: SessionService, useValue: { can: () => true } },
+        { provide: EstructuraEmpresaService, useValue: { list: () => of([]) } },
       ],
     });
     TestBed.overrideComponent(VentasListPageComponent, { set: { template: '', imports: [] } });

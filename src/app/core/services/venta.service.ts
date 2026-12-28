@@ -19,6 +19,8 @@ export class VentaService extends BaseApiService {
       estado: filtros.estado ?? undefined,
       reservaEstado: filtros.reservaEstado ?? undefined,
       clienteId: filtros.clienteId ?? undefined,
+      sucursalId: filtros.sucursalId ?? undefined,
+      puntoVentaId: filtros.puntoVentaId ?? undefined,
       desde: filtros.desde ?? undefined,
       hasta: filtros.hasta ?? undefined,
       q: filtros.q?.trim() || undefined,

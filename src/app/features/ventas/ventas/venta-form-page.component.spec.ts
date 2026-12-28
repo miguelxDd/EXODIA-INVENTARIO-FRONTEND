@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { PreparacionLinea, UnidadSeleccion } from '@core/models';
-import { BodegaService, ProductoService, PromocionService, VentaService } from '@core/services';
+import { of, throwError } from 'rxjs';
+import { PreparacionLinea, Sucursal, UnidadSeleccion } from '@core/models';
+import { BodegaService, EstructuraEmpresaService, ProductoService, PromocionService, VentaService } from '@core/services';
+import { branch } from './registers.spec';
 import { VentaFormPageComponent } from './venta-form-page.component';
 
 const data: PreparacionLinea = {
@@ -13,6 +14,13 @@ const data: PreparacionLinea = {
 
 describe('VentaFormPageComponent', () => {
   let ventas: jasmine.SpyObj<VentaService>;
+  let listar: jasmine.Spy;
+  let branches: Sucursal[];
+
+  beforeEach(() => {
+    branches = [];
+    listar = jasmine.createSpy('listar').and.returnValue(of([]));
+  });
 
   function create(response: PreparacionLinea = data) {
     ventas = jasmine.createSpyObj<VentaService>('VentaService', ['preparacion', 'crear', 'ejecutar', 'calcular']);
@@ -23,7 +31,8 @@ describe('VentaFormPageComponent', () => {
         provideRouter([]),
         { provide: VentaService, useValue: ventas },
         { provide: PromocionService, useValue: { configuracion: () => of({ descuentoMaximo: 10, puedeAutorizar: false }) } },
-        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: BodegaService, useValue: { listar } },
+        { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
         { provide: ProductoService, useValue: { obtenerPorId: () => of(), listar: () => of() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
@@ -182,6 +191,51 @@ describe('VentaFormPageComponent', () => {
     component.form.controls.bodegaId.setValue(2);
     expect(line.getRawValue().numeroLote).toBeNull();
     expect(line.getRawValue().contenedorId).toBeNull();
+  });
+
+  const twoBranches = () => [branch(1, true, [[1, true]]), branch(2, false, [[3, true]])];
+  const readyLine = (component: VentaFormPageComponent) => {
+    component.form.patchValue({ clienteId: 1, bodegaId: 1 });
+    add(component, 1);
+    component.onUnit(component.lines.at(0), unit({ unidadId: 3, factor: 1, cantidadBase: 1 }));
+  };
+
+  it('preselects the register of the head office and sends it', () => {
+    branches = twoBranches();
+    const component = create();
+    expect(component.form.controls.puntoVentaId.value).toBe(1);
+    expect(listar).toHaveBeenCalledWith(1);
+    readyLine(component);
+    component.form.controls.bodegaId.setValue(1);
+    ventas.crear.and.returnValue(of());
+    component.save();
+    expect(ventas.crear.calls.mostRecent().args[0].puntoVentaId).toBe(1);
+  });
+
+  it('empties a warehouse of another branch when the register changes', () => {
+    branches = twoBranches();
+    listar.and.callFake((id?: number) => of([{ id: id === 3 || id === 2 ? 9 : 8, codigo: 'B', nombre: 'Bodega' }]));
+    const component = create();
+    component.form.controls.bodegaId.setValue(8);
+    component.form.controls.puntoVentaId.setValue(3);
+    expect(component.form.controls.bodegaId.value).toBeNull();
+    expect(component.warehouseNotice()).toContain('Sucursal 02');
+  });
+
+  it('does not filter warehouses in a company with one branch', () => {
+    branches = [branch(1, true, [[1, true]])];
+    const component = create();
+    expect(component.fixedRegister()!.label).toBe('Caja 01 · Casa matriz');
+    expect(listar.calls.allArgs()).toEqual([[undefined]]);
+  });
+
+  it('shows the warehouse rule under the warehouse', () => {
+    const component = create();
+    readyLine(component);
+    ventas.crear.and.returnValue(throwError(() => ({ status: 422, error: { codigo: 'VEN-SUC-002', detail: 'La bodega es de otra' } })));
+    component.save();
+    expect(component.fieldErrors.of('bodegaId')).toBe('La bodega es de otra');
+    expect(component.saveError()).toBeNull();
   });
 
   it('offers no lot on a kit', () => {

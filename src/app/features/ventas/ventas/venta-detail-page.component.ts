@@ -28,7 +28,8 @@ import { VentaEstadoTagComponent } from './venta-estado-tag.component';
 import { VentaInventarioComponent } from './venta-inventario.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
-import { forbiddenText } from '@core/utils/api-error';
+import { forbiddenText, readApiError } from '@core/utils/api-error';
+import { establishmentName, ruleField } from './registers';
 
 @Component({
   selector: 'app-venta-detail-page',
@@ -123,6 +124,8 @@ import { forbiddenText } from '@core/utils/api-error';
         <dl class="summary">
           <div><dt>{{ ui.CUSTOMER }}</dt><dd><app-tercero-label [id]="s.clienteId" /></dd></div>
           <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-bodega-label [id]="s.bodegaId" /></dd></div>
+          <div><dt>{{ place.BRANCH }}</dt><dd>{{ branchName() }}</dd></div>
+          <div><dt>{{ place.REGISTER }}</dt><dd>{{ registerName() }}</dd></div>
           <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ documentLabel() }}</dd></div>
           <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
           @if (s.despachadaEn) { <div><dt>{{ ui.DISPATCHED_AT }}</dt><dd>{{ s.despachadaEn | isoDate }}</dd></div> }
@@ -333,6 +336,9 @@ export class VentaDetailPageComponent {
     const state = this.sale()?.estado;
     return (state === 'BORRADOR' || state === 'CONFIRMADA') && this.session.isAdmin();
   });
+  readonly place = VENTAS_UI.ESTABLISHMENT;
+  readonly branchName = computed(() => establishmentName(this.sale()?.sucursal));
+  readonly registerName = computed(() => establishmentName(this.sale()?.puntoVenta));
   readonly documentLabel = computed(() => {
     const type = this.sale()?.tipoDocumento;
     return type ? TIPO_DOCUMENTO_LABELS[type] : '';
@@ -514,6 +520,8 @@ export class VentaDetailPageComponent {
     const detail = serverDetail(err);
     const suffix = detail ? ` (${detail})` : '';
     if (action === 'confirmar' && detail?.startsWith('Las promociones cambiaron')) { return detail; }
+    // Branch and register rules already say what to do, with names.
+    if (detail && ruleField(readApiError(err).codigo)) { return detail; }
     if (err.status === 503 || err.status === 504 || err.status === 0) {
       if (action === 'facturar') return this.ui.INVOICE_UNAVAILABLE;
       if (action === 'confirmar') return this.ui.CONFIRM_UNAVAILABLE;
