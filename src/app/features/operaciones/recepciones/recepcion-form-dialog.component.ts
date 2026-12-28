@@ -174,6 +174,8 @@ type LineGroup = ReturnType<typeof lineGroup>;
                   <app-form-field [label]="ui.EXPIRY" [for]="'rec-exp-' + i" [error]="errors.of('lineas.' + i + '.fechaVencimiento')">
                     <p-datepicker [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
                   </app-form-field>
+                  <app-recepcion-waste-fields [line]="line.controls" [index]="i" [bodegaId]="warehouseId()" [unit]="unitName(line)"
+                    [error]="errors.of('lineas.' + i + '.cantidadMerma')" />
                 </div>
                 <details class="more">
                   <summary>{{ ui.MORE }}</summary>
@@ -200,8 +202,6 @@ type LineGroup = ReturnType<typeof lineGroup>;
                     <app-form-field [label]="ui.LINE_SUPPLIER" [for]="'rec-line-supplier-' + i" [error]="errors.of('lineas.' + i + '.proveedorId')">
                       <app-tercero-picker [inputId]="'rec-line-supplier-' + i" formControlName="proveedorId" partyRole="PROVEEDOR" />
                     </app-form-field>
-                    <app-recepcion-waste-fields [line]="line.controls" [index]="i" [bodegaId]="warehouseId()" [unit]="unitName(line)"
-                      [error]="errors.of('lineas.' + i + '.cantidadMerma')" />
                   </div>
                 </details>
               </div>

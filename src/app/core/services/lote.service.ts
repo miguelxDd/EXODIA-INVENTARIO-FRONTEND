@@ -16,7 +16,7 @@ export class LoteService extends BaseApiService {
     return this.get<LoteResponse>(`${API.LOTES}/${id}`);
   }
 
-  listarPorVencer(dias: number = 30): Observable<LoteResponse[]> {
+  listarPorVencer(dias?: number): Observable<LoteResponse[]> {
     return this.get<LoteResponse[]>(`${API.LOTES}/por-vencer`, { dias });
   }
 

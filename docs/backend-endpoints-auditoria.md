@@ -150,10 +150,10 @@ Endpoints:
   - Estado front: `Servicio`
   - Envia: `id` por path
   - Responde: `ApiResponse<UbicacionResponse>`
-  - Uso: ver detalle de una ubicacion
+  - Uso: ver detalle de una ubicacion; tambien devuelve las desactivadas y las de bodegas desactivadas, con `activo`
 - `GET /api/v1/ubicaciones?bodegaId={id}`
   - Estado front: `UI`
-  - Envia: `bodegaId`
+  - Envia: `bodegaId`, `incluirInactivas?` (solo para nombrar ubicaciones antiguas; los selectores no lo envian)
   - Responde: `ApiResponse<List<UbicacionResponse>>`
   - Uso: listar ubicaciones por bodega
 - `PATCH /api/v1/ubicaciones/{id}`
@@ -708,21 +708,11 @@ Respuesta principal:
 
 Endpoints:
 
-- `POST /api/v1/configuracion-producto`
-  - Estado front: `Pendiente`
-  - Envia: body `CrearConfiguracionProductoRequest`
-  - Responde: `ApiResponse<ConfiguracionProductoResponse>`
-  - Uso: parametrizar manejo de lote, vencimiento y unidad base por producto
 - `GET /api/v1/configuracion-producto/{productoId}`
   - Estado front: `Pendiente`
   - Envia: `productoId` por path
   - Responde: `ApiResponse<ConfiguracionProductoResponse>`
   - Uso: obtener o inicializar configuracion de producto
-- `GET /api/v1/configuracion-producto`
-  - Estado front: `Pendiente`
-  - Envia: sin query params
-  - Responde: `ApiResponse<List<ConfiguracionProductoResponse>>`
-  - Uso: listar configuraciones activas por empresa
 - `PATCH /api/v1/configuracion-producto/{productoId}`
   - Estado front: `Pendiente`
   - Envia: `productoId` por path + body `ActualizarConfiguracionProductoRequest`
@@ -846,11 +836,6 @@ Endpoints:
   - Envia: `productoId`, `bodegaId?`, `fechaDesde?`, `fechaHasta?`
   - Responde: archivo `text/csv`
   - Uso: exportar auxiliar a CSV
-- `GET /api/v1/reportes/valorizacion-actual`
-  - Estado front: `Pendiente`
-  - Envia: `bodegaId?`, `productoId?`
-  - Responde: `ApiResponse<List<ValorizacionActualResponse>>`
-  - Uso: obtener valorizacion operativa actual sin persistir foto
 - `GET /api/v1/reportes/valorizacion-actual/exportar-csv`
   - Estado front: `Pendiente`
   - Envia: `bodegaId?`, `productoId?`

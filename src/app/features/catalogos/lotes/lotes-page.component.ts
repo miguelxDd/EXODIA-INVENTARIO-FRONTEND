@@ -385,7 +385,7 @@ export class LotesPageComponent implements OnInit {
 
   private request() {
     if (this.soloVencer()) {
-      return this.loteService.listarPorVencer(this.alertDays())
+      return this.loteService.listarPorVencer()
         .pipe(map(data => ({ contenido: data, totalElementos: data.length })));
     }
     const { texto, estado, productoId } = this.filterForm.getRawValue();
