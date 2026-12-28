@@ -1,22 +1,28 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { EMPTY, of } from 'rxjs';
-import { UnidadSeleccion } from '@core/models';
-import { BodegaService, OrdenCompraService } from '@core/services';
+import { EMPTY, of, throwError } from 'rxjs';
+import { BodegaResponse, Sucursal, UnidadSeleccion } from '@core/models';
+import { BodegaService, EstructuraEmpresaService, OrdenCompraService } from '@core/services';
 import { OrdenFormPageComponent } from './orden-form-page.component';
 
 describe('OrdenFormPageComponent', () => {
   const box: UnidadSeleccion = { presentacionId: 4, nombre: 'Caja ×24', factor: 24, decimales: 0, cantidadBase: 48, error: null };
+  const head = { id: 1, nombre: 'Casa matriz', codigo: 'M001', esCasaMatriz: true, activa: true } as Sucursal;
+  const north = { id: 2, nombre: 'Norte', codigo: 'S002', esCasaMatriz: false, activa: true } as Sucursal;
   let orders: jasmine.SpyObj<OrdenCompraService>;
+  let warehouses: jasmine.Spy;
 
-  function create() {
+  function create(branches: Sucursal[] = [head]) {
+    warehouses = jasmine.createSpy('listar').and.returnValue(of([] as BodegaResponse[]));
     orders = jasmine.createSpyObj<OrdenCompraService>('OrdenCompraService', ['crear']);
     orders.crear.and.returnValue(EMPTY);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: OrdenCompraService, useValue: orders },
-        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: BodegaService, useValue: { listar: warehouses } },
+        { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
     });
@@ -36,6 +42,53 @@ describe('OrdenFormPageComponent', () => {
     component.save();
     expect(orders.crear.calls.mostRecent().args[0].lineas)
       .toEqual([{ productoId: 9, presentacionId: 4, cantidad: 2, precioUnitario: 24 }]);
+  });
+
+  it('starts on the head office and hides the selector when it is the only branch', () => {
+    const component = create();
+
+    expect(component.form.controls.sucursalId.value).toBe(1);
+    expect(component.showBranch()).toBeFalse();
+    expect(warehouses).toHaveBeenCalledOnceWith(undefined);
+  });
+
+  it('filters the warehouses by branch and empties the destination when the branch changes', () => {
+    const component = create([head, north]);
+    expect(component.showBranch()).toBeTrue();
+    expect(warehouses).toHaveBeenCalledOnceWith(1);
+
+    component.form.controls.sucursalId.setValue(2);
+
+    expect(component.form.controls.bodegaDestinoId.value).toBeNull();
+    expect(warehouses).toHaveBeenCalledWith(2);
+  });
+
+  it('saves without destination and puts COM-SUC-001 under the warehouse field', () => {
+    const component = create([head, north]);
+    component.form.controls.bodegaDestinoId.setValue(null);
+    component.onUnit(component.lines.at(0), box);
+    const detail = 'La bodega B-04 · Norte no pertenece a la sucursal Casa matriz';
+    orders.crear.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 422, error: { codigo: 'COM-SUC-001', detail },
+    })));
+
+    component.save();
+
+    expect(orders.crear.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ sucursalId: 1, bodegaDestinoId: null }));
+    expect(component.errors.of('bodegaDestinoId')).toBe(detail);
+    expect(component.saveError()).toBeNull();
+  });
+
+  it('explains an inactive branch instead of blaming the version of the order', () => {
+    const component = create([head, north]);
+    component.onUnit(component.lines.at(0), box);
+    orders.crear.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 409, error: { detail: 'La sucursal Norte no está activa' },
+    })));
+
+    component.save();
+
+    expect(component.saveError()).toContain('La sucursal Norte no está activa. Elige otra sucursal');
   });
 
   it('forgets the unit when the product of the line changes', () => {

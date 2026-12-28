@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
-import { EquivalenciaCacheService, OrdenCompraService, SessionService } from '@core/services';
+import { EquivalenciaCacheService, EstructuraEmpresaService, OrdenCompraService, SessionService } from '@core/services';
 import { OrdenSaldoCacheService } from './orden-saldo-cache.service';
 import { OrdenesListPageComponent } from './ordenes-list-page.component';
 
@@ -15,6 +15,7 @@ describe('OrdenesListPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ numero: 'OC-000003' }) } } },
         { provide: OrdenCompraService, useValue: { listar: () => of(page) } },
         { provide: SessionService, useValue: { can: () => true } },
+        { provide: EstructuraEmpresaService, useValue: { list: () => of([]) } },
       ],
     });
     TestBed.overrideComponent(OrdenesListPageComponent, {

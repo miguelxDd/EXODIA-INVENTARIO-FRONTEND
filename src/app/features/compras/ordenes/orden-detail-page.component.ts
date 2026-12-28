@@ -1,4 +1,3 @@
-import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -19,15 +18,16 @@ import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from './iso-date.pipe';
+import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
-import { UiError, pendingText, summarizePending } from './orden-utils';
+import { UiError, isInactiveBranch, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
 import { forbiddenText } from '@core/utils/api-error';
 
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [BodegaLabelComponent, TerceroLabelComponent, 
+  imports: [OrdenDestinoComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent,
@@ -80,7 +80,8 @@ import { forbiddenText } from '@core/utils/api-error';
 
         <dl class="summary">
           <div><dt>{{ ui.SUPPLIER }}</dt><dd><app-tercero-label [id]="o.proveedorId" /></dd></div>
-          <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-bodega-label [id]="o.bodegaDestinoId" /></dd></div>
+          <div><dt>{{ common.BRANCH }}</dt><dd>{{ o.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</dd></div>
+          <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-orden-destino [id]="o.bodegaDestinoId" [warehouse]="o.bodegaDestino" /></dd></div>
           <div><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ o.fechaEmision | isoDate }}</dd></div>
           <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
           <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
@@ -273,7 +274,11 @@ export class OrdenDetailPageComponent {
       },
       error: (err: UiError) => {
         this.acting.set(false);
-        if (err.status === 409) {
+        if (isInactiveBranch(err)) {
+          this.actionError.set(withHint(serverDetail(err), this.ui.INACTIVE_BRANCH_HINT));
+        } else if (err.status === 503) {
+          this.actionError.set(withHint(serverDetail(err), this.ui.UNAVAILABLE_HINT));
+        } else if (err.status === 409) {
           this.actionError.set(this.ui.ACTION_CONFLICT);
           this.refresh();
         } else if (err.status === 403) {

@@ -14,10 +14,14 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { map, startWith } from 'rxjs';
+import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { COMPRAS_UI, SCAN_UI } from '@core/constants';
-import { BodegaResponse, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, UnidadSeleccion } from '@core/models';
-import { BodegaService, OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService } from '@core/services';
+import {
+  BodegaResponse, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, Sucursal, UnidadSeleccion,
+} from '@core/models';
+import {
+  BodegaService, EstructuraEmpresaService, OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService,
+} from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
@@ -25,11 +29,12 @@ import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-p
 import { optionBody } from '@core/utils/unidad-opcion';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
-import { UiError, fromIsoDate, roundQuantity, serverDetail, toIsoDate } from './orden-utils';
+import { UiError, fromIsoDate, isInactiveBranch, roundQuantity, serverDetail, toIsoDate, withHint } from './orden-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
-import { forbiddenText } from '@core/utils/api-error';
+import { forbiddenText, readApiError } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 
 type LineForm = FormGroup<{
@@ -42,6 +47,7 @@ type LineForm = FormGroup<{
 
 type OrderForm = FormGroup<{
   proveedorId: FormControl<number | null>;
+  sucursalId: FormControl<number | null>;
   bodegaDestinoId: FormControl<number | null>;
   fechaEmision: FormControl<Date | null>;
   fechaEntregaEsperada: FormControl<Date | null>;
@@ -102,13 +108,26 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             <app-form-field [label]="ui.SUPPLIER" for="oc-proveedor" [control]="form.controls.proveedorId">
               <app-tercero-picker formControlName="proveedorId" partyRole="PROVEEDOR" inputId="oc-proveedor" />
             </app-form-field>
-            <app-form-field [label]="ui.WAREHOUSE" for="oc-bodega" [control]="form.controls.bodegaDestinoId">
+            @if (branchesFailed()) {
+              <div class="form-field" role="alert">
+                <span class="label">{{ common.BRANCH }}</span>
+                <small class="field-error">{{ common.BRANCHES_ERROR }} {{ ui.BRANCHES_HINT }}</small>
+                <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadBranches()" />
+              </div>
+            } @else if (showBranch()) {
+              <app-form-field [label]="common.BRANCH" for="oc-sucursal" [control]="form.controls.sucursalId" [error]="errors.of('sucursalId')">
+                <p-select inputId="oc-sucursal" formControlName="sucursalId" [options]="branchOptions()" optionLabel="label" optionValue="id"
+                  [filter]="branchOptions().length > 8" filterBy="label" appendTo="body" />
+              </app-form-field>
+            }
+            <app-form-field [label]="ui.WAREHOUSE" for="oc-bodega" [error]="errors.of('bodegaDestinoId')"
+              [hint]="showBranch() ? ui.WAREHOUSE_HINT_BRANCH : ui.WAREHOUSE_HINT">
               @if (warehousesFailed()) {
                 <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
-                <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadWarehouses()" />
+                <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="refreshWarehouses()" />
               } @else {
                 <p-select inputId="oc-bodega" [options]="warehouseOptions()" [filter]="true" filterBy="label" formControlName="bodegaDestinoId" optionLabel="label" optionValue="id"
-                  [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body" [loading]="warehousesLoading()" />
+                  [placeholder]="ui.WAREHOUSE_PLACEHOLDER" [emptyMessage]="ui.WAREHOUSE_EMPTY" [showClear]="true" appendTo="body" [loading]="warehousesLoading()" />
               }
             </app-form-field>
             <app-form-field [label]="ui.ISSUE_DATE" for="oc-emision" [control]="form.controls.fechaEmision">
@@ -209,6 +228,7 @@ export class OrdenFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
   private readonly bodegas = inject(BodegaService);
+  private readonly structure = inject(EstructuraEmpresaService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -231,11 +251,32 @@ export class OrdenFormPageComponent {
   readonly warehouses = signal<BodegaResponse[]>([]);
   readonly warehousesLoading = signal(true);
   readonly warehousesFailed = signal(false);
-  readonly warehouseOptions = computed(() => toWarehouseOptions(this.warehouses()));
+  readonly warehouseOptions = computed(() => {
+    const options = toWarehouseOptions(this.warehouses());
+    // The destination of the order may be inactive by now: it is still shown by name.
+    const current = this.order()?.bodegaDestino;
+    if (current?.nombre && current.id === this.value().bodegaDestinoId && !options.some(o => o.id === current.id)) {
+      options.push({ id: current.id, label: `${current.codigo} · ${current.nombre}` });
+    }
+    return options;
+  });
+  private readonly branches = signal<Sucursal[]>([]);
+  private readonly branchesLoading = signal(true);
+  readonly branchesFailed = signal(false);
+  readonly branchOptions = computed(() => {
+    const current = this.order()?.sucursal;
+    return this.branches().filter(b => b.activa || b.id === current?.id).map(b => ({
+      id: b.id,
+      label: b.activa ? b.nombre ?? b.codigo : this.common.INACTIVE_BRANCH(b.nombre ?? b.codigo),
+    }));
+  });
+  readonly showBranch = computed(() => this.branchOptions().length > 1);
+  private readonly warehouseQuery = new Subject<number | undefined>();
 
   readonly form: OrderForm = new FormGroup({
     proveedorId: new FormControl<number | null>(null, Validators.required),
-    bodegaDestinoId: new FormControl<number | null>(null, Validators.required),
+    sucursalId: new FormControl<number | null>(null),
+    bodegaDestinoId: new FormControl<number | null>(null),
     fechaEmision: new FormControl<Date | null>(new Date(), Validators.required),
     fechaEntregaEsperada: new FormControl<Date | null>(null),
     observaciones: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
@@ -268,13 +309,27 @@ export class OrdenFormPageComponent {
   private readonly selections = signal<ReadonlyMap<LineForm, UnidadSeleccion | null>>(new Map());
   private readonly initialOptions = new WeakMap<LineForm, OpcionUnidad>();
 
+  readonly errors = serverFieldErrors([this.form]);
+
   // New key per unique body: the same key is only reused when retrying an identical submission.
   private idempotencyKey = crypto.randomUUID();
   private lastSubmitted = '';
 
   constructor() {
     this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
-    this.loadWarehouses();
+    this.warehouseQuery.pipe(
+      switchMap(branchId => this.bodegas.listar(branchId).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(list => {
+      this.warehouses.set(list ?? []);
+      this.warehousesFailed.set(list === null);
+      this.warehousesLoading.set(false);
+    });
+    this.form.controls.sucursalId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.form.controls.bodegaDestinoId.setValue(null);
+      this.refreshWarehouses();
+    });
+    this.loadBranches();
     this.addLine();
     if (this.orderId !== null) { this.loadOrder(); }
   }
@@ -354,6 +409,7 @@ export class OrdenFormPageComponent {
         this.order.set(order);
         this.fill(order);
         this.loading.set(false);
+        this.refreshWarehouses();
       },
       error: (err: UiError) => {
         this.loadError.set(err.status === 404 ? COMPRAS_UI.DETAIL.NOT_FOUND : err.userMessage ?? this.ui.LOAD_ERROR);
@@ -399,7 +455,17 @@ export class OrdenFormPageComponent {
   private fail(err: UiError): void {
     this.saving.set(false);
     const detail = serverDetail(err);
-    if (err.status === 409) {
+    const api = readApiError(err);
+    if (api.codigo === 'COM-SUC-001') {
+      this.errors.show({ apiError: { ...api, errores: [{ campo: 'bodegaDestinoId', mensaje: detail || api.mensaje }] } });
+      focusFieldAfterRender(this.injector, 'oc-bodega');
+    } else if (this.errors.show(err) && err.status === 400) {
+      this.saveError.set(err.userMessage ?? this.ui.SAVE_ERROR);
+    } else if (isInactiveBranch(err)) {
+      this.saveError.set(withHint(detail, this.ui.INACTIVE_BRANCH_HINT));
+    } else if (err.status === 503) {
+      this.saveError.set(withHint(detail, this.ui.UNAVAILABLE_HINT));
+    } else if (err.status === 409) {
       this.saveError.set(`${this.ui.CONFLICT_HINT}${detail ? ` (${detail})` : ''}`);
     } else if (err.status === 403) {
       this.saveError.set(forbiddenText(err, this.common.FORBIDDEN_HINT));
@@ -414,7 +480,8 @@ export class OrdenFormPageComponent {
     const v = this.form.getRawValue();
     return {
       proveedorId: v.proveedorId!,
-      bodegaDestinoId: v.bodegaDestinoId!,
+      ...(v.sucursalId === null ? {} : { sucursalId: v.sucursalId }),
+      bodegaDestinoId: v.bodegaDestinoId,
       fechaEmision: toIsoDate(v.fechaEmision!),
       fechaEntregaEsperada: v.fechaEntregaEsperada ? toIsoDate(v.fechaEntregaEsperada) : null,
       observaciones: v.observaciones.trim() || null,
@@ -433,6 +500,7 @@ export class OrdenFormPageComponent {
         : line.unidadId != null ? { unidadId: line.unidadId } : null);
       this.lines.push(group);
     }
+    this.form.controls.sucursalId.setValue(order.sucursal?.id ?? null, { emitEvent: false });
     this.form.patchValue({
       proveedorId: order.proveedorId,
       bodegaDestinoId: order.bodegaDestinoId,
@@ -442,12 +510,33 @@ export class OrdenFormPageComponent {
     });
   }
 
-  protected loadWarehouses(): void {
+  loadBranches(): void {
+    this.branchesFailed.set(false);
+    this.branchesLoading.set(true);
+    this.structure.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.branches.set(list);
+        this.branchesLoading.set(false);
+        const control = this.form.controls.sucursalId;
+        if (this.orderId === null && control.value === null) {
+          control.setValue(list.find(b => b.esCasaMatriz)?.id ?? null, { emitEvent: false });
+        }
+        this.refreshWarehouses();
+      },
+      error: () => {
+        this.branchesFailed.set(true);
+        this.branchesLoading.set(false);
+        this.refreshWarehouses();
+      },
+    });
+  }
+
+  // Waits for the branches and, when editing, for the order: both decide which warehouses apply.
+  refreshWarehouses(): void {
     this.warehousesFailed.set(false);
     this.warehousesLoading.set(true);
-    this.bodegas.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: list => { this.warehouses.set(list); this.warehousesLoading.set(false); },
-      error: () => { this.warehousesFailed.set(true); this.warehousesLoading.set(false); },
-    });
+    if (this.branchesLoading() || (this.orderId !== null && !this.order())) return;
+    const several = this.branches().length > 1;
+    this.warehouseQuery.next(several ? this.form.controls.sucursalId.value ?? undefined : undefined);
   }
 }

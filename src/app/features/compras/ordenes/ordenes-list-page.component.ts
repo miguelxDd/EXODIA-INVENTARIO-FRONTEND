@@ -12,10 +12,11 @@ import { TooltipModule } from 'primeng/tooltip';
 import { SkeletonModule } from 'primeng/skeleton';
 import { Observable, Subscription, catchError, expand, map, of, reduce } from 'rxjs';
 import { COMPRAS_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
-import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen } from '@core/models';
-import { EquivalenciaCacheService, OrdenCompraService, SessionService } from '@core/services';
+import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen, Sucursal } from '@core/models';
+import { EquivalenciaCacheService, EstructuraEmpresaService, OrdenCompraService, SessionService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from './iso-date.pipe';
+import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { OrdenSaldoCacheService } from './orden-saldo-cache.service';
 import { UiError, pendingText } from './orden-utils';
@@ -31,7 +32,7 @@ const SCAN_MAX_PAGES = 10;
   providers: [OrdenSaldoCacheService, EquivalenciaCacheService],
   imports: [TerceroLabelComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule,
-    CurrencyPipe, SkeletonModule, IsoDatePipe, OrdenEstadoTagComponent, TerceroPickerComponent,
+    CurrencyPipe, SkeletonModule, IsoDatePipe, OrdenDestinoComponent, OrdenEstadoTagComponent, TerceroPickerComponent,
   ],
   template: `
     <div class="page-header">
@@ -52,6 +53,11 @@ const SCAN_MAX_PAGES = 10;
       <div class="supplier-filter">
         <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER_PLACEHOLDER" />
       </div>
+      @if (showBranch()) {
+        <p-select [options]="branchOptions()" [formControl]="branch" optionLabel="label" optionValue="id"
+          [placeholder]="ui.FILTER_BRANCH_ALL" [showClear]="true" [filter]="branchOptions().length > 8" filterBy="label"
+          [ariaLabel]="ui.FILTER_BRANCH" appendTo="body" />
+      }
       @if (numberFilter()) {
         <span class="number-filter">{{ ui.FILTER_NUMBER }}: <strong>{{ numberFilter() }}</strong></span>
       }
@@ -60,6 +66,13 @@ const SCAN_MAX_PAGES = 10;
           (onClick)="clearFilters()" />
       }
     </div>
+
+    @if (branchesFailed()) {
+      <div class="note" role="alert">
+        <p-message severity="warn" [text]="common.BRANCHES_ERROR" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBranches()" />
+      </div>
+    }
 
     @if (loadError()) {
       <div class="note" role="alert">
@@ -76,6 +89,8 @@ const SCAN_MAX_PAGES = 10;
         <tr>
           <th>{{ ui.COLUMNS.NUMBER }}</th>
           <th>{{ ui.COLUMNS.SUPPLIER }}</th>
+          @if (showBranchColumn()) { <th>{{ ui.COLUMNS.BRANCH }}</th> }
+          <th>{{ ui.COLUMNS.WAREHOUSE }}</th>
           <th>{{ ui.COLUMNS.ISSUE_DATE }}</th>
           <th>{{ ui.COLUMNS.EXPECTED_DATE }}</th>
           <th>{{ ui.COLUMNS.STATE }}</th>
@@ -89,6 +104,8 @@ const SCAN_MAX_PAGES = 10;
           (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
           <td><strong>{{ row.numero }}</strong></td>
           <td><app-tercero-label [id]="row.proveedorId" /></td>
+          @if (showBranchColumn()) { <td>{{ row.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</td> }
+          <td><app-orden-destino [id]="row.bodegaDestinoId" [warehouse]="row.bodegaDestino" /></td>
           <td>{{ row.fechaEmision | isoDate }}</td>
           <td>{{ row.fechaEntregaEsperada | isoDate }}</td>
           <td><app-orden-estado-tag [estado]="row.estado" /></td>
@@ -109,7 +126,7 @@ const SCAN_MAX_PAGES = 10;
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="8" class="empty-msg">
+        <tr><td [attr.colspan]="showBranchColumn() ? 10 : 9" class="empty-msg">
           @if (!loadError()) {
             <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
           }
@@ -132,6 +149,7 @@ export class OrdenesListPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
   private readonly session = inject(SessionService);
+  private readonly structure = inject(EstructuraEmpresaService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly balances = inject(OrdenSaldoCacheService);
@@ -146,6 +164,16 @@ export class OrdenesListPageComponent {
 
   readonly state = new FormControl<EstadoOrdenCompra | null>(null);
   readonly supplier = new FormControl<number | null>(null);
+  readonly branch = new FormControl<number | null>(null);
+  private readonly branches = signal<Sucursal[]>([]);
+  readonly branchesFailed = signal(false);
+  readonly branchOptions = computed(() => this.branches().map(b => ({
+    id: b.id,
+    label: b.activa ? b.nombre ?? b.codigo : this.common.INACTIVE_BRANCH(b.nombre ?? b.codigo),
+  })));
+  readonly showBranch = computed(() => this.branches().length > 1);
+  // With one branch the column says nothing; if the branches failed, the names of the orders still do.
+  readonly showBranchColumn = computed(() => this.showBranch() || this.branchesFailed());
 
   readonly canUse = computed(() => this.session.can('compras'));
   readonly items = signal<OrdenCompraResumen[]>([]);
@@ -154,11 +182,13 @@ export class OrdenesListPageComponent {
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly numberFilter = signal(this.route.snapshot.queryParamMap.get('numero')?.trim() ?? '');
-  private readonly filters = signal({ state: null as EstadoOrdenCompra | null, supplier: null as number | null });
+  private readonly filters = signal({
+    state: null as EstadoOrdenCompra | null, supplier: null as number | null, branch: null as number | null,
+  });
   private autoOpen = this.numberFilter() !== '';
 
   readonly hasFilters = computed(() =>
-    this.filters().state !== null || this.filters().supplier !== null || this.numberFilter() !== '');
+    Object.values(this.filters()).some(value => value !== null) || this.numberFilter() !== '');
   readonly rows = computed(() => this.items().map(order => ({ ...order, pending: this.pendingOf(order) })));
 
   private request?: Subscription;
@@ -166,6 +196,8 @@ export class OrdenesListPageComponent {
   constructor() {
     this.state.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.supplier.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    this.branch.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    this.loadBranches();
     effect(() => {
       const products = [...this.balances.entries().values()].flatMap(s => s?.productoId != null ? [s.productoId] : []);
       untracked(() => this.units.ensure(products));
@@ -186,7 +218,7 @@ export class OrdenesListPageComponent {
   }
 
   reload(): void {
-    this.filters.set({ state: this.state.value, supplier: this.supplier.value });
+    this.filters.set({ state: this.state.value, supplier: this.supplier.value, branch: this.branch.value });
     this.first.set(0);
     this.load();
   }
@@ -194,10 +226,19 @@ export class OrdenesListPageComponent {
   clearFilters(): void {
     this.state.setValue(null, { emitEvent: false });
     this.supplier.setValue(null, { emitEvent: false });
+    this.branch.setValue(null, { emitEvent: false });
     this.numberFilter.set('');
     this.autoOpen = false;
     void this.router.navigate([], { queryParams: { numero: null }, queryParamsHandling: 'merge', replaceUrl: true });
     this.reload();
+  }
+
+  loadBranches(): void {
+    this.branchesFailed.set(false);
+    this.structure.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.branches.set(list),
+      error: () => this.branchesFailed.set(true),
+    });
   }
 
   load(): void {
@@ -223,7 +264,7 @@ export class OrdenesListPageComponent {
 
   // The API has no number filter, so a scanned number is matched on the client over the filtered pages.
   private fetchPage(): Observable<ComprasPagina<OrdenCompraResumen>> {
-    const base = { estado: this.state.value, proveedorId: this.supplier.value };
+    const base = { estado: this.state.value, proveedorId: this.supplier.value, sucursalId: this.branch.value };
     const wanted = this.numberFilter().toLowerCase();
     if (!wanted) {
       return this.ordenes.listar({ ...base, pagina: Math.floor(this.first() / PAGE_SIZE), tamano: PAGE_SIZE });

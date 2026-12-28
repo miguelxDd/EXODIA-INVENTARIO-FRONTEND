@@ -4,11 +4,26 @@ export type EstadoOrdenCompra = 'BORRADOR' | 'APROBADA' | 'PARCIAL' | 'RECIBIDA'
 
 export type ComprasPagina<T> = CatalogoPagina<T>;
 
+// Names the server could not read come as null.
+export interface SucursalOrden {
+  id: number;
+  nombre: string | null;
+  codigo: string | null;
+}
+
+export interface BodegaDestino {
+  id: number;
+  codigo: string | null;
+  nombre: string | null;
+}
+
 export interface OrdenCompraResumen {
   id: number;
   numero: string;
   proveedorId: number;
-  bodegaDestinoId: number;
+  sucursal?: SucursalOrden | null;
+  bodegaDestinoId: number | null;
+  bodegaDestino?: BodegaDestino | null;
   fechaEmision: string;
   fechaEntregaEsperada: string | null;
   estado: EstadoOrdenCompra;
@@ -55,7 +70,9 @@ export interface LineaOrdenCompraRequest {
 
 export interface OrdenCompraRequest {
   proveedorId: number;
-  bodegaDestinoId: number;
+  // Omitted: the order keeps its branch, or takes the head office when new.
+  sucursalId?: number;
+  bodegaDestinoId: number | null;
   fechaEmision: string;
   fechaEntregaEsperada: string | null;
   observaciones: string | null;
@@ -83,6 +100,7 @@ export interface RecepcionOrden {
 export interface OrdenesCompraFiltros {
   estado?: EstadoOrdenCompra | null;
   proveedorId?: number | null;
+  sucursalId?: number | null;
   pagina?: number;
   tamano?: number;
 }

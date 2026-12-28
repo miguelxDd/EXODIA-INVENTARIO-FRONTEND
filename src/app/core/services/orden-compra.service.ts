@@ -14,6 +14,7 @@ export class OrdenCompraService extends BaseApiService {
     return this.get<ComprasPagina<OrdenCompraResumen>>(API.ORDENES_COMPRA, {
       estado: filtros.estado ?? undefined,
       proveedorId: filtros.proveedorId ?? undefined,
+      sucursalId: filtros.sucursalId ?? undefined,
       pagina: filtros.pagina ?? 0,
       tamano: filtros.tamano ?? 20,
     });

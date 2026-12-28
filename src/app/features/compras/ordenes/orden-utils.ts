@@ -24,6 +24,13 @@ export const serverDetail = (err: UiError): string => {
   return serverMessage(err) ?? '';
 };
 
+// Compras answers 409 «La sucursal X no está activa» with no code of its own.
+export const isInactiveBranch = (err: UiError): boolean =>
+  err.status === 409 && serverDetail(err).startsWith('La sucursal ');
+
+export const withHint = (detail: string, hint: string): string =>
+  detail ? `${detail.replace(/\.$/, '')}. ${hint}` : hint;
+
 export interface PendingSummary {
   readonly lines: number;
   // Total in the base unit; null when the pending lines do not share one.
