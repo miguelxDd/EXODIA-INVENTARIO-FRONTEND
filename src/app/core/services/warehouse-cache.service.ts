@@ -17,7 +17,7 @@ export class WarehouseCacheService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly structure = inject(StructureService);
   private readonly requestedTrees = new Set<number>();
-  private company: number | undefined;
+  private context: string | undefined;
   private bodegasRequested = false;
 
   readonly bodegas = signal<BodegaResponse[]>([]);
@@ -51,15 +51,15 @@ export class WarehouseCacheService {
   }
 
   loadBodegas(force = false): void {
-    this.resetOnCompanyChange();
+    this.resetOnContextChange();
     if (this.bodegasLoading() || (this.bodegasRequested && !force && !this.bodegasFailed())) return;
     this.bodegasRequested = true;
     this.bodegasLoading.set(true);
     this.bodegasFailed.set(false);
-    const company = this.company;
+    const context = this.context;
     this.bodegaService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
-        if (this.company !== company) return;
+        if (this.context !== context) return;
         this.bodegas.set(list);
         this.bodegasLoading.set(false);
       },
@@ -94,25 +94,25 @@ export class WarehouseCacheService {
 
   // Without the tree a location still shows its bodega and its own fields, so a failure only allows a later retry.
   ensureTrees(bodegaIds: readonly (number | null | undefined)[], force = false): void {
-    this.resetOnCompanyChange();
-    const company = this.company;
+    this.resetOnContextChange();
+    const context = this.context;
     [...new Set(bodegaIds.filter((id): id is number => id != null))]
       .filter(id => force || !this.requestedTrees.has(id))
       .forEach(id => {
         this.requestedTrees.add(id);
         this.structure.tree(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
           next: tree => {
-            if (this.company === company) this.chainsByBodega.update(current => new Map(current).set(id, nodeChains(tree)));
+            if (this.context === context) this.chainsByBodega.update(current => new Map(current).set(id, nodeChains(tree)));
           },
           error: () => this.requestedTrees.delete(id),
         });
       });
   }
 
-  private resetOnCompanyChange(): void {
-    const company = this.session.companyId();
-    if (company === this.company) return;
-    this.company = company;
+  private resetOnContextChange(): void {
+    const context = this.session.contextKey();
+    if (context === this.context) return;
+    this.context = context;
     this.requestedTrees.clear();
     this.chainsByBodega.set(new Map());
     this.bodegasRequested = false;

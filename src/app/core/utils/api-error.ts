@@ -2,6 +2,7 @@ import { HTTP_ERROR_MESSAGES } from '@core/constants/ui.constants';
 import type { ApiError, ApiFieldError } from '@core/models';
 
 export const CORRELATION_HEADER = 'X-Correlation-Id';
+export const OUT_OF_SCOPE_CODE = 'ACC-105';
 
 type Failure = {
   status?: number;
@@ -21,11 +22,14 @@ export function readApiError(error: unknown, context: ApiErrorContext = {}): Api
   if (failure.apiError) return failure.apiError;
   const estado = failure.status ?? 0;
   const body = errorBody(failure.error);
-  const serverText = text(body['detail']) ?? text(body['mensaje']);
+  const codigo = text(body['codigo']) ?? text(body['codigoError']);
+  // Out of scope and nonexistent read the same, so nothing is revealed.
+  const serverText = codigo === OUT_OF_SCOPE_CODE
+    ? HTTP_ERROR_MESSAGES.OUT_OF_SCOPE : text(body['detail']) ?? text(body['mensaje']);
   const accionNombre = text(body['accionNombre']);
   return {
     estado,
-    codigo: text(body['codigo']) ?? text(body['codigoError']),
+    codigo,
     mensaje: userText(estado, serverText, accionNombre, context.companyName),
     mensajeServidor: serverText,
     correlacion: text(body['correlacion']) ?? failure.headers?.get(CORRELATION_HEADER)

@@ -6,6 +6,7 @@ import { SUPPORT_UI } from '@core/constants/ui.constants';
 import { SupportNoticeService } from '@core/services/support-notice.service';
 
 const TOAST_KEY = 'support';
+const SCOPE_TOAST_KEY = 'scope';
 
 @Component({
   selector: 'app-support-notice',
@@ -27,6 +28,7 @@ const TOAST_KEY = 'support';
         </div>
       </ng-template>
     </p-toast>
+    <p-toast key="scope" position="bottom-left" [breakpoints]="breakpoints" />
   `,
   styles: [`
     .support { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; min-width: 0; }
@@ -49,6 +51,12 @@ export class SupportNoticeComponent {
       // Only the latest failure stays on screen.
       this.messages.clear(TOAST_KEY);
       this.messages.add({ key: TOAST_KEY, severity: 'error', sticky: true, detail: failure.mensaje, data: failure.correlacion });
+    });
+    effect(() => {
+      const denied = this.notices.outOfScope();
+      if (!denied) return;
+      this.messages.clear(SCOPE_TOAST_KEY);
+      this.messages.add({ key: SCOPE_TOAST_KEY, severity: 'warn', summary: denied.mensaje, life: 6000 });
     });
   }
 

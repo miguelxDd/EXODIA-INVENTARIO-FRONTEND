@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 import { API } from '@core/constants';
 import type {
   CambioEstadoRequest, DatosPuntoVenta, DatosSucursal, HistorialFiltros, HistorialItem, PaginaResponse,
@@ -10,6 +10,10 @@ import { BaseApiService } from './base-api.service';
 /** Branches, registers and their change history (Configuración). */
 @Injectable({ providedIn: 'root' })
 export class EstructuraEmpresaService extends BaseApiService {
+  private readonly changes = signal(0);
+  /** Moves with every branch created, activated or deactivated, for whoever lists them. */
+  readonly revision = this.changes.asReadonly();
+
   list(includeInactive: boolean): Observable<Sucursal[]> {
     return this.get<Sucursal[]>(API.SUCURSALES, { incluirInactivas: includeInactive });
   }
@@ -19,7 +23,7 @@ export class EstructuraEmpresaService extends BaseApiService {
   }
 
   createBranch(data: DatosSucursal, key: string): Observable<Sucursal> {
-    return this.postCommand<Sucursal>(API.SUCURSALES, data, key);
+    return this.postCommand<Sucursal>(API.SUCURSALES, data, key).pipe(tap(() => this.changed()));
   }
 
   updateBranch(id: number, data: DatosSucursal & { version: number }): Observable<Sucursal> {
@@ -27,7 +31,8 @@ export class EstructuraEmpresaService extends BaseApiService {
   }
 
   setBranchActive(id: number, active: boolean, change: CambioEstadoRequest): Observable<Sucursal> {
-    return this.post<Sucursal>(`${API.SUCURSALES}/${id}/${active ? 'activar' : 'desactivar'}`, change);
+    return this.post<Sucursal>(`${API.SUCURSALES}/${id}/${active ? 'activar' : 'desactivar'}`, change)
+      .pipe(tap(() => this.changed()));
   }
 
   createRegister(branchId: number, data: DatosPuntoVenta, key: string): Observable<PuntoVenta> {
@@ -40,6 +45,10 @@ export class EstructuraEmpresaService extends BaseApiService {
 
   setRegisterActive(id: number, active: boolean, change: CambioEstadoRequest): Observable<PuntoVenta> {
     return this.post<PuntoVenta>(`${API.PUNTOS_VENTA}/${id}/${active ? 'activar' : 'desactivar'}`, change);
+  }
+
+  private changed(): void {
+    this.changes.update(value => value + 1);
   }
 
   history(filters: HistorialFiltros): Observable<PaginaResponse<HistorialItem>> {

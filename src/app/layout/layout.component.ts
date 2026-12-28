@@ -31,6 +31,7 @@ import {
 import { AppearanceService, BarcodeScannerService, ScanHandlerService, SessionService, SidebarStateService, ThemeService } from '@core/services';
 import { ScanOutcome } from '@core/models';
 import { BarcodeCameraDialogComponent } from '@shared/components/barcode-camera-dialog/barcode-camera-dialog.component';
+import { BranchSelectorComponent } from './branch/branch-selector.component';
 import { SidebarNavComponent } from './navigation/sidebar-nav.component';
 import { NotificacionesBellComponent } from './notificaciones/notificaciones-bell.component';
 import { TopNavComponent } from './navigation/top-nav.component';
@@ -91,6 +92,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
     SidebarNavComponent,
     TopNavComponent,
     NotificacionesBellComponent,
+    BranchSelectorComponent,
     TooltipModule,
   ],
   template: `
@@ -148,6 +150,8 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
 
         <ng-template #end>
           <div class="navbar-end">
+            <app-branch-selector (changed)="reloadPage()" />
+
             <button
               type="button"
               class="navbar-search-trigger"
@@ -510,7 +514,9 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
 
           <!-- ═══ MAIN CONTENT ═══ -->
           <main class="shell-main">
+            @if (pageAlive()) {
             <router-outlet />
+          }
           </main>
 
           <!-- ═══ FOOTER ═══ -->
@@ -557,6 +563,7 @@ export class LayoutComponent {
   readonly currentYear = new Date().getFullYear();
 
   // ── Drawer state ──
+  readonly pageAlive = signal(true);
   readonly drawerVisible = signal(false);
   readonly drawerSearchControl = new FormControl('', { nonNullable: true });
 
@@ -725,6 +732,12 @@ export class LayoutComponent {
   onSearchShortcut(event: Event): void {
     event.preventDefault();
     this.openSearch();
+  }
+
+  /** Rebuilds the current page so it reads its data with the new branch. */
+  reloadPage(): void {
+    this.pageAlive.set(false);
+    setTimeout(() => this.pageAlive.set(true));
   }
 
   openNavigation(): void {

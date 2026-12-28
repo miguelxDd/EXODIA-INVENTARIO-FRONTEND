@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { API } from '@core/constants/api.constants';
 import { AUTH_MESSAGES } from '@core/constants/ui.constants';
 import { type AppModule, type AppNavigationItem } from '@core/constants/navigation.constants';
+import type { Alcance } from '@core/models/alcance.model';
 import type { ApiResponse } from '@core/models';
 import { readApiError } from '@core/utils/api-error';
 
@@ -21,6 +22,8 @@ interface SessionInfo {
   modulos: string[];
   codigoEmpresa: string | null;
   nombreEmpresa: string | null;
+  sucursalId?: number;
+  alcance?: Alcance;
 }
 
 export interface CompanyMembership {
@@ -38,6 +41,8 @@ interface ActiveSession {
   admin: boolean;
   modules: readonly string[];
   expiresAt: number;
+  branchId: number | null;
+  scope: Alcance | null;
 }
 
 type LoginError = { status?: number; headers?: HttpHeaders };
@@ -48,6 +53,7 @@ export class SessionService {
   private readonly router = inject(Router);
   private readonly current = signal<ActiveSession | null>(null);
   private timer?: ReturnType<typeof setTimeout>;
+  private refreshing?: Promise<boolean>;
   readonly username = computed(() => this.current()?.username ?? '');
   readonly initials = computed(() => this.username().slice(0, 2).toUpperCase());
   readonly companyId = computed(() => this.current()?.companyId);
@@ -56,6 +62,11 @@ export class SessionService {
   readonly companyName = computed(() => this.current()?.companyName ?? '');
   readonly isAdmin = computed(() => this.current()?.admin ?? false);
   readonly modules = computed(() => this.current()?.modules ?? []);
+  /** null means every branch the member reaches. */
+  readonly branchId = computed(() => this.current()?.branchId ?? null);
+  readonly scope = computed(() => this.current()?.scope ?? null);
+  /** Changes with the company or the active branch; caches of what the server lists start over with it. */
+  readonly contextKey = computed(() => `${this.companyId() ?? ''}:${this.branchId() ?? ''}`);
   readonly notice = signal('');
   readonly deniedNotice = signal('');
   readonly closing = signal(false);
@@ -100,6 +111,7 @@ export class SessionService {
         username: username.trim(), token, companyId: info.empresaId, expiresAt,
         companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
         admin: info.administrador === true, modules: [...info.modulos],
+        branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
       });
       this.timer = setTimeout(() => this.expire(result.datos.token), expiresAt - Date.now());
       if (previous && previous !== token) void this.revoke(previous);
@@ -121,6 +133,33 @@ export class SessionService {
     }
     if (error?.status === 503) return AUTH_MESSAGES.SERVICE_DOWN;
     return credentialsStep && error?.status === 401 ? AUTH_MESSAGES.INVALID : AUTH_MESSAGES.UNAVAILABLE;
+  }
+
+  async selectBranch(branchId: number | null): Promise<void> {
+    const token = this.current()?.token;
+    const response = await firstValueFrom(this.http.put<ApiResponse<SessionInfo>>(
+      `${API.ACCESS}/sesion/sucursal`, { sucursalId: branchId },
+    ));
+    this.adoptContext(token, response.datos);
+  }
+
+  /** Reads the session again; several callers share the request. */
+  refresh(): Promise<boolean> {
+    const token = this.current()?.token;
+    if (!token) return Promise.resolve(false);
+    this.refreshing ??= firstValueFrom(this.http.get<ApiResponse<SessionInfo>>(`${API.ACCESS}/sesion`))
+      .then(response => {
+        this.adoptContext(token, response.datos);
+        return true;
+      }, () => false)
+      .finally(() => this.refreshing = undefined);
+    return this.refreshing;
+  }
+
+  private adoptContext(token: string | undefined, info: SessionInfo): void {
+    this.current.update(session => session && session.token === token
+      ? { ...session, branchId: info.sucursalId ?? null, scope: info.alcance ?? null }
+      : session);
   }
 
   // Older Accesos ignores `detalle` and answers bare ids.

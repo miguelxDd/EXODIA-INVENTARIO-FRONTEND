@@ -25,7 +25,7 @@ describe('WarehouseCacheService', () => {
         { provide: BodegaService, useValue: bodegaService },
         { provide: UbicacionService, useValue: ubicacionService },
         { provide: StructureService, useValue: structureService },
-        { provide: SessionService, useValue: { companyId: () => 1 } },
+        { provide: SessionService, useValue: { companyId: () => 1, contextKey: () => '1:' } },
       ],
     });
   });

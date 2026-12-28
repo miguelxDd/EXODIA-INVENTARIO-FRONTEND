@@ -12,13 +12,13 @@ export type RefState<V> =
   | { readonly status: 'unavailable' }
   | { readonly status: 'failed' };
 
-// Resolves ids to what a person reads, once per id and company; a page asks for all its ids at once.
+// Resolves ids to what a person reads, once per id, company and active branch; a page asks for all its ids at once.
 export abstract class RefCache<K, V> {
   private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly requested = new Set<K>();
   private readonly retryAfter = new Map<K, number>();
-  private company: number | undefined;
+  private context: string | undefined;
 
   // null marks an id that cannot be resolved (404, 403 or no access), so it is not requested again.
   readonly entries = signal<ReadonlyMap<K, V | null>>(new Map());
@@ -61,9 +61,9 @@ export abstract class RefCache<K, V> {
   }
 
   ensure(keys: readonly K[]): void {
-    const company = this.session.companyId();
-    if (company !== this.company) {
-      this.company = company;
+    const context = this.session.contextKey();
+    if (context !== this.context) {
+      this.context = context;
       this.requested.clear();
       this.retryAfter.clear();
       this.entries.set(new Map());
@@ -82,13 +82,13 @@ export abstract class RefCache<K, V> {
           if (status === 404 || status === 403) return [[key, null] as const];
           this.requested.delete(key);
           this.retryAfter.set(key, Date.now() + RETRY_COOLDOWN_MS);
-          if (this.company === company) this.failed.update(current => new Set(current).add(key));
+          if (this.context === context) this.failed.update(current => new Set(current).add(key));
           return EMPTY;
         }),
       ), CONCURRENCY),
-      // A response for a previous company must not leak into the new one.
+      // A response for a previous context must not leak into the new one.
       tap(([key, value]) => {
-        if (this.company !== company) return;
+        if (this.context !== context) return;
         this.entries.update(current => new Map(current).set(key, value));
         this.failed.update(current => without(current, key));
       }),

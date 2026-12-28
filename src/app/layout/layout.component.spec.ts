@@ -28,7 +28,7 @@ describe('LayoutComponent accessibility', () => {
           unread: signal(0), revision: signal(0), lastTitle: signal(''), markAll: () => of(undefined), connect: () => undefined, disconnect: () => undefined,
         } },
         { provide: SessionService, useValue: {
-          username: signal('admin'), initials: signal('AD'), companyName: signal('Empresa de prueba'), companyId: signal(undefined),
+          username: signal('admin'), initials: signal('AD'), companyName: signal('Empresa de prueba'), companyId: signal(undefined), branchId: signal(null), scope: signal(null),
           sessionKey: signal(null), isAdmin: signal(true), modules: signal([]), closing: signal(false),
           can: () => true, canOpen: () => true, companies: () => Promise.resolve([{ id: 1 }, { id: 2 }]), logout: () => undefined,
         } },

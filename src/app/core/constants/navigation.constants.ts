@@ -577,6 +577,11 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
 export const APP_NAVIGATION_ITEMS: readonly AppNavigationItem[] = APP_NAVIGATION_SECTIONS.flatMap(section => section.items);
 
 export const SHELL_UI = {
+  BRANCH_ALL: 'Todas mis sucursales',
+  BRANCH_MENU: 'Sucursal activa',
+  BRANCH_TRIGGER: (name: string) => `Sucursal activa: ${name}. Cambiar`,
+  BRANCH_DENIED: 'Ya no tienes acceso a esa sucursal.',
+  BRANCH_ERROR: 'No se pudo cambiar de sucursal. Inténtalo de nuevo.',
   MENU_TITLE: 'Menú principal',
   MENU_HELPER: 'Encuentra rápido la pantalla que necesitas.',
   SEARCH_PLACEHOLDER: 'Buscar sección o pantalla',
