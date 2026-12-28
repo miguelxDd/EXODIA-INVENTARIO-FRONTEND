@@ -23,6 +23,7 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 
@@ -77,7 +78,7 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
           </app-form-field>
 
           @if (mode() === 'MANUAL') {
-            <app-form-field [label]="form_.BODEGA" for="ct-bodega" [control]="form.controls.bodegaId">
+            <app-form-field [label]="form_.BODEGA" for="ct-bodega" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
               <p-select inputId="ct-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                 [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
             </app-form-field>
@@ -91,35 +92,35 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
               </div>
             </app-form-field>
             <div class="form-grid">
-              <app-form-field [label]="ui.SCOPE_TYPE" for="ct-tipo">
+              <app-form-field [label]="ui.SCOPE_TYPE" for="ct-tipo" [error]="errors.of('tipo')">
                 <p-select inputId="ct-tipo" formControlName="scopeType" [options]="types" optionLabel="label" optionValue="value"
                   [placeholder]="ui.SCOPE_TYPE_PLACEHOLDER" appendTo="body" />
               </app-form-field>
               @if (needsWarehouse()) {
-                <app-form-field [label]="form_.BODEGA" for="ct-bodega">
+                <app-form-field [label]="form_.BODEGA" for="ct-bodega" [error]="errors.of('bodegaId')">
                   <p-select inputId="ct-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                     [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
                 </app-form-field>
               }
               @if (isNodeType()) {
-                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-nodo">
+                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-nodo" [error]="errors.of('id')">
                   <app-structure-node-picker inputId="ct-nodo" formControlName="nodeId" [bodegaId]="warehouseId()" [nodeType]="scopeType()" />
                 </app-form-field>
               }
               @if (scopeType() === 'UBICACION') {
-                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-ubicacion">
+                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-ubicacion" [error]="errors.of('id')">
                   <app-destination-location inputId="ct-ubicacion" [control]="form.controls.locationId" [bodegaId]="warehouseId()"
                     [label]="ui.SCOPE_ITEM" [placeholder]="ui.SCOPE_LOCATION_PLACEHOLDER" [needsWarehouse]="ui.SCOPE_LOCATION_PLACEHOLDER"
                     [emptyText]="ui.SCOPE_NO_LOCATIONS" />
                 </app-form-field>
               }
               @if (canReadCatalog && (scopeType() === 'PRODUCTO' || scopeType() === 'LOTE')) {
-                <app-form-field [label]="scopeType() === 'LOTE' ? ui.SCOPE_LOT_PRODUCT : ui.SCOPE_ITEM" for="ct-producto">
+                <app-form-field [label]="scopeType() === 'LOTE' ? ui.SCOPE_LOT_PRODUCT : ui.SCOPE_ITEM" for="ct-producto" [error]="errors.of('id')">
                   <app-producto-picker inputId="ct-producto" formControlName="productId" />
                 </app-form-field>
               }
               @if (scopeType() === 'LOTE') {
-                <app-form-field [label]="ui.SCOPE_LOT" for="ct-lote">
+                <app-form-field [label]="ui.SCOPE_LOT" for="ct-lote" [error]="errors.of('id')">
                   <p-select inputId="ct-lote" formControlName="lotId" [options]="lots()" optionLabel="numeroLote" optionValue="id" [filter]="true"
                     filterBy="numeroLote" (onFilter)="searchLots($event.filter)" [placeholder]="ui.SCOPE_LOT_PLACEHOLDER" [emptyMessage]="ui.SCOPE_LOT_EMPTY" appendTo="body" />
                 </app-form-field>
@@ -140,7 +141,7 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
             </div>
           }
 
-          <app-form-field [label]="form_.COMMENTS" for="ct-comentarios" [control]="form.controls.comentarios">
+          <app-form-field [label]="form_.COMMENTS" for="ct-comentarios" [error]="errors.of('comentarios')" [control]="form.controls.comentarios">
             <textarea pTextarea id="ct-comentarios" formControlName="comentarios" rows="3" maxlength="2000"></textarea>
           </app-form-field>
         </form>
@@ -202,6 +203,7 @@ export class ConteoFormDialogComponent {
     comentarios: this.fb.control('', Validators.maxLength(2000)),
   });
 
+  readonly errors = serverFieldErrors([this.form]);
   readonly mode = toSignal(this.form.controls.mode.valueChanges, { initialValue: 'SCOPE' as Mode });
   readonly scopeType = toSignal(this.form.controls.scopeType.valueChanges, { initialValue: null });
   readonly warehouseId = toSignal(this.form.controls.bodegaId.valueChanges, { initialValue: null });
@@ -293,6 +295,7 @@ export class ConteoFormDialogComponent {
     const comentarios = v.comentarios.trim() || undefined;
     this.saving.set(true);
     this.submitError.set(null);
+    this.errors.clear();
     let request: Observable<ConteoFisicoResponse>;
     if (manual) {
       const body = { bodegaId: v.bodegaId!, comentarios };
@@ -310,6 +313,7 @@ export class ConteoFormDialogComponent {
       error: err => {
         this.saving.set(false);
         this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }

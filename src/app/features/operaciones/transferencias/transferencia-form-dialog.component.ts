@@ -21,6 +21,7 @@ import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.TRANSFERENCIAS;
@@ -64,18 +65,18 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
           @if (editing()) { <p-message class="form-alert" severity="info" [text]="ui.EDIT_HINT" /> }
           <app-form-section heading="Datos de la transferencia">
             <div class="form-grid form-grid--3">
-              <app-form-field [label]="ui.ORIGIN" for="tr-origen" [control]="form.controls.bodegaOrigenId">
+              <app-form-field [label]="ui.ORIGIN" for="tr-origen" [error]="errors.of('bodegaOrigenId')" [control]="form.controls.bodegaOrigenId">
                 <p-select inputId="tr-origen" formControlName="bodegaOrigenId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.DESTINATION" for="tr-destino" [control]="form.controls.bodegaDestinoId" [error]="sameBodega() ? ui.SAME_BODEGA : null">
+              <app-form-field [label]="ui.DESTINATION" for="tr-destino" [control]="form.controls.bodegaDestinoId" [error]="sameBodega() ? ui.SAME_BODEGA : errors.of('bodegaDestinoId')">
                 <p-select inputId="tr-destino" formControlName="bodegaDestinoId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.TYPE" for="tr-tipo" [hint]="ui.TYPE_CHANGE_NOTE">
+              <app-form-field [label]="ui.TYPE" for="tr-tipo" [error]="errors.of('tipoTransferencia')" [hint]="ui.TYPE_CHANGE_NOTE">
                 <p-select inputId="tr-tipo" formControlName="tipoTransferencia" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
-              <app-form-field class="span-full" [label]="form_.COMMENTS" for="tr-comentarios" [control]="form.controls.comentarios">
+              <app-form-field class="span-full" [label]="form_.COMMENTS" for="tr-comentarios" [error]="errors.of('comentarios')" [control]="form.controls.comentarios">
                 <textarea pTextarea id="tr-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
               </app-form-field>
             </div>
@@ -93,20 +94,20 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                 </div>
                 <div class="form-grid form-grid--3">
                   @if (byContainer()) {
-                    <app-form-field [label]="form_.CONTAINER" [for]="'tr-cont-' + i" [control]="line.controls.contenedorId">
+                    <app-form-field [label]="form_.CONTAINER" [for]="'tr-cont-' + i" [error]="errors.of('lineas.' + i + '.contenedorId')" [control]="line.controls.contenedorId">
                       <app-contenedor-picker [inputId]="'tr-cont-' + i" formControlName="contenedorId" [bodegaId]="originId()" (picked)="onPicked(line, $event)" />
                     </app-form-field>
                   } @else {
-                    <app-form-field [label]="form_.PRODUCT" [for]="'tr-prod-' + i" [control]="line.controls.productoId">
+                    <app-form-field [label]="form_.PRODUCT" [for]="'tr-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId">
                       <app-producto-picker [inputId]="'tr-prod-' + i" formControlName="productoId" />
                     </app-form-field>
-                    <app-form-field [label]="form_.UNIT" [for]="'tr-uni-' + i" [control]="line.controls.unidadId">
+                    <app-form-field [label]="form_.UNIT" [for]="'tr-uni-' + i" [error]="errors.of('lineas.' + i + '.unidadId')" [control]="line.controls.unidadId">
                       <p-select [inputId]="'tr-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
                         [placeholder]="form_.UNIT_PLACEHOLDER" appendTo="body" />
                     </app-form-field>
                   }
                   <div>
-                    <app-form-field [label]="form_.QUANTITY" [for]="'tr-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
+                    <app-form-field [label]="form_.QUANTITY" [for]="'tr-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidadSolicitada')" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
                       <p-inputNumber [inputId]="'tr-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
                     </app-form-field>
                     @if (!byContainer()) {
@@ -170,6 +171,7 @@ export class TransferenciaFormDialogComponent {
   }, { validators: differentBodegas });
   get lines(): FormArray<LineGroup> { return this.form.controls.lineas; }
 
+  readonly errors = serverFieldErrors([this.form]);
   private readonly lineSubscriptions = new Map<LineGroup, Subscription>();
 
   constructor() {
@@ -225,6 +227,7 @@ export class TransferenciaFormDialogComponent {
     }
     this.saving.set(true);
     this.submitError.set(null);
+    this.errors.clear();
     const body = this.buildRequest();
     const editing = this.editing();
     const request = editing
@@ -240,6 +243,7 @@ export class TransferenciaFormDialogComponent {
       error: err => {
         this.saving.set(false);
         this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }

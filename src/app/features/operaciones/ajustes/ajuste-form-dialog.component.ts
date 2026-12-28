@@ -15,6 +15,7 @@ import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { DocumentoRespaldoComponent } from '@shared/components/documento-respaldo/documento-respaldo.component';
 import { respaldoForm, respaldoRequest } from '@shared/components/documento-respaldo/respaldo-form';
@@ -47,20 +48,20 @@ type LineGroup = ReturnType<typeof ajusteLine>;
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <app-form-section heading="Datos del ajuste">
             <div class="form-grid">
-              <app-form-field [label]="form_.BODEGA" for="aj-bodega" [control]="form.controls.bodegaId">
+              <app-form-field [label]="form_.BODEGA" for="aj-bodega" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
                 <p-select inputId="aj-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" appendTo="body" [emptyMessage]="form_.NO_BODEGAS" />
               </app-form-field>
-              <app-form-field [label]="ui.TYPE" for="aj-tipo">
+              <app-form-field [label]="ui.TYPE" for="aj-tipo" [error]="errors.of('tipoAjusteCodigo')">
                 <p-select inputId="aj-tipo" formControlName="tipoAjusteCodigo" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
-              <app-form-field class="span-full" [label]="ui.REASON_CATALOG" for="aj-motivo-lista">
+              <app-form-field class="span-full" [label]="ui.REASON_CATALOG" for="aj-motivo-lista" [error]="errors.of('motivoAjusteId')">
                 <p-select inputId="aj-motivo-lista" formControlName="motivoAjusteId" [options]="reasons()" optionLabel="nombre" optionValue="id"
                   [showClear]="true" [filter]="true" filterBy="nombre" [placeholder]="ui.REASON_CATALOG_PLACEHOLDER"
                   [emptyMessage]="ui.REASONS_EMPTY" appendTo="body" />
               </app-form-field>
               @if (reasonsFailed()) { <p-message class="span-full" severity="warn" [text]="ui.REASONS_ERROR" /> }
-              <app-form-field class="span-full" [label]="ui.REASON_DETAIL" for="aj-motivo" [control]="form.controls.motivo">
+              <app-form-field class="span-full" [label]="ui.REASON_DETAIL" for="aj-motivo" [error]="errors.of('motivo')" [control]="form.controls.motivo">
                 <textarea pTextarea id="aj-motivo" formControlName="motivo" rows="2" maxlength="2000"></textarea>
               </app-form-field>
             </div>
@@ -77,16 +78,16 @@ type LineGroup = ReturnType<typeof ajusteLine>;
                     [ariaLabel]="form_.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
                 </div>
                 <div class="form-grid form-grid--3">
-                  <app-form-field [label]="form_.CONTAINER" [for]="'aj-cont-' + i" [control]="line.controls.contenedorId">
+                  <app-form-field [label]="form_.CONTAINER" [for]="'aj-cont-' + i" [error]="errors.of('lineas.' + i + '.contenedorId')" [control]="line.controls.contenedorId">
                     <app-contenedor-picker [inputId]="'aj-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()" />
                   </app-form-field>
                   @if (usesQuantity()) {
-                    <app-form-field [label]="ui.NEW_QUANTITY" [for]="'aj-qty-' + i" [control]="line.controls.cantidadNueva">
+                    <app-form-field [label]="ui.NEW_QUANTITY" [for]="'aj-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidadNueva')" [control]="line.controls.cantidadNueva">
                       <p-inputNumber [inputId]="'aj-qty-' + i" formControlName="cantidadNueva" [min]="0" [maxFractionDigits]="4" />
                     </app-form-field>
                   }
                   @if (usesPrice()) {
-                    <app-form-field [label]="ui.NEW_PRICE" [for]="'aj-price-' + i" [control]="line.controls.precioNuevo">
+                    <app-form-field [label]="ui.NEW_PRICE" [for]="'aj-price-' + i" [error]="errors.of('lineas.' + i + '.precioNuevo')" [control]="line.controls.precioNuevo">
                       <p-inputNumber [inputId]="'aj-price-' + i" formControlName="precioNuevo" [min]="0" [maxFractionDigits]="4" />
                     </app-form-field>
                   }
@@ -97,7 +98,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
           </app-form-section>
 
           <app-form-section [heading]="respaldoUi.HEADING">
-            <app-documento-respaldo [form]="respaldo" idPrefix="aj" [withParty]="true" />
+            <app-documento-respaldo [form]="respaldo" idPrefix="aj" [withParty]="true" [server]="errors" />
           </app-form-section>
         </form>
       }
@@ -142,6 +143,7 @@ export class AjusteFormDialogComponent {
     lineas: this.fb.array<LineGroup>([]),
   });
   get lines(): FormArray<LineGroup> { return this.form.controls.lineas; }
+  readonly errors = serverFieldErrors([this.form, this.respaldo]);
 
   constructor() {
     effect(() => { if (this.visible()) untracked(() => this.open()); });
@@ -171,6 +173,7 @@ export class AjusteFormDialogComponent {
     }
     this.saving.set(true);
     this.submitError.set(null);
+    this.errors.clear();
     const body = this.buildRequest();
     this.ajustes.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
@@ -181,6 +184,7 @@ export class AjusteFormDialogComponent {
       error: err => {
         this.saving.set(false);
         this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }

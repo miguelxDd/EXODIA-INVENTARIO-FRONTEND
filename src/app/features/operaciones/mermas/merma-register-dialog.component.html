@@ -49,7 +49,7 @@
         }
         @if (setApart()) {
           @if (e.ubicacionMermaId) {
-            <app-form-field [label]="ui.DESTINATION" for="merma-destination">
+            <app-form-field [label]="ui.DESTINATION" for="merma-destination" [error]="errors.of('ubicacionId')">
               <app-destination-location inputId="merma-destination" [control]="form.controls.ubicacionId" [bodegaId]="e.bodegaId"
                 [filters]="wasteZone" [label]="ui.DESTINATION" [placeholder]="ui.DESTINATION_DEFAULT(e.ubicacionMermaCodigo ?? '')" />
             </app-form-field>
@@ -59,15 +59,15 @@
           }
         }
         <div class="form-grid">
-          <app-form-field [label]="ui.QUANTITY" for="merma-quantity" [control]="form.controls.cantidad" [hint]="info.maxHint">
+          <app-form-field [label]="ui.QUANTITY" for="merma-quantity" [error]="errors.of('cantidad')" [control]="form.controls.cantidad" [hint]="info.maxHint">
             <p-inputNumber inputId="merma-quantity" formControlName="cantidad" [min]="0" [max]="max()" [maxFractionDigits]="6" />
           </app-form-field>
-          <app-form-field [label]="ui.REASON" for="merma-reason" [control]="form.controls.motivoCodigo">
+          <app-form-field [label]="ui.REASON" for="merma-reason" [error]="errors.of('motivoCodigo')" [control]="form.controls.motivoCodigo">
             <p-select inputId="merma-reason" formControlName="motivoCodigo" [options]="reasons" optionLabel="label" optionValue="value"
               [placeholder]="ui.REASON_PLACEHOLDER" appendTo="body" />
           </app-form-field>
         </div>
-        <app-form-field [label]="ui.COMMENTS" for="merma-comments">
+        <app-form-field [label]="ui.COMMENTS" for="merma-comments" [error]="errors.of('comentarios')">
           <textarea pTextarea id="merma-comments" rows="2" formControlName="comentarios"></textarea>
         </app-form-field>
         <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CONFIRM_WRITE_OFF }}</button>
@@ -75,7 +75,7 @@
       @if (!setApart()) {
         <details>
           <summary>{{ ui.DOCUMENT }}</summary>
-          <app-documento-respaldo [form]="respaldo" idPrefix="merma" [withParty]="true" />
+          <app-documento-respaldo [form]="respaldo" idPrefix="merma" [withParty]="true" [server]="errors" />
         </details>
       }
       @if (error()) { <p-message severity="error" [text]="error()!" /> }

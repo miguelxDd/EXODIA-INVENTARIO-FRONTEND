@@ -31,6 +31,7 @@ import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { MermaMode, allowedModes, maxQuantity } from './merma-register';
 
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 
 const UI = MERMA_UI.REGISTER_DIALOG;
@@ -88,6 +89,7 @@ export class MermaRegisterDialogComponent implements OnInit {
     comentarios: new FormControl('', { nonNullable: true }),
   });
 
+  readonly errors = serverFieldErrors([this.form, this.respaldo], { cantidadMerma: 'cantidad' });
   readonly evaluation = signal<EvaluacionMerma | null>(null);
   readonly evaluating = signal(false);
   readonly findError = signal<string | null>(null);
@@ -168,6 +170,7 @@ export class MermaRegisterDialogComponent implements OnInit {
       ...(comentarios.trim() && { comentarios: comentarios.trim() }),
     };
     const setApart = this.setApart();
+    this.errors.clear();
     const request: Observable<unknown> = setApart
       ? this.send({ ...base, cantidad: cantidad!, ...(ubicacionId != null && { ubicacionId }) }, (body, key) => this.service.setApart(body, key))
       : this.send({ ...base, cantidadMerma: cantidad!, ...respaldoRequest(this.respaldo) }, (body, key) => this.service.register(body, key));
@@ -180,6 +183,7 @@ export class MermaRegisterDialogComponent implements OnInit {
       error: (err: unknown) => {
         this.saving.set(false);
         this.error.set(codedErrorMessage(err, UI.ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }

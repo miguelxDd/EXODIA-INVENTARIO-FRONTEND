@@ -18,6 +18,7 @@ import { pathText, routeText } from '@core/utils/location-path';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { createRequest, formValue, hasIdentity, locationForm, updateRequest } from './location-form';
 
@@ -55,6 +56,7 @@ export class LocationFormDialogComponent implements OnInit {
 
   readonly ui = UI;
   readonly form = locationForm();
+  readonly errors = serverFieldErrors([this.form]);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
@@ -139,6 +141,7 @@ export class LocationFormDialogComponent implements OnInit {
       request = this.service.crear({ ...createRequest(this.bodegaId(), value), ...nodes });
     }
     this.saving.set(true);
+    this.errors.clear();
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.saving.set(false);
@@ -154,6 +157,7 @@ export class LocationFormDialogComponent implements OnInit {
           afterNextRender(() => this.confirmPanel()?.nativeElement.focus(), { injector: this.injector });
         } else {
           this.error.set(codedErrorMessage(err, UI.ERROR));
+          if (this.errors.show(err)) focusFirstError(this.injector);
         }
       },
     });

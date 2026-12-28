@@ -28,6 +28,7 @@ import { DestinationLocationComponent } from '../../inventario/movimientos/desti
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 
@@ -212,16 +213,16 @@ const BODEGA_LIMITS = {
 
         <app-form-section [heading]="ui.SECTIONS.IDENTITY" [description]="ui.SECTIONS.IDENTITY_HELP">
           <div class="form-grid">
-            <app-form-field [label]="common.CODE" for="bodega-codigo" [control]="form.controls.codigo"
+            <app-form-field [label]="common.CODE" for="bodega-codigo" [error]="errors.of('codigo')" [control]="form.controls.codigo"
               [hint]="editingId() ? 'El código no se puede cambiar.' : codeHelp">
               <input id="bodega-codigo" pInputText formControlName="codigo" [readonly]="!!editingId()" maxlength="30"
                 [placeholder]="ui.PLACEHOLDERS.CODE" autocomplete="off" (input)="normalizeCode()" />
             </app-form-field>
-            <app-form-field [label]="common.NAME" for="bodega-nombre" [control]="form.controls.nombre">
+            <app-form-field [label]="common.NAME" for="bodega-nombre" [error]="errors.of('nombre')" [control]="form.controls.nombre">
               <input id="bodega-nombre" pInputText formControlName="nombre" maxlength="200" [placeholder]="ui.PLACEHOLDERS.NAME" />
             </app-form-field>
             <app-form-field class="span-full" [label]="branch.COLUMN" for="bodega-sucursal" [control]="form.controls.sucursalId"
-              [hint]="branchHint()" [error]="branchError()">
+              [hint]="branchHint()" [error]="branchError() ?? errors.of('sucursalId')">
               <p-select inputId="bodega-sucursal" formControlName="sucursalId" [options]="dialogBranchOptions()" optionLabel="label"
                 optionValue="id" [placeholder]="branchPlaceholder()" [filter]="true" filterBy="label" [loading]="branchesLoading()"
                 appendTo="body" (onChange)="branchError.set(null)" />
@@ -232,11 +233,11 @@ const BODEGA_LIMITS = {
                 <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargarSucursales()" />
               </div>
             }
-            <app-form-field [label]="ui.OPERATION_TYPE" for="bodega-tipo-operacion">
+            <app-form-field [label]="ui.OPERATION_TYPE" for="bodega-tipo-operacion" [error]="errors.of('tipoOperacion')">
               <p-select inputId="bodega-tipo-operacion" formControlName="tipoOperacion" [options]="tipoOperacionOpciones"
                 optionLabel="label" optionValue="value" [placeholder]="common.UNDEFINED" [showClear]="true" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.TEMPERATURE" for="bodega-regimen">
+            <app-form-field [label]="ui.TEMPERATURE" for="bodega-regimen" [error]="errors.of('regimenTemperatura')">
               <p-select inputId="bodega-regimen" formControlName="regimenTemperatura" [options]="regimenOpciones"
                 optionLabel="label" optionValue="value" [placeholder]="common.UNDEFINED" [showClear]="true" appendTo="body" />
             </app-form-field>
@@ -245,40 +246,40 @@ const BODEGA_LIMITS = {
 
         <app-form-section [heading]="ui.SECTIONS.CONTACT" [description]="ui.SECTIONS.CONTACT_HELP">
           <div class="form-grid">
-            <app-form-field class="span-full" [label]="ui.ADDRESS" for="bodega-direccion" [control]="form.controls.direccion">
+            <app-form-field class="span-full" [label]="ui.ADDRESS" for="bodega-direccion" [error]="errors.of('direccion')" [control]="form.controls.direccion">
               <textarea id="bodega-direccion" pTextarea formControlName="direccion" rows="2" maxlength="500"
                 [placeholder]="ui.PLACEHOLDERS.ADDRESS" autocomplete="street-address"></textarea>
             </app-form-field>
-            <app-form-field [label]="ui.CITY" for="bodega-ciudad" [control]="form.controls.ciudad">
+            <app-form-field [label]="ui.CITY" for="bodega-ciudad" [error]="errors.of('ciudad')" [control]="form.controls.ciudad">
               <input id="bodega-ciudad" pInputText formControlName="ciudad" maxlength="100" [placeholder]="ui.PLACEHOLDERS.CITY"
                 autocomplete="address-level2" />
             </app-form-field>
-            <app-form-field [label]="ui.COUNTRY" for="bodega-pais" [hint]="countryHelp">
+            <app-form-field [label]="ui.COUNTRY" for="bodega-pais" [error]="errors.of('pais')" [hint]="countryHelp">
               <p-autocomplete inputId="bodega-pais" formControlName="pais" [suggestions]="filteredCountrySuggestions()"
                 (completeMethod)="filterCountrySuggestions($event)" [dropdown]="true" dropdownIcon="pi pi-chevron-down"
                 [placeholder]="ui.PLACEHOLDERS.COUNTRY" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.CONTACT_PERSON" for="bodega-responsable" [control]="form.controls.contactoResponsable">
+            <app-form-field [label]="ui.CONTACT_PERSON" for="bodega-responsable" [error]="errors.of('contactoResponsable')" [control]="form.controls.contactoResponsable">
               <input id="bodega-responsable" pInputText formControlName="contactoResponsable" maxlength="200"
                 [placeholder]="ui.PLACEHOLDERS.CONTACT_PERSON" />
             </app-form-field>
-            <app-form-field [label]="ui.PHONE" for="bodega-telefono" [control]="form.controls.telefono">
+            <app-form-field [label]="ui.PHONE" for="bodega-telefono" [error]="errors.of('telefono')" [control]="form.controls.telefono">
               <input id="bodega-telefono" pInputText type="tel" formControlName="telefono" maxlength="30"
                 [placeholder]="ui.PLACEHOLDERS.PHONE" autocomplete="tel" />
             </app-form-field>
-            <app-form-field [label]="ui.EMAIL" for="bodega-email" [control]="form.controls.email">
+            <app-form-field [label]="ui.EMAIL" for="bodega-email" [error]="errors.of('email')" [control]="form.controls.email">
               <input id="bodega-email" pInputText type="email" formControlName="email" maxlength="200"
                 [placeholder]="ui.PLACEHOLDERS.EMAIL" autocomplete="email" />
             </app-form-field>
-            <app-form-field [label]="ui.SCHEDULE" for="bodega-horario" [control]="form.controls.horarioOperacion">
+            <app-form-field [label]="ui.SCHEDULE" for="bodega-horario" [error]="errors.of('horarioOperacion')" [control]="form.controls.horarioOperacion">
               <input id="bodega-horario" pInputText formControlName="horarioOperacion" maxlength="200"
                 [placeholder]="ui.PLACEHOLDERS.SCHEDULE" />
             </app-form-field>
-            <app-form-field [label]="ui.LATITUDE" for="bodega-latitud" [control]="form.controls.latitud" [hint]="ui.COORDINATES_HINT">
+            <app-form-field [label]="ui.LATITUDE" for="bodega-latitud" [error]="errors.of('latitud')" [control]="form.controls.latitud" [hint]="ui.COORDINATES_HINT">
               <p-inputnumber inputId="bodega-latitud" formControlName="latitud" [min]="-90" [max]="90" [maxFractionDigits]="7"
                 [useGrouping]="false" />
             </app-form-field>
-            <app-form-field [label]="ui.LONGITUDE" for="bodega-longitud" [control]="form.controls.longitud">
+            <app-form-field [label]="ui.LONGITUDE" for="bodega-longitud" [error]="errors.of('longitud')" [control]="form.controls.longitud">
               <p-inputnumber inputId="bodega-longitud" formControlName="longitud" [min]="-180" [max]="180" [maxFractionDigits]="7"
                 [useGrouping]="false" />
             </app-form-field>
@@ -301,22 +302,22 @@ const BODEGA_LIMITS = {
             </div>
           </div>
           <div class="form-grid form-grid--4">
-            <app-form-field [label]="ui.AREA" for="bodega-area">
+            <app-form-field [label]="ui.AREA" for="bodega-area" [error]="errors.of('capacidadAreaM2')">
               <p-inputnumber inputId="bodega-area" formControlName="capacidadAreaM2" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.AREA" />
             </app-form-field>
-            <app-form-field [label]="ui.VOLUME" for="bodega-volumen">
+            <app-form-field [label]="ui.VOLUME" for="bodega-volumen" [error]="errors.of('capacidadVolumenM3')">
               <p-inputnumber inputId="bodega-volumen" formControlName="capacidadVolumenM3" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.VOLUME" />
             </app-form-field>
-            <app-form-field [label]="ui.WEIGHT" for="bodega-peso">
+            <app-form-field [label]="ui.WEIGHT" for="bodega-peso" [error]="errors.of('capacidadPesoKg')">
               <p-inputnumber inputId="bodega-peso" formControlName="capacidadPesoKg" [min]="0" [maxFractionDigits]="2" [placeholder]="ui.PLACEHOLDERS.WEIGHT" />
             </app-form-field>
-            <app-form-field [label]="ui.DOCKS" for="bodega-muelles">
+            <app-form-field [label]="ui.DOCKS" for="bodega-muelles" [error]="errors.of('muellesCarga')">
               <p-inputnumber inputId="bodega-muelles" formControlName="muellesCarga" [min]="0" [maxFractionDigits]="0" [placeholder]="ui.PLACEHOLDERS.DOCKS" />
             </app-form-field>
           </div>
           @if (editingId(); as id) {
             <div class="form-grid">
-              <app-form-field class="span-full" [label]="ui.STANDBY" for="bodega-standby" [hint]="ui.STANDBY_HINT">
+              <app-form-field class="span-full" [label]="ui.STANDBY" for="bodega-standby" [error]="errors.of('ubicacionStandbyId')" [hint]="ui.STANDBY_HINT">
                 <app-destination-location inputId="bodega-standby" [control]="form.controls.ubicacionStandbyId" [bodegaId]="id"
                   [label]="ui.STANDBY" [placeholder]="ui.STANDBY_PLACEHOLDER" [hint]="false" [clearable]="false" />
               </app-form-field>
@@ -448,6 +449,7 @@ export class BodegasPageComponent implements OnInit {
     longitud: new FormControl<number | null>(null),
   });
 
+  readonly errors = serverFieldErrors([this.form]);
   readonly regimenOpciones = [...ALMACENES_UI.BODEGAS.TEMPERATURE_OPTIONS];
   readonly tipoOperacionOpciones = [...ALMACENES_UI.BODEGAS.OPERATION_TYPE_OPTIONS];
 
@@ -543,6 +545,7 @@ export class BodegasPageComponent implements OnInit {
     this.submitted.set(true);
     this.saveError.set(null);
     this.branchError.set(null);
+    this.errors.clear();
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -674,6 +677,7 @@ export class BodegasPageComponent implements OnInit {
       document.getElementById('bodega-sucursal')?.focus();
     } else {
       this.saveError.set(mensajeServidor ? mensaje : fallback);
+      if (this.errors.show(err)) focusFirstError(this.injector);
     }
     this.guardando.set(false);
   }

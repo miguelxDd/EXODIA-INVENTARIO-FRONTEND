@@ -16,6 +16,7 @@ import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-lab
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const positive: ValidatorFn = (control: AbstractControl) =>
@@ -48,27 +49,27 @@ const ordered: ValidatorFn = group => {
                 <span class="field-label">{{ ui.BODEGA }}</span><app-bodega-label [id]="current.bodegaId" />
               </div>
             } @else {
-              <app-form-field class="span-full" [label]="ui.PRODUCT" for="minmax-product" [control]="form.controls.productoId">
+              <app-form-field class="span-full" [label]="ui.PRODUCT" for="minmax-product" [error]="errors.of('productoId')" [control]="form.controls.productoId">
                 <app-producto-picker inputId="minmax-product" formControlName="productoId" />
               </app-form-field>
-              <app-form-field [label]="ui.BODEGA" for="minmax-warehouse" [control]="form.controls.bodegaId">
+              <app-form-field [label]="ui.BODEGA" for="minmax-warehouse" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
                 <p-select inputId="minmax-warehouse" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label"
                   optionValue="id" [filter]="true" filterBy="label" appendTo="body" [placeholder]="ui.BODEGA_PLACEHOLDER" />
               </app-form-field>
               <app-form-field [label]="ui.UNIT" for="minmax-unit" [control]="form.controls.unidadId" [hint]="ui.UNIT_HINT"
-                [error]="unitError() ? ui.UNIT_ERROR : null">
+                [error]="unitError() ? ui.UNIT_ERROR : errors.of('unidadId')">
                 <p-select inputId="minmax-unit" formControlName="unidadId" [options]="units()" optionLabel="label" optionValue="id"
                   appendTo="body" [placeholder]="ui.UNIT_PLACEHOLDER" />
               </app-form-field>
             }
-            <app-form-field [label]="ui.MIN" for="minmax-min" [control]="form.controls.stockMinimo">
+            <app-form-field [label]="ui.MIN" for="minmax-min" [error]="errors.of('stockMinimo')" [control]="form.controls.stockMinimo">
               <p-inputNumber inputId="minmax-min" formControlName="stockMinimo" [maxFractionDigits]="6" />
             </app-form-field>
             <app-form-field [label]="ui.MAX" for="minmax-max" [control]="form.controls.stockMaximo"
-              [error]="form.hasError('minOverMax') ? ui.MIN_OVER_MAX : null">
+              [error]="form.hasError('minOverMax') ? ui.MIN_OVER_MAX : errors.of('stockMaximo')">
               <p-inputNumber inputId="minmax-max" formControlName="stockMaximo" [maxFractionDigits]="6" />
             </app-form-field>
-            <app-form-field class="span-full" [label]="ui.REORDER" for="minmax-reorder" [control]="form.controls.puntoReorden"
+            <app-form-field class="span-full" [label]="ui.REORDER" for="minmax-reorder" [error]="errors.of('puntoReorden')" [control]="form.controls.puntoReorden"
               [hint]="ui.REORDER_HINT">
               <p-inputNumber inputId="minmax-reorder" formControlName="puntoReorden" [maxFractionDigits]="6" />
             </app-form-field>
@@ -112,6 +113,7 @@ export class MinMaxFormDialogComponent implements OnInit {
     stockMaximo: new FormControl<number | null>(null, [Validators.required, positive]),
     puntoReorden: new FormControl<number | null>(null, positive),
   }, { validators: ordered });
+  readonly errors = serverFieldErrors([this.form]);
 
   constructor() {
     this.productChanges.pipe(
@@ -169,11 +171,13 @@ export class MinMaxFormDialogComponent implements OnInit {
       : this.service.crear({ ...values, productoId: value.productoId!, bodegaId: value.bodegaId!, unidadId: value.unidadId! });
     this.saving.set(true);
     this.error.set(null);
+    this.errors.clear();
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.saved.emit(rule ? MINMAX_UI.UPDATED : MINMAX_UI.CREATED),
       error: (err: unknown) => {
         this.saving.set(false);
         this.error.set(codedErrorMessage(err, MINMAX_UI.SAVE_ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }

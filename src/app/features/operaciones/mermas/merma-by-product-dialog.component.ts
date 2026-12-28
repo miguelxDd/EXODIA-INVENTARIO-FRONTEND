@@ -19,6 +19,7 @@ import { DestinationLocationComponent } from '../../inventario/movimientos/desti
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = MERMA_UI.PRODUCT_DIALOG;
 
@@ -35,32 +36,32 @@ const UI = MERMA_UI.PRODUCT_DIALOG;
       <form class="form" [formGroup]="form" (ngSubmit)="simulate()" novalidate>
         <p class="help">{{ ui.HELP }}</p>
         <div class="form-grid">
-          <app-form-field class="span-full" [label]="ui.PRODUCT" for="mp-product" [control]="form.controls.productoId">
+          <app-form-field class="span-full" [label]="ui.PRODUCT" for="mp-product" [error]="errors.of('productoId')" [control]="form.controls.productoId">
             <app-producto-picker inputId="mp-product" formControlName="productoId" />
           </app-form-field>
-          <app-form-field [label]="ui.WAREHOUSE" for="mp-warehouse" [control]="form.controls.bodegaId">
+          <app-form-field [label]="ui.WAREHOUSE" for="mp-warehouse" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
             <p-select inputId="mp-warehouse" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
               [filter]="true" filterBy="label" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.LOCATION" for="mp-location">
+          <app-form-field [label]="ui.LOCATION" for="mp-location" [error]="errors.of('ubicacionId')">
             <app-destination-location inputId="mp-location" [control]="form.controls.ubicacionId" [bodegaId]="bodegaId()"
               [label]="ui.LOCATION" [placeholder]="ui.LOCATION_ANY" [needsWarehouse]="ui.LOCATION_NEEDS_WAREHOUSE" [hint]="false" />
           </app-form-field>
-          <app-form-field [label]="ui.QUANTITY" for="mp-quantity" [control]="form.controls.cantidad">
+          <app-form-field [label]="ui.QUANTITY" for="mp-quantity" [error]="errors.of('cantidad')" [control]="form.controls.cantidad">
             <p-inputNumber inputId="mp-quantity" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
           </app-form-field>
-          <app-form-field [label]="ui.UNIT" for="mp-unit" [control]="form.controls.unidadId">
+          <app-form-field [label]="ui.UNIT" for="mp-unit" [error]="errors.of('unidadId')" [control]="form.controls.unidadId">
             <p-select inputId="mp-unit" formControlName="unidadId" [options]="unitOptions()" optionLabel="label" optionValue="value"
               [filter]="true" filterBy="label" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.LOT" for="mp-lot">
+          <app-form-field [label]="ui.LOT" for="mp-lot" [error]="errors.of('loteId')">
             <p-select inputId="mp-lot" formControlName="loteId" [options]="lotOptions()" optionLabel="label" optionValue="value"
               [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.LOT_ANY" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.REASON" for="mp-reason" [control]="form.controls.motivoCodigo">
+          <app-form-field [label]="ui.REASON" for="mp-reason" [error]="errors.of('motivoCodigo')" [control]="form.controls.motivoCodigo">
             <p-select inputId="mp-reason" formControlName="motivoCodigo" [options]="reasons" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
-          <app-form-field class="span-full" [label]="ui.COMMENTS" for="mp-comments">
+          <app-form-field class="span-full" [label]="ui.COMMENTS" for="mp-comments" [error]="errors.of('comentarios')">
             <textarea pTextarea id="mp-comments" rows="2" formControlName="comentarios"></textarea>
           </app-form-field>
         </div>
@@ -120,6 +121,7 @@ export class MermaByProductDialogComponent {
     comentarios: new FormControl('', { nonNullable: true }),
   });
 
+  readonly errors = serverFieldErrors([this.form]);
   private readonly units = signal<UnidadResponse[]>([]);
   private readonly lotList = signal<LoteResponse[]>([]);
   readonly loadError = signal<string | null>(null);
@@ -175,6 +177,7 @@ export class MermaByProductDialogComponent {
     }
     const request = this.request();
     this.simulating.set(true);
+    this.errors.clear();
     this.service.simulateByProduct(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.simulating.set(false);
@@ -184,6 +187,7 @@ export class MermaByProductDialogComponent {
         this.simulating.set(false);
         this.plan.set(null);
         this.error.set(codedErrorMessage(err, UI.ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }
@@ -193,6 +197,7 @@ export class MermaByProductDialogComponent {
     const request = this.request();
     this.saving.set(true);
     this.error.set(null);
+    this.errors.clear();
     this.service.registerByProduct(request, this.key.for(request)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
@@ -201,6 +206,7 @@ export class MermaByProductDialogComponent {
       error: (err: unknown) => {
         this.saving.set(false);
         this.error.set(codedErrorMessage(err, UI.ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }

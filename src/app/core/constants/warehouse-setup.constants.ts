@@ -50,5 +50,6 @@ export const WAREHOUSE_SETUP_UI = {
     EMPTY_LOCATIONS: 'Esta bodega no tiene ubicaciones.',
     OPEN_LOCATIONS: 'Ver las ubicaciones de la bodega',
     SAVED: 'Ubicaciones por defecto guardadas.',
+    NO_CANDIDATES: 'La bodega no tiene ubicaciones para este uso. Créala en Almacenes > Ubicaciones.',
   },
 } as const;

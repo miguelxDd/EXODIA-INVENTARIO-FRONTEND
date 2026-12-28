@@ -22,6 +22,7 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { AvailableStockComponent } from '@shared/components/available-stock/available-stock.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = INVENTARIO_UI.PICKING;
@@ -65,20 +66,20 @@ interface ReferenceDocument {
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <app-form-section heading="Datos de la orden">
             <div class="form-grid form-grid--3">
-              <app-form-field [label]="form_.BODEGA" for="pk-bodega" [control]="form.controls.bodegaId">
+              <app-form-field [label]="form_.BODEGA" for="pk-bodega" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
                 <p-select inputId="pk-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
                   [filter]="true" filterBy="label"
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.TYPE" for="pk-tipo">
+              <app-form-field [label]="ui.TYPE" for="pk-tipo" [error]="errors.of('tipoPicking')">
                 <p-select inputId="pk-tipo" formControlName="tipoPicking" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.REFERENCE_TYPE" for="pk-reftipo">
+              <app-form-field [label]="ui.REFERENCE_TYPE" for="pk-reftipo" [error]="errors.of('tipoReferencia')">
                 <p-select inputId="pk-reftipo" formControlName="tipoReferencia" [options]="referenceTypes" optionLabel="label" optionValue="value"
                   [showClear]="true" [placeholder]="ui.REFERENCE_NONE" appendTo="body" />
               </app-form-field>
               @if (referenceType(); as type) {
-                <app-form-field [label]="ui.REFERENCE_DOCUMENT" for="pk-refid" [control]="form.controls.referenciaId">
+                <app-form-field [label]="ui.REFERENCE_DOCUMENT" for="pk-refid" [error]="errors.of('referenciaId')" [control]="form.controls.referenciaId">
                   @if (documentsError()) {
                     <p-message severity="error" [text]="ui.REFERENCE_LOAD_ERROR" />
                     <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small"
@@ -90,7 +91,7 @@ interface ReferenceDocument {
                   }
                 </app-form-field>
               }
-              <app-form-field class="span-full" [label]="form_.COMMENTS" for="pk-comentarios" [control]="form.controls.comentarios">
+              <app-form-field class="span-full" [label]="form_.COMMENTS" for="pk-comentarios" [error]="errors.of('comentarios')" [control]="form.controls.comentarios">
                 <textarea pTextarea id="pk-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
               </app-form-field>
             </div>
@@ -107,21 +108,21 @@ interface ReferenceDocument {
                     [ariaLabel]="form_.REMOVE_LINE" [disabled]="lines.length === 1" (onClick)="removeLine(i)" />
                 </div>
                 <div class="form-grid form-grid--4">
-                  <app-form-field [label]="form_.PRODUCT" [for]="'pk-prod-' + i" [control]="line.controls.productoId">
+                  <app-form-field [label]="form_.PRODUCT" [for]="'pk-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId">
                     <app-producto-picker [inputId]="'pk-prod-' + i" formControlName="productoId" />
                   </app-form-field>
-                  <app-form-field [label]="form_.UNIT" [for]="'pk-uni-' + i" [control]="line.controls.unidadId">
+                  <app-form-field [label]="form_.UNIT" [for]="'pk-uni-' + i" [error]="errors.of('lineas.' + i + '.unidadId')" [control]="line.controls.unidadId">
                     <p-select [inputId]="'pk-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
                       [placeholder]="form_.UNIT_PLACEHOLDER" appendTo="body" />
                   </app-form-field>
                   <div>
-                    <app-form-field [label]="form_.QUANTITY" [for]="'pk-qty-' + i" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
+                    <app-form-field [label]="form_.QUANTITY" [for]="'pk-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidadSolicitada')" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
                       <p-inputNumber [inputId]="'pk-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
                     </app-form-field>
                     <app-available-stock [productId]="line.controls.productoId.value" [warehouseId]="bodegaId()"
                       [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)" />
                   </div>
-                  <app-form-field [label]="ui.CONTAINER_OPTIONAL" [for]="'pk-cont-' + i">
+                  <app-form-field [label]="ui.CONTAINER_OPTIONAL" [for]="'pk-cont-' + i" [error]="errors.of('lineas.' + i + '.contenedorId')">
                     <app-contenedor-picker [inputId]="'pk-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()"
                       [productoId]="line.controls.productoId.value" />
                   </app-form-field>
@@ -193,6 +194,7 @@ export class PickingFormDialogComponent {
   });
   get lines(): FormArray<LineGroup> { return this.form.controls.lineas; }
 
+  readonly errors = serverFieldErrors([this.form]);
   private readonly lineSubscriptions = new Map<LineGroup, Subscription>();
   private readonly submission = new IdempotentSubmission();
 
@@ -239,6 +241,7 @@ export class PickingFormDialogComponent {
     const body = this.buildRequest();
     this.saving.set(true);
     this.submitError.set(null);
+    this.errors.clear();
     this.picking.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
@@ -248,6 +251,7 @@ export class PickingFormDialogComponent {
       error: err => {
         this.saving.set(false);
         this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
+        if (this.errors.show(err)) focusFirstError(this.injector);
       },
     });
   }
