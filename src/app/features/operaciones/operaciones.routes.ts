@@ -21,5 +21,10 @@ export default [
     path: 'conteos',
     loadComponent: () => import('./conteos/conteos-page.component').then(m => m.ConteosPageComponent),
   },
+  {
+    path: 'mermas',
+    title: 'Merma | Exodia',
+    loadComponent: () => import('./mermas/mermas-page.component').then(m => m.MermasPageComponent),
+  },
   { path: '', redirectTo: 'recepciones', pathMatch: 'full' as const },
 ] satisfies Routes;

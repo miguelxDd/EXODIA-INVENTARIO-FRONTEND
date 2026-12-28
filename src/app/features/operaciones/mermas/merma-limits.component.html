@@ -1,0 +1,85 @@
+<p-confirmDialog />
+
+<div class="head">
+  <p class="help">{{ ui.HELP }}</p>
+  <p-button type="button" [label]="ui.NEW" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="open(null)" />
+</div>
+
+<div aria-live="polite">
+  @if (notice()) { <p-message severity="success" [text]="notice()!" /> }
+</div>
+
+@if (error()) {
+  <p-message severity="error" [text]="error()!" />
+  <p-button type="button" [label]="mermaUi.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+} @else {
+  <p-table [value]="rows()" [loading]="loading()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '46rem' }">
+    <ng-template #header>
+      <tr>
+        <th>{{ ui.COLUMNS.PRODUCT }}</th>
+        <th>{{ ui.COLUMNS.WAREHOUSE }}</th>
+        <th class="num">{{ ui.COLUMNS.PERCENT }}</th>
+        <th class="num">{{ ui.COLUMNS.FIXED }}</th>
+        <th>{{ ui.COLUMNS.FREQUENCY }}</th>
+        <th>{{ ui.COLUMNS.TYPE }}</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-row>
+      <tr>
+        <td>@if (row.limit.productoId) { <app-producto-label [id]="row.limit.productoId" /> } @else { {{ ui.ALL_PRODUCTS }} }</td>
+        <td>@if (row.limit.bodegaId) { <app-bodega-label [id]="row.limit.bodegaId" /> } @else { {{ ui.ALL_WAREHOUSES }} }</td>
+        <td class="num">{{ row.percent }}</td>
+        <td class="num">{{ row.fixed }}</td>
+        <td>{{ row.frequency }}</td>
+        <td>{{ row.type }}</td>
+        <td>
+          <div class="action-buttons">
+            <p-button type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="row.editAria" (onClick)="open(row.limit)" />
+            <p-button type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [ariaLabel]="row.deactivateAria" (onClick)="deactivate(row.limit)" />
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+    </ng-template>
+  </p-table>
+}
+
+<p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW_TITLE" [visible]="dialogOpen()" (visibleChange)="dialogOpen.set($event)" [modal]="true"
+  [draggable]="false" styleClass="dialog-md">
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
+    @if (!editing()) {
+      @if (catalogReadable) {
+        <app-form-field [label]="ui.PRODUCT" for="limit-product">
+          <app-producto-picker inputId="limit-product" formControlName="productoId" />
+        </app-form-field>
+      }
+      <app-form-field [label]="ui.WAREHOUSE" for="limit-warehouse">
+        <p-select inputId="limit-warehouse" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
+          [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.ALL_WAREHOUSES" appendTo="body" />
+      </app-form-field>
+    }
+    <div class="form-grid">
+      <app-form-field [label]="ui.TYPE" for="limit-type">
+        <p-select inputId="limit-type" formControlName="tipoMerma" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
+      </app-form-field>
+      <app-form-field [label]="ui.PERCENT" for="limit-percent" [control]="form.controls.porcentajeMerma">
+        <p-inputNumber inputId="limit-percent" formControlName="porcentajeMerma" [min]="0" [max]="100" [maxFractionDigits]="2" suffix=" %" />
+      </app-form-field>
+      <app-form-field [label]="ui.FIXED" for="limit-fixed" [control]="form.controls.cantidadFijaMerma">
+        <p-inputNumber inputId="limit-fixed" formControlName="cantidadFijaMerma" [min]="0" [maxFractionDigits]="6" />
+      </app-form-field>
+      <app-form-field [label]="ui.FREQUENCY" for="limit-frequency" [control]="form.controls.frecuenciaDias" [hint]="ui.FREQUENCY_HINT">
+        <p-inputNumber inputId="limit-frequency" formControlName="frecuenciaDias" [min]="0" [useGrouping]="false" />
+      </app-form-field>
+    </div>
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.SAVE }}</button>
+  </form>
+  <ng-template #footer>
+    <p-button type="button" [label]="mermaUi.CANCEL" severity="secondary" [text]="true" (onClick)="dialogOpen.set(false)" />
+    <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

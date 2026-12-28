@@ -35,7 +35,7 @@ export {
   MovimientoContenedorResponse, MoverContenedorRequest, OperacionContenedorRequest,
   MoverEnBloqueRequest, MovimientoBloqueResponse
 } from './movimiento.model';
-export { MermaResponse } from './merma.model';
+export * from './merma.model';
 export { ReservaResponse } from './reserva.model';
 export * from './catalogo.model';
 export * from './cambio-unidad.model';

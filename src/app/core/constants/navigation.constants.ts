@@ -127,6 +127,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['despacho', 'salida', 'orden', 'alistamiento'],
       },
       {
+        id: 'operations-mermas',
+        label: 'Merma',
+        description: 'Mercadería dañada, vencida o perdida.',
+        path: '/operaciones/mermas',
+        icon: 'pi pi-trash',
+        featureKey: 'operations.shrinkage',
+        module: 'inventario',
+        keywords: ['merma', 'daño', 'rotura', 'vencido', 'baja', 'perdida'],
+      },
+      {
         id: 'operations-conteos',
         label: 'Conteos',
         description: 'Conteos fisicos con generacion de ajustes.',

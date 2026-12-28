@@ -1,0 +1,91 @@
+<p-dialog [header]="ui.TITLE" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" styleClass="dialog-md">
+  <div class="form">
+    @if (!evaluation()) {
+      <div class="find">
+        <p class="field-hint">{{ ui.FIND_HELP }}</p>
+        <form class="scan" (submit)="$event.preventDefault(); search()">
+          <app-form-field [label]="ui.SCAN" for="merma-code">
+            <input id="merma-code" pInputText [formControl]="codeControl" [placeholder]="ui.SCAN_PLACEHOLDER" autocomplete="off"
+              scanInput (scanned)="search($event)" />
+          </app-form-field>
+          <p-button type="submit" [label]="ui.SCAN_ACTION" icon="pi pi-search" severity="secondary" />
+        </form>
+        <app-form-field [label]="ui.WAREHOUSE" for="merma-warehouse">
+          <p-select inputId="merma-warehouse" [formControl]="warehouseControl" [options]="warehouses.bodegaOptions()" optionLabel="label"
+            optionValue="id" [filter]="true" filterBy="label" [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body" />
+        </app-form-field>
+        <app-form-field [label]="ui.CONTAINER" for="merma-container">
+          <app-contenedor-picker inputId="merma-container" [formControl]="containerControl" [bodegaId]="bodegaId()" />
+        </app-form-field>
+        @if (evaluating()) {
+          <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.EVALUATING" /></div>
+        }
+        @if (findError()) { <p-message severity="warn" [text]="findError()!" /> }
+      </div>
+    } @else {
+      @let e = evaluation()!;
+      @let info = view()!;
+      <div class="card">
+        <dl>
+          <div><dt>{{ ui.PRODUCT }}</dt><dd><app-producto-label [id]="e.productoId" /></dd></div>
+          <div><dt>{{ ui.CONTAINER }}</dt><dd><code>{{ e.contenedorCodigo }}</code></dd></div>
+          @if (e.numeroLote) { <div><dt>{{ ui.LOT }}</dt><dd>{{ e.numeroLote }}</dd></div> }
+          <div><dt>{{ ui.PLACE }}</dt><dd><app-location-label [bodegaId]="e.bodegaId" [ubicacionId]="e.ubicacionId" /></dd></div>
+          <div><dt>{{ ui.AVAILABLE }}</dt><dd><strong>{{ info.available }}</strong></dd></div>
+          <div><dt>{{ ui.LIMIT }}</dt><dd>{{ info.limit }}</dd></div>
+          @if (info.apart) { <div><dt>{{ ui.SET_APART_PENDING }}</dt><dd>{{ info.apart }}</dd></div> }
+        </dl>
+        @if (!apartado()) { <p-button type="button" [label]="ui.OTHER" [text]="true" size="small" (onClick)="reset()" /> }
+      </div>
+      @if (info.recent) { <p-message severity="warn" [text]="info.recent" /> }
+      @if (e.exigeApartar) { <p-message severity="info" [text]="ui.MUST_SET_APART" /> }
+
+      <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (modes().length > 1) {
+          <div>
+            <p-selectbutton [formControl]="modeControl" [options]="modes()" optionLabel="label" optionValue="value" [allowEmpty]="false"
+              [attr.aria-label]="ui.MODE" />
+          </div>
+        }
+        @if (setApart()) {
+          @if (e.ubicacionMermaId) {
+            <app-form-field [label]="ui.DESTINATION" for="merma-destination">
+              <p-select inputId="merma-destination" formControlName="ubicacionId" [options]="destinations()" optionLabel="label" optionValue="id"
+                [showClear]="true" [placeholder]="ui.DESTINATION_DEFAULT(e.ubicacionMermaCodigo ?? '')" appendTo="body" />
+            </app-form-field>
+          } @else {
+            <p-message severity="warn" [text]="ui.NO_DESTINATION" />
+            <a [routerLink]="['/catalogos/estructura']" [queryParams]="{ bodegaId: e.bodegaId, vista: 'ubicaciones' }">{{ ui.NO_DESTINATION_LINK }}</a>
+          }
+        }
+        <div class="form-grid">
+          <app-form-field [label]="ui.QUANTITY" for="merma-quantity" [control]="form.controls.cantidad" [hint]="info.maxHint">
+            <p-inputNumber inputId="merma-quantity" formControlName="cantidad" [min]="0" [max]="max()" [maxFractionDigits]="6" />
+          </app-form-field>
+          <app-form-field [label]="ui.REASON" for="merma-reason" [control]="form.controls.motivoCodigo">
+            <p-select inputId="merma-reason" formControlName="motivoCodigo" [options]="reasons" optionLabel="label" optionValue="value"
+              [placeholder]="ui.REASON_PLACEHOLDER" appendTo="body" />
+          </app-form-field>
+        </div>
+        <app-form-field [label]="ui.COMMENTS" for="merma-comments">
+          <textarea pTextarea id="merma-comments" rows="2" formControlName="comentarios"></textarea>
+        </app-form-field>
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CONFIRM_WRITE_OFF }}</button>
+      </form>
+      @if (!setApart()) {
+        <details>
+          <summary>{{ ui.DOCUMENT }}</summary>
+          <app-documento-respaldo [form]="respaldo" idPrefix="merma" [withParty]="true" />
+        </details>
+      }
+      @if (error()) { <p-message severity="error" [text]="error()!" /> }
+    }
+  </div>
+  <ng-template #footer>
+    <p-button type="button" [label]="mermaUi.CANCEL" severity="secondary" [text]="true" (onClick)="closed.emit()" />
+    @if (evaluation()) {
+      <p-button type="button" [label]="setApart() ? ui.CONFIRM_SET_APART : ui.CONFIRM_WRITE_OFF" icon="pi pi-check" [loading]="saving()"
+        [disabled]="max() <= 0 || (setApart() && !evaluation()!.ubicacionMermaId)" (onClick)="submit()" />
+    }
+  </ng-template>
+</p-dialog>

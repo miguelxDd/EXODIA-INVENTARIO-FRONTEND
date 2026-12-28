@@ -1,0 +1,122 @@
+<p-toast />
+
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+  <div class="header-actions">
+    <p-button type="button" [label]="ui.BY_PRODUCT" icon="pi pi-box" severity="secondary" [outlined]="true" (onClick)="byProduct.set(true)" />
+    <p-button type="button" [label]="ui.REGISTER" icon="pi pi-plus" (onClick)="registering.set({ apartado: null })" />
+  </div>
+</div>
+
+<p-tabs [value]="tab()" (valueChange)="tab.set($any($event))" [scrollable]="true">
+  <p-tablist>
+    <p-tab value="records">{{ ui.TABS.RECORDS }}</p-tab>
+    <p-tab value="pending">{{ ui.TABS.PENDING }}@if (pending()?.length) { ({{ pending()!.length }}) }</p-tab>
+    <p-tab value="limits">{{ ui.TABS.LIMITS }}</p-tab>
+  </p-tablist>
+  <p-tabpanels>
+    <p-tabpanel value="records">
+      @if (recordsError()) {
+        <p-message severity="error" [text]="recordsError()!" />
+        <p-button type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadRecords()" />
+      } @else {
+        <p-table [value]="recordRows()" [lazy]="true" (onLazyLoad)="onPage($event)" [loading]="recordsLoading()" [paginator]="true"
+          [rows]="pageSize" [totalRecords]="records()?.totalElementos ?? 0" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '52rem' }">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.LIST.COLUMNS.DATE }}</th>
+              <th>{{ ui.LIST.COLUMNS.PRODUCT }}</th>
+              <th>{{ ui.LIST.COLUMNS.CONTAINER }}</th>
+              <th>{{ ui.LIST.COLUMNS.PLACE }}</th>
+              <th class="num">{{ ui.LIST.COLUMNS.QUANTITY }}</th>
+              <th>{{ ui.LIST.COLUMNS.REASON }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.merma.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td><app-producto-label [id]="row.merma.productoId" /></td>
+              <td>
+                <div class="stacked">
+                  <code>{{ row.merma.contenedorCodigo }}</code>
+                  @if (row.merma.numeroLote) { <span class="muted">{{ ui.LIST.LOT(row.merma.numeroLote) }}</span> }
+                </div>
+              </td>
+              <td><app-location-label [bodegaId]="row.merma.bodegaId" [ubicacionId]="row.merma.ubicacionId" /></td>
+              <td class="num">{{ row.quantity }}</td>
+              <td>
+                <div class="stacked">
+                  <span>{{ row.reason }}</span>
+                  @if (row.merma.comentarios) { <span class="muted">{{ row.merma.comentarios }}</span> }
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="6" class="empty-msg">{{ ui.LIST.EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
+    </p-tabpanel>
+
+    <p-tabpanel value="pending">
+      <div class="page-toolbar">
+        <p-select [formControl]="warehouseControl" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id" [filter]="true"
+          filterBy="label" [showClear]="true" [placeholder]="ui.PENDING.ALL_WAREHOUSES" [ariaLabel]="ui.PENDING.WAREHOUSE" />
+      </div>
+      @if (pendingError()) {
+        <p-message severity="error" [text]="pendingError()!" />
+        <p-button type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadPending()" />
+      } @else {
+        <p-table [value]="pendingRows()" [loading]="pendingLoading()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '46rem' }">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.LIST.COLUMNS.PRODUCT }}</th>
+              <th>{{ ui.LIST.COLUMNS.CONTAINER }}</th>
+              <th>{{ ui.LIST.COLUMNS.PLACE }}</th>
+              <th class="num">{{ ui.PENDING.COLUMN }}</th>
+              <th>{{ ui.LIST.COLUMNS.REASON }}</th>
+              <th></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><app-producto-label [id]="row.item.productoId" /></td>
+              <td>
+                <div class="stacked">
+                  <code>{{ row.item.contenedorCodigo }}</code>
+                  @if (row.item.numeroLote) { <span class="muted">{{ ui.LIST.LOT(row.item.numeroLote) }}</span> }
+                </div>
+              </td>
+              <td><app-location-label [bodegaId]="row.item.bodegaId" [ubicacionId]="row.item.ubicacionId" /></td>
+              <td class="num">{{ row.quantity }}</td>
+              <td>{{ row.reason }}</td>
+              <td>
+                <p-button type="button" [label]="ui.PENDING.WRITE_OFF" size="small" [outlined]="true" [ariaLabel]="row.aria"
+                  (onClick)="registering.set({ apartado: row.item })" />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="6" class="empty-msg">{{ ui.PENDING.EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
+    </p-tabpanel>
+
+    <p-tabpanel value="limits">
+      @if (tab() === 'limits') { <app-merma-limits /> }
+    </p-tabpanel>
+  </p-tabpanels>
+</p-tabs>
+
+@if (registering(); as target) {
+  <app-merma-register-dialog [apartado]="target.apartado" (done)="onDone($event.message, $event.setApart ? 'pending' : 'records')"
+    (closed)="registering.set(null)" />
+}
+@if (byProduct()) {
+  <app-merma-by-product-dialog (done)="onDone($event, 'records')" (closed)="byProduct.set(false)" />
+}

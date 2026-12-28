@@ -42,3 +42,4 @@ export * from './inventory-settings.constants';
 export * from './maximos-minimos.constants';
 export * from './warehouse-setup.constants';
 export * from './locations.constants';
+export * from './merma.constants';
