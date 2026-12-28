@@ -38,7 +38,7 @@
           </ng-template>
           <ng-template #body let-row>
             <tr>
-              <td>{{ row.merma.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ row.merma.creadoEn | appDayTime }}</td>
               <td><app-producto-label [id]="row.merma.productoId" /></td>
               <td>
                 <div class="stacked">
@@ -46,7 +46,7 @@
                   @if (row.merma.numeroLote) { <span class="muted">{{ ui.LIST.LOT(row.merma.numeroLote) }}</span> }
                 </div>
               </td>
-              <td><app-location-label [bodegaId]="row.merma.bodegaId" [ubicacionId]="row.merma.ubicacionId" /></td>
+              <td><app-location-label [bodegaId]="row.merma.bodegaId" [ubicacionId]="row.merma.ubicacionId" [code]="row.merma.ubicacionCodigo" [route]="row.merma.ubicacionRuta" [compact]="true" /></td>
               <td class="num">{{ row.quantity }}</td>
               <td>
                 <div class="stacked">
@@ -94,7 +94,7 @@
                   @if (row.item.numeroLote) { <span class="muted">{{ ui.LIST.LOT(row.item.numeroLote) }}</span> }
                 </div>
               </td>
-              <td><app-location-label [bodegaId]="row.item.bodegaId" [ubicacionId]="row.item.ubicacionId" /></td>
+              <td><app-location-label [bodegaId]="row.item.bodegaId" [ubicacionId]="row.item.ubicacionId" [code]="row.item.ubicacionCodigo" [route]="row.item.ubicacionRuta" [compact]="true" /></td>
               <td class="num">{{ row.quantity }}</td>
               <td>{{ row.reason }}</td>
               <td><app-usuario-nombre [id]="row.item.creadoPor" /></td>

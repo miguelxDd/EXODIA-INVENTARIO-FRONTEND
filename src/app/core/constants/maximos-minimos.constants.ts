@@ -9,7 +9,7 @@ export const STOCK_LEVEL_UI: Readonly<Record<StockLevel, { label: string; severi
 export const MINMAX_UI = {
   TITLE: 'Máximos y mínimos',
   SUBTITLE: 'Cuánto debe haber de cada producto en cada bodega.',
-  NOTICE_HELP: 'Cuando un producto queda debajo de su mínimo, Notificaciones recibe el aviso «inventario.stock.bajo-minimo» y lo reparte según sus reglas de destinatarios.',
+  NOTICE_HELP: 'Cuando un producto queda debajo de su mínimo, Notificaciones recibe el aviso de stock bajo mínimo y lo reparte según sus reglas de destinatarios.',
   RULES_LINK: 'Ver reglas de destinatarios',
   NEW: 'Nueva regla',
   REFRESH: 'Releer ahora',

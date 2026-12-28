@@ -27,7 +27,7 @@
           <app-form-field [label]="ui.LEVEL" for="location-level"><input id="location-level" pInputText formControlName="nivel" maxlength="20" /></app-form-field>
         </div>
       } @else if (location()?.ruta && nodeId() === location()?.nodoId) {
-        <p class="route"><strong>{{ ui.ROUTE }}:</strong> {{ location()!.ruta }}</p>
+        <p class="route"><strong>{{ ui.ROUTE }}:</strong> {{ savedRoute() }}</p>
         <p class="field-hint">{{ ui.ROUTE_FROM_NODE }}</p>
       }
     </app-form-section>

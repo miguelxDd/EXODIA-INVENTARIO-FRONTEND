@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -20,6 +19,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { changedSettings, inventorySettingsForm } from './inventory-settings.form';
 import { WarehouseDefaultsComponent } from './warehouse-defaults.component';
 import { WarehouseTypesComponent } from './warehouse-types.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 const TABS = ['exits', 'expiry', 'codes', 'types', 'defaults'] as const;
 type Tab = typeof TABS[number];
@@ -27,8 +27,8 @@ type Tab = typeof TABS[number];
 @Component({
   selector: 'app-inventory-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    DatePipe, ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
+  imports: [DayTimePipe,
+    ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     RadioButtonModule, TabsModule, ToggleSwitchModule, FormFieldComponent, FormSectionComponent, WarehouseTypesComponent, WarehouseDefaultsComponent,
   ],
   templateUrl: './inventory-settings-page.component.html',

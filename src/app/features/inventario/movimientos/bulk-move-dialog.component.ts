@@ -2,7 +2,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
@@ -21,6 +20,7 @@ import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { DestinationLocationComponent } from './destination-location.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 export interface BulkLot {
   readonly loteId: number;
@@ -32,8 +32,8 @@ type Source = 'list' | 'lot' | 'reception';
 @Component({
   selector: 'app-bulk-move-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    DatePipe, ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, SelectButtonModule, TextareaModule,
+  imports: [DayTimePipe,
+    ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, SelectButtonModule, TextareaModule,
     ScanInputDirective, ScanScopeBarComponent, DestinationLocationComponent,
   ],
   template: `
@@ -85,7 +85,7 @@ type Source = 'list' | 'lot' | 'reception';
                 <p-select inputId="bulk-reception" formControlName="recepcionId" [options]="receptions()" optionLabel="numeroRecepcion"
                   optionValue="id" [filter]="true" filterBy="numeroRecepcion" appendTo="body" [loading]="loading()"
                   [placeholder]="ui.RECEPTION_PLACEHOLDER" [emptyMessage]="ui.RECEPTION_EMPTY" [style]="{ width: '100%' }">
-                  <ng-template #item let-r>{{ r.numeroRecepcion }} · {{ r.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</ng-template>
+                  <ng-template #item let-r>{{ r.numeroRecepcion }} · {{ r.creadoEn | appDayTime }}</ng-template>
                 </p-select>
                 <small class="field-hint">{{ ui.RECEPTION_HINT }}</small>
               </div>

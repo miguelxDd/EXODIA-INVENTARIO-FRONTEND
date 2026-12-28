@@ -27,6 +27,8 @@ export const REFERENCE_UI = {
   PARTY_UNAVAILABLE: 'Tercero no disponible',
   BODEGA_UNAVAILABLE: 'Bodega no disponible',
   LOCATION_UNAVAILABLE: 'Ubicación no disponible',
+  INACTIVE_MARK: '(inactiva)',
+  INACTIVE_LOCATION: (code: string) => `${code} (inactiva)`,
   CONTAINER_UNAVAILABLE: 'Contenedor no disponible',
   DOCUMENT_UNAVAILABLE: (type: string) => `${type} sin acceso al detalle`,
   PICKER_LOAD_ERROR: 'No se pudo cargar lo elegido. Vuelve a buscarlo.',

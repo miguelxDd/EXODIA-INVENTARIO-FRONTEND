@@ -79,7 +79,7 @@ interface PendingCount {
                     @if (l.productoId) { <app-producto-label [id]="l.productoId" /> }
                     @if (l.unidadId && unitCodes().get(l.unidadId); as unit) { <small>{{ ui.UNIT_OF(unit) }}</small> }
                     @if (l.numeroLote) { <small>{{ containerUi.LOT }} {{ l.numeroLote }}</small> }
-                    @if (l.ubicacionId) { <app-location-label [bodegaId]="c.bodegaId" [ubicacionId]="l.ubicacionId" /> }
+                    @if (l.ubicacionId) { <app-location-label [bodegaId]="c.bodegaId" [ubicacionId]="l.ubicacionId" [compact]="true" /> }
                   </div>
                 </td>
                 <td class="num">{{ l.system }}</td>

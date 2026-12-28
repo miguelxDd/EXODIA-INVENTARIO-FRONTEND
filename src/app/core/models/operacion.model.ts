@@ -1,3 +1,5 @@
+import { ScopeSegment } from './existencias.model';
+
 export interface OperacionResponse {
   id: number;
   contenedorId: number;
@@ -18,4 +20,5 @@ export interface OperacionResponse {
   costoUnitario?: number | null;
   importeCosto?: number | null;
   creadoPor?: number | null;
+  ubicacionRuta?: ScopeSegment[] | null;
 }

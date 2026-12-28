@@ -16,7 +16,7 @@ import { UbicacionService, WarehouseCacheService, WarehouseSetupService, typeOpt
 import { InventoryScanService } from '@core/services/scan/inventory-scan.service';
 import { ScanScopeService } from '@core/services/scan/scan-scope.service';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
-import { pathText } from '@core/utils/location-path';
+import { routeText } from '@core/utils/location-path';
 import { replacedLabelText } from '@core/utils/replaced-label';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 
@@ -111,12 +111,16 @@ export class LocationListComponent {
         this.scanMessage.set(null);
         this.page.set(null);
         this.warehouses.loadBodegas();
+        this.warehouses.ensureTrees([this.bodegaId()], true);
         this.search();
       });
     });
     effect(() => {
       const token = this.refreshToken();
-      if (token) untracked(() => this.reload());
+      if (token) untracked(() => {
+        this.warehouses.ensureTrees([this.bodegaId()], true);
+        this.reload();
+      });
     });
     effect(() => {
       const id = this.focusId();
@@ -192,14 +196,11 @@ export class LocationListComponent {
   }
 
   private row(location: UbicacionResponse) {
-    const loose = location.nodoId == null
-      ? pathText(this.warehouses.pathOfLocation(location).slice(1, -1))
-      : '';
     return {
       location,
       name: location.nombre && location.nombre !== location.codigo ? location.nombre : null,
-      // The server's route starts with the warehouse, which is already chosen.
-      route: location.ruta?.split(' · ').slice(1).join(' › ') || loose || UI.NO_ROUTE,
+      // Without the warehouse, which is already chosen.
+      route: routeText(this.warehouses.pathOfLocation(location), location.ruta) || UI.NO_ROUTE,
       type: location.tipoUbicacion && location.tipoUbicacion !== 'GENERAL' ? this.setup.typeName(location.tipoUbicacion) : null,
       zone: location.tipoZona ? this.setup.zoneName(location.tipoZona) : null,
       capacity: location.maximoContenedores ? UI.MAX_CONTAINERS(location.maximoContenedores) : null,

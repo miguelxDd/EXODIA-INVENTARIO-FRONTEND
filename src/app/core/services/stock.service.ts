@@ -34,6 +34,11 @@ export class StockService extends BaseApiService {
     return this.get<ProductoBodegaStockResponse[]>(`${API.STOCK}/agrupado`, { bodegaId, productoId });
   }
 
+  // Expired containers come too; the window is the company's expiry alert.
+  proximosAVencer(bodegaId?: number): Observable<ContenedorStockResponse[]> {
+    return this.get<ContenedorStockResponse[]>(`${API.STOCK}/proximos-a-vencer`, { bodegaId });
+  }
+
   disponiblesFEFO(productoId: number, bodegaId: number, unidadId?: number): Observable<ContenedorStockResponse[]> {
     return this.get<ContenedorStockResponse[]>(`${API.STOCK}/disponible-fefo`, { productoId, bodegaId, unidadId });
   }

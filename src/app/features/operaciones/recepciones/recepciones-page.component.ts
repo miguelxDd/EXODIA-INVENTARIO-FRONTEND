@@ -22,6 +22,9 @@ import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component'
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { formatAmount } from '@core/utils/format-money';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 type RecepcionRow = RecepcionResponse & {
   lineCount: number;
@@ -34,7 +37,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -45,8 +48,7 @@ const PAGE_SIZE = 20;
     </div>
 
     @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
+      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
     }
 
     @if (feedback()) {
@@ -74,6 +76,7 @@ const PAGE_SIZE = 20;
 
     <app-document-filters (changed)="applyFilters($event)" />
 
+    @if (!error() || focus.document()) {
     <p-table
         [value]="rows()"
         [loading]="cargando()"
@@ -114,7 +117,7 @@ const PAGE_SIZE = 20;
             <td><app-bodega-label [id]="r.bodegaId" /></td>
             <td><p-tag [value]="r.estadoLabel" severity="info" /></td>
             <td>{{ r.lineCount }}</td>
-            <td>{{ r.creadoEn | date:'short' }}</td>
+            <td>{{ r.creadoEn | appDayTime }}</td>
             <td><app-usuario-nombre [id]="r.creadoPor" /></td>
             <td class="actions">
               <p-button icon="pi pi-print" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PRINT_ALL" [ariaLabel]="ui.PRINT_ALL"
@@ -159,8 +162,8 @@ const PAGE_SIZE = 20;
                         @if (l.infoGarantia) { <small class="extra">{{ ui.WARRANTY }}: {{ l.infoGarantia }}</small> }
                         @if (l.proveedorId && l.proveedorId !== r.proveedorId) { <small class="extra"><app-tercero-label [id]="l.proveedorId" /></small> }
                       </td>
-                      <td><app-location-label [bodegaId]="r.bodegaId" [ubicacionId]="l.ubicacionId" /></td>
-                      <td class="num">{{ l.precioUnitario ?? emptyValue }}</td>
+                      <td><app-location-label [bodegaId]="r.bodegaId" [ubicacionId]="l.ubicacionId" [compact]="true" /></td>
+                      <td class="num">{{ priceLabel(l.precioUnitario) }}</td>
                       <td>{{ l.fechaVencimiento ? (l.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
                       <td class="num">{{ l.cantidadMerma || emptyValue }}</td>
                     </tr>
@@ -174,6 +177,7 @@ const PAGE_SIZE = 20;
           <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
+    }
 
       <app-recepcion-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
       <app-recepcion-ubicar-dialog [(visible)]="putAwayVisible" [recepcion]="puttingAway()" (moved)="onMoved($event)" />
@@ -278,6 +282,10 @@ export class RecepcionesPageComponent implements OnInit {
     this.filters.set(filters);
     this.focus.clear();
     this.cargar(0);
+  }
+
+  priceLabel(price: number | null | undefined): string {
+    return price == null ? this.emptyValue : formatAmount(price);
   }
 
   countryName(code: string): string {

@@ -9,6 +9,7 @@ import { INVENTARIO_UI } from '@core/constants';
 import { ProductoBodegaStockResponse } from '@core/models';
 import { StockService } from '@core/services';
 import { formatQuantity } from '@core/utils/format-quantity';
+import { formatUnitCost } from '@core/utils/format-money';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -71,7 +72,7 @@ export class StockByProductComponent {
     ...row,
     stock: formatQuantity(row.stockCantidad),
     unit: this.unitNames().get(row.unidadId) ?? INVENTARIO_UI.COMMON.EMPTY_VALUE,
-    cost: row.costoPromedio == null ? INVENTARIO_UI.COMMON.EMPTY_VALUE : formatQuantity(row.costoPromedio, 2, 6),
+    cost: row.costoPromedio == null ? INVENTARIO_UI.COMMON.EMPTY_VALUE : formatUnitCost(row.costoPromedio),
   })));
 
   constructor() {

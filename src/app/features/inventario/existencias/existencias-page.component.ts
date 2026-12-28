@@ -26,6 +26,7 @@ import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-sc
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { EXPIRY_SEVERITY, childTitle, parseScope, scopePath, scopeTitle } from './scope-view';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 const PRODUCT_PAGE_SIZE = 20;
 const CONTAINER_PAGE_SIZE = 20;
@@ -37,7 +38,7 @@ const expiry = (light: ExpiryLight) => ({ expiryLabel: EXISTENCIAS_UI.EXPIRY_LAB
 @Component({
   selector: 'app-existencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DayTimePipe,
     UsuarioNombreComponent,
     DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, PaginatorModule,
     ProgressSpinnerModule, SelectModule, TableModule, TagModule, DocumentRefComponent, FormSectionComponent, LocationLabelComponent,

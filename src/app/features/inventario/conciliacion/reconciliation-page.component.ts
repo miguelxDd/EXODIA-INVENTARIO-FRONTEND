@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -11,11 +10,13 @@ import { ConciliacionResponse } from '@core/models';
 import { ConciliacionService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { differenceRows } from './reconciliation-view';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 @Component({
   selector: 'app-reconciliation-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TooltipModule],
+  imports: [DayTimePipe, LoadErrorComponent, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TooltipModule],
   template: `
     <div class="page-header">
       <div>
@@ -32,10 +33,10 @@ import { differenceRows } from './reconciliation-view';
     @if (loading()) {
       <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.RUN" /></div>
     } @else if (error()) {
-      <p-message severity="error" [text]="error()!" />
+      <app-load-error [message]="error()!" (retry)="run(false)" />
     } @else if (result(); as r) {
       <p-message [severity]="r.cuadra ? 'success' : 'warn'" [text]="r.cuadra ? ui.BALANCED : ui.UNBALANCED(r.totalDiferencias)" />
-      <p class="field-hint">{{ ui.RUN_AT }} {{ r.ejecutadaEn | date: 'dd/MM/yyyy HH:mm' }}</p>
+      <p class="field-hint">{{ ui.RUN_AT }} {{ r.ejecutadaEn | appDayTime }}</p>
 
       @if (rows().length) {
         <h2 class="section-title">{{ ui.DIFFERENCES }}</h2>

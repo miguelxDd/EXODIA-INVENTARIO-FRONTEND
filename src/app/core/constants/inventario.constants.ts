@@ -167,6 +167,12 @@ export const INVENTARIO_UI = {
       CUARENTENA: 'Cuarentena', BLOQUEADO: 'Bloqueado', AGOTADO: 'Agotado',
     } as Readonly<Record<string, string>>,
     EMPTY: 'No hay stock para estos filtros. Recibe mercadería en Operaciones > Recepciones o cambia la bodega.',
+    EXPIRING: (days: number) => `Por vencer (${days} días)`,
+    SHOW_ALL: 'Ver todo el stock',
+    EXPIRING_TOTAL: (containers: string, days: number) => containers === '1'
+      ? `1 contenedor vencido o que vence en los próximos ${days} días`
+      : `${containers} contenedores vencidos o que vencen en los próximos ${days} días`,
+    EXPIRING_EMPTY: (days: number) => `No hay existencias vencidas ni por vencer en los próximos ${days} días con estos filtros.`,
   },
   KARDEX: {
     TITLE: 'Kardex',

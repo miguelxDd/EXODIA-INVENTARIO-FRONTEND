@@ -44,7 +44,7 @@ const UI = MERMA_UI.PRODUCT_DIALOG;
           </app-form-field>
           <app-form-field [label]="ui.LOCATION" for="mp-location">
             <app-destination-location inputId="mp-location" [control]="form.controls.ubicacionId" [bodegaId]="bodegaId()"
-              [label]="ui.LOCATION" [placeholder]="ui.LOCATION_ANY" [hint]="false" />
+              [label]="ui.LOCATION" [placeholder]="ui.LOCATION_ANY" [needsWarehouse]="ui.LOCATION_NEEDS_WAREHOUSE" [hint]="false" />
           </app-form-field>
           <app-form-field [label]="ui.QUANTITY" for="mp-quantity" [control]="form.controls.cantidad">
             <p-inputNumber inputId="mp-quantity" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />

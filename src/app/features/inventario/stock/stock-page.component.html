@@ -7,6 +7,10 @@
     <p>{{ ui.SUBTITLE }}</p>
   </div>
   <div class="page-toolbar">
+    @if (view() === 'containers') {
+      <p-button type="button" [label]="expiring() ? ui.SHOW_ALL : ui.EXPIRING(alertDays())" [icon]="expiring() ? 'pi pi-list' : 'pi pi-clock'"
+        [severity]="expiring() ? 'secondary' : 'warn'" [outlined]="true" [attr.aria-pressed]="expiring()" (onClick)="toggleExpiring()" />
+    }
     <p-button type="button" [label]="moveUi.MOVE_TITLE" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true"
       (onClick)="moving.set({ row: null })" />
     <p-button type="button" [label]="moveUi.BULK_ACTION" icon="pi pi-clone" severity="secondary" [outlined]="true"
@@ -40,20 +44,21 @@
   }
 </div>
 
-@if (error()) {
-  <p-message severity="error" [text]="error()!" />
+@if (error() && view() === 'containers') {
+  <app-load-error [message]="error()!" (retry)="retry()" />
 }
 @if (warehouses.bodegasFailed()) {
-  <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
-  <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="warehouses.loadBodegas(true)" />
+  <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
 }
 
 @if (view() === 'products') {
   <app-stock-by-product [bodegaId]="bodegaId()" [productoId]="productId()" [unitNames]="unitNames()" />
-} @else {
+} @else if (!error()) {
 
 <div class="total" role="status">
-  @if (totalLabel(); as total) { {{ total }} } @else if (totalFailed()) { {{ ui.TOTAL_ERROR }} }
+  @if (expiring()) {
+    @if (!cargando()) { {{ ui.EXPIRING_TOTAL(datos().totalElementos.toString(), alertDays()) }} }
+  } @else if (totalLabel(); as total) { {{ total }} } @else if (totalFailed()) { {{ ui.TOTAL_ERROR }} }
 </div>
 
 @if (selection().length) {
@@ -110,7 +115,7 @@
       <td><p-tableCheckbox [value]="item" [ariaLabel]="moveUi.SELECT_ROW(item.codigoBarras)" /></td>
       <td><code>{{ item.codigoBarras }}</code>@if (item.sscc) { <small class="sscc">SSCC {{ item.sscc }}</small> }</td>
       <td><app-producto-label [id]="item.productoId" /></td>
-      <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" /></td>
+      <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" [compact]="true" /></td>
       <td>
         @if (item.proveedorId) { <app-tercero-label [id]="item.proveedorId" /> } @else { {{ emptyValue }} }
       </td>
@@ -130,7 +135,7 @@
     </tr>
   </ng-template>
   <ng-template pTemplate="emptymessage">
-    <tr><td colspan="15" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+    <tr><td colspan="15" class="empty-msg">{{ expiring() ? ui.EXPIRING_EMPTY(alertDays()) : ui.EMPTY }}</td></tr>
   </ng-template>
 </p-table>
 

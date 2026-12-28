@@ -3,7 +3,7 @@
     <h1>{{ ui.TITLE }}</h1>
     <p>{{ ui.SUBTITLE }}</p>
     @if (saved()?.modificadoEn; as date) {
-      <p>{{ ui.LAST_CHANGE }} {{ date | date: 'dd/MM/yyyy HH:mm' }}</p>
+      <p>{{ ui.LAST_CHANGE }} {{ date | appDayTime }}</p>
     }
   </div>
 </div>

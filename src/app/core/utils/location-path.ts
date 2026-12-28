@@ -22,6 +22,12 @@ export function pathText(segments: readonly PathSegment[]): string {
   return segments.map(s => `${SCOPE_TYPE_LABELS[s.type]} ${segmentName(s)}`).join(' › ');
 }
 
+// The server writes its routes with codes («Zona Z01 · …»); the screens name the levels like the node picker does.
+export function routeText(segments: readonly PathSegment[], serverRoute: string | null | undefined): string {
+  const named = pathText(segments.filter(s => s.type !== 'BODEGA' && s.type !== 'UBICACION'));
+  return named || (serverRoute?.split(' · ').slice(1).join(' › ') ?? '');
+}
+
 // Option label inside one bodega: path without the bodega, plus the printed code to search by.
 export function locationOptionLabel(segments: readonly PathSegment[], code: string): string {
   return `${pathText(segments.filter(s => s.type !== 'BODEGA'))} (${code})`;

@@ -174,7 +174,7 @@
                   } @else { {{ common.EMPTY_VALUE }} }
                 </td>
                 <td class="num">{{ c.saldo | number: '1.0-4' }} {{ c.unit }}</td>
-                <td><app-location-label [bodegaId]="c.bodegaId" [ubicacionId]="c.ubicacionId" [after]="sheet()!.alcance" /></td>
+                <td><app-location-label [bodegaId]="c.bodegaId" [ubicacionId]="c.ubicacionId" [after]="sheet()!.alcance" [compact]="true" /></td>
               </tr>
             </ng-template>
           </p-table>
@@ -197,7 +197,7 @@
         </ng-template>
         <ng-template #body let-m>
           <tr>
-            <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ m.fecha | appDayTime }}</td>
             <td>{{ m.typeLabel }}</td>
             <td><app-producto-label [id]="m.productoId" /></td>
             <td><code>{{ m.codigoBarras }}</code></td>

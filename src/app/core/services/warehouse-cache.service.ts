@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { BodegaResponse, UbicacionResponse } from '@core/models';
 import { PathSegment, locationPath, nodeChains } from '@core/utils/location-path';
 import { StructureService } from './structure.service';
@@ -17,6 +18,7 @@ export class WarehouseCacheService {
   private readonly structure = inject(StructureService);
   private readonly requestedTrees = new Set<number>();
   private readonly requestedLocations = new Set<number>();
+  private readonly requestedMissing = new Set<number>();
   private company: number | undefined;
   private bodegasRequested = false;
 
@@ -27,6 +29,9 @@ export class WarehouseCacheService {
   readonly failedBodegas = signal<ReadonlySet<number>>(new Set());
   private readonly chainsByBodega = signal<ReadonlyMap<number, ReadonlyMap<number, readonly PathSegment[]>>>(new Map());
   readonly locationsByBodega = signal<ReadonlyMap<number, readonly UbicacionResponse[]>>(new Map());
+
+  // Code of a location outside its bodega's active list; null when not even the API knows it.
+  readonly inactiveCodes = signal<ReadonlyMap<number, string | null>>(new Map());
 
   readonly bodegaById = computed(() => new Map(this.bodegas().map(b => [b.id, b])));
   readonly bodegaOptions = computed(() => warehouseOptions(this.bodegas()));
@@ -39,6 +44,10 @@ export class WarehouseCacheService {
 
   pathOfLocation(location: UbicacionResponse): readonly PathSegment[] {
     return locationPath(location, this.bodegaById().get(location.bodegaId), this.chainsByBodega().get(location.bodegaId));
+  }
+
+  nodePathOf(nodeId: number, bodegaId: number): readonly PathSegment[] {
+    return this.chainsByBodega().get(bodegaId)?.get(nodeId) ?? [];
   }
 
   locationsOf(bodegaId: number | null | undefined): readonly UbicacionResponse[] {
@@ -89,8 +98,30 @@ export class WarehouseCacheService {
     });
   }
 
+  // The list is read again first: a location created after it was cached is not inactive.
+  resolveMissing(ubicacionId: number, bodegaId: number, knownCode?: string | null): void {
+    if (this.requestedMissing.has(ubicacionId)) return;
+    this.requestedMissing.add(ubicacionId);
+    const company = this.company;
+    forkJoin({
+      list: this.ubicacionService.listarPorBodega(bodegaId),
+      code: knownCode ? of(knownCode) : this.ubicacionService.obtenerPorId(ubicacionId).pipe(map(u => u.codigo), catchError(() => of(null))),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ list, code }) => {
+        if (this.company !== company) return;
+        this.locationsByBodega.update(current => new Map(current).set(bodegaId, list));
+        this.inactiveCodes.update(current => new Map(current).set(ubicacionId, code));
+      },
+      error: () => {
+        this.requestedMissing.delete(ubicacionId);
+        this.inactiveCodes.update(current => new Map(current).set(ubicacionId, knownCode ?? null));
+      },
+    });
+  }
+
   // Without the tree a location still shows its bodega and its own fields, so a failure only allows a later retry.
-  private ensureTrees(bodegaIds: readonly (number | null | undefined)[], force: boolean): void {
+  ensureTrees(bodegaIds: readonly (number | null | undefined)[], force = false): void {
+    this.resetOnCompanyChange();
     const company = this.company;
     [...new Set(bodegaIds.filter((id): id is number => id != null))]
       .filter(id => force || !this.requestedTrees.has(id))
@@ -111,6 +142,8 @@ export class WarehouseCacheService {
     this.company = company;
     this.requestedLocations.clear();
     this.requestedTrees.clear();
+    this.requestedMissing.clear();
+    this.inactiveCodes.set(new Map());
     this.chainsByBodega.set(new Map());
     this.failedBodegas.set(new Set());
     this.bodegasRequested = false;

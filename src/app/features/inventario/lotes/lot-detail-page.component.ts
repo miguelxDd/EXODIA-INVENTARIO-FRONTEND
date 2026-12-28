@@ -27,6 +27,7 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { BulkLot, BulkMoveDialogComponent } from '../movimientos/bulk-move-dialog.component';
 import { daysText, lotStateTag } from './lot-view';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 const CONTAINER_PAGE_SIZE = 20;
 const MOVEMENT_PAGE_SIZE = 20;
@@ -34,7 +35,7 @@ const MOVEMENT_PAGE_SIZE = 20;
 @Component({
   selector: 'app-lot-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DayTimePipe,
     UsuarioNombreComponent,
     DatePipe, DecimalPipe, RouterLink, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TableModule,
     TagModule, DocumentRefComponent, FormSectionComponent, LocationPathComponent, ProductoLabelComponent, TerceroLabelComponent,

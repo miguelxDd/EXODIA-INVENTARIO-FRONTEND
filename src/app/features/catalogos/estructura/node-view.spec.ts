@@ -20,7 +20,7 @@ describe('structure node view', () => {
     ];
     const location = { id: 2, codigo: 'Z01-P01-E01-N01-01' } as UbicacionResponse;
 
-    expect(relativeRoute(location, path, node({}))).toBe('Nivel N01 › 01');
+    expect(relativeRoute(location, path, node({}))).toBe('Nivel 1 A › 01');
     expect(relativeRoute(location, [], node({}))).toBe('Z01-P01-E01-N01-01');
   });
 

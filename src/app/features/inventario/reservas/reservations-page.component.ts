@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
@@ -21,6 +20,8 @@ import { DocumentRefComponent } from '@shared/components/document-ref/document-r
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 const PAGE_SIZE = 20;
 const OPEN_STATES = ['PENDIENTE', 'PARCIAL'];
@@ -37,9 +38,9 @@ interface ReservationPage {
   selector: 'app-reservations-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [
+  imports: [DayTimePipe, LoadErrorComponent,
     UsuarioNombreComponent,
-    DatePipe, ReactiveFormsModule, ButtonModule, ConfirmDialogModule, MessageModule, MultiSelectModule, SelectModule,
+    ReactiveFormsModule, ButtonModule, ConfirmDialogModule, MessageModule, MultiSelectModule, SelectModule,
     TableModule, TagModule, BodegaLabelComponent, DocumentRefComponent, ProductoLabelComponent, ProductoPickerComponent,
   ],
   template: `
@@ -71,6 +72,9 @@ interface ReservationPage {
       </form>
     }
 
+    @if (loadError()) {
+      <app-load-error [message]="loadError()!" (retry)="reload()" />
+    } @else {
     <p-table [value]="data().contenido" [lazy]="containerId() === null" [paginator]="containerId() === null" [rows]="pageSize"
       [first]="page() * pageSize" [totalRecords]="data().totalElementos" [loading]="loading()" (onLazyLoad)="onPageChange($event)"
       responsiveLayout="scroll" styleClass="p-datatable-sm">
@@ -97,7 +101,7 @@ interface ReservationPage {
           <td class="num">{{ r.cantidadPendiente ?? r.cantidadReservada }}</td>
           <td><p-tag [value]="stateLabel(r.estado)" [severity]="severity(r.estado)" /></td>
           <td><app-document-ref [type]="r.tipoReferencia" [id]="r.referenciaId" /></td>
-          <td>{{ r.fechaExpiracion ? (r.fechaExpiracion | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+          <td>{{ r.fechaExpiracion ? (r.fechaExpiracion | appDayTime) : '—' }}</td>
           <td><app-usuario-nombre [id]="r.creadoPor" /></td>
           <td>
             @if (isOpen(r.estado)) {
@@ -109,9 +113,10 @@ interface ReservationPage {
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
-        <tr><td colspan="9" class="empty-msg">{{ loadFailed() ? ui.LOAD_ERROR : ui.EMPTY }}</td></tr>
+        <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
       </ng-template>
     </p-table>
+    }
 
     <p-confirmdialog />
   `,
@@ -137,7 +142,7 @@ export class ReservationsPageComponent {
   readonly data = signal<ReservationPage>({ contenido: [], totalElementos: 0 });
   readonly page = signal(0);
   readonly loading = signal(false);
-  readonly loadFailed = signal(false);
+  readonly loadError = signal<string | null>(null);
   readonly releasing = signal<number | null>(null);
   readonly feedback = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
@@ -159,11 +164,10 @@ export class ReservationsPageComponent {
     this.requests.pipe(
       tap(() => {
         this.loading.set(true);
-        this.loadFailed.set(false);
+        this.loadError.set(null);
       }),
       switchMap(() => this.request().pipe(catchError(error => {
-        this.loadFailed.set(true);
-        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(error, RESERVATIONS_UI.LOAD_ERROR) });
+        this.loadError.set(inventarioErrorMessage(error, RESERVATIONS_UI.LOAD_ERROR));
         return of({ contenido: [], totalElementos: 0 });
       }))),
       takeUntilDestroyed(),

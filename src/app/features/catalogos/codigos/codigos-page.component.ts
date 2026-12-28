@@ -12,11 +12,12 @@ import { SessionService } from '@core/services/session.service';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { PreprintedLabelsComponent } from './preprinted-labels.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 
 @Component({
   selector: 'app-codigos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, ToggleSwitchModule, FormSectionComponent, PreprintedLabelsComponent],
+  imports: [LoadErrorComponent, ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, ToggleSwitchModule, FormSectionComponent, PreprintedLabelsComponent],
   template: `
     <div class="page-header">
       <div>
@@ -26,8 +27,7 @@ import { PreprintedLabelsComponent } from './preprinted-labels.component';
     </div>
 
     @if (loadError()) {
-      <p-message severity="error" [text]="loadError()!" />
-      <p-button class="retry" type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+      <app-load-error [message]="loadError()!" (retry)="load()" />
     } @else if (!settings()) {
       <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" /></div>
     } @else {
@@ -59,7 +59,6 @@ import { PreprintedLabelsComponent } from './preprinted-labels.component';
     }
   `,
   styles: `
-    .retry { display: inline-block; margin-top: 0.75rem; }
     .switch-row { display: flex; gap: 0.75rem; align-items: flex-start; }
     .switch-row div { display: flex; flex-direction: column; gap: 0.25rem; }
     code { align-self: flex-start; }

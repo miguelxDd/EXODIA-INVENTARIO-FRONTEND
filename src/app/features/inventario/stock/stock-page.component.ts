@@ -11,7 +11,7 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { DestinationLocationComponent } from '../movimientos/destination-location.component';
 import { StockByProductComponent } from './stock-by-product.component';
-import { Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
@@ -34,6 +34,11 @@ import { StockService, EtiquetaService, MovimientoService, SessionService, Unida
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { ContenedorStockResponse, LabelSource, LabelSymbology, PaginaResponse, TotalStockResponse } from '@core/models';
 import { formatQuantity } from '@core/utils/format-quantity';
+import { formatDay } from '@core/utils/format-date';
+import { formatAmount } from '@core/utils/format-money';
+import { InventorySettingsService } from '@core/services/inventory-settings.service';
+import { expiringPage } from './expiring-stock';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -56,7 +61,7 @@ const LABEL_LIMIT = 500;
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [ConvertContainerDialogComponent, SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
+  imports: [LoadErrorComponent, ConvertContainerDialogComponent, SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
 })
@@ -81,6 +86,11 @@ export class StockPageComponent implements OnInit {
   private readonly confirmation = inject(ConfirmationService);
   private readonly toasts = inject(MessageService);
 
+  private readonly settings = inject(InventorySettingsService);
+
+  readonly expiring = signal(false);
+  // 90 is the server default until the company setting arrives.
+  readonly alertDays = signal(90);
   readonly moveUi = MOVEMENT_UI;
   readonly symbologies = SYMBOLOGY_OPTIONS;
   readonly selection = signal<StockRow[]>([]);
@@ -116,7 +126,7 @@ export class StockPageComponent implements OnInit {
   readonly totalFailed = signal(false);
   readonly totalLabel = computed(() => {
     const total = this.total();
-    return total && this.ui.TOTAL(formatQuantity(total.contenedores), formatQuantity(total.valorTotal, 2, 2));
+    return total && this.ui.TOTAL(formatQuantity(total.contenedores), formatAmount(total.valorTotal));
   });
   private readonly totals = new Subject<void>();
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
@@ -129,12 +139,12 @@ export class StockPageComponent implements OnInit {
       estadoSeverity: this.estadoSeverityMap[item.estadoCodigo] ?? 'secondary',
       estadoLabel: this.ui.STATE_LABELS[item.estadoCodigo] ?? item.estadoCodigo,
       numeroLoteLabel: item.numeroLote || this.emptyValue,
-      fechaVencimientoLabel: item.fechaVencimiento || this.emptyValue,
+      fechaVencimientoLabel: item.fechaVencimiento ? formatDay(item.fechaVencimiento) : this.emptyValue,
       cantidadReservadaLabel: item.cantidadReservada ?? 0,
       cantidadDisponibleLabel: item.cantidadDisponible ?? 0,
       unitLabel: this.unitNames().get(item.unidadId) ?? this.emptyValue,
-      priceLabel: item.precioUnitario == null ? this.emptyValue : formatQuantity(item.precioUnitario, 2, 6),
-      valueLabel: item.valor == null ? this.emptyValue : formatQuantity(item.valor, 2, 2),
+      priceLabel: item.precioUnitario == null ? this.emptyValue : formatAmount(item.precioUnitario),
+      valueLabel: item.valor == null ? this.emptyValue : formatAmount(item.valor),
     }))
   );
   readonly cargando = signal(false);
@@ -154,11 +164,7 @@ export class StockPageComponent implements OnInit {
         this.error.set(null);
         this.currentPage.set(page);
       }),
-      switchMap(pagina => this.stockService.stockConsolidado({
-        ...this.filters(),
-        pagina,
-        tamanio: PAGE_SIZE,
-      }).pipe(catchError(err => {
+      switchMap(pagina => this.page(pagina).pipe(catchError(err => {
         this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_STOCK));
         return of(null);
       }))),
@@ -182,6 +188,11 @@ export class StockPageComponent implements OnInit {
   ngOnInit(): void {
     this.productoControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.filter());
     this.warehouses.loadBodegas();
+    this.settings.settings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: settings => this.alertDays.set(settings.diasAlertaVencimiento),
+      // The filter keeps the server default.
+      error: () => undefined,
+    });
     this.proveedorControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.filter());
     this.units.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => this.unitNames.set(new Map(list.map(u => [u.id, u.nombre]))),
@@ -326,7 +337,8 @@ export class StockPageComponent implements OnInit {
   private loadTotal(): void {
     this.total.set(null);
     this.totalFailed.set(false);
-    this.totals.next();
+    // The totals query knows nothing about expiry.
+    if (!this.expiring()) this.totals.next();
   }
 
   private filters() {
@@ -338,6 +350,23 @@ export class StockPageComponent implements OnInit {
       numeroLote: this.loteControl.value.trim() || undefined,
       proveedorId: this.proveedorControl.value ?? undefined,
     };
+  }
+
+  private page(pagina: number) {
+    const filters = this.filters();
+    return this.expiring()
+      ? this.stockService.proximosAVencer(filters.bodegaId).pipe(map(list => expiringPage(list, filters, pagina, PAGE_SIZE)))
+      : this.stockService.stockConsolidado({ ...filters, pagina, tamanio: PAGE_SIZE });
+  }
+
+  toggleExpiring(): void {
+    this.expiring.update(value => !value);
+    this.filter();
+  }
+
+  retry(): void {
+    this.cargar(this.currentPage());
+    this.loadTotal();
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

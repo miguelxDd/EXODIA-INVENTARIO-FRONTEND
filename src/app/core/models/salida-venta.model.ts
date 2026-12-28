@@ -1,3 +1,5 @@
+import { ScopeSegment } from './existencias.model';
+
 export interface SalidaVentaContenedor {
   contenedorId: number;
   codigoBarras: string;
@@ -6,6 +8,7 @@ export interface SalidaVentaContenedor {
   ubicacionId?: number | null;
   ubicacionCodigo?: string | null;
   cantidad: number;
+  ubicacionRuta?: ScopeSegment[] | null;
 }
 
 export interface SalidaVentaLinea {

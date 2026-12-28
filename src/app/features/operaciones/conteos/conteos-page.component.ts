@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
@@ -24,6 +23,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { parseScope } from '@features/inventario/existencias/scope-view';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 type TagSeverity = 'success' | 'danger' | 'info';
 type ConteoAction = 'apply' | 'cancel';
@@ -48,8 +49,8 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 @Component({
   selector: 'app-conteos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent, 
-    DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
+  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent,
+    TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ConteoFormDialogComponent, ConteoDetailDialogComponent,
   ],
   providers: [ConfirmationService],
@@ -63,11 +64,10 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
     </div>
 
     @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
+      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
     }
     @if (warehouses.bodegasFailed()) {
-      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
     }
     @if (focus.error()) {
       <p-message severity="error" [text]="focus.error()!" />
@@ -78,6 +78,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 
     <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
 
+    @if (!error()) {
     <p-table
         [value]="rows()"
         [loading]="cargando()"
@@ -114,7 +115,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
             </td>
             <td>{{ c.alcanceTipo && c.inProgress ? c.counted + ' / ' + c.lineCount : c.lineCount }}</td>
             <td><app-document-ref [type]="c.ajusteGeneradoId ? 'AJUSTE' : null" [id]="c.ajusteGeneradoId" /></td>
-            <td>{{ c.fechaConteo | date:'short' }}</td>
+            <td>{{ c.fechaConteo | appDayTime }}</td>
             <td><app-usuario-nombre [id]="c.creadoPor" /></td>
             <td class="actions">
               <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
@@ -142,6 +143,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
           <tr><td colspan="8" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
+    }
 
       <app-conteo-form-dialog [(visible)]="formVisible" [preset]="preset()" (created)="onCreated($event)" />
       <app-conteo-detail-dialog [visible]="detailVisible()" (visibleChange)="onDetailVisibleChange($event)" [conteo]="detail()" (updated)="onUpdated($event)" />

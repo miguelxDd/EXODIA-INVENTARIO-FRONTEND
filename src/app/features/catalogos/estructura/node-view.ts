@@ -1,6 +1,6 @@
 import { SCOPE_TYPE_LABELS } from '@core/constants';
 import { NodoResponse, ScopeSheet, UbicacionResponse } from '@core/models';
-import { PathSegment } from '@core/utils/location-path';
+import { PathSegment, segmentName } from '@core/utils/location-path';
 
 export interface NodeIdentity {
   readonly title: string;
@@ -21,8 +21,7 @@ export function relativeRoute(location: UbicacionResponse, path: readonly PathSe
   const from = path.findIndex(s => s.type === node.tipo && s.id === node.id);
   const below = from < 0 ? [] : path.slice(from + 1).filter(s => s.type !== 'UBICACION');
   const parent = from < 0 ? undefined : (below.at(-1) ?? path[from]).code;
-  const chain = from < 0 ? [] : [path[from], ...below];
-  const levels = chain.slice(1).map((s, i) => `${SCOPE_TYPE_LABELS[s.type]} ${suffix(s.code, chain[i].code)}`);
+  const levels = below.map(s => `${SCOPE_TYPE_LABELS[s.type]} ${segmentName(s)}`);
   return [...levels, parent ? suffix(location.codigo, parent) : location.codigo].join(' › ');
 }
 

@@ -98,7 +98,7 @@
             <tr>
               <td><code>{{ c.codigoBarras }}</code></td>
               <td class="sscc-cell">@if (c.sscc) { <code>{{ c.sscc }}</code> } @else { {{ common.EMPTY_VALUE }} }</td>
-              <td><app-location-path [segments]="c.path" /></td>
+              <td><app-location-path [segments]="c.path" [compact]="true" /></td>
               <td class="num">{{ c.saldo | number: '1.0-4' }}</td>
               <td class="num">{{ c.reservado | number: '1.0-4' }}</td>
               <td>{{ c.unidadNombre }}</td>
@@ -125,7 +125,7 @@
         </ng-template>
         <ng-template #body let-o>
           <tr>
-            <td>{{ o.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ o.fecha | appDayTime }}</td>
             <td><a routerLink="/operaciones/recepciones" [queryParams]="{ id: o.recepcionId }">{{ o.numeroRecepcion }}</a></td>
             <td>
               @if (o.proveedorId) { <app-tercero-label [id]="o.proveedorId" /> } @else { {{ common.EMPTY_VALUE }} }
@@ -150,7 +150,7 @@
         </ng-template>
         <ng-template #body let-s>
           <tr>
-            <td>{{ s.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ s.fecha | appDayTime }}</td>
             <td><app-document-ref type="VENTA" [id]="s.ventaId" /></td>
             <td><app-document-ref [type]="s.salida === 'PICKING' ? 'PICKING' : 'AJUSTE'" [id]="s.salidaId" /></td>
             <td><code>{{ s.codigoContenedor }}</code></td>
@@ -174,7 +174,7 @@
         </ng-template>
         <ng-template #body let-m>
           <tr>
-            <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ m.fecha | appDayTime }}</td>
             <td>{{ m.typeLabel }}</td>
             <td><code>{{ m.codigoBarras }}</code></td>
             <td class="num">{{ m.cantidad | number: '1.0-4' }}</td>

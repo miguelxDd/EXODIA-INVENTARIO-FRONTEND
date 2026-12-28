@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
@@ -23,6 +22,8 @@ import { DocumentRefComponent } from '@shared/components/document-ref/document-r
 import { TransferenciaConfirmDialogComponent } from './transferencia-confirm-dialog.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 type TransferAction = 'confirm' | 'dispatch' | 'cancel';
@@ -53,8 +54,8 @@ const SEVERITY: Record<string, TagSeverity> = {
 @Component({
   selector: 'app-transferencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UsuarioNombreComponent, DocumentFiltersComponent, TransferenciaConfirmDialogComponent, BodegaLabelComponent, 
-    DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
+  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TransferenciaConfirmDialogComponent, BodegaLabelComponent,
+    TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ProductoLabelComponent, TransferenciaFormDialogComponent, TransferenciaReceiveDialogComponent,
     TransferenciaShortageDialogComponent, DocumentRefComponent,
   ],
@@ -69,11 +70,10 @@ const SEVERITY: Record<string, TagSeverity> = {
     </div>
 
     @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
+      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
     }
     @if (warehouses.bodegasFailed()) {
-      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
     }
     @if (feedback()) {
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
@@ -89,6 +89,7 @@ const SEVERITY: Record<string, TagSeverity> = {
 
     <app-document-filters [states]="ui.STATE_LABELS" [transfer]="true" (changed)="applyFilters($event)" />
 
+    @if (!error() || focus.document()) {
     <p-table
         [value]="rows()"
         [loading]="cargando()"
@@ -131,7 +132,7 @@ const SEVERITY: Record<string, TagSeverity> = {
             <td><app-bodega-label [id]="t.bodegaDestinoId" /></td>
             <td><p-tag [value]="t.estadoLabel" [severity]="t.estadoSeverity" /></td>
             <td>{{ t.lineCount }}</td>
-            <td>{{ t.creadoEn | date:'short' }}</td>
+            <td>{{ t.creadoEn | appDayTime }}</td>
             <td><app-usuario-nombre [id]="t.creadoPor" /></td>
             <td class="actions">
               @if (t.canConfirm) {
@@ -166,13 +167,13 @@ const SEVERITY: Record<string, TagSeverity> = {
               <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="t.creadoPor" [detail]="true" /></p>
               @if (t.motivoCierre) {
                 <p class="note"><strong>{{ ui.CLOSED_REASON }}:</strong> {{ t.motivoCierre }}</p>
-                <p class="note"><strong>{{ ui.CLOSED_AT }}:</strong> {{ t.fechaCierre | date:'short' }}
+                <p class="note"><strong>{{ ui.CLOSED_AT }}:</strong> {{ t.fechaCierre | appDayTime }}
                   · <strong>{{ ui.CLOSED_ADJUSTMENT }}:</strong> <app-document-ref type="AJUSTE" [id]="t.ajusteCierreId" /></p>
               }
               @if (t.fechaDespacho || t.fechaRecepcion) {
                 <p class="note">
-                  @if (t.fechaDespacho) { <strong>{{ ui.DISPATCHED_AT }}:</strong> {{ t.fechaDespacho | date:'short' }} }
-                  @if (t.fechaRecepcion) { · <strong>{{ ui.RECEIVED_AT }}:</strong> {{ t.fechaRecepcion | date:'short' }} }
+                  @if (t.fechaDespacho) { <strong>{{ ui.DISPATCHED_AT }}:</strong> {{ t.fechaDespacho | appDayTime }} }
+                  @if (t.fechaRecepcion) { · <strong>{{ ui.RECEIVED_AT }}:</strong> {{ t.fechaRecepcion | appDayTime }} }
                 </p>
               }
               @if (t.comentarios) { <p class="note"><strong>{{ form.COMMENTS }}:</strong> {{ t.comentarios }}</p> }
@@ -199,6 +200,7 @@ const SEVERITY: Record<string, TagSeverity> = {
           <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
+    }
 
       <app-transferencia-form-dialog [(visible)]="formVisible" [editing]="editing()" (created)="onCreated()" (updated)="onEdited($event)" />
       <app-transferencia-confirm-dialog [(visible)]="confirmVisible" [transferencia]="confirming()" (confirmed)="confirmTransfer($event.id, $event.reserve)" />

@@ -23,9 +23,11 @@ import { LocationLabelComponent } from '@shared/components/location-label/locati
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { KardexService, SessionService, UnidadService, WarehouseCacheService } from '@core/services';
-import { formatQuantity } from '@core/utils/format-quantity';
+import { formatAmount, formatUnitCost } from '@core/utils/format-money';
 import { OperacionResponse, PaginaResponse } from '@core/models';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 type KardexTagSeverity = 'success' | 'danger' | 'info';
 
@@ -33,7 +35,7 @@ type KardexRow = OperacionResponse & {
   cantidadSeverity: KardexTagSeverity;
   tipoLabel: string;
   cantidadLabel: string;
-  precioUnitarioLabel: string | number;
+  precioUnitarioLabel: string;
   numeroLoteLabel: string;
   unitLabel: string;
   costLabel: string;
@@ -45,7 +47,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-kardex-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UsuarioNombreComponent, MultiSelectModule, DatePickerModule, SelectModule, TerceroPickerComponent, DestinationLocationComponent, ButtonModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
+  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, MultiSelectModule, DatePickerModule, SelectModule, TerceroPickerComponent, DestinationLocationComponent, ButtonModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
   template: `
     <div class="page-header">
       <div>
@@ -95,9 +97,8 @@ const PAGE_SIZE = 20;
     }
 
     @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-    }
-
+      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
+    } @else {
     <p-table
       [value]="rows()"
       [loading]="cargando()"
@@ -134,11 +135,11 @@ const PAGE_SIZE = 20;
         </ng-template>
         <ng-template pTemplate="body" let-op>
           <tr>
-            <td>{{ op.fechaOperacion | date:'short' }}</td>
+            <td>{{ op.fechaOperacion | appDayTime }}</td>
             <td><p-tag [value]="op.tipoLabel" [severity]="op.cantidadSeverity" /></td>
             <td><code>{{ op.codigoBarras }}</code></td>
             <td><app-producto-label [id]="op.productoId" /></td>
-            <td><app-location-label [bodegaId]="op.bodegaId" [ubicacionId]="op.ubicacionId" /></td>
+            <td><app-location-label [bodegaId]="op.bodegaId" [ubicacionId]="op.ubicacionId" [route]="op.ubicacionRuta" [compact]="true" /></td>
             <td style="text-align:right;font-weight:600" [class.positive]="op.cantidad > 0" [class.negative]="op.cantidad < 0">
               {{ op.cantidadLabel }}
             </td>
@@ -157,6 +158,7 @@ const PAGE_SIZE = 20;
           <tr><td colspan="15" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
         </ng-template>
     </p-table>
+    }
   `,
   styles: [`
     .focus { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
@@ -209,11 +211,11 @@ export class KardexPageComponent implements OnInit {
       tipoLabel: this.ui.TYPE_LABELS[item.tipoOperacionCodigo] ?? item.tipoOperacionCodigo,
       cantidadSeverity: item.cantidad > 0 ? 'success' : item.cantidad < 0 ? 'danger' : 'info',
       cantidadLabel: `${item.cantidad > 0 ? '+' : ''}${item.cantidad}`,
-      precioUnitarioLabel: item.precioUnitario ?? this.emptyValue,
+      precioUnitarioLabel: item.precioUnitario == null ? this.emptyValue : formatAmount(item.precioUnitario),
       numeroLoteLabel: item.numeroLote || this.emptyValue,
       unitLabel: this.unitNames().get(item.unidadId) ?? this.emptyValue,
-      costLabel: item.costoUnitario == null ? this.emptyValue : formatQuantity(item.costoUnitario, 2, 6),
-      amountLabel: item.importeCosto == null ? this.emptyValue : formatQuantity(item.importeCosto, 2, 2),
+      costLabel: item.costoUnitario == null ? this.emptyValue : formatUnitCost(item.costoUnitario),
+      amountLabel: item.importeCosto == null ? this.emptyValue : formatAmount(item.importeCosto),
     }))
   );
   readonly cargando = signal(false);

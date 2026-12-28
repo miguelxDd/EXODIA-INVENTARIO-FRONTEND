@@ -19,12 +19,13 @@ import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 
 @Component({
   selector: 'app-adjustment-reasons-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [
+  imports: [LoadErrorComponent,
     ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, MessageModule, TableModule,
     TagModule, TextareaModule, TooltipModule, FormFieldComponent,
   ],
@@ -41,6 +42,9 @@ import { notBlank } from '@shared/forms/form-validators';
       @if (feedback(); as f) { <p-message [severity]="f.severity" [text]="f.text" /> }
     </div>
 
+    @if (loadError()) {
+      <app-load-error [message]="loadError()!" (retry)="load()" />
+    } @else {
     <p-table [value]="reasons()" [loading]="loading()" dataKey="id" responsiveLayout="scroll" styleClass="p-datatable-sm">
       <ng-template pTemplate="header">
         <tr>
@@ -71,9 +75,10 @@ import { notBlank } from '@shared/forms/form-validators';
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
-        <tr><td colspan="5" class="empty-msg">{{ loadFailed() ? ui.LOAD_ERROR : ui.EMPTY }}</td></tr>
+        <tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr>
       </ng-template>
     </p-table>
+    }
 
     <p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW" [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="dialog-sm">
       <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -111,7 +116,7 @@ export class AdjustmentReasonsPageComponent {
 
   readonly reasons = signal<MotivoAjuste[]>([]);
   readonly loading = signal(false);
-  readonly loadFailed = signal(false);
+  readonly loadError = signal<string | null>(null);
   readonly saving = signal(false);
   readonly busy = signal(false);
   readonly saveError = signal<string | null>(null);
@@ -132,16 +137,15 @@ export class AdjustmentReasonsPageComponent {
 
   load(): void {
     this.loading.set(true);
-    this.loadFailed.set(false);
+    this.loadError.set(null);
     this.service.motivos(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: reasons => {
         this.reasons.set(reasons);
         this.loading.set(false);
       },
       error: error => {
-        this.loadFailed.set(true);
         this.loading.set(false);
-        this.feedback.set({ severity: 'error', text: inventarioErrorMessage(error, ADJUSTMENT_REASONS_UI.LOAD_ERROR) });
+        this.loadError.set(inventarioErrorMessage(error, ADJUSTMENT_REASONS_UI.LOAD_ERROR));
       },
     });
   }

@@ -1,22 +1,22 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MessageModule } from 'primeng/message';
 import { RESERVATIONS_UI } from '@core/constants';
 import { PickingReservaResponse } from '@core/models';
 import { PickingService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 
 /** What the order still holds and where to take it from. */
 @Component({
   selector: 'app-picking-reservations',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MessageModule, LocationLabelComponent, ProductoLabelComponent],
+  imports: [LoadErrorComponent, LocationLabelComponent, ProductoLabelComponent],
   template: `
     <h4>{{ ui.PICKING_TITLE }}</h4>
     @if (error()) {
-      <p-message severity="error" [text]="error()!" />
+      <app-load-error [message]="error()!" (retry)="load()" />
     } @else if (holds() === null) {
       <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
     } @else {
@@ -49,6 +49,11 @@ export class PickingReservationsComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.error.set(null);
     this.service.reservas(this.orderId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: holds => this.holds.set(holds),
       error: error => this.error.set(inventarioErrorMessage(error, RESERVATIONS_UI.PICKING_ERROR)),

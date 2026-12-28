@@ -14,7 +14,7 @@ import { NodeType, NodoPorCrear, UbicacionResponse, VistaPreviaUbicacion } from 
 import { UbicacionService, WarehouseCacheService, WarehouseSetupService, typeOptions } from '@core/services';
 import { errorBody } from '@core/utils/api-error';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
-import { pathText } from '@core/utils/location-path';
+import { pathText, routeText } from '@core/utils/location-path';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { StructureNodePickerComponent } from '@shared/components/structure-node-picker/structure-node-picker.component';
@@ -78,6 +78,7 @@ export class LocationFormDialogComponent implements OnInit {
   ngOnInit(): void {
     this.setup.ensure();
     this.warehouses.loadBodegas();
+    this.warehouses.ensureTrees([this.bodegaId()], true);
     const location = this.location();
     if (location) {
       this.form.reset(formValue(location));
@@ -94,12 +95,18 @@ export class LocationFormDialogComponent implements OnInit {
     });
   }
 
+  readonly savedRoute = computed(() => {
+    const location = this.location();
+    return location ? routeText(this.warehouses.pathOfLocation(location), location.ruta) : '';
+  });
+
   nodesToCreate(nodes: readonly NodoPorCrear[]): string[] {
     return nodes.map(n => UI.NODE_ITEM(STRUCTURE_TYPE_LABELS[n.tipo as NodeType] ?? n.tipo, n.codigo));
   }
 
   previewRoute(data: VistaPreviaUbicacion): string {
-    const node = data.ruta;
+    const nodeId = data.nodoId ?? this.nodeId();
+    const node = data.ruta && routeText(nodeId == null ? [] : this.warehouses.nodePathOf(nodeId, this.bodegaId()), data.ruta);
     const loose = this.textRoute() ? pathText(this.warehouses.pathOfLocation({
       id: 0, bodegaId: this.bodegaId(), codigo: data.codigo, nombre: data.nombre, zona: this.value().zona,
       pasillo: this.value().pasillo, estante: this.value().estante, nivel: this.value().nivel,

@@ -17,7 +17,7 @@ describe('WarehouseCacheService', () => {
 
   beforeEach(() => {
     bodegaService = jasmine.createSpyObj('BodegaService', ['listar']);
-    ubicacionService = jasmine.createSpyObj('UbicacionService', ['listarPorBodega']);
+    ubicacionService = jasmine.createSpyObj('UbicacionService', ['listarPorBodega', 'obtenerPorId']);
     structureService = jasmine.createSpyObj('StructureService', ['tree']);
     structureService.tree.and.returnValue(of([]));
     TestBed.configureTestingModule({
@@ -54,5 +54,27 @@ describe('WarehouseCacheService', () => {
     cache.ensureLocations([1]);
     cache.ensureLocations([1]);
     expect(ubicacionService.listarPorBodega).toHaveBeenCalledTimes(1);
+  });
+
+  it('names a location missing from the active list by its code', () => {
+    ubicacionService.listarPorBodega.and.returnValue(of(ubicaciones));
+    ubicacionService.obtenerPorId.and.returnValue(of({ ...ubicaciones[0], id: 9, codigo: 'A-99' }));
+    const cache = TestBed.inject(WarehouseCacheService);
+    cache.ensureLocations([1]);
+    cache.resolveMissing(9, 1);
+    cache.resolveMissing(9, 1);
+
+    expect(cache.inactiveCodes().get(9)).toBe('A-99');
+    expect(ubicacionService.obtenerPorId).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask for a code the screen already has', () => {
+    ubicacionService.listarPorBodega.and.returnValue(of(ubicaciones));
+    const cache = TestBed.inject(WarehouseCacheService);
+    cache.ensureLocations([1]);
+    cache.resolveMissing(9, 1, 'A-99');
+
+    expect(cache.inactiveCodes().get(9)).toBe('A-99');
+    expect(ubicacionService.obtenerPorId).not.toHaveBeenCalled();
   });
 });

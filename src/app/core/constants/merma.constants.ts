@@ -94,6 +94,7 @@ export const MERMA_UI = {
     LOT_ANY: 'Cualquier lote',
     LOCATION: 'Ubicación',
     LOCATION_ANY: 'Cualquier ubicación',
+    LOCATION_NEEDS_WAREHOUSE: 'Elige primero la bodega',
     REASON: 'Motivo',
     COMMENTS: 'Comentarios',
     LOTS_ERROR: 'No se pudieron cargar los lotes del producto.',

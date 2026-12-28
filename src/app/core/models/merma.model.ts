@@ -1,3 +1,4 @@
+import { ScopeSegment } from './existencias.model';
 import { RespaldoRequest } from './respaldo.model';
 
 export type MotivoMerma = 'DANO_OPERATIVO' | 'ROTURA' | 'VENCIMIENTO' | 'RECEPCION' | 'CALIDAD' | 'AJUSTE_ADMINISTRATIVO' | 'OTRO';
@@ -20,6 +21,7 @@ export interface MermaResponse {
   ubicacionCodigo?: string | null;
   numeroLote?: string | null;
   creadoPor?: number | null;
+  ubicacionRuta?: ScopeSegment[] | null;
 }
 
 export interface EvaluacionMerma {
@@ -29,6 +31,7 @@ export interface EvaluacionMerma {
   unidadId: number;
   bodegaId: number;
   ubicacionId?: number | null;
+  ubicacionCodigo?: string | null;
   numeroLote?: string | null;
   disponible: number;
   porcentajeMaximo?: number | null;
@@ -48,6 +51,7 @@ export interface ApartadoMerma {
   unidadId: number;
   bodegaId: number;
   ubicacionId?: number | null;
+  ubicacionCodigo?: string | null;
   numeroLote?: string | null;
   cantidad: number;
   pendiente: number;
@@ -55,6 +59,7 @@ export interface ApartadoMerma {
   comentarios?: string | null;
   creadoEn: string;
   creadoPor?: number | null;
+  ubicacionRuta?: ScopeSegment[] | null;
 }
 
 /** The container goes by id or by the scanned code, never both. */

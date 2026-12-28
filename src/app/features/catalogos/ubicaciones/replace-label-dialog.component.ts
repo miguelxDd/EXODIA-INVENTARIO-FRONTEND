@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,6 +16,7 @@ import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 const UI = LOCATIONS_UI.REPLACE;
 
@@ -24,9 +24,9 @@ const UI = LOCATIONS_UI.REPLACE;
 @Component({
   selector: 'app-replace-label-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DayTimePipe,
     UsuarioNombreComponent,
-    DatePipe, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule,
+    ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule,
     TextareaModule, FormFieldComponent,
   ],
   template: `
@@ -64,7 +64,7 @@ const UI = LOCATIONS_UI.REPLACE;
             @for (item of history(); track item.fecha) {
               <li>
                 <span class="codes"><code>{{ item.codigoAnterior }}</code> → <code>{{ item.codigoNuevo }}</code></span>
-                <span class="muted">{{ reasonLabels[item.motivo] }} · {{ item.fecha | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <span class="muted">{{ reasonLabels[item.motivo] }} · {{ item.fecha | appDayTime }}</span>
                 <span class="muted">{{ authorUi.REGISTERED_BY }}: <app-usuario-nombre [id]="item.usuarioId" [detail]="true" /></span>
                 @if (item.comentarios) { <span class="muted">{{ item.comentarios }}</span> }
               </li>

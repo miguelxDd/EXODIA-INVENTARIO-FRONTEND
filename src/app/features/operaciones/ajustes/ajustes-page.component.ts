@@ -17,6 +17,9 @@ import { AjusteResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { AjusteFormDialogComponent } from './ajuste-form-dialog.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { formatAmount } from '@core/utils/format-money';
 
 type AjusteRow = AjusteResponse & {
   lineCount: number;
@@ -29,7 +32,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ajustes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
+  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -40,11 +43,10 @@ const PAGE_SIZE = 20;
     </div>
 
     @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
+      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
     }
     @if (warehouses.bodegasFailed()) {
-      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
     }
     @if (feedback()) {
       <p-message severity="success" [text]="feedback()!" />
@@ -60,6 +62,7 @@ const PAGE_SIZE = 20;
 
     <app-document-filters (changed)="applyFilters($event)" />
 
+    @if (!error() || focus.document()) {
     <p-table
         dataKey="id"
         [expandedRowKeys]="focusedKeys()"
@@ -102,7 +105,7 @@ const PAGE_SIZE = 20;
             <td>{{ a.motivoLabel }}</td>
             <td><p-tag [value]="a.estadoLabel" severity="info" /></td>
             <td>{{ a.lineCount }}</td>
-            <td>{{ a.creadoEn | date:'short' }}</td>
+            <td>{{ a.creadoEn | appDayTime }}</td>
             <td><app-usuario-nombre [id]="a.creadoPor" /></td>
             <td>
               <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
@@ -133,8 +136,8 @@ const PAGE_SIZE = 20;
                       <td class="num">{{ l.cantidadAnterior ?? emptyValue }} {{ unitName(l.unidadId) }}</td>
                       <td class="num">{{ l.cantidadNueva ?? emptyValue }}</td>
                       <td class="num">{{ l.cantidadAjuste ?? emptyValue }}</td>
-                      <td class="num">{{ l.precioAnterior ?? emptyValue }}</td>
-                      <td class="num">{{ l.precioNuevo ?? emptyValue }}</td>
+                      <td class="num">{{ priceLabel(l.precioAnterior) }}</td>
+                      <td class="num">{{ priceLabel(l.precioNuevo) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -157,6 +160,7 @@ const PAGE_SIZE = 20;
           <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
+    }
 
       <app-ajuste-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
       <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
@@ -217,6 +221,10 @@ export class AjustesPageComponent implements OnInit {
     }))
   );
   readonly filters = signal<DocumentFilters>({});
+  priceLabel(price: number | null | undefined): string {
+    return price == null ? this.emptyValue : formatAmount(price);
+  }
+
   readonly emptyText = computed(() =>
     Object.values(this.filters()).some(v => v !== undefined) ? DOCUMENT_FILTERS_UI.EMPTY : this.ui.EMPTY);
   readonly cargando = signal(false);

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
@@ -25,6 +24,8 @@ import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-d
 import { PickingReservationsComponent } from './picking-reservations.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 
 type TagSeverity = 'success' | 'danger' | 'info' | 'warn' | 'secondary';
 type PickingAction = 'execute' | 'cancel' | 'close';
@@ -49,7 +50,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UsuarioNombreComponent, DocumentFiltersComponent, PickingReservationsComponent, BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
+  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, PickingReservationsComponent, BodegaLabelComponent, DocumentRefComponent, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
     PickingExecuteDialogComponent, AdjuntarDocumentoDialogComponent],
   providers: [ConfirmationService],
   template: `
@@ -62,11 +63,10 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
     </div>
 
     @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="cargar(currentPage())" />
+      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
     }
     @if (warehouses.bodegasFailed()) {
-      <p-message severity="warn" [text]="warehouseUi.BODEGAS_ERROR" />
+      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
     }
     @if (feedback()) {
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
@@ -82,6 +82,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 
     <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
 
+    @if (!error() || focus.document()) {
     <p-table
         [value]="rows()"
         [loading]="cargando()"
@@ -124,7 +125,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             <td><app-document-ref [type]="p.tipoReferencia" [id]="p.referenciaId" /></td>
             <td><p-tag [value]="p.estadoLabel" [severity]="p.estadoSeverity" /></td>
             <td>{{ p.lineCount }}</td>
-            <td>{{ p.creadoEn | date:'short' }}</td>
+            <td>{{ p.creadoEn | appDayTime }}</td>
             <td><app-usuario-nombre [id]="p.creadoPor" /></td>
             <td class="actions">
               @if (p.canAttach) {
@@ -186,6 +187,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
           <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
+    }
 
       <app-picking-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
       <app-picking-surtido-dialog [(visible)]="pickVisible" [orden]="picking()" (updated)="onPicked($event)" />

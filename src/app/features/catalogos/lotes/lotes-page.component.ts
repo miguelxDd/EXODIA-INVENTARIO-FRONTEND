@@ -26,6 +26,7 @@ import { lotChange } from './lot-change';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -59,7 +60,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
   selector: 'app-lotes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [UsuarioNombreComponent, FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
+  imports: [LoadErrorComponent, UsuarioNombreComponent, FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
     ReactiveFormsModule,
     TableModule, TagModule, ButtonModule, SelectModule, DialogModule,
     ConfirmDialogModule, InputTextModule, TextareaModule,
@@ -97,10 +98,6 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
       </div>
     </div>
 
-    @if (error()) {
-      <p-message severity="error" [text]="error()!" />
-    }
-
     @if (balancesFailed()) {
       <div class="balance-note" role="alert">
         <p-message severity="warn" [text]="stockUi.ERROR" />
@@ -121,11 +118,13 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
       </form>
     }
 
-    @if (cargando() && soloVencer()) {
+    @if (error()) {
+      <app-load-error [message]="error()!" (retry)="cargar()" />
+    } @else if (cargando() && soloVencer()) {
       <div class="loading-center">
         <span class="pi pi-spin pi-spinner" style="font-size: 2rem; color: var(--p-primary-color)"></span>
       </div>
-    } @else if (soloVencer() && rows().length === 0 && !error()) {
+    } @else if (soloVencer() && rows().length === 0) {
       <p-message severity="info" [text]="ui.EMPTY_EXPIRING(alertDays())" />
     } @else {
       <div class="surface-panel">

@@ -1,12 +1,15 @@
-// Uso: <app-location-path [segments]="segments" code="Z01-P01" [navigable]="true" (segmentSelected)="..." />
+// Uso: <app-location-path [segments]="segments" code="Z01-P01" [navigable]="true" (segmentSelected)="..." />; en celdas, [compact]="true".
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { REFERENCE_UI, SCOPE_TYPE_LABELS } from '@core/constants';
-import { PathSegment, segmentName } from '@core/utils/location-path';
+import { PathSegment, pathText, segmentName } from '@core/utils/location-path';
 
 @Component({
   selector: 'app-location-path',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (compact()) {
+      <span class="compact" [title]="text()">{{ text() }}</span>
+    } @else {
     <ol [attr.aria-label]="ui.PATH_ARIA">
       @for (item of items(); track item.key; let last = $last) {
         <li>
@@ -23,10 +26,12 @@ import { PathSegment, segmentName } from '@core/utils/location-path';
         </li>
       }
     </ol>
+    }
     @if (code()) { <code>{{ code() }}</code> }
   `,
   styles: `
     :host { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+    .compact { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-width: 11rem; max-width: 18rem; }
     ol { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
     li { display: inline-flex; align-items: center; gap: 0.25rem; }
     .segment { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.1rem 0.45rem; border: 1px solid var(--p-content-border-color);
@@ -43,9 +48,12 @@ export class LocationPathComponent {
   readonly segments = input.required<readonly PathSegment[]>();
   readonly code = input<string | null>(null);
   readonly navigable = input(false);
+  // One clamped line of text for table cells; chips are for details.
+  readonly compact = input(false);
   readonly segmentSelected = output<PathSegment>();
 
   protected readonly ui = REFERENCE_UI;
+  protected readonly text = computed(() => pathText(this.segments()));
   protected readonly items = computed(() => this.segments().map(segment => ({
     segment,
     key: `${segment.type}:${segment.id ?? segment.code}`,

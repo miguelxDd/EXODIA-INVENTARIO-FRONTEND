@@ -30,7 +30,7 @@
           <div><dt>{{ ui.PRODUCT }}</dt><dd><app-producto-label [id]="e.productoId" /></dd></div>
           <div><dt>{{ ui.CONTAINER }}</dt><dd><code>{{ e.contenedorCodigo }}</code></dd></div>
           @if (e.numeroLote) { <div><dt>{{ ui.LOT }}</dt><dd>{{ e.numeroLote }}</dd></div> }
-          <div><dt>{{ ui.PLACE }}</dt><dd><app-location-label [bodegaId]="e.bodegaId" [ubicacionId]="e.ubicacionId" /></dd></div>
+          <div><dt>{{ ui.PLACE }}</dt><dd><app-location-label [bodegaId]="e.bodegaId" [ubicacionId]="e.ubicacionId" [code]="e.ubicacionCodigo" /></dd></div>
           <div><dt>{{ ui.AVAILABLE }}</dt><dd><strong>{{ info.available }}</strong></dd></div>
           <div><dt>{{ ui.LIMIT }}</dt><dd>{{ info.limit }}</dd></div>
           @if (info.apart) { <div><dt>{{ ui.SET_APART_PENDING }}</dt><dd>{{ info.apart }}</dd></div> }
