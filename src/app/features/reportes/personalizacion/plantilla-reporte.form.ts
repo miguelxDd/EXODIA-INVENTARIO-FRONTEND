@@ -1,8 +1,9 @@
 import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import type {
-  AjustesPlantilla, CampoPlantilla, FirmaReporte, OrientacionPagina, OrigenPlantilla, PlantillaReporte,
+  AjustesPlantilla, CampoPlantilla, DensidadReporte, EstiloEncabezado, FirmaReporte, MarcaAgua, OrientacionPagina, OrigenPlantilla, PlantillaReporte,
   PlantillaReporteResuelta, ReporteColumna, TamanoPagina,
 } from '@core/models';
+import { contrastRatio } from '@core/utils/appearance-theme';
 import { notBlank } from '@shared/forms/form-validators';
 
 export const TEMPLATE_LIMITS = {
@@ -13,6 +14,9 @@ export const TEMPLATE_LIMITS = {
   nombre: 80,
   firmas: 3,
 } as const;
+
+export const BRAND_ACCENT = 'MARCA';
+const ACCENT_PATTERN = /^(MARCA|#[0-9A-Fa-f]{6})$/;
 
 export interface ColumnState {
   codigo: string;
@@ -25,7 +29,8 @@ export interface ColumnRow extends ReporteColumna {
 
 export const TEMPLATE_FIELDS: readonly CampoPlantilla[] = [
   'titulo', 'mensajeEncabezado', 'mensajePie', 'mostrarLogo', 'mostrarDatosEmpresa', 'tamanoPagina', 'orientacion',
-  'columnas', 'firmas', 'mostrarFechaGeneracion', 'numerarPaginas',
+  'columnas', 'firmas', 'mostrarFechaGeneracion', 'numerarPaginas', 'estiloEncabezado', 'densidad', 'mostrarResumen',
+  'colorAcento', 'marcaAgua',
 ];
 
 type Value<K extends CampoPlantilla> = NonNullable<PlantillaReporte[K]>;
@@ -74,6 +79,11 @@ export function templateForm() {
     orientacion: optional<OrientacionPagina>(),
     mostrarFechaGeneracion: optional<boolean>(),
     numerarPaginas: optional<boolean>(),
+    estiloEncabezado: optional<EstiloEncabezado>(),
+    densidad: optional<DensidadReporte>(),
+    mostrarResumen: optional<boolean>(),
+    colorAcento: new FormControl<string | null>(null, { validators: [Validators.pattern(ACCENT_PATTERN)] }),
+    marcaAgua: optional<MarcaAgua>(),
     columnas: new FormControl<ColumnState[] | null>(null, { validators: [atLeastOneVisible] }),
     firmas: new FormArray<SignatureForm>([]),
   });
@@ -96,6 +106,11 @@ export function fillTemplateForm(form: TemplateForm, own: AjustesPlantilla | nul
     orientacion: own?.orientacion ?? null,
     mostrarFechaGeneracion: own?.mostrarFechaGeneracion ?? null,
     numerarPaginas: own?.numerarPaginas ?? null,
+    estiloEncabezado: own?.estiloEncabezado ?? null,
+    densidad: own?.densidad ?? null,
+    mostrarResumen: own?.mostrarResumen ?? null,
+    colorAcento: own?.colorAcento ?? null,
+    marcaAgua: own?.marcaAgua ?? null,
     columnas: own?.columnas?.length ? columnStates(available, own.columnas) : null,
   });
 }
@@ -120,6 +135,11 @@ export function toTemplateRequest(value: TemplateValue, reporte: string | null, 
     firmas: signatures.length ? signatures : null,
     mostrarFechaGeneracion: value.mostrarFechaGeneracion,
     numerarPaginas: value.numerarPaginas,
+    estiloEncabezado: value.estiloEncabezado,
+    densidad: value.densidad,
+    mostrarResumen: value.mostrarResumen,
+    colorAcento: value.colorAcento,
+    marcaAgua: value.marcaAgua,
     version,
   };
 }
@@ -133,9 +153,22 @@ export function ownTemplateRequest(
   return toTemplateRequest(form.getRawValue(), reporte, null);
 }
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+export function changedFields(edited: PlantillaReporte, loaded: PlantillaReporte): CampoPlantilla[] {
+  return TEMPLATE_FIELDS.filter(field => !same(edited[field], loaded[field]));
+}
+
+/** The server darkens light accents so they stay readable on paper; thumbnails do the same. */
+export function printableAccent(color: string): string {
+  let channels = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  const hex = () => `#${channels.map(c => c.toString(16).padStart(2, '0')).join('')}`;
+  while (contrastRatio(hex(), '#ffffff') < 4.5) channels = channels.map(c => Math.floor(c * .85));
+  return hex();
+}
+
 /** After a conflict, the fields the person changed over what they loaded win; the rest take the current version. */
 export function keepEdits(edited: PlantillaReporte, loaded: PlantillaReporte, current: PlantillaReporte): AjustesPlantilla {
-  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const entries = TEMPLATE_FIELDS.map(field => [field, same(edited[field], loaded[field]) ? current[field] : edited[field]]);
   return Object.fromEntries(entries) as AjustesPlantilla;
 }

@@ -62,6 +62,10 @@ export type OrientacionPagina = 'VERTICAL' | 'HORIZONTAL';
 export type OrigenPlantilla = 'PROPIA' | 'EMPRESA' | 'SISTEMA';
 export type FormatoVistaPrevia = Extract<ReporteFormato, 'PDF' | 'XLSX'>;
 
+export type EstiloEncabezado = 'CLASICO' | 'MODERNO' | 'COMPACTO';
+export type DensidadReporte = 'COMPACTA' | 'NORMAL' | 'AMPLIA';
+export type MarcaAgua = 'NINGUNA' | 'BORRADOR' | 'COPIA' | 'CONFIDENCIAL';
+
 export interface FirmaReporte {
   cargo: string;
   nombre: string | null;
@@ -80,6 +84,12 @@ export interface PlantillaReporte {
   firmas: FirmaReporte[] | null;
   mostrarFechaGeneracion: boolean | null;
   numerarPaginas: boolean | null;
+  estiloEncabezado: EstiloEncabezado | null;
+  densidad: DensidadReporte | null;
+  mostrarResumen: boolean | null;
+  /** `#RRGGBB`, or `MARCA` for the company brand color. */
+  colorAcento: string | null;
+  marcaAgua: MarcaAgua | null;
   version: number | null;
 }
 

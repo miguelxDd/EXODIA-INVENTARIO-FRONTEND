@@ -1,5 +1,5 @@
 import type {
-  FormatoVistaPrevia, OrientacionPagina, ReporteFormato, TamanoPagina, TrabajoEstado,
+  DensidadReporte, EstiloEncabezado, MarcaAgua, OrientacionPagina, ReporteFormato, TamanoPagina, TrabajoEstado,
 } from '@core/models/reportes.model';
 
 export type ReporteArea = 'fiscal' | 'inventario' | 'otros';
@@ -85,9 +85,34 @@ export const ORIENTACION_OPTIONS: readonly { value: OrientacionPagina; label: st
   { value: 'HORIZONTAL', label: 'Horizontal' },
 ];
 
-export const VISTA_PREVIA_FORMATO_OPTIONS: readonly { value: FormatoVistaPrevia; label: string }[] = [
-  { value: 'PDF', label: 'PDF' },
-  { value: 'XLSX', label: 'Excel (XLSX)' },
+export const ESTILO_ENCABEZADO_OPTIONS: readonly { value: EstiloEncabezado; label: string; hint: string }[] = [
+  { value: 'MODERNO', label: 'Moderno', hint: 'Empresa a la izquierda, título a la derecha' },
+  { value: 'CLASICO', label: 'Clásico', hint: 'Centrado, con filete doble' },
+  { value: 'COMPACTO', label: 'Compacto', hint: 'Una franja: caben más filas' },
+];
+
+export const DENSIDAD_OPTIONS: readonly { value: DensidadReporte; label: string }[] = [
+  { value: 'COMPACTA', label: 'Compacta' },
+  { value: 'NORMAL', label: 'Normal' },
+  { value: 'AMPLIA', label: 'Amplia' },
+];
+
+export const MARCA_AGUA_OPTIONS: readonly { value: MarcaAgua; label: string }[] = [
+  { value: 'NINGUNA', label: 'Ninguna' },
+  { value: 'BORRADOR', label: 'Borrador' },
+  { value: 'COPIA', label: 'Copia' },
+  { value: 'CONFIDENCIAL', label: 'Confidencial' },
+];
+
+export const COLOR_ACENTO_MUESTRAS: readonly { value: string; label: string }[] = [
+  { value: '#1F3A5F', label: 'Azul marino' },
+  { value: '#1D4ED8', label: 'Azul' },
+  { value: '#0F766E', label: 'Verde azulado' },
+  { value: '#166534', label: 'Verde' },
+  { value: '#B45309', label: 'Ámbar oscuro' },
+  { value: '#B03A2E', label: 'Rojo ladrillo' },
+  { value: '#6D28D9', label: 'Violeta' },
+  { value: '#334155', label: 'Grafito' },
 ];
 
 const moduleList = (modules: readonly string[]) => modules.map(m => REPORTE_MODULO_LABELS[m] ?? m).join(' y ');
@@ -155,7 +180,7 @@ export const REPORTES_UI = {
   },
   TEMPLATES: {
     TITLE: 'Personalización de reportes',
-    SUBTITLE: 'Encabezado, pie, página, columnas y firmas de los reportes. Lo que dejes vacío se hereda de la empresa o del sistema.',
+    SUBTITLE: 'Diseña cómo salen los reportes. Lo que no cambies se hereda de la empresa o del sistema.',
     LOAD_ERROR: 'No se pudo cargar la personalización.',
     SCOPE: 'Alcance',
     SCOPE_HINT: 'Elige si cambias todos los reportes de la empresa o uno en particular; el reporte hereda lo que no cambies.',
@@ -164,12 +189,39 @@ export const REPORTES_UI = {
     SCOPE_UNAVAILABLE: (name: string, reason: string) => `«${name}» no se puede personalizar (${reason}). Se muestra la personalización de la empresa.`,
     LOADING: 'Cargando la personalización',
     SECTIONS: {
+      STYLE: 'Estilo',
       HEADER: 'Encabezado y pie',
       PAGE: 'Página',
       COLUMNS: 'Columnas',
       COLUMNS_HELP: 'Arrastra las filas o usa las flechas para ordenarlas. Solo se imprimen las visibles.',
+      SUMMARY: 'Resumen',
       SIGNATURES: 'Firmas',
       SIGNATURES_HELP: 'Hasta tres bloques de firma al final del reporte.',
+    },
+    OWN_COUNT: (n: number) => n === 1 ? '1 propio' : `${n} propios`,
+    INHERITED_ALL: 'Heredado',
+    COLUMNS_BY_REPORT: 'Las columnas se eligen en cada reporte: cambia el alcance para ordenarlas.',
+    STYLE: {
+      HEADER_STYLE: 'Estilo de encabezado',
+      DENSITY: 'Densidad de la tabla',
+      DENSITY_HINT: 'Tamaño de letra y espacio entre filas del PDF.',
+      ACCENT: 'Color de acento',
+      ACCENT_HINT: 'Los colores claros se oscurecen al imprimir para que se lean.',
+      ACCENT_BRAND: 'Color de la marca',
+      ACCENT_BRAND_NONE: 'Si la empresa no tiene color de marca, sale en gris.',
+      ACCENT_CUSTOM: 'Color propio',
+      ACCENT_SWATCHES: 'Colores sugeridos',
+      ACCENT_PICKER: 'Elegir un color',
+      ACCENT_HEX: 'Código del color',
+      ACCENT_INVALID: 'Escribe un color como #1F3A5F.',
+      WATERMARK: 'Marca de agua',
+      WATERMARK_HINT: 'Texto tenue en diagonal en cada página del PDF.',
+      SAMPLE_TITLE: 'Kardex',
+      SAMPLE_COMPANY: 'Tu empresa',
+    },
+    SUMMARY: {
+      SHOW: 'Mostrar las cifras clave',
+      HINT: 'Franja con saldos, entradas, salidas, valor o conteos antes de la tabla (PDF y Excel). Cada cifra sale si su columna está visible.',
     },
     FIELDS: {
       TITLE: 'Título del reporte',
@@ -227,19 +279,27 @@ export const REPORTES_UI = {
     DISCARD_CONFIRM: 'Tienes cambios sin guardar en este alcance. Si cambias de alcance se perderán. ¿Continuar?',
     CONTINUE: 'Continuar',
     CANCEL: 'Cancelar',
-    TAB_EDIT: 'Editar',
+    TAB_EDIT: 'Diseño',
     TAB_PREVIEW: 'Vista previa',
-    TABS_LABEL: 'Edición o vista previa',
+    TABS_LABEL: 'Diseño o vista previa',
+    DISCARD: 'Descartar',
+    DIRTY: (n: number) => n === 1 ? '1 cambio sin guardar' : `${n} cambios sin guardar`,
+    CLEAN: 'Sin cambios por guardar',
+    BAR_LABEL: 'Guardar la personalización',
+    LEAVE_CONFIRM: 'Tienes cambios sin guardar en la personalización. Si sales se perderán. ¿Salir de todos modos?',
+    LEAVE: 'Salir sin guardar',
     PREVIEW: 'Vista previa',
-    PREVIEW_FORMAT: 'Formato',
-    PREVIEW_REFRESH: 'Actualizar vista previa',
-    PREVIEW_DOWNLOAD: 'Descargar Excel de prueba',
-    PREVIEW_EMPTY: 'Pulsa «Actualizar vista previa» para ver cómo queda con datos de ejemplo. No se guarda nada.',
-    PREVIEW_STALE: 'Hiciste cambios después de la última vista previa.',
+    PREVIEW_SAMPLE: 'PDF real con datos de ejemplo. No guarda nada.',
+    PREVIEW_UPDATING: 'Actualizando…',
+    PREVIEW_CURRENT: 'Al día',
+    PREVIEW_REFRESH: 'Actualizar',
+    PREVIEW_DOWNLOAD: 'Excel de prueba',
     PREVIEW_XLSX_DONE: 'Se descargó el Excel de prueba con la personalización actual.',
     PREVIEW_ERROR: 'No se pudo generar la vista previa. Revisa los datos e inténtalo de nuevo.',
     PREVIEW_FRAME: 'Vista previa del reporte en PDF',
     PREVIEW_OPEN: 'Abrir en otra pestaña',
-    PREVIEW_INVALID: 'Corrige los campos marcados para generar la vista previa.',
+    PREVIEW_NO_VIEWER: 'Este navegador no muestra PDF dentro de la página.',
+    PREVIEW_INVALID: 'Corrige los campos marcados para actualizar la vista previa.',
+    PREVIEW_WAITING: 'Preparando la vista previa…',
   },
 } as const;

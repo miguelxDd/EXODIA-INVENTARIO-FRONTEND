@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { moduleGuard } from '@core/guards/module.guard';
+import { unsavedTemplateGuard } from './personalizacion/unsaved-template.guard';
 
 export default [
   {
@@ -24,6 +25,7 @@ export default [
     path: 'personalizacion',
     title: 'Personalización de reportes | Exodia',
     canMatch: [moduleGuard('administracion')],
+    canDeactivate: [unsavedTemplateGuard],
     data: { navId: 'reports-templates' },
     loadComponent: () => import('./personalizacion/reportes-personalizacion-page.component')
       .then(m => m.ReportesPersonalizacionPageComponent),

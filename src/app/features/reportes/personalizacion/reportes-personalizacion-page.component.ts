@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inj
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, Subscription, distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { Subscription, catchError, distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -20,21 +20,24 @@ import {
   REPORTE_NO_PERSONALIZABLE_MOTIVO, TAMANO_PAGINA_OPTIONS,
 } from '@core/constants';
 import type {
-  CampoPlantilla, FormatoVistaPrevia, PlantillaReporte, PlantillaReporteResuelta, ReporteDefinicion,
+  CampoPlantilla, PlantillaReporte, PlantillaReporteResuelta, ReporteDefinicion,
 } from '@core/models';
-import { ReporteService } from '@core/services';
+import { BrandingService, ReporteService, SessionService } from '@core/services';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
-import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { UiError, loadErrorMessage } from '../reportes-utils';
 import { ColumnMove, ColumnVisibility, PlantillaColumnasComponent } from './plantilla-columnas.component';
+import { PlantillaEstiloComponent, StyleChange } from './plantilla-estilo.component';
 import { PlantillaOrigenComponent } from './plantilla-origen.component';
 import {
-  TEMPLATE_LIMITS, columnRows, columnStates, fieldViews, fillTemplateForm, inheritance, keepEdits, moveColumn,
-  ownTemplateRequest, setColumnVisible, signatureForm, templateForm, toTemplateRequest,
+  TEMPLATE_LIMITS, changedFields, columnRows, columnStates, fieldViews, fillTemplateForm, inheritance, keepEdits,
+  moveColumn, ownTemplateRequest, setColumnVisible, signatureForm, templateForm, toTemplateRequest,
 } from './plantilla-reporte.form';
+import { PlantillaSeccionComponent } from './plantilla-seccion.component';
 import { PlantillaVistaPreviaComponent, PreviewLoader } from './plantilla-vista-previa.component';
+import type { LeaveAware } from './unsaved-template.guard';
 
 type MobileTab = 'edit' | 'preview';
 
@@ -44,7 +47,18 @@ const LOCKED_ON_SWITCH = {
   handle: { disabled: { background: '{primary.contrast.color}' } },
 };
 type TextField = 'titulo' | 'mensajeEncabezado' | 'mensajePie';
-type ChoiceField = 'mostrarLogo' | 'mostrarDatosEmpresa' | 'mostrarFechaGeneracion' | 'numerarPaginas' | 'tamanoPagina' | 'orientacion';
+type ChoiceField = 'mostrarLogo' | 'mostrarDatosEmpresa' | 'mostrarFechaGeneracion' | 'numerarPaginas' | 'tamanoPagina'
+  | 'orientacion' | 'mostrarResumen' | StyleChange['field'];
+
+const SECTION_FIELDS = {
+  style: ['estiloEncabezado', 'densidad', 'colorAcento', 'marcaAgua'],
+  header: ['titulo', 'mensajeEncabezado', 'mensajePie', 'mostrarLogo', 'mostrarDatosEmpresa', 'mostrarFechaGeneracion',
+    'numerarPaginas'],
+  page: ['tamanoPagina', 'orientacion'],
+  columns: ['columnas'],
+  summary: ['mostrarResumen'],
+  signatures: ['firmas'],
+} satisfies Record<string, CampoPlantilla[]>;
 
 const COMPANY = '';
 
@@ -62,13 +76,14 @@ interface ScopeOption {
   imports: [
     FormsModule, ReactiveFormsModule, ButtonModule, ConfirmDialogModule, InputTextModule, MessageModule, ProgressBarModule,
     ProgressSpinnerModule, SelectModule, SelectButtonModule, TextareaModule, ToastModule, ToggleSwitchModule,
-    FormFieldComponent, FormSectionComponent, PlantillaColumnasComponent, PlantillaOrigenComponent,
-    PlantillaVistaPreviaComponent,
+    FormFieldComponent, PlantillaColumnasComponent, PlantillaEstiloComponent, PlantillaOrigenComponent,
+    PlantillaSeccionComponent, PlantillaVistaPreviaComponent,
   ],
+  host: { '(window:beforeunload)': 'warnUnload($event)' },
   templateUrl: './reportes-personalizacion-page.component.html',
   styleUrl: './reportes-personalizacion-page.component.scss',
 })
-export class ReportesPersonalizacionPageComponent {
+export class ReportesPersonalizacionPageComponent implements LeaveAware {
   private readonly service = inject(ReporteService);
   private readonly messages = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
@@ -76,6 +91,11 @@ export class ReportesPersonalizacionPageComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly session = inject(SessionService);
+  // Without access to Configuración the brand color is just unknown here; the server still applies it.
+  protected readonly brandColor = toSignal(inject(BrandingService).current().pipe(
+    map(brand => brand.colorPrimario), catchError(() => of(null))), { initialValue: null });
+  protected readonly companyName = this.session.companyName;
 
   protected readonly ui = REPORTES_UI.TEMPLATES;
   protected readonly lockedOnSwitch = LOCKED_ON_SWITCH;
@@ -104,6 +124,7 @@ export class ReportesPersonalizacionPageComponent {
   protected readonly form = templateForm();
   private readonly value = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
     { initialValue: this.form.getRawValue() });
+  protected readonly server = serverFieldErrors([this.form]);
 
   protected readonly reports = signal<ReporteDefinicion[]>([]);
   private readonly company = signal<PlantillaReporteResuelta | null>(null);
@@ -117,7 +138,7 @@ export class ReportesPersonalizacionPageComponent {
   protected readonly conflict = signal(false);
   protected readonly reloading = signal(false);
   protected readonly mobileTab = signal<MobileTab>('edit');
-  private readonly previewed = signal<string | null>(null);
+  private readonly accentTouched = signal(false);
 
   protected readonly ready = computed(() => this.company() !== null);
   protected readonly isReport = computed(() => this.scopeCode() !== null);
@@ -180,13 +201,44 @@ export class ReportesPersonalizacionPageComponent {
   protected readonly canAddSignature = computed(() => this.value().firmas.length < TEMPLATE_LIMITS.firmas);
 
   protected readonly canResetAll = computed(() => this.scope()?.propia != null);
-  protected readonly canSave = computed(() => !this.loading() && !this.loadError() && !this.conflict() && this.scope() !== null);
-  protected readonly previewStale = computed(() => {
-    const last = this.previewed();
-    return last !== null && last !== JSON.stringify(this.body());
+  private readonly baseline = computed(() => {
+    const scope = this.scope();
+    return scope ? ownTemplateRequest(scope.propia, scope.columnasDisponibles, this.scopeCode()) : null;
+  });
+  protected readonly changes = computed(() => {
+    const baseline = this.baseline();
+    if (!baseline) return 0;
+    const changed = changedFields(this.body(), baseline);
+    // A signature still without position is not sent, but it is something typed that would be lost.
+    const pending = this.value().firmas.length !== (this.scope()?.propia?.firmas?.length ?? 0);
+    return changed.length + (pending && !changed.includes('firmas') ? 1 : 0);
+  });
+  protected readonly dirty = computed(() => this.changes() > 0);
+  protected readonly status = computed(() => this.dirty() ? this.ui.DIRTY(this.changes()) : this.ui.CLEAN);
+  protected readonly canSave = computed(() =>
+    !this.loading() && !this.loadError() && !this.conflict() && this.scope() !== null && this.dirty());
+  protected readonly ownCounts = computed(() => {
+    const views = this.views();
+    const count = (fields: readonly CampoPlantilla[]) => views ? fields.filter(f => views[f].own).length : 0;
+    return Object.fromEntries(Object.entries(SECTION_FIELDS).map(([key, fields]) => [key, count(fields)])) as
+      Record<keyof typeof SECTION_FIELDS, number>;
+  });
+  protected readonly accentError = computed(() => {
+    const color = this.value().colorAcento;
+    const show = this.accentTouched() || (color?.length ?? 0) >= 7;
+    return this.form.controls.colorAcento.invalid && show ? this.ui.STYLE.ACCENT_INVALID : this.server.of('colorAcento');
+  });
+  protected readonly previewBlocked = computed(() => {
+    this.value();
+    const { titulo, mensajeEncabezado, mensajePie, colorAcento, columnas } = this.form.controls;
+    return [titulo, mensajeEncabezado, mensajePie, colorAcento, columnas].some(control => control.invalid);
+  });
+  protected readonly previewRequest = computed(() => {
+    const ready = this.scope() !== null && !this.loading() && !this.loadError() && !this.previewBlocked();
+    return ready ? this.body() : null;
   });
   protected readonly previewFile = computed(() => `vista-previa-${this.scopeCode() ?? 'empresa'}`);
-  protected readonly previewSource: PreviewLoader = format => this.previewRequest(format);
+  protected readonly previewLoader: PreviewLoader = (request, format) => this.service.vistaPrevia(request, format);
 
   private requested: string | null = null;
   private loadSubscription?: Subscription;
@@ -206,7 +258,7 @@ export class ReportesPersonalizacionPageComponent {
     const code = value || null;
     if (code === this.scopeCode()) return;
     const go = () => void this.router.navigate([], { relativeTo: this.route, queryParams: { reporte: code }, replaceUrl: true });
-    if (!this.form.dirty) {
+    if (!this.dirty()) {
       go();
       return;
     }
@@ -221,47 +273,69 @@ export class ReportesPersonalizacionPageComponent {
 
   protected setChoice<K extends ChoiceField>(field: K, value: PlantillaReporte[K]): void {
     (this.form.controls[field] as FormControl<PlantillaReporte[K]>).setValue(value);
-    this.form.markAsDirty();
+  }
+
+  protected setStyle({ field, value }: StyleChange): void {
+    this.setChoice(field, value);
   }
 
   protected resetField(field: CampoPlantilla): void {
     if (field === 'firmas') this.form.controls.firmas.clear();
     else if (field === 'titulo' || field === 'mensajeEncabezado' || field === 'mensajePie') this.form.controls[field].setValue('');
     else this.form.controls[field].setValue(null);
-    this.form.markAsDirty();
   }
 
   protected moveColumn({ from, to }: ColumnMove): void {
     this.form.controls.columnas.setValue(moveColumn(this.columnState(), from, to));
-    this.form.markAsDirty();
   }
 
   protected setColumnVisible({ codigo, visible }: ColumnVisibility): void {
     this.form.controls.columnas.setValue(setColumnVisible(this.columnState(), this.available(), codigo, visible));
-    this.form.markAsDirty();
   }
 
   protected addSignature(): void {
     if (!this.canAddSignature()) return;
     const signatures = this.form.controls.firmas;
     signatures.push(signatureForm());
-    this.form.markAsDirty();
     focusFieldAfterRender(this.injector, `tpl-signature-${signatures.length - 1}-cargo`);
   }
 
   protected editInheritedSignatures(): void {
     for (const signature of this.inherited()?.firmas.value ?? []) this.form.controls.firmas.push(signatureForm(signature));
-    this.form.markAsDirty();
     focusFieldAfterRender(this.injector, 'tpl-signature-0-cargo');
   }
 
   protected removeSignature(index: number): void {
     this.form.controls.firmas.removeAt(index);
-    this.form.markAsDirty();
   }
 
-  protected onPreviewGenerated(): void {
-    this.previewed.set(JSON.stringify(this.body()));
+  protected touchAccent(): void {
+    this.accentTouched.set(true);
+  }
+
+  protected discard(): void {
+    const scope = this.scope();
+    if (!scope) return;
+    fillTemplateForm(this.form, scope.propia, scope.columnasDisponibles);
+    this.accentTouched.set(false);
+    this.saveError.set('');
+    this.conflict.set(false);
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    // An expired session must still be able to reach the login screen.
+    if (!this.dirty() || !this.session.sessionKey()) return true;
+    return new Promise(resolve => this.confirmation.confirm({
+      header: this.ui.DISCARD_HEADER, message: this.ui.LEAVE_CONFIRM, icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.ui.LEAVE, rejectLabel: this.ui.CANCEL,
+      acceptButtonProps: { severity: 'danger' }, rejectButtonProps: { severity: 'secondary', text: true },
+      accept: () => resolve(true),
+      reject: () => resolve(false),
+    }));
+  }
+
+  protected warnUnload(event: BeforeUnloadEvent): void {
+    if (this.dirty()) event.preventDefault();
   }
 
   protected save(): void {
@@ -288,6 +362,7 @@ export class ReportesPersonalizacionPageComponent {
         error: (err: UiError) => {
           this.saving.set(false);
           if (err.status === 409) this.conflict.set(true);
+          else if (this.server.show(err)) this.showErrors();
           else this.saveError.set(loadErrorMessage(err, this.ui.SAVE_ERROR));
         },
       });
@@ -309,8 +384,7 @@ export class ReportesPersonalizacionPageComponent {
         this.scope.set(fresh);
         if (code === null) this.company.set(fresh);
         fillTemplateForm(this.form, kept, fresh.columnasDisponibles);
-        this.form.markAsDirty();
-        this.conflict.set(false);
+            this.conflict.set(false);
         this.messages.add({ severity: 'info', summary: this.ui.CONFLICT_RELOADED });
       },
       error: (err: UiError) => {
@@ -337,7 +411,6 @@ export class ReportesPersonalizacionPageComponent {
     this.service.restablecerPlantilla(code, scope?.version ?? null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
-        this.form.markAsPristine();
         this.messages.add({ severity: 'success', summary: this.ui.RESET_ALL_DONE });
         this.open(code, code === null);
       },
@@ -347,15 +420,6 @@ export class ReportesPersonalizacionPageComponent {
         else this.saveError.set(loadErrorMessage(err, this.ui.RESET_ALL_ERROR));
       },
     });
-  }
-
-  private previewRequest(format: FormatoVistaPrevia): Observable<Blob> | null {
-    if (!this.scope()) return null;
-    if (this.form.invalid) {
-      this.showErrors();
-      return null;
-    }
-    return this.service.vistaPrevia(toTemplateRequest(this.form.getRawValue(), this.scopeCode(), null), format);
   }
 
   private showErrors(): void {
@@ -408,6 +472,7 @@ export class ReportesPersonalizacionPageComponent {
     this.scopeCode.set(code);
     this.scope.set(scope);
     fillTemplateForm(this.form, scope.propia, scope.columnasDisponibles);
+    this.accentTouched.set(false);
     this.loading.set(false);
   }
 

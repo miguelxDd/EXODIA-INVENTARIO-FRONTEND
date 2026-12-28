@@ -1,128 +1,178 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, catchError, distinctUntilChanged, map, of, switchMap, timer } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { REPORTES_UI, VISTA_PREVIA_FORMATO_OPTIONS } from '@core/constants';
-import type { FormatoVistaPrevia } from '@core/models';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { REPORTES_UI } from '@core/constants';
+import type { FormatoVistaPrevia, PlantillaReporte } from '@core/models';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { UiError, previewErrorMessage } from '../reportes-utils';
 
-/** Returns null when the form is not ready to be previewed. */
-export type PreviewLoader = (formato: FormatoVistaPrevia) => Observable<Blob> | null;
+export type PreviewLoader = (request: PlantillaReporte, formato: FormatoVistaPrevia) => Observable<Blob>;
+
+export const PREVIEW_DEBOUNCE_MS = 700;
+
+type Outcome = { blob: Blob } | { error: string };
 
 @Component({
   selector: 'app-plantilla-vista-previa',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, MessageModule, ProgressSpinnerModule, SelectButtonModule],
+  imports: [ButtonModule, MessageModule, ProgressBarModule],
   template: `
     <div class="toolbar">
-      <div class="format" role="group" aria-labelledby="tpl-preview-format">
-        <span class="field-label" id="tpl-preview-format">{{ ui.PREVIEW_FORMAT }}</span>
-        <p-selectbutton [options]="formats" optionLabel="label" optionValue="value" [allowEmpty]="false"
-          [ngModel]="format()" (ngModelChange)="format.set($event)" ariaLabelledBy="tpl-preview-format" />
+      <div class="titles">
+        <h2 id="tpl-preview-title">{{ ui.PREVIEW }}</h2>
+        <small>{{ ui.PREVIEW_SAMPLE }}</small>
       </div>
-      <p-button [label]="actionLabel()" [icon]="actionIcon()" [loading]="loading()" (onClick)="refresh()" />
+      <span class="status" role="status">{{ status() }}</span>
+      <div class="actions">
+        <p-button [label]="ui.PREVIEW_REFRESH" icon="pi pi-refresh" severity="secondary" [text]="true" size="small"
+          [disabled]="!request()" (onClick)="refresh()" />
+        <p-button [label]="ui.PREVIEW_DOWNLOAD" icon="pi pi-file-excel" severity="secondary" [outlined]="true"
+          size="small" [loading]="downloading()" [disabled]="!request()" (onClick)="downloadExcel()" />
+        @if (url(); as current) {
+          <a class="open" [href]="current" target="_blank" rel="noopener" [attr.aria-label]="ui.PREVIEW_OPEN"
+            [title]="ui.PREVIEW_OPEN"><i class="pi pi-external-link" aria-hidden="true"></i></a>
+        }
+      </div>
     </div>
 
-    @if (stale() && (url() || notice())) { <p-message severity="warn" [text]="ui.PREVIEW_STALE" /> }
+    <div class="progress">
+      @if (loading()) {
+        <p-progressbar mode="indeterminate" [style]="{ height: '3px' }" [attr.aria-label]="ui.PREVIEW_UPDATING" />
+      }
+    </div>
+
+    @if (blocked()) { <p-message severity="warn" [text]="ui.PREVIEW_INVALID" /> }
     @if (notice()) { <p-message severity="success" [text]="notice()" /> }
     @if (error()) {
-      <div role="alert"><p-message severity="error" [text]="error()" /></div>
+      <div class="failure" role="alert">
+        <p-message severity="error" [text]="error()" />
+        <p-button [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="refresh()" />
+      </div>
     }
 
     <div class="viewport" [attr.aria-busy]="loading()">
-      @if (loading()) {
-        <div class="overlay" role="status">
-          <p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" [ariaLabel]="actionLabel()" />
-        </div>
-      }
-      @if (frameUrl(); as src) {
-        <iframe [src]="src" [title]="ui.PREVIEW_FRAME"></iframe>
+      @if (!url()) {
+        <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      } @else if (inlineViewer) {
+        <iframe [src]="frameUrl()" [title]="ui.PREVIEW_FRAME" [class.outdated]="loading() || error() || blocked()"></iframe>
       } @else {
-        <p class="state">{{ ui.PREVIEW_EMPTY }}</p>
+        <p class="state">{{ ui.PREVIEW_NO_VIEWER }} <a [href]="url()" target="_blank" rel="noopener">{{ ui.PREVIEW_OPEN }}</a></p>
       }
     </div>
-    @if (url(); as current) {
-      <a class="open" [href]="current" target="_blank" rel="noopener">
-        <i class="pi pi-external-link" aria-hidden="true"></i> {{ ui.PREVIEW_OPEN }}
-      </a>
-    }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem; }
-    .format { display: flex; flex-direction: column; gap: var(--form-label-gap); }
-    .field-label { font-size: .875rem; font-weight: 600; }
-    .viewport { position: relative; height: min(72vh, 52rem); min-height: 20rem; border: 1px solid var(--p-content-border-color);
-      border-radius: var(--p-content-border-radius); overflow: hidden; background: var(--p-content-background); }
-    iframe { width: 100%; height: 100%; border: 0; }
-    .overlay { position: absolute; inset: 0; display: grid; place-items: center;
-      background: color-mix(in srgb, var(--p-content-background) 70%, transparent); }
+    :host { display: flex; flex-direction: column; gap: .5rem; min-width: 0; height: 100%; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+    .titles { flex: 1 1 14rem; min-width: 0; }
+    h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+    small, .status { color: var(--p-text-muted-color); font-size: .8rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+    .open { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; color: var(--p-text-color);
+      border-radius: var(--p-content-border-radius); }
+    .open:focus-visible { outline: 2px solid var(--p-primary-color); }
+    .progress { height: 3px; }
+    .failure { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .viewport { flex: 1; min-height: 20rem; border: 1px solid var(--p-content-border-color);
+      border-radius: var(--p-content-border-radius); overflow: hidden; background: var(--p-content-hover-background); }
+    iframe { display: block; width: 100%; height: 100%; border: 0; transition: opacity var(--transition-fast); }
+    iframe.outdated { opacity: .55; }
+    .skeleton { display: flex; flex-direction: column; gap: .8rem; width: min(80%, 36rem); margin: 1.5rem auto; padding: 2rem;
+      background: #fff; border: 1px solid var(--p-content-border-color); }
+    .skeleton i { display: block; height: .8rem; background: #e5e7eb; }
+    .skeleton i:first-child { width: 45%; height: 1.4rem; }
+    .skeleton i:nth-child(2) { width: 70%; margin-bottom: 1rem; }
     .state { margin: 0; padding: 2rem 1.5rem; text-align: center; color: var(--p-text-muted-color); }
-    .open { align-self: flex-start; font-size: .875rem; }
   `,
 })
 export class PlantillaVistaPreviaComponent {
-  readonly source = input.required<PreviewLoader>();
-  readonly stale = input(false);
+  /** What to draw; null while there is nothing valid to ask for. */
+  readonly request = input.required<PlantillaReporte | null>();
+  readonly load = input.required<PreviewLoader>();
+  readonly blocked = input(false);
   readonly fileName = input('vista-previa');
-  readonly generated = output<void>();
 
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly ui = REPORTES_UI.TEMPLATES;
-  protected readonly formats = [...VISTA_PREVIA_FORMATO_OPTIONS];
-  readonly format = signal<FormatoVistaPrevia>('PDF');
+  protected readonly retryLabel = REPORTES_UI.COMMON.RETRY;
+  protected readonly inlineViewer = navigator.pdfViewerEnabled !== false;
   readonly loading = signal(false);
+  readonly downloading = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
   readonly url = signal('');
-  protected readonly actionLabel = computed(() => this.format() === 'PDF' ? this.ui.PREVIEW_REFRESH : this.ui.PREVIEW_DOWNLOAD);
-  protected readonly actionIcon = computed(() => this.format() === 'PDF' ? 'pi pi-refresh' : 'pi pi-download');
+  private readonly revision = signal(0);
+
   // Only object URLs built here from the API response reach the iframe.
   protected readonly frameUrl = computed<SafeResourceUrl | null>(() =>
-    this.url() ? this.sanitizer.bypassSecurityTrustResourceUrl(this.url()) : null);
+    this.url() ? this.sanitizer.bypassSecurityTrustResourceUrl(`${this.url()}#view=FitH&navpanes=0`) : null);
+  protected readonly status = computed(() => {
+    if (this.loading()) return this.url() ? this.ui.PREVIEW_UPDATING : this.ui.PREVIEW_WAITING;
+    return this.url() && !this.error() && !this.blocked() ? this.ui.PREVIEW_CURRENT : '';
+  });
 
-  private request?: Subscription;
+  private readonly trigger = computed(() => ({ request: this.request(), revision: this.revision() }));
+  private download?: Subscription;
 
   constructor() {
+    toObservable(this.trigger).pipe(
+      distinctUntilChanged((a, b) => a.revision === b.revision && JSON.stringify(a.request) === JSON.stringify(b.request)),
+      // switchMap cancels the request in flight as soon as something changes.
+      switchMap(({ request }) => request ? this.render(request) : of(null)),
+      takeUntilDestroyed(),
+    ).subscribe(outcome => this.show(outcome));
     this.destroyRef.onDestroy(() => this.release());
   }
 
   refresh(): void {
-    const format = this.format();
-    const load = this.source()(format);
+    this.revision.update(n => n + 1);
+  }
+
+  downloadExcel(): void {
+    const request = this.request();
+    if (!request) return;
+    this.download?.unsubscribe();
+    this.downloading.set(true);
     this.notice.set('');
-    if (!load) {
-      this.error.set(this.ui.PREVIEW_INVALID);
-      return;
-    }
-    this.request?.unsubscribe();
-    this.loading.set(true);
     this.error.set('');
-    this.request = load.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.download = this.load()(request, 'XLSX').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: blob => {
-        this.loading.set(false);
-        if (format === 'PDF') {
-          this.release();
-          this.url.set(URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })));
-        } else {
-          downloadBlob(blob, `${this.fileName()}.xlsx`);
-          this.notice.set(this.ui.PREVIEW_XLSX_DONE);
-        }
-        this.generated.emit();
+        this.downloading.set(false);
+        downloadBlob(blob, `${this.fileName()}.xlsx`);
+        this.notice.set(this.ui.PREVIEW_XLSX_DONE);
       },
-      error: (err: UiError & { error?: unknown }) => {
-        this.loading.set(false);
+      error: (err: UiError) => {
+        this.downloading.set(false);
         this.error.set(previewErrorMessage(err, this.ui.PREVIEW_ERROR));
       },
     });
+  }
+
+  private render(request: PlantillaReporte): Observable<Outcome> {
+    this.loading.set(true);
+    this.notice.set('');
+    return timer(this.url() ? PREVIEW_DEBOUNCE_MS : 0).pipe(
+      switchMap(() => this.load()(request, 'PDF')),
+      map((blob): Outcome => ({ blob })),
+      catchError((err: UiError) => of({ error: previewErrorMessage(err, this.ui.PREVIEW_ERROR) })),
+    );
+  }
+
+  private show(outcome: Outcome | null): void {
+    this.loading.set(false);
+    if (!outcome) return;
+    if ('error' in outcome) {
+      this.error.set(outcome.error);
+      return;
+    }
+    this.error.set('');
+    this.release();
+    this.url.set(URL.createObjectURL(new Blob([outcome.blob], { type: 'application/pdf' })));
   }
 
   private release(): void {

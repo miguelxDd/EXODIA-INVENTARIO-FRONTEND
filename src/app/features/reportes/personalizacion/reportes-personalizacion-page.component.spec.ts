@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, ParamMap, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -7,8 +8,9 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 import ExodiaPreset from '../../../theme/exodia-preset';
 import { REPORTES_UI } from '@core/constants';
 import type { PlantillaReporteResuelta, ReporteDefinicion } from '@core/models';
-import { ReporteService } from '@core/services';
-import { COLUMNS, emptyTemplate, resolved } from './plantilla-reporte.fixtures';
+import { BrandingService, ReporteService, SessionService } from '@core/services';
+import { COLUMNS, SYSTEM, emptyTemplate, resolved } from './plantilla-reporte.fixtures';
+import { PREVIEW_DEBOUNCE_MS } from './plantilla-vista-previa.component';
 import { ReportesPersonalizacionPageComponent } from './reportes-personalizacion-page.component';
 
 const ui = REPORTES_UI.TEMPLATES;
@@ -23,11 +25,6 @@ const REPORTS = [
   report('registro-control-inventarios', 'Registro de control de inventarios', true),
   report('f983-inventario-fisico', 'Inventario físico (F-983)', false),
 ];
-
-const SYSTEM = emptyTemplate({
-  mostrarLogo: true, mostrarDatosEmpresa: true, tamanoPagina: 'CARTA', orientacion: 'HORIZONTAL',
-  mostrarFechaGeneracion: true, numerarPaginas: true,
-});
 
 const COMPANY = resolved({
   propia: emptyTemplate({ mensajePie: 'Pie de la empresa' }),
@@ -52,12 +49,24 @@ const kardex = (version = 4) => scopeOf('kardex', 'Kardex', version);
 describe('ReportesPersonalizacionPageComponent', () => {
   let service: jasmine.SpyObj<ReporteService>;
   let params: BehaviorSubject<ParamMap>;
+  const sessionKey = signal<string | null>('token');
   let fixture: ComponentFixture<ReportesPersonalizacionPageComponent>;
   let page: ReportesPersonalizacionPageComponent;
 
   const host = () => fixture.nativeElement as HTMLElement;
   const text = () => host().textContent ?? '';
-  const settle = () => { fixture.detectChanges(); tick(); fixture.detectChanges(); };
+  const settle = () => { fixture.detectChanges(); tick(PREVIEW_DEBOUNCE_MS); fixture.detectChanges(); };
+  const confirmWith = (accepted: boolean) => {
+    const confirmation = fixture.debugElement.injector.get(ConfirmationService);
+    spyOn(confirmation, 'confirm').and.callFake(options => {
+      if (accepted) options.accept?.();
+      else options.reject?.();
+      return confirmation;
+    });
+    return confirmation;
+  };
+  const radio = (name: string, value: string) =>
+    host().querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!;
   const button = (label: string) => Array.from(host().querySelectorAll('button:not(.sr-only)'))
     .find((b): b is HTMLButtonElement => !!b.textContent?.includes(label));
   const create = (code: string | null = 'kardex') => {
@@ -75,6 +84,9 @@ describe('ReportesPersonalizacionPageComponent', () => {
     service.catalogo.and.returnValue(of(REPORTS));
     service.plantilla.and.callFake(code => of(code === 'registro-control-inventarios'
       ? scopeOf(code, 'Registro de control') : code ? kardex() : COMPANY));
+    service.vistaPrevia.and.callFake(() => of(new Blob(['%PDF-1.4'])));
+    sessionKey.set('token');
+    spyOnProperty(Navigator.prototype, 'pdfViewerEnabled').and.returnValue(true);
     TestBed.configureTestingModule({
       imports: [ReportesPersonalizacionPageComponent],
       providers: [
@@ -83,6 +95,8 @@ describe('ReportesPersonalizacionPageComponent', () => {
         providePrimeNG({ theme: { preset: ExodiaPreset } }),
         { provide: ActivatedRoute, useValue: { queryParamMap: params } },
         { provide: ReporteService, useValue: service },
+        { provide: BrandingService, useValue: { current: () => of({ colorPrimario: '#B03A2E' }) } },
+        { provide: SessionService, useValue: { companyName: signal('Ferretería El Pañuelo'), sessionKey } },
       ],
     });
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
@@ -115,6 +129,7 @@ describe('ReportesPersonalizacionPageComponent', () => {
     service.guardarPlantilla.and.returnValue(of(kardex(5)));
     create();
     form().controls.mensajeEncabezado.setValue('Inventario al cierre');
+    settle();
 
     button(ui.SAVE)!.click();
     settle();
@@ -124,7 +139,8 @@ describe('ReportesPersonalizacionPageComponent', () => {
     }));
     expect(page['scope']()?.version).toBe(5);
     expect(service.plantilla).toHaveBeenCalledTimes(2);
-    expect(form().pristine).toBeTrue();
+    expect(page['dirty']()).toBeFalse();
+    expect(text()).toContain(ui.CLEAN);
   }));
 
   it('should keep what was typed and take the rest from the current version after a conflict', fakeAsync(() => {
@@ -148,7 +164,7 @@ describe('ReportesPersonalizacionPageComponent', () => {
 
     expect(form().controls.mensajeEncabezado.value).toBe('Texto nuevo');
     expect(form().controls.mensajePie.value).toBe('Pie de otra persona');
-    expect(form().dirty).toBeTrue();
+    expect(page['dirty']()).toBeTrue();
 
     page['save']();
     settle();
@@ -161,6 +177,7 @@ describe('ReportesPersonalizacionPageComponent', () => {
   it('should show why the API rejected the template', fakeAsync(() => {
     service.guardarPlantilla.and.returnValue(throwError(() => ({ status: 422, userMessage: 'Falta la columna obligatoria Fecha.' })));
     create();
+    form().controls.mensajePie.setValue('Otro');
 
     page['save']();
     settle();
@@ -168,33 +185,20 @@ describe('ReportesPersonalizacionPageComponent', () => {
     expect(text()).toContain('Falta la columna obligatoria Fecha.');
   }));
 
-  it('should ask for a preview only when the button is pressed', fakeAsync(() => {
-    service.vistaPrevia.and.returnValue(of(new Blob(['%PDF-1.4'])));
+  it('should draw the preview on load and again after a pause in the changes, once', fakeAsync(() => {
     create();
+    expect(service.vistaPrevia).toHaveBeenCalledTimes(1);
+    expect(host().querySelector('iframe')).not.toBeNull();
+
     form().controls.mensajePie.setValue('P');
-    form().controls.mensajePie.setValue('Pi');
+    fixture.detectChanges();
+    tick(PREVIEW_DEBOUNCE_MS / 2);
     form().controls.mensajePie.setValue('Pie');
     settle();
 
-    expect(service.vistaPrevia).not.toHaveBeenCalled();
-
-    button(ui.PREVIEW_REFRESH)!.click();
-    settle();
-
-    expect(service.vistaPrevia).toHaveBeenCalledOnceWith(jasmine.objectContaining({ reporte: 'kardex', mensajePie: 'Pie' }), 'PDF');
-    expect(host().querySelector('iframe')).not.toBeNull();
-  }));
-
-  it('should mark the preview as outdated after a change', fakeAsync(() => {
-    service.vistaPrevia.and.returnValue(of(new Blob(['%PDF-1.4'])));
-    create();
-    button(ui.PREVIEW_REFRESH)!.click();
-    settle();
-
-    form().controls.mensajePie.setValue('Otro pie');
-    settle();
-
-    expect(text()).toContain(ui.PREVIEW_STALE);
+    expect(service.vistaPrevia).toHaveBeenCalledTimes(2);
+    expect(service.vistaPrevia.calls.mostRecent().args)
+      .toEqual([jasmine.objectContaining({ reporte: 'kardex', mensajePie: 'Pie' }), 'PDF']);
   }));
 
   it('should open the company scope when the report has a fixed format', fakeAsync(() => {
@@ -263,5 +267,95 @@ describe('ReportesPersonalizacionPageComponent', () => {
     create();
 
     expect(host().querySelector<HTMLTextAreaElement>('#tpl-header')?.placeholder).toBe(ui.NO_MESSAGE);
+  }));
+
+  it('should send the style choices to the preview and count them as changes', fakeAsync(() => {
+    create();
+
+    radio('tpl-header-style', 'CLASICO').click();
+    radio('tpl-watermark', 'BORRADOR').click();
+    host().querySelector<HTMLButtonElement>('.swatch[aria-label="Azul"]')!.click();
+    settle();
+
+    expect(service.vistaPrevia.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+      estiloEncabezado: 'CLASICO', marcaAgua: 'BORRADOR', colorAcento: '#1D4ED8',
+    }));
+    expect(text()).toContain(ui.DIRTY(3));
+    expect(text()).toContain(ui.OWN_COUNT(3));
+  }));
+
+  it('should restore a style field to what it inherits', fakeAsync(() => {
+    create();
+    radio('tpl-header-style', 'COMPACTO').click();
+    settle();
+
+    page['resetField']('estiloEncabezado');
+    settle();
+
+    expect(radio('tpl-header-style', 'MODERNO').checked).toBeTrue();
+    expect(page['dirty']()).toBeFalse();
+  }));
+
+  it('should not ask for a preview or save while the color is invalid', fakeAsync(() => {
+    create();
+    const hex = host().querySelector<HTMLInputElement>('#tpl-accent-hex')!;
+
+    hex.value = '#12';
+    hex.dispatchEvent(new Event('input'));
+    hex.dispatchEvent(new Event('blur'));
+    settle();
+    page['save']();
+
+    expect(text()).toContain(ui.STYLE.ACCENT_INVALID);
+    expect(text()).toContain(ui.PREVIEW_INVALID);
+    expect(service.vistaPrevia).toHaveBeenCalledTimes(1);
+    expect(service.guardarPlantilla).not.toHaveBeenCalled();
+  }));
+
+  it('should show a rejected field under its control', fakeAsync(() => {
+    service.guardarPlantilla.and.returnValue(throwError(() => ({
+      status: 400, error: { errores: [{ campo: 'colorAcento', mensaje: 'Usa MARCA o un color como #1F3A5F' }] },
+    })));
+    create();
+    radio('tpl-watermark', 'COPIA').click();
+
+    page['save']();
+    settle();
+
+    expect(text()).toContain('Usa MARCA o un color como #1F3A5F');
+  }));
+
+  it('should discard the changes', fakeAsync(() => {
+    create();
+    form().controls.mensajePie.setValue('Algo');
+    settle();
+
+    button(ui.DISCARD)!.click();
+    settle();
+
+    expect(form().controls.mensajePie.value).toBe('');
+    expect(page['dirty']()).toBeFalse();
+    expect(button(ui.SAVE)!.disabled).toBeTrue();
+  }));
+
+  it('should ask before leaving with unsaved changes', fakeAsync(() => {
+    create();
+    expect(page.canLeave()).toBeTrue();
+    form().controls.mensajePie.setValue('Algo');
+    confirmWith(false);
+    let left: boolean | undefined;
+
+    void Promise.resolve(page.canLeave()).then(value => left = value);
+    tick();
+
+    expect(left).toBeFalse();
+  }));
+
+  it('should let an expired session leave', fakeAsync(() => {
+    create();
+    form().controls.mensajePie.setValue('Algo');
+    sessionKey.set(null);
+
+    expect(page.canLeave()).toBeTrue();
   }));
 });

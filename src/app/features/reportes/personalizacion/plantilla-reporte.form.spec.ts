@@ -1,6 +1,6 @@
 import { COLUMNS, emptyTemplate, resolved } from './plantilla-reporte.fixtures';
 import {
-  columnRows, columnStates, fieldViews, fillTemplateForm, inheritance, keepEdits, moveColumn, ownTemplateRequest,
+  changedFields, columnRows, columnStates, fieldViews, printableAccent, fillTemplateForm, inheritance, keepEdits, moveColumn, ownTemplateRequest,
   setColumnVisible, signatureForm, templateForm, toTemplateRequest,
 } from './plantilla-reporte.form';
 
@@ -190,6 +190,31 @@ describe('report template form', () => {
 
       expect(kept.titulo).toBeNull();
       expect(kept.columnas).toBeNull();
+    });
+  });
+
+  describe('style', () => {
+    it('should send the style only when the scope sets it', () => {
+      const form = templateForm();
+      fillTemplateForm(form, emptyTemplate({ densidad: 'AMPLIA', mostrarResumen: false, colorAcento: 'MARCA' }), COLUMNS);
+
+      const request = toTemplateRequest(form.getRawValue(), null, null);
+
+      expect(request).toEqual(emptyTemplate({ densidad: 'AMPLIA', mostrarResumen: false, colorAcento: 'MARCA' }));
+      expect(changedFields(request, emptyTemplate())).toEqual(['densidad', 'mostrarResumen', 'colorAcento']);
+    });
+
+    it('should accept the brand or a full hex color', () => {
+      const color = templateForm().controls.colorAcento;
+      const valid = (value: string | null) => { color.setValue(value); return color.valid; };
+
+      expect([null, 'MARCA', '#1F3A5F'].every(valid)).toBeTrue();
+      expect(['#123', 'rojo', '#12345G'].some(valid)).toBeFalse();
+    });
+
+    it('should darken a light accent until it can be read on paper', () => {
+      expect(printableAccent('#1f3a5f')).toBe('#1f3a5f');
+      expect(printableAccent('#ffee00')).not.toBe('#ffee00');
     });
   });
 });

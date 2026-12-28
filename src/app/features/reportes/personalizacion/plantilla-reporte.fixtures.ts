@@ -10,12 +10,14 @@ export const COLUMNS: ReporteColumna[] = [
 export const emptyTemplate = (extra: Partial<PlantillaReporte> = {}): PlantillaReporte => ({
   reporte: null, titulo: null, mensajeEncabezado: null, mensajePie: null, mostrarLogo: null, mostrarDatosEmpresa: null,
   tamanoPagina: null, orientacion: null, columnas: null, firmas: null, mostrarFechaGeneracion: null, numerarPaginas: null,
+  estiloEncabezado: null, densidad: null, mostrarResumen: null, colorAcento: null, marcaAgua: null,
   version: null, ...extra,
 });
 
-const SYSTEM = emptyTemplate({
+export const SYSTEM = emptyTemplate({
   mostrarLogo: true, mostrarDatosEmpresa: true, tamanoPagina: 'CARTA', orientacion: 'HORIZONTAL',
-  mostrarFechaGeneracion: true, numerarPaginas: true,
+  mostrarFechaGeneracion: true, numerarPaginas: true, estiloEncabezado: 'MODERNO', densidad: 'NORMAL',
+  mostrarResumen: true, colorAcento: 'MARCA', marcaAgua: 'NINGUNA',
 });
 
 export const resolved = (extra: Partial<PlantillaReporteResuelta> = {}): PlantillaReporteResuelta => ({

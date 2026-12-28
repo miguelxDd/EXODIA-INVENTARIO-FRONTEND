@@ -1,0 +1,92 @@
+<div class="block" [class.form-field--invalid]="headerStyleError()">
+  <span class="block-title" id="tpl-style-label">{{ ui.HEADER_STYLE }}</span>
+  <div class="cards" role="radiogroup" aria-labelledby="tpl-style-label">
+    @for (option of headerStyles; track option.value) {
+      <label class="card" [class.card--checked]="views().estiloEncabezado.value === option.value">
+        <input type="radio" name="tpl-header-style" class="visually-hidden" [value]="option.value"
+          [checked]="views().estiloEncabezado.value === option.value"
+          (change)="changed.emit({ field: 'estiloEncabezado', value: option.value })" />
+        <span [class]="'paper paper--' + option.value.toLowerCase()" [style.--accent]="preview()" aria-hidden="true">
+          <span class="head">
+            <span class="identity">
+              <span class="logo"></span>
+              <span class="company">{{ sampleCompany() }}</span>
+            </span>
+            <span class="heading">
+              <span class="title">{{ ui.SAMPLE_TITLE }}</span>
+              <span class="meta"></span>
+            </span>
+          </span>
+          <span class="rows"><i></i><i></i><i></i><i></i></span>
+        </span>
+        <span class="card-name">{{ option.label }}</span>
+        <small>{{ option.hint }}</small>
+      </label>
+    }
+  </div>
+  @if (headerStyleError()) { <small class="field-error" role="alert">{{ headerStyleError() }}</small> }
+  <app-plantilla-origen [view]="views().estiloEncabezado" [field]="ui.HEADER_STYLE"
+    (reset)="reset.emit('estiloEncabezado')" />
+</div>
+
+<div class="block" [class.form-field--invalid]="densityError()">
+  <span class="block-title" id="tpl-density-label">{{ ui.DENSITY }}</span>
+  <p-selectbutton [options]="densities" optionLabel="label" optionValue="value" [allowEmpty]="false"
+    ariaLabelledBy="tpl-density-label" [ngModel]="views().densidad.value"
+    (ngModelChange)="changed.emit({ field: 'densidad', value: $event })" />
+  <small class="field-hint">{{ ui.DENSITY_HINT }}</small>
+  @if (densityError()) { <small class="field-error" role="alert">{{ densityError() }}</small> }
+  <app-plantilla-origen [view]="views().densidad" [field]="ui.DENSITY" (reset)="reset.emit('densidad')" />
+</div>
+
+<div class="block" [class.form-field--invalid]="accentError()">
+  <span class="block-title" id="tpl-accent-label">{{ ui.ACCENT }}</span>
+  <div class="chips" role="radiogroup" aria-labelledby="tpl-accent-label">
+    <label class="chip" [class.chip--checked]="usesBrand()">
+      <input type="radio" name="tpl-accent-mode" id="tpl-accent-brand" [checked]="usesBrand()"
+        (change)="pickSwatch(brandAccent)" />
+      <span class="dot" [style.background]="brandSwatch()" aria-hidden="true"></span>{{ ui.ACCENT_BRAND }}
+    </label>
+    <label class="chip" [class.chip--checked]="!usesBrand()">
+      <input type="radio" name="tpl-accent-mode" id="tpl-accent-custom" [checked]="!usesBrand()" (change)="useCustom()" />
+      {{ ui.ACCENT_CUSTOM }}
+    </label>
+  </div>
+  @if (usesBrand() && !brandColor()) { <small class="field-hint">{{ ui.ACCENT_BRAND_NONE }}</small> }
+  <div class="swatches" role="group" [attr.aria-label]="ui.ACCENT_SWATCHES">
+    @for (swatch of swatches; track swatch.value) {
+      <button type="button" class="swatch" [style.background]="swatch.value" [title]="swatch.label"
+        [attr.aria-label]="swatch.label" [attr.aria-pressed]="selectedSwatch() === swatch.value"
+        (click)="pickSwatch(swatch.value)">
+        @if (selectedSwatch() === swatch.value) { <i class="pi pi-check" aria-hidden="true"></i> }
+      </button>
+    }
+  </div>
+  <div class="hex">
+    <input type="color" [value]="pickerValue()" [attr.aria-label]="ui.ACCENT_PICKER"
+      (input)="typeHex($any($event.target).value.toUpperCase())" />
+    <label for="tpl-accent-hex" class="sr-only">{{ ui.ACCENT_HEX }}</label>
+    <input pInputText id="tpl-accent-hex" maxlength="7" placeholder="#RRGGBB" autocomplete="off" spellcheck="false"
+      [value]="hexText()" [attr.aria-invalid]="accentError() ? true : null"
+      (input)="typeHex($any($event.target).value)" (blur)="accentBlur.emit()" />
+  </div>
+  <small class="field-hint">{{ ui.ACCENT_HINT }}</small>
+  @if (accentError()) { <small class="field-error" role="alert">{{ accentError() }}</small> }
+  <app-plantilla-origen [view]="views().colorAcento" [field]="ui.ACCENT" (reset)="reset.emit('colorAcento')" />
+</div>
+
+<div class="block" [class.form-field--invalid]="watermarkError()">
+  <span class="block-title" id="tpl-watermark-label">{{ ui.WATERMARK }}</span>
+  <div class="chips" role="radiogroup" aria-labelledby="tpl-watermark-label">
+    @for (option of watermarks; track option.value) {
+      <label class="chip" [class.chip--checked]="views().marcaAgua.value === option.value">
+        <input type="radio" name="tpl-watermark" [value]="option.value" [checked]="views().marcaAgua.value === option.value"
+          (change)="changed.emit({ field: 'marcaAgua', value: option.value })" />
+        {{ option.label }}
+      </label>
+    }
+  </div>
+  <small class="field-hint">{{ ui.WATERMARK_HINT }}</small>
+  @if (watermarkError()) { <small class="field-error" role="alert">{{ watermarkError() }}</small> }
+  <app-plantilla-origen [view]="views().marcaAgua" [field]="ui.WATERMARK" (reset)="reset.emit('marcaAgua')" />
+</div>
