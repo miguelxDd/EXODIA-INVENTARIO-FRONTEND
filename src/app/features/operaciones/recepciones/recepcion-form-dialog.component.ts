@@ -13,7 +13,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { EMPTY, Subject, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
-import { CATALOGO_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
+import { CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
   RecepcionResponse, ScanFeedback, UnidadResponse, PaisMh
@@ -102,7 +102,7 @@ type LineGroup = ReturnType<typeof lineGroup>;
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <app-form-section heading="Datos de la recepción">
             <div class="form-grid form-grid--3">
-              <app-form-field [label]="ui.BODEGA" for="rec-bodega" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
+              <app-form-field [label]="ui.BODEGA" for="rec-bodega" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId" [hint]="destinationHint()">
                 <p-select inputId="rec-bodega" formControlName="bodegaId" [options]="bodegas()" optionLabel="label" optionValue="id"
                   [placeholder]="ui.BODEGA_PLACEHOLDER" [loading]="loadingOptions()" appendTo="body" />
               </app-form-field>
@@ -266,6 +266,10 @@ export class RecepcionFormDialogComponent {
   readonly order = signal<OrdenCompra | null>(null);
   readonly loadingOrders = signal(false);
   readonly loadingOrder = signal(false);
+  readonly destinationHint = computed(() => {
+    const destination = this.order()?.bodegaDestinoId;
+    return destination != null && destination === this.warehouseId() ? COMPRAS_UI.RECEIPT.DESTINATION_HINT : null;
+  });
   readonly orderError = signal<string | null>(null);
   readonly isOrderType = signal(false);
   readonly isReturnType = signal(false);
@@ -641,7 +645,9 @@ export class RecepcionFormDialogComponent {
     this.form.controls.ordenId.setValue(order.id, { emitEvent: false });
     this.form.controls.proveedorId.setValue(order.proveedorId);
     this.form.controls.proveedorId.disable({ emitEvent: false });
-    this.form.controls.bodegaId.setValue(order.bodegaDestinoId);
+    // The destination of the order is only a suggestion: a warehouse chosen by the user stays.
+    const warehouse = this.form.controls.bodegaId;
+    if (warehouse.pristine) warehouse.setValue(order.bodegaDestinoId ?? null);
     this.clearLines();
     for (const line of order.lineas.filter(l => l.saldo > 0)) {
       this.addLine();

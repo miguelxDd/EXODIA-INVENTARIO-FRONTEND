@@ -45,6 +45,38 @@ describe('RecepcionFormDialogComponent', () => {
     expect(component.balanceHint(line)).toContain('2 Caja ×24 = 48 Unidad');
   });
 
+  it('suggests the destination of the order without replacing a warehouse chosen by the user', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order), listar: () => EMPTY } },
+        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: UnidadService, useValue: { listar: () => of([]) } },
+        { provide: UbicacionService, useValue: { buscar: () => EMPTY } },
+        { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
+        { provide: RecepcionService, useValue: {} },
+        { provide: CatalogoMhService, useValue: { paises: () => of([]) } },
+        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
+    const fixture = TestBed.createComponent(RecepcionFormDialogComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const warehouse = component.form.controls.bodegaId;
+
+    component['applyOrder'](order);
+    expect(warehouse.value).toBe(1);
+    expect(component.destinationHint()).not.toBeNull();
+
+    warehouse.setValue(7);
+    warehouse.markAsDirty();
+    component['applyOrder'](order);
+
+    expect(warehouse.value).toBe(7);
+    expect(component.destinationHint()).toBeNull();
+  });
+
   it('adds the factor of a presentation in base units on each read', () => {
     TestBed.configureTestingModule({
       providers: [
