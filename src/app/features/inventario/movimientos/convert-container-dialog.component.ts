@@ -10,7 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { CONVERSION_UI } from '@core/constants';
 import { ContenedorStockResponse } from '@core/models';
 import { MovimientoService, UnidadService } from '@core/services';
-import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 
@@ -98,7 +98,8 @@ export class ConvertContainerDialogComponent implements OnInit {
         this.units().find(u => u.id === unidadDestinoId)?.code ?? '')),
       error: err => {
         this.saving.set(false);
-        this.error.set(inventarioErrorMessage(err, CONVERSION_UI.ERROR));
+        // The API names the units by their internal numbers when no rule links them.
+        this.error.set(codedErrorMessage(err, CONVERSION_UI.ERROR, { 'INV-006': CONVERSION_UI.NO_RULE }));
       },
     });
   }

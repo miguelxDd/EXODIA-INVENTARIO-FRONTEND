@@ -90,5 +90,6 @@ export const CONVERSION_UI = {
   CANCEL: 'Cancelar',
   UNITS_ERROR: 'No se pudieron cargar las unidades. Cierra y vuelve a intentar.',
   ERROR: 'No se pudo convertir. Comprueba que las dos unidades midan lo mismo y que la cantidad no supere la del contenedor.',
+  NO_RULE: 'No hay una regla para pasar de la unidad del contenedor a la elegida. Elige una unidad que mida lo mismo (por ejemplo, de libras a kilogramos).',
   DONE: (code: string, quantity: number, unit: string) => `Quedaron ${quantity} ${unit} en el contenedor ${code}.`,
 } as const;

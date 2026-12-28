@@ -32,7 +32,6 @@ export const API = {
   CONFIG_EMPRESA: '/api/v1/configuracion-empresa',
   CONFIG_PRODUCTO: '/api/v1/configuracion-producto',
   MAXIMOS_MINIMOS: '/api/v1/maximos-minimos',
-  VALORIZACION: '/api/v1/valorizacion',
   CONVERSION_INVENTARIO: '/api/v1/inventario/conversiones',
   ETIQUETAS: '/api/v1/etiquetas',
   REPORTES: '/api/v1/reportes',
