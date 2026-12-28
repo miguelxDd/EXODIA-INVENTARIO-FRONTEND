@@ -9,6 +9,7 @@ export interface DteFilters {
   estado?: string;
   fechaDesde?: string;
   fechaHasta?: string;
+  sucursalId?: number;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -13,12 +13,14 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, DTE_TYPE_LABELS, FACTURACION_UI } from '@core/constants';
-import { DteResponse } from '@core/models';
-import { DteFilters, DteService } from '@core/services';
+import { DteResponse, Sucursal } from '@core/models';
+import { DteFilters, DteService, EstructuraEmpresaService } from '@core/services';
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
+import { establishmentOf } from './dte-establishment';
 import { DteRepresentationComponent } from './dte-representation.component';
 import { InvalidarDialogComponent } from './invalidar-dialog.component';
 
@@ -63,7 +65,7 @@ function dayKey(date: Date): string {
   providers: [ConfirmationService, MessageService],
   imports: [
     FormsModule, CurrencyPipe, DatePipe, TableModule, ButtonModule, SelectModule, DatePickerModule, DialogModule,
-    TagModule, MessageModule, ProgressSpinnerModule, ToastModule, ConfirmDialogModule, InvalidarDialogComponent,
+    TagModule, MessageModule, ProgressSpinnerModule, SkeletonModule, ToastModule, ConfirmDialogModule, InvalidarDialogComponent,
     DteRepresentationComponent, CredentialsNoticeComponent,
   ],
   templateUrl: './documentos-page.component.html',
@@ -71,6 +73,7 @@ function dayKey(date: Date): string {
 })
 export class DocumentosPageComponent {
   private readonly dte = inject(DteService);
+  private readonly structure = inject(EstructuraEmpresaService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -103,8 +106,22 @@ export class DocumentosPageComponent {
     const to = this.toFilter();
     return !!from && !!to && dayKey(from) > dayKey(to);
   });
-  protected readonly hasFilters = computed(() =>
-    !!(this.typeFilter() || this.statusFilter() || this.fromFilter() || this.toFilter()));
+  protected readonly branchFilter = signal<number | null>(null);
+  protected readonly hasFilters = computed(() => !!(this.typeFilter() || this.statusFilter()
+    || this.branchFilter() !== null || this.fromFilter() || this.toFilter()));
+
+  protected readonly branches = signal<Sucursal[] | null>(null);
+  protected readonly branchesFailed = signal(false);
+  protected readonly branchOptions = computed(() => [
+    { label: this.ui.ALL_BRANCHES, value: null as number | null },
+    ...(this.branches() ?? []).map(b => ({
+      label: `${b.codigo} · ${b.nombre}${b.activa ? '' : ` (${this.ui.INACTIVE})`}`, value: b.id as number | null,
+    })),
+  ]);
+  protected readonly viewRows = computed(() => {
+    const branches = this.branches() ?? [];
+    return this.rows().map(row => ({ ...row, establishment: establishmentOf(row, branches) }));
+  });
 
   protected readonly detailVisible = signal(false);
   protected readonly detailLoading = signal(false);
@@ -113,6 +130,10 @@ export class DocumentosPageComponent {
   protected readonly detailCredentialsMissing = signal(false);
   protected readonly invalidateVisible = signal(false);
   protected readonly reconciling = signal(false);
+  protected readonly detailEstablishment = computed(() => {
+    const current = this.detail();
+    return current ? establishmentOf(current, this.branches() ?? []) : null;
+  });
   protected readonly environment = computed(() => {
     const env = this.detail()?.ambiente;
     return env === '01' ? this.ui.ENV_PROD : env === '00' ? this.ui.ENV_TEST : this.ui.NOT_AVAILABLE;
@@ -145,6 +166,16 @@ export class DocumentosPageComponent {
       }
     });
     this.openFromQuery();
+    this.loadBranches();
+  }
+
+  protected loadBranches(): void {
+    this.branchesFailed.set(false);
+    // Inactive ones too: old documents still belong to them.
+    this.structure.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: branches => this.branches.set(branches),
+      error: () => this.branchesFailed.set(true),
+    });
   }
 
   protected onLazyLoad(event: TableLazyLoadEvent): void {
@@ -160,6 +191,7 @@ export class DocumentosPageComponent {
   protected clearFilters(): void {
     this.typeFilter.set(null);
     this.statusFilter.set(null);
+    this.branchFilter.set(null);
     this.fromFilter.set(null);
     this.toFilter.set(null);
     this.applyFilters();
@@ -181,6 +213,7 @@ export class DocumentosPageComponent {
       estado: this.statusFilter() ?? undefined,
       fechaDesde: from ? dayKey(from) : undefined,
       fechaHasta: to ? dayKey(to) : undefined,
+      sucursalId: this.branchFilter() ?? undefined,
     };
   }
 

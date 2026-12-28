@@ -1,6 +1,10 @@
 .filter-note { margin: 0 0 1rem; color: var(--p-text-muted-color); font-size: 0.875rem; }
 .filter-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 11rem; }
 .filter-field label { font-size: 0.8125rem; color: var(--p-text-muted-color); }
+.filter-branch { min-width: 14rem; }
+.establishment span, .establishment code { display: block; }
+.establishment code { font-size: 0.75rem; color: var(--p-text-muted-color); }
+.branches-error { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
 .mono { font-family: var(--p-font-family-mono, monospace); font-size: 0.8125rem; word-break: break-all; }
 .num { text-align: right; }
 .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }

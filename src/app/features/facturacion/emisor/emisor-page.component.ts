@@ -17,6 +17,7 @@ import { FACTURACION_UI, MH_ENVIRONMENTS } from '@core/constants';
 import { EmisorRequest, EmisorResponse, ModoNumeracion } from '@core/models';
 import { EmisorService } from '@core/services';
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
+import { EstablishmentOriginComponent } from './establishment-origin.component';
 import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
@@ -61,6 +62,7 @@ const resolutionRequired: ValidatorFn = control =>
   imports: [FormFieldComponent, FormSectionComponent, SvAddressComponent,
     FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule,
     PasswordModule, ProgressSpinnerModule, SelectModule, ToastModule, CredentialsNoticeComponent,
+    EstablishmentOriginComponent,
   ],
   templateUrl: './emisor-page.component.html',
   styleUrl: './emisor-page.component.scss',

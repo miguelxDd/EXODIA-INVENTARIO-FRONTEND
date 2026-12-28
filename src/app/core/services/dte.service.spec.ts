@@ -52,4 +52,11 @@ describe('DteService', () => {
     http.expectOne(`${API.BASE_URL}${API.DTE}/abc/consulta`).flush({ exito: true, datos: { enlace: 'https://consulta/x?codGen=abc' } });
     expect(link).toBe('https://consulta/x?codGen=abc');
   });
+
+  it('should send the branch filter', () => {
+    service.list(0, 20, { sucursalId: 4 }).subscribe();
+    const req = http.expectOne(r => r.url === `${API.BASE_URL}${API.DTE}`);
+    expect(req.request.params.get('sucursalId')).toBe('4');
+    req.flush({ exito: true, mensaje: '', datos: { contenido: [] }, timestamp: '' });
+  });
 });

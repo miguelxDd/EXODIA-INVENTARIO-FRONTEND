@@ -32,6 +32,24 @@ export interface DteResponse {
   receptorId?: number | null;
   receptorNombre?: string | null;
   receptorNumDocumento?: string | null;
+  // Null is the main branch.
+  sucursalId?: number | null;
+  puntoVentaId?: number | null;
+  codEstablecimiento?: string | null;
+  codPuntoVenta?: string | null;
+}
+
+export type OrigenEstablecimiento = 'EMISOR' | 'SUCURSAL';
+
+export interface FaltanteSucursal {
+  nombre: string;
+  falta: string[];
+}
+
+export interface OrigenEstablecimientoResponse {
+  origen: OrigenEstablecimiento;
+  puedeUsarSucursales: boolean;
+  faltantes: FaltanteSucursal[];
 }
 
 export interface ResponsableRequest {
@@ -74,6 +92,7 @@ export interface EmisorRequest {
 
 export interface EmisorResponse extends EmisorRequest {
   id: number;
+  origenEstablecimiento?: OrigenEstablecimiento;
 }
 
 export interface CredencialMHRequest {

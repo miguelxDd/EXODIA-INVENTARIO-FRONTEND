@@ -28,6 +28,12 @@
     </div>
   }
 
+  @if (issuerId(); as id) {
+    <div class="form-page origin">
+      <app-establishment-origin [issuerId]="id" />
+    </div>
+  }
+
   <form class="form form-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
     @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
     <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.IDENTITY">

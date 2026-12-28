@@ -18,6 +18,12 @@
     <label for="f-status">{{ ui.FILTER_STATUS }}</label>
     <p-select inputId="f-status" [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); applyFilters()" appendTo="body" />
   </div>
+  @if (branches()) {
+    <div class="filter-field filter-branch">
+      <label for="f-branch">{{ ui.FILTER_BRANCH }}</label>
+      <p-select inputId="f-branch" [options]="branchOptions()" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [ngModel]="branchFilter()" (ngModelChange)="branchFilter.set($event); applyFilters()" appendTo="body" />
+    </div>
+  }
   <div class="filter-field">
     <label for="f-from">{{ ui.FILTER_FROM }}</label>
     <p-datepicker inputId="f-from" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" [ngModel]="fromFilter()" (ngModelChange)="fromFilter.set($event); applyFilters()" appendTo="body" />
@@ -38,12 +44,19 @@
   <app-credentials-notice />
 }
 
+@if (branchesFailed()) {
+  <div class="branches-error">
+    <p-message severity="warn" [text]="ui.BRANCHES_ERROR" />
+    <p-button [label]="ui.BRANCHES_RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBranches()" />
+  </div>
+}
+
 @if (error()) {
   <p-message severity="error" [text]="error()" />
   <p-button [label]="ui.REFRESH" icon="pi pi-refresh" class="retry" (onClick)="refresh()" />
 } @else {
   <p-table
-    [value]="rows()"
+    [value]="viewRows()"
     [lazy]="true"
     [paginator]="true"
     [rows]="pageSize"
@@ -53,13 +66,14 @@
     [rowHover]="true"
     (onLazyLoad)="onLazyLoad($event)"
     styleClass="p-datatable-sm"
-    [tableStyle]="{ 'min-width': '48rem' }"
+    [tableStyle]="{ 'min-width': '60rem' }"
   >
     <ng-template #header>
       <tr>
         <th>{{ ui.COL_TYPE }}</th>
         <th>{{ ui.COL_NUMBER }}</th>
         <th>{{ ui.COL_RECEIVER }}</th>
+        <th>{{ ui.COL_ESTABLISHMENT }}</th>
         <th>{{ ui.COL_DATE }}</th>
         <th>{{ ui.COL_STATUS }}</th>
         <th class="num">{{ ui.COL_TOTAL }}</th>
@@ -71,6 +85,15 @@
         <td>{{ d.typeLabel }}</td>
         <td class="mono">{{ d.numeroControl || ui.NOT_AVAILABLE }}</td>
         <td>{{ d.receiverLabel }}</td>
+        <td class="establishment">
+          @if (branches()) {
+            <span>{{ d.establishment.branch }}</span>
+            @if (d.establishment.register) { <span class="muted">{{ d.establishment.register }}</span> }
+          } @else if (!branchesFailed()) {
+            <p-skeleton width="8rem" />
+          }
+          @if (d.establishment.codes) { <code>{{ d.establishment.codes }}</code> }
+        </td>
         <td>{{ d.fechaEmision | date: 'dd/MM/yyyy' }}</td>
         <td><p-tag [value]="d.statusLabel" [severity]="d.statusSeverity" /></td>
         <td class="num">{{ d.totalPagar | currency: 'USD' }}</td>
@@ -78,7 +101,7 @@
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      <tr><td colspan="7" class="muted">{{ hasFilters() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
+      <tr><td colspan="8" class="muted">{{ hasFilters() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
     </ng-template>
   </p-table>
 }
@@ -108,6 +131,13 @@
         <div class="detail-item"><dt>{{ ui.RECEPTION_SEAL }}</dt><dd class="mono">{{ d.selloRecepcion || ui.NO_SEAL }}</dd></div>
         <div class="detail-item"><dt>{{ ui.MH_STATE }}</dt><dd>{{ d.estadoMH || ui.NOT_AVAILABLE }}</dd></div>
         <div class="detail-item"><dt>{{ ui.ENVIRONMENT }}</dt><dd>{{ environment() }}</dd></div>
+        @if (detailEstablishment(); as place) {
+          @if (branches()) {
+            <div class="detail-item"><dt>{{ ui.BRANCH }}</dt><dd>{{ place.branch }}</dd></div>
+            <div class="detail-item"><dt>{{ ui.REGISTER }}</dt><dd>{{ place.register || ui.NO_REGISTER }}</dd></div>
+          }
+          <div class="detail-item"><dt>{{ ui.CODES }}</dt><dd class="mono">{{ place.codes || ui.NOT_AVAILABLE }}</dd></div>
+        }
         <div class="detail-item"><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ d.fechaEmision | date: 'dd/MM/yyyy' }}</dd></div>
         <div class="detail-item"><dt>{{ ui.TOTAL_VAT }}</dt><dd>{{ d.totalIva | currency: 'USD' }}</dd></div>
         <div class="detail-item"><dt>{{ ui.TOTAL_PAY }}</dt><dd>{{ d.totalPagar | currency: 'USD' }}</dd></div>
