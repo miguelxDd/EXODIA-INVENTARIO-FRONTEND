@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
@@ -12,7 +12,7 @@ import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TooltipModule } from 'primeng/tooltip';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
-import { AjusteService, WarehouseCacheService } from '@core/services';
+import { AjusteService, SessionService, UnidadService, WarehouseCacheService } from '@core/services';
 import { AjusteResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { AjusteFormDialogComponent } from './ajuste-form-dialog.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
@@ -20,6 +20,7 @@ import { DocumentFiltersComponent } from '../document-filters/document-filters.c
 type AjusteRow = AjusteResponse & {
   lineCount: number;
   motivoLabel: string;
+  estadoLabel: string;
 };
 
 const PAGE_SIZE = 20;
@@ -97,7 +98,7 @@ const PAGE_SIZE = 20;
             <td>{{ a.tipoAjusteNombre }}</td>
             <td><app-bodega-label [id]="a.bodegaId" /></td>
             <td>{{ a.motivoLabel }}</td>
-            <td><p-tag [value]="a.estado" severity="info" /></td>
+            <td><p-tag [value]="a.estadoLabel" severity="info" /></td>
             <td>{{ a.lineCount }}</td>
             <td>{{ a.creadoEn | date:'short' }}</td>
             <td>
@@ -117,6 +118,7 @@ const PAGE_SIZE = 20;
                     <th class="num">{{ ui.LINE_COLUMNS.BEFORE }}</th>
                     <th class="num">{{ ui.LINE_COLUMNS.AFTER }}</th>
                     <th class="num">{{ ui.LINE_COLUMNS.DIFF }}</th>
+                    <th class="num">{{ ui.PREVIOUS_PRICE }}</th>
                     <th class="num">{{ ui.LINE_COLUMNS.PRICE }}</th>
                   </tr>
                 </thead>
@@ -124,14 +126,26 @@ const PAGE_SIZE = 20;
                   @for (l of a.lineas; track l.id) {
                     <tr>
                       <td><code>{{ l.codigoBarras }}</code></td>
-                      <td class="num">{{ l.cantidadAnterior ?? emptyValue }}</td>
+                      <td class="num">{{ l.cantidadAnterior ?? emptyValue }} {{ unitName(l.unidadId) }}</td>
                       <td class="num">{{ l.cantidadNueva ?? emptyValue }}</td>
                       <td class="num">{{ l.cantidadAjuste ?? emptyValue }}</td>
+                      <td class="num">{{ l.precioAnterior ?? emptyValue }}</td>
                       <td class="num">{{ l.precioNuevo ?? emptyValue }}</td>
                     </tr>
                   }
                 </tbody>
               </table>
+              @if (a.asignaciones?.length) {
+                <h4>{{ ui.TAKEN_TITLE }}</h4>
+                <ul>
+                  @for (x of a.asignaciones; track $index) {
+                    <li><code>{{ x.codigoContenedor }}</code> · {{ x.cantidad }} {{ unitName(x.unidadId) }}
+                      @if (x.numeroLote) { · {{ containerUi.LOT }} {{ x.numeroLote }} }
+                      @if (x.fechaVencimiento) { · {{ x.fechaVencimiento | date: 'dd/MM/yyyy' }} }
+                    </li>
+                  }
+                </ul>
+              }
             </td>
           </tr>
         </ng-template>
@@ -157,6 +171,14 @@ export class AjustesPageComponent implements OnInit {
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly ui = INVENTARIO_UI.AJUSTES;
+  readonly containerUi = INVENTARIO_UI.CONTENEDOR_PICKER;
+  private readonly units = toSignal(
+    inject(SessionService).canReadCatalog()
+      ? inject(UnidadService).listar().pipe(
+        map(units => new Map(units.map(u => [u.id, u.codigo]))),
+        catchError(() => of(new Map<number, string>())))
+      : of(new Map<number, string>()),
+    { initialValue: new Map<number, string>() });
   readonly common = INVENTARIO_UI.COMMON;
   readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
   readonly pageSize = PAGE_SIZE;
@@ -184,7 +206,8 @@ export class AjustesPageComponent implements OnInit {
     this.source().map(item => ({
       ...item,
       lineCount: item.lineas?.length ?? 0,
-      motivoLabel: item.motivo || this.emptyValue,
+      motivoLabel: [item.motivoAjusteNombre, item.motivo].filter(Boolean).join(' · ') || this.emptyValue,
+      estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
     }))
   );
   readonly filters = signal<DocumentFilters>({});
@@ -221,6 +244,10 @@ export class AjustesPageComponent implements OnInit {
     this.filters.set(filters);
     this.focus.clear();
     this.cargar(0);
+  }
+
+  unitName(id: number | null | undefined): string {
+    return id == null ? '' : this.units().get(id) ?? '';
   }
 
   cargar(pagina = 0): void {

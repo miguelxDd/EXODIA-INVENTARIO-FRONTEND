@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { INVENTARIO_UI, RESPALDO_UI, FORM_UI, } from '@core/constants';
-import { CrearAjusteRequest } from '@core/models';
+import { CrearAjusteRequest, MotivoAjuste } from '@core/models';
 import { AjusteService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
@@ -54,7 +54,13 @@ type LineGroup = ReturnType<typeof ajusteLine>;
               <app-form-field [label]="ui.TYPE" for="aj-tipo">
                 <p-select inputId="aj-tipo" formControlName="tipoAjusteCodigo" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
-              <app-form-field class="span-full" [label]="ui.REASON" for="aj-motivo" [control]="form.controls.motivo">
+              <app-form-field class="span-full" [label]="ui.REASON_CATALOG" for="aj-motivo-lista">
+                <p-select inputId="aj-motivo-lista" formControlName="motivoAjusteId" [options]="reasons()" optionLabel="nombre" optionValue="id"
+                  [showClear]="true" [filter]="true" filterBy="nombre" [placeholder]="ui.REASON_CATALOG_PLACEHOLDER"
+                  [emptyMessage]="ui.REASONS_EMPTY" appendTo="body" />
+              </app-form-field>
+              @if (reasonsFailed()) { <p-message class="span-full" severity="warn" [text]="ui.REASONS_ERROR" /> }
+              <app-form-field class="span-full" [label]="ui.REASON_DETAIL" for="aj-motivo" [control]="form.controls.motivo">
                 <textarea pTextarea id="aj-motivo" formControlName="motivo" rows="2" maxlength="2000"></textarea>
               </app-form-field>
             </div>
@@ -123,12 +129,15 @@ export class AjusteFormDialogComponent {
   readonly bodegaId = signal<number | null>(null);
   readonly usesQuantity = signal(true);
   readonly usesPrice = signal(false);
+  readonly reasons = signal<MotivoAjuste[]>([]);
+  readonly reasonsFailed = signal(false);
   readonly respaldoUi = RESPALDO_UI;
   readonly respaldo = respaldoForm();
 
   readonly form = this.fb.group({
     bodegaId: new FormControl<number | null>(null, Validators.required),
     tipoAjusteCodigo: this.fb.control('CANTIDAD', Validators.required),
+    motivoAjusteId: new FormControl<number | null>(null),
     motivo: this.fb.control('', Validators.maxLength(2000)),
     lineas: this.fb.array<LineGroup>([]),
   });
@@ -200,6 +209,7 @@ export class AjusteFormDialogComponent {
       bodegaId: v.bodegaId!,
       tipoAjusteCodigo: v.tipoAjusteCodigo,
       motivo: v.motivo.trim() || undefined,
+      motivoAjusteId: v.motivoAjusteId ?? undefined,
       lineas: v.lineas.map(l => ({
         contenedorId: l.contenedorId!,
         cantidadNueva: l.cantidadNueva ?? undefined,
@@ -218,5 +228,14 @@ export class AjusteFormDialogComponent {
     this.bodegaId.set(null);
     this.submitError.set(null);
     this.warehouses.loadBodegas();
+    this.loadReasons();
+  }
+
+  private loadReasons(): void {
+    this.reasonsFailed.set(false);
+    this.ajustes.motivos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: reasons => this.reasons.set(reasons),
+      error: () => this.reasonsFailed.set(true),
+    });
   }
 }

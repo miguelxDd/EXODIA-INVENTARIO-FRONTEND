@@ -69,7 +69,7 @@ const ordered: ValidatorFn = group => {
               <p-inputNumber inputId="minmax-max" formControlName="stockMaximo" [maxFractionDigits]="6" />
             </app-form-field>
             <app-form-field class="span-full" [label]="ui.REORDER" for="minmax-reorder" [control]="form.controls.puntoReorden"
-              [hint]="rule()?.puntoReorden != null ? ui.REORDER_KEEP : ui.REORDER_HINT">
+              [hint]="ui.REORDER_HINT">
               <p-inputNumber inputId="minmax-reorder" formControlName="puntoReorden" [maxFractionDigits]="6" />
             </app-form-field>
           </div>
@@ -164,7 +164,8 @@ export class MinMaxFormDialogComponent implements OnInit {
     };
     const rule = this.rule();
     const call = rule
-      ? this.service.actualizar(rule.id, values)
+      ? this.service.actualizar(rule.id,
+        rule.puntoReorden != null && values.puntoReorden === undefined ? { ...values, limpiar: ['puntoReorden'] } : values)
       : this.service.crear({ ...values, productoId: value.productoId!, bodegaId: value.bodegaId!, unidadId: value.unidadId! });
     this.saving.set(true);
     this.error.set(null);
@@ -172,9 +173,7 @@ export class MinMaxFormDialogComponent implements OnInit {
       next: () => this.saved.emit(rule ? MINMAX_UI.UPDATED : MINMAX_UI.CREATED),
       error: (err: unknown) => {
         this.saving.set(false);
-        const message = codedErrorMessage(err, MINMAX_UI.SAVE_ERROR);
-        // The server names the duplicate by product and warehouse ids.
-        this.error.set(message.startsWith('Ya existe configuracion') ? MINMAX_UI.DUPLICATE : message);
+        this.error.set(codedErrorMessage(err, MINMAX_UI.SAVE_ERROR));
       },
     });
   }

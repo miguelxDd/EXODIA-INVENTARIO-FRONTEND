@@ -7,6 +7,11 @@ export const INVENTORY_SETTINGS_UI = {
   LOAD_ERROR: 'No se pudo cargar la configuración. Reintenta en unos segundos.',
   RETRY: 'Reintentar',
   SAVE: 'Guardar cambios',
+  COST_METHOD: {
+    LABEL: 'Método de costo',
+    VALUE: 'Promedio ponderado',
+    HELP: 'Es el único método disponible: cada entrada recalcula el costo promedio del producto.',
+  },
   DISCARD: 'Descartar',
   SAVED: 'Configuración guardada.',
   SAVE_ERROR: 'No se pudo guardar. Revisa los valores e inténtalo de nuevo.',

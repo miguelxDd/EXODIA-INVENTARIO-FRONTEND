@@ -20,11 +20,13 @@ export interface InventorySettings extends InventoryCodeSettings {
   diasAlertaCritica: number;
   barcodePrefijo: string;
   barcodeLongitudPadding: number;
+  /** Informative: only the weighted average exists. */
+  metodoCosto?: string;
   modificadoEn?: string | null;
 }
 
 /** Only the fields present are changed. */
-export type InventorySettingsChange = Partial<Omit<InventorySettings, 'prefijoGs1' | 'modificadoEn'>>;
+export type InventorySettingsChange = Partial<Omit<InventorySettings, 'prefijoGs1' | 'metodoCosto' | 'modificadoEn'>>;
 
 @Injectable({ providedIn: 'root' })
 export class InventorySettingsService extends BaseApiService {

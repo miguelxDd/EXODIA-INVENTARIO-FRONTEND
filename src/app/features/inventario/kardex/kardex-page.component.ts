@@ -11,6 +11,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { DestinationLocationComponent } from '../movimientos/destination-location.component';
 import { kardexRange } from './kardex-range';
@@ -43,7 +44,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-kardex-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePickerModule, SelectModule, TerceroPickerComponent, DestinationLocationComponent, ButtonModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
+  imports: [MultiSelectModule, DatePickerModule, SelectModule, TerceroPickerComponent, DestinationLocationComponent, ButtonModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, ReactiveFormsModule, TableModule, TagModule, InputTextModule, MessageModule],
   template: `
     <div class="page-header">
       <div>
@@ -66,7 +67,7 @@ const PAGE_SIZE = 20;
       <app-destination-location class="filter-location" inputId="kardex-location" [control]="ubicacionControl"
         [bodegaId]="bodegaId()" [label]="ui.FILTER_LOCATION" [placeholder]="ui.FILTER_LOCATION"
         [needsWarehouse]="ui.FILTER_LOCATION" [hint]="false" (changed)="cargar()" />
-      <p-select [formControl]="tipoControl" [options]="typeOptions" optionLabel="label" optionValue="value" [filter]="true"
+      <p-multiselect [formControl]="tipoControl" [options]="typeOptions" optionLabel="label" optionValue="value" [filter]="true" display="chip" [maxSelectedLabels]="2"
         filterBy="label" [showClear]="true" [placeholder]="ui.FILTER_TYPE" [ariaLabel]="ui.FILTER_TYPE" (onChange)="cargar()" />
       <p-datepicker [formControl]="desdeControl" dateFormat="dd/mm/yy" [showClear]="true" [showIcon]="true" appendTo="body"
         [placeholder]="ui.FILTER_FROM" [ariaLabel]="ui.FILTER_FROM" (onSelect)="cargar()" (onClear)="cargar()" />
@@ -186,7 +187,7 @@ export class KardexPageComponent implements OnInit {
   readonly typeOptions = Object.entries(INVENTARIO_UI.KARDEX.TYPE_LABELS).map(([value, label]) => ({ value, label }));
   readonly bodegaControl = new FormControl<number | null>(null);
   readonly ubicacionControl = new FormControl<number | null>(null);
-  readonly tipoControl = new FormControl<string | null>(null);
+  readonly tipoControl = new FormControl<string[] | null>(null);
   readonly desdeControl = new FormControl<Date | null>(null);
   readonly hastaControl = new FormControl<Date | null>(null);
   readonly loteControl = new FormControl('', { nonNullable: true });
@@ -235,7 +236,7 @@ export class KardexPageComponent implements OnInit {
         productoId: this.productoControl.value ?? undefined,
         bodegaId: this.bodegaControl.value ?? undefined,
         ubicacionId: this.ubicacionControl.value ?? undefined,
-        tipoOperacion: this.tipoControl.value ?? undefined,
+        tipoOperacion: this.tipoControl.value?.length ? this.tipoControl.value : undefined,
         proveedorId: this.proveedorControl.value ?? undefined,
         numeroLote: this.loteControl.value.trim() || undefined,
         ...kardexRange(this.desdeControl.value, this.hastaControl.value),

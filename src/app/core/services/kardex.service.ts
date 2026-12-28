@@ -14,7 +14,7 @@ export interface KardexFiltros {
   ubicacionId?: number;
   proveedorId?: number;
   numeroLote?: string;
-  tipoOperacion?: string;
+  tipoOperacion?: string | string[];
   pagina?: number;
   tamanio?: number;
 }

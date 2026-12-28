@@ -15,6 +15,8 @@
     @if (trace(); as data) {
       <p-button type="button" [label]="moveUi.MOVE_LOT" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true"
         (onClick)="moving.set({ loteId: data.lote.id, numeroLote: data.lote.numeroLote })" />
+      <p-button type="button" [label]="ui.DETAIL.CHANGE_STATE" icon="pi pi-flag" severity="secondary" [outlined]="true"
+        (onClick)="openState(data.lote.estado)" />
       <p-button type="button" [label]="labelUi.ACTION" icon="pi pi-tag" severity="secondary" [outlined]="true" (onClick)="openLabel(data.lote)" />
     }
     <a pButton class="p-button-text" routerLink="/inventario/lotes">
@@ -62,6 +64,15 @@
     </app-form-section>
 
     <app-form-section [panel]="true" [level]="2" [heading]="ui.DETAIL.CONTAINERS_TITLE">
+      <div class="page-toolbar">
+        <p-select [ngModel]="warehouseFilter()" (ngModelChange)="filterContainers($event)" [options]="warehouses.bodegaOptions()"
+          optionLabel="label" optionValue="id" [showClear]="true" [filter]="true" filterBy="label"
+          [placeholder]="ui.DETAIL.WAREHOUSE_FILTER" [ariaLabel]="ui.DETAIL.WAREHOUSE_FILTER" />
+        <div class="form-check">
+          <p-checkbox inputId="lot-empty" [binary]="true" [ngModel]="includeEmpty()" (ngModelChange)="showEmpty($event)" />
+          <label for="lot-empty">{{ ui.DETAIL.INCLUDE_EMPTY }}</label>
+        </div>
+      </div>
       @if (containersError()) {
         <div class="note" role="alert">
           <p-message severity="error" [text]="ui.DETAIL.CONTAINERS_ERROR" />
@@ -179,3 +190,16 @@
   <app-bulk-move-dialog [lot]="lot" (moved)="onMoved($event)" (closed)="moving.set(null)" />
 }
 <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
+
+<p-dialog [header]="ui.DETAIL.CHANGE_STATE" [(visible)]="stateDialog" [modal]="true" [draggable]="false" styleClass="dialog-sm">
+  @if (stateError()) { <p-message class="form-alert" severity="error" [text]="stateError()!" /> }
+  <div class="form-field">
+    <label for="lot-state">{{ ui.DETAIL.STATE }}</label>
+    <p-select inputId="lot-state" [(ngModel)]="newState" [options]="stateOptions" optionLabel="label" optionValue="value" appendTo="body" />
+    <small class="field-hint">{{ ui.DETAIL.STATE_HELP }}</small>
+  </div>
+  <ng-template #footer>
+    <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="stateDialog = false" />
+    <p-button type="button" [label]="common.SAVE" icon="pi pi-check" [loading]="savingState()" (onClick)="saveState()" />
+  </ng-template>
+</p-dialog>

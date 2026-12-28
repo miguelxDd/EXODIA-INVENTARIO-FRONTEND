@@ -25,6 +25,8 @@ export interface MaximoMinimoValues {
   stockMinimo: number;
   stockMaximo: number;
   puntoReorden?: number;
+  /** Only `puntoReorden` can be emptied. */
+  limpiar?: string[];
 }
 
 export interface CrearMaximoMinimoRequest extends MaximoMinimoValues {

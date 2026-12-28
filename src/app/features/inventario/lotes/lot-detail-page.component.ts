@@ -3,15 +3,19 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
+import { FormsModule } from '@angular/forms';
 import { MessageModule } from 'primeng/message';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { EXISTENCIAS_LOTE_UI, INVENTARIO_UI, MOVEMENT_UI } from '@core/constants';
+import { ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, MOVEMENT_UI } from '@core/constants';
 import { LabelSource, LotContainer, LotStockPage, LotTrace, PaginaResponse } from '@core/models';
-import { EtiquetaService, ExistenciasLoteService, UnidadService } from '@core/services';
+import { EtiquetaService, ExistenciasLoteService, LoteService, UnidadService, WarehouseCacheService } from '@core/services';
 import { PathSegment } from '@core/utils/location-path';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
@@ -32,7 +36,7 @@ const MOVEMENT_PAGE_SIZE = 20;
   imports: [
     DatePipe, DecimalPipe, RouterLink, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TableModule,
     TagModule, DocumentRefComponent, FormSectionComponent, LocationPathComponent, ProductoLabelComponent, TerceroLabelComponent,
-    LabelPreviewDialogComponent, BulkMoveDialogComponent,
+    LabelPreviewDialogComponent, BulkMoveDialogComponent, CheckboxModule, DialogModule, SelectModule, FormsModule,
   ],
   templateUrl: './lot-detail-page.component.html',
   styleUrl: './lot-detail-page.component.scss',
@@ -66,6 +70,15 @@ export class LotDetailPageComponent {
   private readonly loads = new Subject<void>();
   private readonly containerLoads = new Subject<void>();
   private loteId = 0;
+  private readonly lots = inject(LoteService);
+  readonly warehouses = inject(WarehouseCacheService);
+  readonly warehouseFilter = signal<number | null>(null);
+  readonly includeEmpty = signal(false);
+  readonly stateOptions = [...ALMACENES_UI.LOTES.STATUS_OPTIONS];
+  readonly savingState = signal(false);
+  readonly stateError = signal<string | null>(null);
+  stateDialog = false;
+  newState = 'ACTIVO';
 
   readonly balanceRows = computed(() => (this.balance()?.lotes.contenido ?? []).map(row => ({
     ...row, ...lotStateTag(row.estado), days: daysText(row.diasParaVencer),
@@ -81,6 +94,7 @@ export class LotDetailPageComponent {
   })));
 
   constructor() {
+    this.warehouses.loadBodegas();
     inject(UnidadService).listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => this.unitNames.set(new Map(list.map(u => [u.id, u.nombre]))),
       // Only the received quantities lose their unit name.
@@ -98,6 +112,8 @@ export class LotDetailPageComponent {
       this.containers.set(null);
       this.containerPage.set(0);
       this.movementPage.set(0);
+      this.warehouseFilter.set(null);
+      this.includeEmpty.set(false);
       this.reload();
     });
   }
@@ -128,6 +144,42 @@ export class LotDetailPageComponent {
     this.containerLoads.next();
   }
 
+  filterContainers(warehouseId: number | null): void {
+    this.warehouseFilter.set(warehouseId ?? null);
+    this.containerPage.set(0);
+    this.containerLoads.next();
+  }
+
+  showEmpty(include: boolean): void {
+    this.includeEmpty.set(include);
+    this.containerPage.set(0);
+    this.containerLoads.next();
+  }
+
+  openState(current: string): void {
+    this.newState = this.stateOptions.some(option => option.value === current) ? current : 'ACTIVO';
+    this.stateError.set(null);
+    this.stateDialog = true;
+  }
+
+  saveState(): void {
+    if (this.savingState()) return;
+    this.savingState.set(true);
+    this.stateError.set(null);
+    this.lots.actualizarEstado(this.loteId, { estado: this.newState }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.savingState.set(false);
+        this.stateDialog = false;
+        this.notice.set(EXISTENCIAS_LOTE_UI.DETAIL.STATE_SAVED);
+        this.reload();
+      },
+      error: (err: unknown) => {
+        this.savingState.set(false);
+        this.stateError.set(inventarioErrorMessage(err, EXISTENCIAS_LOTE_UI.DETAIL.STATE_ERROR));
+      },
+    });
+  }
+
   onMovementPage(event: PaginatorState): void {
     this.movementPage.set(event.page ?? 0);
     this.loads.next();
@@ -154,7 +206,9 @@ export class LotDetailPageComponent {
 
   private fetchContainers(): Observable<unknown> {
     this.containersError.set(false);
-    return this.stock.containers(this.loteId, this.containerPage(), CONTAINER_PAGE_SIZE).pipe(
+    return this.stock.containers(this.loteId, this.containerPage(), CONTAINER_PAGE_SIZE, {
+      bodegaId: this.warehouseFilter() ?? undefined, incluirAgotados: this.includeEmpty() || undefined,
+    }).pipe(
       tap(page => this.containers.set(page)),
       catchError(() => {
         this.containers.set(null);

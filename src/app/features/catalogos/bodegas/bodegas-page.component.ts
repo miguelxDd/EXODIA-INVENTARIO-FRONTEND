@@ -51,6 +51,8 @@ type BodegaForm = FormGroup<{
   contactoResponsable: FormControl<string>;
   horarioOperacion: FormControl<string>;
   ubicacionStandbyId: FormControl<number | null>;
+  latitud: FormControl<number | null>;
+  longitud: FormControl<number | null>;
 }>;
 
 type BodegaRow = BodegaResponse & {
@@ -272,6 +274,14 @@ const BODEGA_LIMITS = {
               <input id="bodega-horario" pInputText formControlName="horarioOperacion" maxlength="200"
                 [placeholder]="ui.PLACEHOLDERS.SCHEDULE" />
             </app-form-field>
+            <app-form-field [label]="ui.LATITUDE" for="bodega-latitud" [control]="form.controls.latitud" [hint]="ui.COORDINATES_HINT">
+              <p-inputnumber inputId="bodega-latitud" formControlName="latitud" [min]="-90" [max]="90" [maxFractionDigits]="7"
+                [useGrouping]="false" />
+            </app-form-field>
+            <app-form-field [label]="ui.LONGITUDE" for="bodega-longitud" [control]="form.controls.longitud">
+              <p-inputnumber inputId="bodega-longitud" formControlName="longitud" [min]="-180" [max]="180" [maxFractionDigits]="7"
+                [useGrouping]="false" />
+            </app-form-field>
           </div>
         </app-form-section>
 
@@ -434,6 +444,8 @@ export class BodegasPageComponent implements OnInit {
     contactoResponsable: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BODEGA_LIMITS.CONTACT)] }),
     horarioOperacion: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BODEGA_LIMITS.SCHEDULE)] }),
     ubicacionStandbyId: new FormControl<number | null>(null),
+    latitud: new FormControl<number | null>(null),
+    longitud: new FormControl<number | null>(null),
   });
 
   readonly regimenOpciones = [...ALMACENES_UI.BODEGAS.TEMPERATURE_OPTIONS];
@@ -520,6 +532,8 @@ export class BodegasPageComponent implements OnInit {
       contactoResponsable: bodega.contactoResponsable ?? '',
       horarioOperacion: bodega.horarioOperacion ?? '',
       ubicacionStandbyId: bodega.ubicacionStandbyId ?? null,
+      latitud: bodega.latitud ?? null,
+      longitud: bodega.longitud ?? null,
     });
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.dialogoVisible = true;
@@ -585,6 +599,7 @@ export class BodegasPageComponent implements OnInit {
       regimenTemperatura: '', tipoOperacion: '',
       capacidadAreaM2: null, capacidadVolumenM3: null, capacidadPesoKg: null, muellesCarga: null,
       telefono: '', email: '', contactoResponsable: '', horarioOperacion: '', ubicacionStandbyId: null,
+      latitud: null, longitud: null,
     });
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.form.markAsPristine();
@@ -687,6 +702,8 @@ export class BodegasPageComponent implements OnInit {
       email: this.opt(v.email),
       contactoResponsable: this.opt(v.contactoResponsable),
       horarioOperacion: this.opt(v.horarioOperacion),
+      latitud: v.latitud ?? undefined,
+      longitud: v.longitud ?? undefined,
     };
   }
 
@@ -708,6 +725,8 @@ export class BodegasPageComponent implements OnInit {
       email: this.opt(v.email),
       contactoResponsable: this.opt(v.contactoResponsable),
       horarioOperacion: this.opt(v.horarioOperacion),
+      latitud: v.latitud ?? undefined,
+      longitud: v.longitud ?? undefined,
     };
   }
 

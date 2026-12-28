@@ -63,6 +63,10 @@
               <p-inputNumber inputId="reservation-hours" formControlName="expiracionReservaHoras" [useGrouping]="false" />
             </app-form-field>
           </div>
+          <dl class="cost-method">
+            <dt>{{ ui.COST_METHOD.LABEL }}</dt>
+            <dd>{{ ui.COST_METHOD.VALUE }}<small class="field-hint">{{ ui.COST_METHOD.HELP }}</small></dd>
+          </dl>
         </p-tabpanel>
 
         <p-tabpanel value="expiry">
