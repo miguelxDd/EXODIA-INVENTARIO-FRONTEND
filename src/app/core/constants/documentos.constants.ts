@@ -12,12 +12,3 @@ export const DOCUMENT_FILTERS_UI = {
   DATE_ORDER: 'La fecha «Desde» no puede ser posterior a «Hasta».',
   EMPTY: 'Ningún documento cumple estos filtros. Quítalos o cámbialos.',
 } as const;
-
-export const SALE_ISSUE_UI = {
-  TITLE: 'De dónde salió',
-  LOADING: 'Consultando la salida en Inventario…',
-  ERROR: 'No se pudo consultar la salida en Inventario. Reintenta.',
-  EMPTY: 'Inventario no registra salidas de esta venta.',
-  LOT: 'Lote',
-  EXPIRES: 'Vence',
-} as const;
