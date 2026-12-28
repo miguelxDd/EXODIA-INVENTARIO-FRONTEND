@@ -10,6 +10,7 @@ import { InventarioVenta, Venta } from '@core/models';
 import { EquivalenciaCacheService, VentaService, WarehouseCacheService } from '@core/services';
 import { quantityText } from '@core/utils/unidad-opcion';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
+import { LocationPathComponent } from '@shared/components/location-path/location-path.component';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
@@ -19,7 +20,7 @@ import { longDateTime } from './venta-utils';
   selector: 'app-venta-inventario',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule, MessageModule, ProgressSpinnerModule, TagModule, BodegaLabelComponent, LocationLabelComponent,
+    ButtonModule, MessageModule, ProgressSpinnerModule, TagModule, BodegaLabelComponent, LocationLabelComponent, LocationPathComponent,
     ProductoLabelComponent, IsoDatePipe,
   ],
   template: `
@@ -68,7 +69,7 @@ import { longDateTime } from './venta-utils';
             }
           }
 
-          @if (issued() && d.salida; as lines) {
+          @if (issued() && issuedLines(); as lines) {
             <h3>{{ ui.ISSUED }}</h3>
             @if (lines.length) {
               <ul class="cards">
@@ -86,7 +87,12 @@ import { longDateTime } from './venta-utils';
                           <span class="muted">{{ lotUi.CONTAINER(part.codigo) }}
                             @if (part.fechaVencimiento) { · {{ lotUi.EXPIRES(part.fechaVencimiento | isoDate) }} }
                           </span>
-                          @if (part.ubicacion; as code) {
+                          @if (part.path.length) {
+                            <div class="location">
+                              <span class="muted">{{ ui.LOCATION }}:</span>
+                              <app-location-path [segments]="part.path" [code]="part.ubicacion" [compact]="true" />
+                            </div>
+                          } @else if (part.ubicacion; as code) {
                             <div class="location">
                               <span class="muted">{{ ui.LOCATION }}:</span>
                               @if (locationIds().get(code); as locationId) {
@@ -147,7 +153,14 @@ export class VentaInventarioComponent {
   readonly loading = signal(true);
   readonly failed = signal(false);
   readonly issued = computed(() => ['DESPACHADA', 'FACTURADA'].includes(this.sale().estado));
-  // Ventas sends the printed code of the location; the named path needs its record.
+  readonly issuedLines = computed(() => this.data()?.salida?.map(line => ({
+    ...line,
+    contenedores: line.contenedores.map(part => ({
+      ...part,
+      path: (part.ubicacionRuta ?? []).map(t => ({ type: t.tipo, id: null, code: t.codigo, name: t.nombre })),
+    })),
+  })) ?? null);
+  // Without a named route, the path needs the location record behind the printed code.
   readonly locationIds = computed(() => new Map(this.warehouses.locationsOf(this.sale().bodegaId).map(u => [u.codigo, u.id])));
 
   constructor() {
@@ -166,7 +179,7 @@ export class VentaInventarioComponent {
     });
     effect(() => {
       const bodegaId = this.sale().bodegaId;
-      if (!this.data()?.salida?.length) return;
+      if (!this.issuedLines()?.some(l => l.contenedores.some(p => p.ubicacion && !p.path.length))) return;
       untracked(() => {
         this.warehouses.loadBodegas();
         this.warehouses.ensureLocations([bodegaId]);

@@ -1,3 +1,4 @@
+import { ScopeType } from './existencias.model';
 import type { CatalogoPagina } from './catalogo.model';
 
 export type EstadoVenta = 'BORRADOR' | 'CONFIRMADA' | 'DESPACHADA' | 'FACTURADA' | 'ANULADA';
@@ -100,12 +101,19 @@ export interface ReservaDeVenta {
   venceEn: string | null;
 }
 
+export interface TramoUbicacion {
+  tipo: ScopeType;
+  codigo: string;
+  nombre: string;
+}
+
 export interface ContenedorSalido {
   codigo: string;
   numeroLote: string | null;
   fechaVencimiento: string | null;
   ubicacion: string | null;
   cantidad: number;
+  ubicacionRuta?: TramoUbicacion[] | null;
 }
 
 export interface SalidaDeVenta {
