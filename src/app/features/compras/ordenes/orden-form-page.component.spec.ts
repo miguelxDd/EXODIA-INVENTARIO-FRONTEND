@@ -83,7 +83,7 @@ describe('OrdenFormPageComponent', () => {
     const component = create([head, north]);
     component.onUnit(component.lines.at(0), box);
     orders.crear.and.returnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { detail: 'La sucursal Norte no está activa' },
+      status: 409, error: { detail: 'La sucursal Norte no está activa', codigo: 'COM-SUC-002' },
     })));
 
     component.save();
