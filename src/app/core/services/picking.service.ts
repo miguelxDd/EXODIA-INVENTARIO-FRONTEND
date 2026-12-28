@@ -1,14 +1,14 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse, SurtirPickingRequest, RespaldoRequest } from '@core/models';
+import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse, SurtirPickingRequest, RespaldoRequest, DocumentFilters } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class PickingService extends BaseApiService {
 
-  listar(pagina = 0, tamanio = 20): Observable<PaginaResponse<OrdenPickingResponse>> {
-    return this.getPaginated<OrdenPickingResponse>(API.PICKING, { pagina, tamanio });
+  listar(pagina = 0, tamanio = 20, filtros: DocumentFilters = {}): Observable<PaginaResponse<OrdenPickingResponse>> {
+    return this.getPaginated<OrdenPickingResponse>(API.PICKING, { ...filtros, pagina, tamanio });
   }
 
   obtenerPorId(id: number): Observable<OrdenPickingResponse> {

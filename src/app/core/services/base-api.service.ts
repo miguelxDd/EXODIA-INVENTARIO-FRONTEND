@@ -4,7 +4,8 @@ import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
 import { ApiResponse, PaginaResponse } from '@core/models';
 
-type QueryParams = Record<string, string | number | boolean | undefined>;
+type QueryValue = string | number | boolean;
+export type QueryParams = Record<string, QueryValue | readonly QueryValue[] | undefined>;
 
 export abstract class BaseApiService {
   protected readonly http = inject(HttpClient);
@@ -74,8 +75,10 @@ export abstract class BaseApiService {
     let httpParams = new HttpParams();
     if (params) {
       for (const [key, value] of Object.entries(params)) {
-        if (value !== undefined && value !== null) {
-          httpParams = httpParams.set(key, String(value));
+        if (value === undefined || value === null) continue;
+        // A list repeats the parameter: `estado=A&estado=B`.
+        for (const item of Array.isArray(value) ? value : [value]) {
+          httpParams = httpParams.append(key, String(item));
         }
       }
     }

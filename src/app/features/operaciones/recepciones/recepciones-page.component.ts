@@ -8,17 +8,18 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { EtiquetaService, RecepcionService } from '@core/services';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { RecepcionUbicarDialogComponent } from './recepcion-ubicar-dialog.component';
-import { RecepcionResponse, PaginaResponse } from '@core/models';
+import { RecepcionResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TooltipModule } from 'primeng/tooltip';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
+import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 
 type RecepcionRow = RecepcionResponse & {
   lineCount: number;
@@ -31,7 +32,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [DocumentFiltersComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -68,6 +69,8 @@ const PAGE_SIZE = 20;
       <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroRecepcion)" />
       <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
     }
+
+    <app-document-filters (changed)="applyFilters($event)" />
 
     <p-table
         [value]="rows()"
@@ -149,7 +152,7 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="8" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -209,6 +212,9 @@ export class RecepcionesPageComponent implements OnInit {
     const focused = this.focus.document();
     return focused ? { [focused.id]: true } : {};
   });
+  readonly filters = signal<DocumentFilters>({});
+  readonly emptyText = computed(() =>
+    Object.values(this.filters()).some(v => v !== undefined) ? DOCUMENT_FILTERS_UI.EMPTY : this.ui.EMPTY);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
@@ -220,7 +226,7 @@ export class RecepcionesPageComponent implements OnInit {
         this.error.set(null);
         this.currentPage.set(page);
       }),
-      switchMap(pagina => this.recepcionService.listar(pagina).pipe(catchError(err => {
+      switchMap(pagina => this.recepcionService.listar(pagina, PAGE_SIZE, this.filters()).pipe(catchError(err => {
         this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_RECEPCIONES));
         return of(null);
       }))),
@@ -233,6 +239,12 @@ export class RecepcionesPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+  }
+
+  applyFilters(filters: DocumentFilters): void {
+    this.filters.set(filters);
+    this.focus.clear();
+    this.cargar(0);
   }
 
   cargar(pagina = 0): void {

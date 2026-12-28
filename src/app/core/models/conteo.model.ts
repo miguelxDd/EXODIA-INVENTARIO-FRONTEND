@@ -28,6 +28,9 @@ export interface ConteoLineaResponse {
   productoId?: number;
   numeroLote?: string | null;
   ubicacionId?: number | null;
+  unidadId?: number | null;
+  contadoPor?: number | null;
+  contadoPorMi?: boolean;
 }
 
 export interface CrearConteoAlcanceRequest {

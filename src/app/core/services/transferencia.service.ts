@@ -7,15 +7,15 @@ import {
   RecibirTransferenciaRequest,
   PaginaResponse,
   CierreForzadoRequest,
-  ApiResponse,
+  ApiResponse, DocumentFilters, TransferenciaLineaRequest
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class TransferenciaService extends BaseApiService {
 
-  listar(pagina = 0, tamanio = 20): Observable<PaginaResponse<TransferenciaResponse>> {
-    return this.getPaginated<TransferenciaResponse>(API.TRANSFERENCIAS, { pagina, tamanio });
+  listar(pagina = 0, tamanio = 20, filtros: DocumentFilters = {}): Observable<PaginaResponse<TransferenciaResponse>> {
+    return this.getPaginated<TransferenciaResponse>(API.TRANSFERENCIAS, { ...filtros, pagina, tamanio });
   }
 
   obtenerPorId(id: number): Observable<TransferenciaResponse> {
@@ -26,8 +26,14 @@ export class TransferenciaService extends BaseApiService {
     return this.postCommand<TransferenciaResponse>(API.TRANSFERENCIAS, request, idempotencyKey);
   }
 
-  confirmar(id: number): Observable<TransferenciaResponse> {
-    return this.patch<TransferenciaResponse>(`${API.TRANSFERENCIAS}/${id}/confirmar`);
+  /** Without `reservar` the company setting decides whether the origin stock is held. */
+  confirmar(id: number, reservar?: boolean): Observable<TransferenciaResponse> {
+    return this.patch<TransferenciaResponse>(`${API.TRANSFERENCIAS}/${id}/confirmar`, undefined,
+      reservar === undefined ? undefined : { reservar });
+  }
+
+  reemplazarLineas(id: number, lineas: TransferenciaLineaRequest[]): Observable<TransferenciaResponse> {
+    return this.put<TransferenciaResponse>(`${API.TRANSFERENCIAS}/${id}/lineas`, { lineas });
   }
 
   despachar(id: number): Observable<TransferenciaResponse> {

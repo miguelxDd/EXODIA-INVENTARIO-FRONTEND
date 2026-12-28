@@ -10,6 +10,9 @@ export interface AjusteResponse {
   estado: string;
   lineas: AjusteLineaResponse[];
   creadoEn: string;
+  asignaciones?: AjusteAsignacion[] | null;
+  motivoAjusteId?: number | null;
+  motivoAjusteNombre?: string | null;
 }
 
 export interface AjusteLineaResponse {
@@ -21,6 +24,18 @@ export interface AjusteLineaResponse {
   cantidadAjuste?: number;
   precioAnterior?: number;
   precioNuevo?: number;
+  unidadId?: number | null;
+}
+
+/** Containers a sale adjustment took from. */
+export interface AjusteAsignacion {
+  referenciaLineaId?: number | null;
+  contenedorId: number;
+  codigoContenedor: string;
+  numeroLote?: string | null;
+  fechaVencimiento?: string | null;
+  cantidad: number;
+  unidadId?: number | null;
 }
 
 export interface CrearAjusteRequest {
@@ -30,6 +45,7 @@ export interface CrearAjusteRequest {
   lineas: AjusteLineaRequest[];
   documento?: DocumentoRequest;
   terceroId?: number;
+  motivoAjusteId?: number;
 }
 
 export interface AjusteLineaRequest {
@@ -42,4 +58,17 @@ export interface MotivoAjuste {
   id: number;
   codigo: string;
   nombre: string;
+  descripcion?: string | null;
+  activo?: boolean;
+}
+
+export interface CrearMotivoAjusteRequest {
+  codigo: string;
+  nombre: string;
+  descripcion?: string;
+}
+
+export interface ActualizarMotivoAjusteRequest {
+  nombre?: string;
+  descripcion?: string;
 }

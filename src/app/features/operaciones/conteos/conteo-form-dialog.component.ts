@@ -9,7 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, of, switchMap, tap, debounceTime, map } from 'rxjs';
 import { INVENTARIO_UI, SCOPE_TYPE_LABELS } from '@core/constants';
 import { ConteoFisicoResponse, LoteResponse, ScanScopeVerdict, ScopeQuery, ScopeSheet, ScopeType } from '@core/models';
 import {
@@ -31,6 +31,7 @@ const FORM = INVENTARIO_UI.FORM;
 type Mode = 'SCOPE' | 'MANUAL';
 
 const NODE_TYPES: readonly ScopeType[] = ['ZONA', 'PASILLO', 'ESTANTE', 'NIVEL'];
+const LOT_PAGE = 100;
 const CHOOSABLE: readonly ScopeType[] = ['BODEGA', ...NODE_TYPES, 'UBICACION', 'LOTE', 'PRODUCTO'];
 const PREVIEW_PAGE = { page: 0, size: 1, productPage: 0, productSize: 1 };
 
@@ -118,7 +119,7 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
               @if (scopeType() === 'LOTE') {
                 <app-form-field [label]="ui.SCOPE_LOT" for="ct-lote">
                   <p-select inputId="ct-lote" formControlName="lotId" [options]="lots()" optionLabel="numeroLote" optionValue="id" [filter]="true"
-                    filterBy="numeroLote" [placeholder]="ui.SCOPE_LOT_PLACEHOLDER" [emptyMessage]="ui.SCOPE_LOT_EMPTY" appendTo="body" />
+                    filterBy="numeroLote" (onFilter)="searchLots($event.filter)" [placeholder]="ui.SCOPE_LOT_PLACEHOLDER" [emptyMessage]="ui.SCOPE_LOT_EMPTY" appendTo="body" />
                 </app-form-field>
               }
             </div>
@@ -165,6 +166,7 @@ export class ConteoFormDialogComponent {
   private readonly submission = new IdempotentSubmission();
   private readonly queries = new Subject<ScopeQuery | null>();
   private readonly lotQueries = new Subject<number | null>();
+  private readonly lotSearch = new Subject<string>();
   readonly scanHandler = inject(ScanHandlerService);
   readonly warehouses = inject(WarehouseCacheService);
   readonly canReadCatalog = inject(SessionService).canReadCatalog();
@@ -215,11 +217,20 @@ export class ConteoFormDialogComponent {
     ).subscribe();
     this.lotQueries.pipe(
       tap(() => this.lots.set([])),
-      switchMap(productId => productId === null ? of([]) : this.lotes.listarPorProducto(productId).pipe(
+      switchMap(productId => productId === null ? of([]) : this.lotes.buscar({ productoId: productId, tamanio: LOT_PAGE }).pipe(
+        map(page => page.contenido),
         catchError(() => { this.scopeError.set(UI.LOTS_ERROR); return of([]); }),
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(lots => this.lots.set(lots));
+    this.lotSearch.pipe(
+      debounceTime(300),
+      switchMap(texto => {
+        const productoId = this.form.controls.productId.value;
+        return productoId === null ? of(null) : this.lotes.buscar({ productoId, texto, tamanio: LOT_PAGE }).pipe(catchError(() => of(null)));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(page => { if (page) this.lots.set(page.contenido); });
 
     controls.scopeType.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(type => {
       controls.code.reset();
@@ -315,6 +326,10 @@ export class ConteoFormDialogComponent {
     this.warehouses.loadBodegas();
     const preset = this.preset();
     if (preset) this.queries.next(preset);
+  }
+
+  searchLots(texto: string): void {
+    this.lotSearch.next(texto ?? '');
   }
 
   private queryFor(tipo: ScopeType, id: number | null): ScopeQuery | null {

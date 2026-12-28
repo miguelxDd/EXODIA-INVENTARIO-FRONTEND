@@ -1,14 +1,14 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { RecepcionResponse, CrearRecepcionRequest, MovimientoBloqueResponse, PaginaResponse } from '@core/models';
+import { RecepcionResponse, CrearRecepcionRequest, MovimientoBloqueResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class RecepcionService extends BaseApiService {
 
-  listar(pagina = 0, tamanio = 20): Observable<PaginaResponse<RecepcionResponse>> {
-    return this.getPaginated<RecepcionResponse>(API.RECEPCIONES, { pagina, tamanio });
+  listar(pagina = 0, tamanio = 20, filtros: DocumentFilters = {}): Observable<PaginaResponse<RecepcionResponse>> {
+    return this.getPaginated<RecepcionResponse>(API.RECEPCIONES, { ...filtros, pagina, tamanio });
   }
 
   obtenerPorId(id: number): Observable<RecepcionResponse> {

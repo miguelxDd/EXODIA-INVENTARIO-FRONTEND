@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -13,7 +13,7 @@ import { TagModule } from 'primeng/tag';
 import { INVENTARIO_UI, SCAN_UI, SCOPE_TYPE_LABELS } from '@core/constants';
 import { ConteoFisicoResponse, ConteoLineaResponse, ScanScopeVerdict } from '@core/models';
 import { Observable, Subject, catchError, concatMap, from, map, of, switchMap, takeWhile } from 'rxjs';
-import { ConteoFisicoService, ExistenciasService, ScanHandlerService, ScanScopeService } from '@core/services';
+import { ConteoFisicoService, ExistenciasService, ScanHandlerService, ScanScopeService, SessionService, UsuarioService } from '@core/services';
 import { segmentName } from '@core/utils/location-path';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
@@ -57,6 +57,7 @@ interface PendingCount {
                 <th class="num">{{ ui.LINE_COLUMNS.SYSTEM }}</th>
                 <th class="num">{{ ui.LINE_COLUMNS.COUNTED }}</th>
                 <th class="num">{{ ui.LINE_COLUMNS.DIFF }}</th>
+                <th>{{ ui.COUNTED_BY }}</th>
                 <th></th>
               </tr>
             </ng-template>
@@ -73,6 +74,7 @@ interface PendingCount {
                 <td class="num">{{ l.system }}</td>
                 <td class="num">{{ l.counted }}</td>
                 <td class="num">{{ l.difference }}</td>
+                <td>{{ l.countedBy }}</td>
                 <td class="num">
                   @if (l.canCount) {
                     <p-button type="button" [label]="ui.COUNT_LINE" [ariaLabel]="ui.COUNT_LINE_ARIA(l.codigoBarras)" size="small"
@@ -82,7 +84,7 @@ interface PendingCount {
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
-              <tr><td colspan="5" class="empty-msg">{{ ui.NO_LINES }}</td></tr>
+              <tr><td colspan="6" class="empty-msg">{{ ui.NO_LINES }}</td></tr>
             </ng-template>
           </p-table>
 
@@ -183,6 +185,14 @@ export class ConteoDetailDialogComponent {
   readonly pending = signal<PendingCount[]>([]);
   readonly chosen = signal<{ id: number; code: string } | null>(null);
   readonly scopeName = signal<string | null>(null);
+  /** Only administrators may read the user list; everyone else sees «Tú» or «Otra persona». */
+  private readonly userNames = toSignal(
+    inject(SessionService).isAdmin()
+      ? inject(UsuarioService).list(0, 100).pipe(
+        map(users => new Map(users.map(user => [user.usuarioId, user.usuario]))),
+        catchError(() => of(new Map<number, string>())))
+      : of(new Map<number, string>()),
+    { initialValue: new Map<number, string>() });
   readonly message = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
   readonly editable = computed(() => this.conteo()?.estado === 'EN_PROGRESO');
@@ -197,6 +207,9 @@ export class ConteoDetailDialogComponent {
     const expected = (value: number | null | undefined) => value ?? (hidden ? UI.HIDDEN : INVENTARIO_UI.COMMON.EMPTY_VALUE);
     return conteo.lineas.map(line => ({
       ...line,
+      countedBy: line.contadoPorMi ? UI.COUNTED_BY_ME
+        : line.contadoPor == null ? INVENTARIO_UI.COMMON.EMPTY_VALUE
+        : this.userNames().get(line.contadoPor) ?? UI.COUNTED_BY_OTHER,
       system: expected(line.cantidadSistema),
       difference: line.cantidadContada == null ? INVENTARIO_UI.COMMON.EMPTY_VALUE : expected(line.diferencia),
       counted: line.cantidadContada ?? UI.NOT_COUNTED,

@@ -7,14 +7,15 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TooltipModule } from 'primeng/tooltip';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { AjusteService, WarehouseCacheService } from '@core/services';
-import { AjusteResponse, PaginaResponse } from '@core/models';
+import { AjusteResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { AjusteFormDialogComponent } from './ajuste-form-dialog.component';
+import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 
 type AjusteRow = AjusteResponse & {
   lineCount: number;
@@ -26,7 +27,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ajustes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
+  imports: [DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -54,6 +55,8 @@ const PAGE_SIZE = 20;
       <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroAjuste)" />
       <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
     }
+
+    <app-document-filters (changed)="applyFilters($event)" />
 
     <p-table
         dataKey="id"
@@ -133,7 +136,7 @@ const PAGE_SIZE = 20;
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -184,6 +187,9 @@ export class AjustesPageComponent implements OnInit {
       motivoLabel: item.motivo || this.emptyValue,
     }))
   );
+  readonly filters = signal<DocumentFilters>({});
+  readonly emptyText = computed(() =>
+    Object.values(this.filters()).some(v => v !== undefined) ? DOCUMENT_FILTERS_UI.EMPTY : this.ui.EMPTY);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
@@ -195,7 +201,7 @@ export class AjustesPageComponent implements OnInit {
         this.error.set(null);
         this.currentPage.set(page);
       }),
-      switchMap(pagina => this.ajusteService.listar(pagina, PAGE_SIZE).pipe(catchError(err => {
+      switchMap(pagina => this.ajusteService.listar(pagina, PAGE_SIZE, this.filters()).pipe(catchError(err => {
         this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_AJUSTES));
         return of(null);
       }))),
@@ -209,6 +215,12 @@ export class AjustesPageComponent implements OnInit {
   ngOnInit(): void {
     this.warehouses.loadBodegas();
     this.cargar();
+  }
+
+  applyFilters(filters: DocumentFilters): void {
+    this.filters.set(filters);
+    this.focus.clear();
+    this.cargar(0);
   }
 
   cargar(pagina = 0): void {

@@ -21,8 +21,10 @@ export class ExistenciasLoteService extends BaseApiService {
     );
   }
 
-  containers(loteId: number, pagina: number, tamanio: number): Observable<PaginaResponse<LotContainer>> {
-    return this.getPaginated<LotContainer>(`${API.LOTES}/${loteId}/contenedores`, { pagina, tamanio });
+  containers(
+    loteId: number, pagina: number, tamanio: number, filters: { bodegaId?: number; incluirAgotados?: boolean } = {},
+  ): Observable<PaginaResponse<LotContainer>> {
+    return this.getPaginated<LotContainer>(`${API.LOTES}/${loteId}/contenedores`, { ...filters, pagina, tamanio });
   }
 
   trace(loteId: number, pagina: number, tamano: number): Observable<LotTrace> {

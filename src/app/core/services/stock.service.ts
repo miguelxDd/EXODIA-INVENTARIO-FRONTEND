@@ -50,7 +50,7 @@ export class StockService extends BaseApiService {
     return this.get<ContenedorStockResponse[]>(`${API.STOCK}/proximos-a-vencer`, { bodegaId });
   }
 
-  disponiblesFEFO(productoId: number, bodegaId: number): Observable<ContenedorStockResponse[]> {
-    return this.get<ContenedorStockResponse[]>(`${API.STOCK}/disponible-fefo`, { productoId, bodegaId });
+  disponiblesFEFO(productoId: number, bodegaId: number, unidadId?: number): Observable<ContenedorStockResponse[]> {
+    return this.get<ContenedorStockResponse[]>(`${API.STOCK}/disponible-fefo`, { productoId, bodegaId, unidadId });
   }
 }

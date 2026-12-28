@@ -1,22 +1,19 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { LoteResponse, ActualizarLoteRequest } from '@core/models';
+import { LoteResponse, ActualizarLoteRequest, LoteFiltros, PaginaResponse } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class LoteService extends BaseApiService {
 
-  listarPorEmpresa(): Observable<LoteResponse[]> {
-    return this.get<LoteResponse[]>(API.LOTES);
+  buscar(filtros: LoteFiltros = {}): Observable<PaginaResponse<LoteResponse>> {
+    return this.getPaginated<LoteResponse>(`${API.LOTES}/buscar`,
+      { ...filtros, pagina: filtros.pagina ?? 0, tamanio: filtros.tamanio ?? 20 });
   }
 
   obtenerPorId(id: number): Observable<LoteResponse> {
     return this.get<LoteResponse>(`${API.LOTES}/${id}`);
-  }
-
-  listarPorProducto(productoId: number): Observable<LoteResponse[]> {
-    return this.get<LoteResponse[]>(`${API.LOTES}/por-producto/${productoId}`);
   }
 
   listarPorVencer(dias: number = 30): Observable<LoteResponse[]> {

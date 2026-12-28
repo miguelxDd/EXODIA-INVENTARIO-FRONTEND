@@ -8,13 +8,15 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
-import { TableModule } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
+import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { RouterLink } from '@angular/router';
-import { ExistenciasLoteService, LoteService } from '@core/services';
+import { ExistenciasLoteService, LoteService, SessionService } from '@core/services';
 import { ALMACENES_UI, EXISTENCIAS_LOTE_UI, INVENTARIO_UI, UI_MESSAGES } from '@core/constants';
 import { availableByLot } from '../../inventario/lotes/lot-view';
 import { LoteResponse } from '@core/models';
@@ -41,6 +43,8 @@ type EditForm = FormGroup<{
   motivo: FormControl<string>;
 }>;
 
+const PAGE_SIZE = 20;
+
 const SEVERITY_MAP: Record<string, TagSeverity> = {
   ACTIVO: 'success',
   CUARENTENA: 'warn',
@@ -54,7 +58,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
   selector: 'app-lotes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, ProductoLabelComponent, 
+  imports: [FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
     ReactiveFormsModule,
     TableModule, TagModule, ButtonModule, SelectModule, DialogModule,
     ConfirmDialogModule, InputTextModule, TextareaModule,
@@ -103,29 +107,44 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
       </div>
     }
 
-    @if (cargando()) {
+    @if (!soloVencer()) {
+      <form class="page-toolbar" role="search" [formGroup]="filterForm" (ngSubmit)="search()" [attr.aria-label]="ui.FILTERS_ARIA">
+        <input pInputText class="search" formControlName="texto" [placeholder]="ui.SEARCH_PLACEHOLDER"
+          [attr.aria-label]="ui.SEARCH_PLACEHOLDER" autocomplete="off" />
+        <p-select formControlName="estado" [options]="stateOptions" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.STATE_FILTER" [ariaLabel]="ui.STATE_FILTER" (onChange)="search()" />
+        @if (canReadCatalog) {
+          <app-producto-picker class="product" formControlName="productoId" [placeholder]="ui.PRODUCT_FILTER" />
+        }
+        <p-button type="submit" [label]="ui.SEARCH" icon="pi pi-search" severity="secondary" [outlined]="true" />
+      </form>
+    }
+
+    @if (cargando() && soloVencer()) {
       <div class="loading-center">
         <span class="pi pi-spin pi-spinner" style="font-size: 2rem; color: var(--p-primary-color)"></span>
       </div>
-    } @else if (rows().length === 0 && !error()) {
-      <p-message
-        severity="info"
-        [text]="soloVencer() ? ui.EMPTY_EXPIRING(alertDays()) : ui.EMPTY"
-      />
+    } @else if (soloVencer() && rows().length === 0 && !error()) {
+      <p-message severity="info" [text]="ui.EMPTY_EXPIRING(alertDays())" />
     } @else {
       <div class="surface-panel">
         <p-table
           [value]="rows()"
           [rowHover]="true"
           styleClass="p-datatable-sm"
-          sortField="fechaVencimiento"
-          [sortOrder]="1"
+          [lazy]="!soloVencer()"
+          [paginator]="!soloVencer()"
+          [rows]="pageSize"
+          [first]="page() * pageSize"
+          [totalRecords]="total()"
+          [loading]="cargando()"
+          (onLazyLoad)="onPageChange($event)"
         >
           <ng-template pTemplate="header">
             <tr>
-              <th pSortableColumn="numeroLote">{{ ui.NUMBER_COLUMN }} <p-sortIcon field="numeroLote" /></th>
+              <th>{{ ui.NUMBER_COLUMN }}</th>
               <th>{{ ui.PRODUCT_COLUMN }}</th>
-              <th pSortableColumn="fechaVencimiento">{{ ui.EXPIRY_COLUMN }} <p-sortIcon field="fechaVencimiento" /></th>
+              <th>{{ ui.EXPIRY_COLUMN }}</th>
               <th>{{ stockUi.COLUMN }}</th>
               <th>{{ ui.STATUS }}</th>
               <th>{{ ui.NOTES }}</th>
@@ -170,7 +189,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+            <tr><td colspan="7" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
           </ng-template>
         </p-table>
       </div>
@@ -218,6 +237,8 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
   `,
   styles: [`
     .nowrap { white-space: nowrap; }
+    .search { max-width: 18rem; }
+    .product { min-width: 16rem; }
     .header-actions { display: flex; gap: 0.5rem; align-items: center; }
     .balance-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
     .notes-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--p-text-muted-color); }
@@ -253,6 +274,18 @@ export class LotesPageComponent implements OnInit {
   readonly saveError = signal<string | null>(null);
   readonly editingLote = signal<LoteRow | null>(null);
   readonly soloVencer = signal(false);
+  readonly pageSize = PAGE_SIZE;
+  readonly page = signal(0);
+  readonly total = signal(0);
+  readonly filtered = signal(false);
+  readonly canReadCatalog = inject(SessionService).can('catalogo');
+  readonly stateOptions = Object.entries(ALMACENES_UI.LOTES.STATE_LABELS).map(([value, label]) => ({ value, label }));
+  readonly filterForm = new FormGroup({
+    texto: new FormControl('', { nonNullable: true }),
+    estado: new FormControl<string | null>(null),
+    productoId: new FormControl<number | null>(null),
+  });
+  private readonly requests = new Subject<void>();
 
   readonly rows = computed<LoteRow[]>(() =>
     this.lotes().map(l => {
@@ -272,6 +305,27 @@ export class LotesPageComponent implements OnInit {
   );
 
   dialogoVisible = false;
+
+  constructor() {
+    this.requests.pipe(
+      tap(() => {
+        this.cargando.set(true);
+        this.error.set(null);
+      }),
+      switchMap(() => this.request().pipe(catchError((err: { userMessage?: string }) => {
+        this.error.set(err?.userMessage ?? UI_MESSAGES.LOAD_LOTES);
+        return of(null);
+      }))),
+      takeUntilDestroyed(),
+    ).subscribe(result => {
+      if (result) {
+        this.lotes.set(result.contenido);
+        this.total.set(result.totalElementos);
+      }
+      this.cargando.set(false);
+    });
+    this.filterForm.controls.productoId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.search());
+  }
 
   readonly form: EditForm = new FormGroup({
     estado: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -303,28 +357,39 @@ export class LotesPageComponent implements OnInit {
   }
 
   cargar(): void {
-    this.cargando.set(true);
-    this.error.set(null);
+    this.requests.next();
+  }
 
-    const request$ = this.soloVencer()
-      ? this.loteService.listarPorVencer(this.alertDays())
-      : this.loteService.listarPorEmpresa();
+  search(): void {
+    const { texto, estado, productoId } = this.filterForm.getRawValue();
+    this.filtered.set(!!texto.trim() || estado !== null || productoId !== null);
+    this.page.set(0);
+    this.cargar();
+  }
 
-    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: data => {
-        this.lotes.set(data);
-        this.cargando.set(false);
-      },
-      error: (err: any) => {
-        this.error.set(err?.userMessage ?? UI_MESSAGES.LOAD_LOTES);
-        this.cargando.set(false);
-      },
-    });
+  onPageChange(event: TableLazyLoadEvent): void {
+    const page = Math.floor((event.first ?? 0) / (event.rows ?? PAGE_SIZE));
+    if (page === this.page()) return;
+    this.page.set(page);
+    this.cargar();
   }
 
   toggleFiltroVencer(): void {
     this.soloVencer.update(v => !v);
+    this.page.set(0);
     this.cargar();
+  }
+
+  private request() {
+    if (this.soloVencer()) {
+      return this.loteService.listarPorVencer(this.alertDays())
+        .pipe(map(data => ({ contenido: data, totalElementos: data.length })));
+    }
+    const { texto, estado, productoId } = this.filterForm.getRawValue();
+    return this.loteService.buscar({
+      texto: texto.trim() || undefined, estado: estado ?? undefined, productoId: productoId ?? undefined,
+      pagina: this.page(), tamanio: PAGE_SIZE,
+    });
   }
 
   abrirEdicion(lote: LoteRow): void {
@@ -364,7 +429,7 @@ export class LotesPageComponent implements OnInit {
         this.resetDialog();
         this.cargar();
       },
-      error: (err: any) => {
+      error: (err: { userMessage?: string }) => {
         this.saveError.set(err?.userMessage ?? this.ui.UPDATE_ERROR);
         this.guardando.set(false);
       },

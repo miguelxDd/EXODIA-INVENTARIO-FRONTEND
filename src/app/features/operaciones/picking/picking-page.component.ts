@@ -11,17 +11,18 @@ import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { PickingService, WarehouseCacheService } from '@core/services';
-import { OrdenPickingResponse, PaginaResponse, RespaldoRequest } from '@core/models';
+import { OrdenPickingResponse, PaginaResponse, RespaldoRequest, DocumentFilters } from '@core/models';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { PickingFormDialogComponent } from './picking-form-dialog.component';
 import { PickingSurtidoDialogComponent } from './picking-surtido-dialog.component';
 import { PickingExecuteDialogComponent } from './picking-execute-dialog.component';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
+import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 
 type TagSeverity = 'success' | 'danger' | 'info' | 'warn' | 'secondary';
 type PickingAction = 'execute' | 'cancel' | 'close';
@@ -46,7 +47,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
+  imports: [DocumentFiltersComponent, BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
     PickingExecuteDialogComponent, AdjuntarDocumentoDialogComponent],
   providers: [ConfirmationService],
   template: `
@@ -76,6 +77,8 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
       <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroOrden)" />
       <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
     }
+
+    <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
 
     <p-table
         [value]="rows()"
@@ -174,7 +177,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -234,6 +237,9 @@ export class PickingPageComponent implements OnInit {
     const focused = this.focus.document();
     return focused ? { [focused.id]: true } : {};
   });
+  readonly filters = signal<DocumentFilters>({});
+  readonly emptyText = computed(() =>
+    Object.values(this.filters()).some(v => v !== undefined) ? DOCUMENT_FILTERS_UI.EMPTY : this.ui.EMPTY);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
@@ -265,7 +271,7 @@ export class PickingPageComponent implements OnInit {
         this.error.set(null);
         this.currentPage.set(page);
       }),
-      switchMap(pagina => this.pickingService.listar(pagina, PAGE_SIZE).pipe(catchError(err => {
+      switchMap(pagina => this.pickingService.listar(pagina, PAGE_SIZE, this.filters()).pipe(catchError(err => {
         this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_PICKING));
         return of(null);
       }))),
@@ -279,6 +285,12 @@ export class PickingPageComponent implements OnInit {
   ngOnInit(): void {
     this.warehouses.loadBodegas();
     this.cargar();
+  }
+
+  applyFilters(filters: DocumentFilters): void {
+    this.filters.set(filters);
+    this.focus.clear();
+    this.cargar(0);
   }
 
   cargar(pagina = 0): void {

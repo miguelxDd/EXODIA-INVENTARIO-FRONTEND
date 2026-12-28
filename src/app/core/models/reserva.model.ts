@@ -13,3 +13,13 @@ export interface ReservaResponse {
   fechaExpiracion?: string;
   creadoEn: string;
 }
+
+export interface ReservaFiltros {
+  estado?: string[];
+  bodegaId?: number;
+  productoId?: number;
+  tipoReferencia?: string;
+  referenciaId?: number;
+  pagina?: number;
+  tamanio?: number;
+}

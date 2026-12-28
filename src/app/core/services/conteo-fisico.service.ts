@@ -6,15 +6,15 @@ import {
   CrearConteoFisicoRequest,
   RegistrarConteoLineaRequest,
   CrearConteoAlcanceRequest,
-  PaginaResponse,
+  PaginaResponse, DocumentFilters
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class ConteoFisicoService extends BaseApiService {
 
-  listar(pagina = 0, tamanio = 20): Observable<PaginaResponse<ConteoFisicoResponse>> {
-    return this.getPaginated<ConteoFisicoResponse>(API.CONTEOS, { pagina, tamanio });
+  listar(pagina = 0, tamanio = 20, filtros: DocumentFilters = {}): Observable<PaginaResponse<ConteoFisicoResponse>> {
+    return this.getPaginated<ConteoFisicoResponse>(API.CONTEOS, { ...filtros, pagina, tamanio });
   }
 
   obtenerPorId(id: number): Observable<ConteoFisicoResponse> {

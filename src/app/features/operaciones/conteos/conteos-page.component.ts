@@ -11,16 +11,17 @@ import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
-import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { ConteoFisicoService, WarehouseCacheService } from '@core/services';
-import { ConteoFisicoResponse, PaginaResponse } from '@core/models';
+import { ConteoFisicoResponse, PaginaResponse, DocumentFilters } from '@core/models';
 import { ConteoDetailDialogComponent } from './conteo-detail-dialog.component';
 import { ConteoFormDialogComponent, CountScopePreset } from './conteo-form-dialog.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { parseScope } from '@features/inventario/existencias/scope-view';
+import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 
 type TagSeverity = 'success' | 'danger' | 'info';
 type ConteoAction = 'apply' | 'cancel';
@@ -35,6 +36,7 @@ type ConteoRow = ConteoFisicoResponse & {
   applyLoading: boolean;
   cancelLoading: boolean;
   actionsDisabled: boolean;
+  countedByMe: boolean;
 };
 
 const PAGE_SIZE = 20;
@@ -43,7 +45,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 @Component({
   selector: 'app-conteos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent, 
+  imports: [DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent, 
     DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ConteoFormDialogComponent, ConteoDetailDialogComponent,
   ],
@@ -70,6 +72,8 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
     @if (feedback()) {
       <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
     }
+
+    <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
 
     <p-table
         [value]="rows()"
@@ -116,15 +120,16 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
               }
               @if (c.inProgress) {
                 <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.APPLY" [ariaLabel]="ui.APPLY"
-                  [loading]="c.applyLoading" [disabled]="c.actionsDisabled" (onClick)="askApply(c.id)" />
+                  [loading]="c.applyLoading" [disabled]="c.actionsDisabled || c.countedByMe" (onClick)="askApply(c.id)" />
                 <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
                   [loading]="c.cancelLoading" [disabled]="c.actionsDisabled" (onClick)="askCancel(c.id)" />
+                @if (c.countedByMe) { <small class="own-count">{{ ui.APPLY_BLOCKED }}</small> }
               }
             </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          <tr><td colspan="7" class="empty-msg">{{ emptyText() }}</td></tr>
         </ng-template>
       </p-table>
 
@@ -134,9 +139,9 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
       <p-confirmdialog />
   `,
   styles: [`
-    .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .actions { white-space: nowrap; }
+    .own-count { display: block; max-width: 16rem; white-space: normal; color: var(--p-text-muted-color); }
   `]
 })
 export class ConteosPageComponent implements OnInit {
@@ -158,6 +163,9 @@ export class ConteosPageComponent implements OnInit {
   readonly datos = signal<PaginaResponse<ConteoFisicoResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
+  readonly filters = signal<DocumentFilters>({});
+  readonly emptyText = computed(() =>
+    Object.values(this.filters()).some(v => v !== undefined) ? DOCUMENT_FILTERS_UI.EMPTY : this.ui.EMPTY);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
@@ -176,6 +184,8 @@ export class ConteosPageComponent implements OnInit {
       lineCount: item.lineas?.length ?? 0,
       counted: item.lineas?.filter(l => l.cantidadContada != null).length ?? 0,
       inProgress: item.estado === 'EN_PROGRESO',
+      // The server only separates counter and approver on counts loaded by scope (INV-048).
+      countedByMe: !!item.alcanceTipo && item.lineas.some(line => line.contadoPorMi),
       applyLoading: active?.id === item.id && active.type === 'apply',
       cancelLoading: active?.id === item.id && active.type === 'cancel',
       actionsDisabled: this.cargando() || active !== null,
@@ -194,7 +204,7 @@ export class ConteosPageComponent implements OnInit {
         this.error.set(null);
         this.currentPage.set(page);
       }),
-      switchMap(pagina => this.conteoService.listar(pagina, PAGE_SIZE).pipe(catchError(err => {
+      switchMap(pagina => this.conteoService.listar(pagina, PAGE_SIZE, this.filters()).pipe(catchError(err => {
         this.error.set(inventarioErrorMessage(err, UI_MESSAGES.LOAD_CONTEOS));
         return of(null);
       }))),
@@ -224,6 +234,12 @@ export class ConteosPageComponent implements OnInit {
     if (!scope) return;
     this.openForm(scope);
     void router.navigate([], { queryParams: { alcance: null, alcanceId: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  applyFilters(filters: DocumentFilters): void {
+    this.filters.set(filters);
+    this.focus.clear();
+    this.cargar(0);
   }
 
   cargar(pagina = 0): void {
@@ -295,6 +311,7 @@ export class ConteosPageComponent implements OnInit {
       error: err => {
         this.feedback.set({ severity: 'error', text: inventarioErrorMessage(err, failure) });
         this.active.set(null);
+        this.cargar(this.currentPage());
       },
     });
   }

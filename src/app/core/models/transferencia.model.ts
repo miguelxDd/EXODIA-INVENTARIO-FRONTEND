@@ -33,6 +33,7 @@ export interface TransferenciaContenedorResponse {
   codigoBarras: string;
   cantidad: number;
   recibido?: boolean;
+  cantidadRecibida?: number | null;
 }
 
 export interface CrearTransferenciaRequest {

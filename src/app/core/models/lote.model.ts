@@ -11,6 +11,7 @@ export interface LoteResponse {
   activo: boolean;
   creadoEn: string;
   modificadoEn?: string;
+  codigoBarras?: string | null;
 }
 
 export interface ActualizarLoteRequest {
@@ -20,4 +21,12 @@ export interface ActualizarLoteRequest {
   numeroLote?: string;
   fechaVencimiento?: string;
   motivo?: string;
+}
+
+export interface LoteFiltros {
+  texto?: string;
+  productoId?: number;
+  estado?: string;
+  pagina?: number;
+  tamanio?: number;
 }

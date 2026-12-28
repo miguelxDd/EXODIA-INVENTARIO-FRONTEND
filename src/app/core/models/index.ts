@@ -1,4 +1,4 @@
-export { LoteResponse, ActualizarLoteRequest } from './lote.model';
+export { LoteResponse, ActualizarLoteRequest, LoteFiltros } from './lote.model';
 export { ApiResponse, PaginaResponse } from './api-response.model';
 export { BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest, SucursalBodega } from './bodega.model';
 export {
@@ -21,7 +21,7 @@ export {
 } from './transferencia.model';
 export {
   AjusteResponse, AjusteLineaResponse,
-  CrearAjusteRequest, AjusteLineaRequest, MotivoAjuste
+  CrearAjusteRequest, AjusteLineaRequest, MotivoAjuste, AjusteAsignacion, CrearMotivoAjusteRequest, ActualizarMotivoAjusteRequest
 } from './ajuste.model';
 export {
   OrdenPickingResponse, PickingLineaResponse, PickingLineaAsignacionResponse,
@@ -36,7 +36,7 @@ export {
   MoverEnBloqueRequest, MovimientoBloqueResponse
 } from './movimiento.model';
 export * from './merma.model';
-export { ReservaResponse } from './reserva.model';
+export { ReservaResponse, ReservaFiltros } from './reserva.model';
 export * from './catalogo.model';
 export * from './cambio-unidad.model';
 export * from './compras.model';
@@ -59,3 +59,4 @@ export * from './notificaciones.model';
 export * from './respaldo.model';
 export * from './maximo-minimo.model';
 export * from './warehouse-setup.model';
+export * from './document-filters.model';

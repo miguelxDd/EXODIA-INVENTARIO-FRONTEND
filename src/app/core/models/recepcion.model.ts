@@ -26,6 +26,9 @@ export interface RecepcionLineaResponse {
   fechaVencimiento?: string;
   barcodeGenerado?: boolean;
   barcodeReutilizado?: boolean;
+  cantidadMerma?: number | null;
+  numeroSerie?: string | null;
+  infoGarantia?: string | null;
 }
 
 export interface CrearRecepcionRequest {
@@ -49,4 +52,7 @@ export interface RecepcionLineaRequest {
   fechaVencimiento?: string;
   proveedorId?: number;
   codigoBarras?: string;
+  codigoNuevo?: boolean;
+  numeroSerie?: string;
+  infoGarantia?: string;
 }
