@@ -1,5 +1,5 @@
 import { APPEARANCE_DEFAULTS } from '@core/constants';
-import { buildPresetPatch, contrastChecks, contrastRatio, effectiveColor, normalizeHex, readableTextOn } from './appearance-theme';
+import { buildPresetPatch, contrastChecks, contrastRatio, effectiveColor, normalizeHex, primaryPalette, readableTextOn } from './appearance-theme';
 
 describe('appearance theme', () => {
   it('should pick dark text on light brand colors and light text on dark ones', () => {
@@ -39,5 +39,15 @@ describe('appearance theme', () => {
     expect(effectiveColor(true, '#111111', '#222222')).toBe('#111111');
     expect(effectiveColor(true, null, '#222222')).toBe('#222222');
     expect(effectiveColor(false, '#111111', null)).toBeNull();
+  });
+
+  it('should keep primary text readable on the dark panels for any brand color', () => {
+    for (const color of [null, '#346af8', '#0f766e', '#1e3a8a', '#7f1d1d', '#facc15']) {
+      const settings = { ...APPEARANCE_DEFAULTS, colorPrimarioEfectivo: color };
+      const patch = buildPresetPatch(settings) as { semantic: { colorScheme: { dark: { primary: { color: string } } } } };
+      const step = patch.semantic.colorScheme.dark.primary.color.match(/\d+/)![0];
+
+      expect(contrastRatio(primaryPalette(settings)[step], '#1e293b')).withContext(`${color}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

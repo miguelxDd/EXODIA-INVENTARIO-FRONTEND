@@ -130,7 +130,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
               } @else {
                 <p-avatar
                   icon="pi pi-th-large"
-                  [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)' }"
+                  [style]="{ 'background-color': 'var(--p-primary-color)', color: 'var(--p-primary-contrast-color)' }"
                   shape="circle"
                   size="normal"
                 />
@@ -232,7 +232,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
                 shape="circle"
                 size="normal"
                 aria-hidden="true"
-                [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)', 'font-size': '0.75rem', 'font-weight': '700' }"
+                [style]="{ 'background-color': 'var(--p-primary-color)', color: 'var(--p-primary-contrast-color)', 'font-size': '0.75rem', 'font-weight': '700' }"
               />
             </button>
           </div>
@@ -339,7 +339,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
               [label]="auth.initials()"
               shape="circle"
               size="large"
-              [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)', 'font-size': '0.9rem', 'font-weight': '700' }"
+              [style]="{ 'background-color': 'var(--p-primary-color)', color: 'var(--p-primary-contrast-color)', 'font-size': '0.9rem', 'font-weight': '700' }"
             />
             <div class="user-panel-info">
               <strong>{{ auth.username() }}</strong>
@@ -404,7 +404,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
             <div class="drawer-header-brand">
               <p-avatar
                 icon="pi pi-th-large"
-                [style]="{ 'background-color': 'var(--brand-primary)', color: 'var(--p-primary-contrast-color)' }"
+                [style]="{ 'background-color': 'var(--p-primary-color)', color: 'var(--p-primary-contrast-color)' }"
                 shape="circle"
                 size="large"
               />

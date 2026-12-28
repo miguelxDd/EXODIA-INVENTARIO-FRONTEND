@@ -40,6 +40,11 @@ const ExodiaPreset = definePreset(Aura, {
           800: '#1e293b',
           900: '#0f172a',
           950: '#020617'
+        },
+        // Aura's {surface.600} stays below 3:1 against the dark content background.
+        formField: {
+          borderColor: '{surface.500}',
+          hoverBorderColor: '{surface.400}'
         }
       }
     },

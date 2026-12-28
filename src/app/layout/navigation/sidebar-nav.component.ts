@@ -72,7 +72,7 @@ import type { NavSectionView } from './navigation.models';
     }
     .sidebar-trigger:hover { background: var(--p-content-hover-background); }
     .sidebar-trigger:focus-visible, .sidebar-link:focus-visible { outline: 2px solid var(--p-primary-400); outline-offset: -2px; }
-    .sidebar-trigger--active .sidebar-icon { color: var(--brand-primary); }
+    .sidebar-trigger--active .sidebar-icon { color: var(--p-primary-color); }
     .sidebar-icon { width: 1.25rem; text-align: center; font-size: 1.05rem; flex: none; }
     .sidebar-label { flex: 1; min-width: 0; }
     .sidebar-chevron { font-size: 0.7rem; color: var(--p-text-muted-color); transition: transform 0.2s ease; }

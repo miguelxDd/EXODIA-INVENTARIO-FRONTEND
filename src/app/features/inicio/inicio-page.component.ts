@@ -90,7 +90,7 @@ import { SessionService } from '@core/services';
     }
     .home-card-links a:hover,
     .home-card-links a:focus-visible { background: var(--p-content-hover-background); }
-    .home-card-links a i { color: var(--brand-primary); }
+    .home-card-links a i { color: var(--p-primary-color); }
   `,
 })
 export class InicioPageComponent {

@@ -25,7 +25,7 @@ import { APP_NAVIGATION_ITEMS, SHELL_UI } from '@core/constants';
       gap: 0.5rem;
       padding: 4rem 1rem;
     }
-    .feature-pending-icon { font-size: 2.5rem; color: var(--brand-primary); }
+    .feature-pending-icon { font-size: 2.5rem; color: var(--p-primary-color); }
     .feature-pending h1 { margin: 0.5rem 0 0; font-size: 1.5rem; }
     .feature-pending p { margin: 0; max-width: 32rem; color: var(--p-text-muted-color); }
     .feature-pending-note { margin-bottom: 1rem !important; }

@@ -7,6 +7,10 @@ const LIGHT_TEXT = '#ffffff';
 const DARK_TEXT = '#0f172a';
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const DARK_BACKGROUND = '#0f172a';
+// Lightest surface that carries primary text in the dark theme.
+const DARK_RAISED_BACKGROUND = '#1e293b';
+const DARK_PRIMARY_STEPS = ['400', '300', '200', '100'] as const;
+const MIN_TEXT_CONTRAST = 4.5;
 
 // Same rule as the server: 3:1 for interface components in each mode the company allows.
 export const MIN_COMPONENT_CONTRAST = 3;
@@ -46,6 +50,18 @@ export function primaryPalette(settings: AparienciaResponse): PrimaryPalette {
   return color ? palette(color) as PrimaryPalette : EXODIA_PRIMARY_PALETTE;
 }
 
+function darkPrimary(primary: PrimaryPalette): Record<string, string> {
+  const found = DARK_PRIMARY_STEPS.findIndex(step => contrastRatio(primary[step], DARK_RAISED_BACKGROUND) >= MIN_TEXT_CONTRAST);
+  const index = found < 0 ? DARK_PRIMARY_STEPS.length - 1 : found;
+  const step = (offset: number) => `{primary.${DARK_PRIMARY_STEPS[Math.min(index + offset, DARK_PRIMARY_STEPS.length - 1)]}}`;
+  return {
+    color: step(0),
+    hoverColor: step(1),
+    activeColor: step(2),
+    contrastColor: readableTextOn(primary[DARK_PRIMARY_STEPS[index]]),
+  };
+}
+
 export function buildPresetPatch(settings: AparienciaResponse): Record<string, unknown> {
   const primary = primaryPalette(settings);
   const density = APPEARANCE_DENSITY[settings.densidad];
@@ -56,7 +72,7 @@ export function buildPresetPatch(settings: AparienciaResponse): Record<string, u
       formField: { paddingX: density.field.x, paddingY: density.field.y },
       colorScheme: {
         light: { primary: { contrastColor: readableTextOn(primary['500']) } },
-        dark: { primary: { contrastColor: readableTextOn(primary['400']) } },
+        dark: { primary: darkPrimary(primary) },
       },
     },
     components: {

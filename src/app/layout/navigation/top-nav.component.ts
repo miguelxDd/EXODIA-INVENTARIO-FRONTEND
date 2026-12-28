@@ -69,7 +69,7 @@ const MORE_RESERVE_PX = 96;
     }
     button.topnav-trigger:hover { background: var(--p-content-hover-background); }
     button.topnav-trigger:focus-visible { outline: 2px solid var(--p-primary-400); outline-offset: 1px; }
-    .topnav-trigger--active { color: var(--brand-primary); background: var(--p-highlight-background); }
+    .topnav-trigger--active { color: var(--p-primary-color); background: var(--p-highlight-background); }
     .topnav-chevron { font-size: 0.65rem; color: var(--p-text-muted-color); }
     .topnav-measure { position: absolute; visibility: hidden; pointer-events: none; height: 0; overflow: hidden; display: flex; gap: 0.15rem; white-space: nowrap; }
   `,
