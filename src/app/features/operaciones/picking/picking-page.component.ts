@@ -22,6 +22,7 @@ import { PickingSurtidoDialogComponent } from './picking-surtido-dialog.componen
 import { PickingExecuteDialogComponent } from './picking-execute-dialog.component';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
+import { PickingReservationsComponent } from './picking-reservations.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 
 type TagSeverity = 'success' | 'danger' | 'info' | 'warn' | 'secondary';
@@ -47,7 +48,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
+  imports: [DocumentFiltersComponent, PickingReservationsComponent, BodegaLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
     PickingExecuteDialogComponent, AdjuntarDocumentoDialogComponent],
   providers: [ConfirmationService],
   template: `
@@ -173,6 +174,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
                   }
                 </tbody>
               </table>
+              @if (p.canPick) { <app-picking-reservations [orderId]="p.id" [warehouseId]="p.bodegaId" /> }
             </td>
           </tr>
         </ng-template>

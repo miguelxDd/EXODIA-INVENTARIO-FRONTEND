@@ -53,3 +53,13 @@ export interface SurtirPickingRequest {
   contenedorId: number;
   cantidad: number;
 }
+
+export interface PickingReservaResponse {
+  reservaId: number;
+  productoId: number;
+  contenedorId: number;
+  codigoBarras: string;
+  ubicacionId?: number | null;
+  ubicacionCodigo?: string | null;
+  cantidadPendiente: number;
+}

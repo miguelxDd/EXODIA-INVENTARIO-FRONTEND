@@ -19,7 +19,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
 import { ButtonModule } from 'primeng/button';
-import { INVENTARIO_UI, MOVEMENT_UI, SYMBOLOGY_OPTIONS, UI_MESSAGES } from '@core/constants';
+import { INVENTARIO_UI, MOVEMENT_UI, SYMBOLOGY_OPTIONS, UI_MESSAGES, RESERVATIONS_UI } from '@core/constants';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -237,6 +237,9 @@ export class StockPageComponent implements OnInit {
       ...(row.estadoCodigo === 'DISPONIBLE'
         ? [{ label: MOVEMENT_UI.TO_STANDBY, icon: 'pi pi-pause', disabled: !!blocked, title: blocked, command: () => this.sendToStandby(row) }]
         : []),
+      ...((row.cantidadReservada ?? 0) > 0
+        ? [{ label: RESERVATIONS_UI.VIEW_FROM_STOCK, icon: 'pi pi-lock', command: () => this.openReservations(row) }]
+        : []),
       { label: MOVEMENT_UI.KARDEX, icon: 'pi pi-list', command: () => this.openKardex(row) },
       { label: this.labelUi.ACTION, icon: 'pi pi-tag', command: () => this.openLabel(row) },
     ]);
@@ -290,6 +293,10 @@ export class StockPageComponent implements OnInit {
         }),
       }),
     });
+  }
+
+  private openReservations(row: ContenedorStockResponse): void {
+    void this.router.navigate(['/inventario', 'reservas'], { queryParams: { contenedorId: row.contenedorId } });
   }
 
   private openKardex(row: ContenedorStockResponse): void {

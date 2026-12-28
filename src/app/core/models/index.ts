@@ -24,7 +24,7 @@ export {
   CrearAjusteRequest, AjusteLineaRequest, MotivoAjuste, AjusteAsignacion, CrearMotivoAjusteRequest, ActualizarMotivoAjusteRequest
 } from './ajuste.model';
 export {
-  OrdenPickingResponse, PickingLineaResponse, PickingLineaAsignacionResponse,
+  OrdenPickingResponse, PickingLineaResponse, PickingLineaAsignacionResponse, PickingReservaResponse,
   CrearOrdenPickingRequest, PickingLineaRequest, SurtirPickingRequest
 } from './picking.model';
 export {
@@ -60,3 +60,4 @@ export * from './respaldo.model';
 export * from './maximo-minimo.model';
 export * from './warehouse-setup.model';
 export * from './document-filters.model';
+export * from './conciliacion.model';

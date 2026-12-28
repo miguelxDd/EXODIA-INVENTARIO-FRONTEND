@@ -22,6 +22,11 @@ export default [
     loadComponent: () => import('./lotes/lotes-page.component').then(m => m.LotesPageComponent),
   },
   {
+    path: 'motivos-ajuste',
+    title: 'Motivos de ajuste | Exodia',
+    loadComponent: () => import('./motivos-ajuste/adjustment-reasons-page.component').then(m => m.AdjustmentReasonsPageComponent),
+  },
+  {
     path: 'codigos',
     loadComponent: () => import('./codigos/codigos-page.component').then(m => m.CodigosPageComponent),
   },

@@ -36,7 +36,7 @@ const SCREENS: Readonly<Record<string, Screen>> = {
   'compras.orden.aprobada': { module: 'compras', commands: ['/compras', 'ordenes'] },
   'inventario.stock.bajo-minimo': { module: 'inventario', commands: ['/inventario', 'maximos-minimos'] },
   'inventario.lote.por-vencer': { module: 'inventario', commands: ['/inventario', 'lotes'] },
-  'inventario.conciliacion.diferencia': { module: 'inventario', commands: ['/inventario', 'kardex'] },
+  'inventario.conciliacion.diferencia': { module: 'inventario', commands: ['/inventario', 'conciliacion'] },
   'facturacion.dte.emitido': { module: 'facturacion', commands: ['/facturacion', 'documentos'] },
   'facturacion.dte.rechazado': { module: 'facturacion', commands: ['/facturacion', 'documentos'] },
   'reportes.reporte.listo': { module: 'reportes', commands: ['/reportes', 'trabajos'] },

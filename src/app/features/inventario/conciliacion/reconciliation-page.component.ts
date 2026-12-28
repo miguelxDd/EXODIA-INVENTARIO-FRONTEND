@@ -1,0 +1,100 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
+import { ButtonModule } from 'primeng/button';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
+import { RECONCILIATION_UI } from '@core/constants';
+import { ConciliacionResponse } from '@core/models';
+import { ConciliacionService } from '@core/services';
+import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { differenceRows } from './reconciliation-view';
+
+@Component({
+  selector: 'app-reconciliation-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TooltipModule],
+  template: `
+    <div class="page-header">
+      <div>
+        <h1>{{ ui.TITLE }}</h1>
+        <p>{{ ui.SUBTITLE }}</p>
+      </div>
+      <div class="actions">
+        <p-button type="button" [label]="ui.NOTIFY" icon="pi pi-bell" severity="secondary" [outlined]="true" [pTooltip]="ui.NOTIFY_HINT"
+          [disabled]="loading()" (onClick)="run(true)" />
+        <p-button type="button" [label]="ui.RUN" icon="pi pi-refresh" [disabled]="loading()" (onClick)="run(false)" />
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.RUN" /></div>
+    } @else if (error()) {
+      <p-message severity="error" [text]="error()!" />
+    } @else if (result(); as r) {
+      <p-message [severity]="r.cuadra ? 'success' : 'warn'" [text]="r.cuadra ? ui.BALANCED : ui.UNBALANCED(r.totalDiferencias)" />
+      <p class="field-hint">{{ ui.RUN_AT }} {{ r.ejecutadaEn | date: 'dd/MM/yyyy HH:mm' }}</p>
+
+      @if (rows().length) {
+        <h2 class="section-title">{{ ui.DIFFERENCES }}</h2>
+        <p-table [value]="rows()" responsiveLayout="scroll" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr><th>{{ ui.COLUMNS.RULE }}</th><th>{{ ui.COLUMNS.RECORD }}</th><th>{{ ui.COLUMNS.EXPECTED }}</th><th>{{ ui.COLUMNS.FOUND }}</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-d>
+            <tr><td>{{ d.rule }}</td><td>{{ d.record }}</td><td>{{ d.expected }}</td><td>{{ d.found }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
+
+      <h2 class="section-title">{{ ui.RULES }}</h2>
+      <p-table [value]="r.reglas" responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr><th>{{ ui.COLUMNS.RULE }}</th><th class="num">{{ ui.COLUMNS.COUNT }}</th></tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-rule>
+          <tr><td>{{ rule.descripcion }}</td><td class="num">{{ rule.diferencias }}</td></tr>
+        </ng-template>
+      </p-table>
+    }
+  `,
+  styles: `
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .num { text-align: right; }
+    .section-title { font-size: 1.1rem; }
+  `,
+})
+export class ReconciliationPageComponent {
+  private readonly service = inject(ConciliacionService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly ui = RECONCILIATION_UI;
+  readonly result = signal<ConciliacionResponse | null>(null);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly rows = computed(() => {
+    const result = this.result();
+    return result ? differenceRows(result.diferencias, result.reglas) : [];
+  });
+
+  constructor() {
+    this.run(false);
+  }
+
+  run(notify: boolean): void {
+    this.loading.set(true);
+    this.error.set(null);
+    (notify ? this.service.cuadrarYAvisar() : this.service.cuadrar()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.result.set(result);
+        this.loading.set(false);
+      },
+      error: error => {
+        this.error.set(inventarioErrorMessage(error, RECONCILIATION_UI.LOAD_ERROR));
+        this.loading.set(false);
+      },
+    });
+  }
+}

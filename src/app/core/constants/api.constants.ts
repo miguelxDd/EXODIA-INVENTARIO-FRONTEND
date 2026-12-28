@@ -25,6 +25,7 @@ export const API = {
   MOVIMIENTOS: '/api/v1/movimientos/contenedores',
   MOVIMIENTOS_BLOQUE: '/api/v1/movimientos/lotes',
 
+  CONCILIACION: '/api/v1/conciliacion',
   RESERVAS: '/api/v1/reservas',
   CONFIG_ALMACEN: '/api/v1/config-almacen',
   MERMAS: '/api/v1/mermas',

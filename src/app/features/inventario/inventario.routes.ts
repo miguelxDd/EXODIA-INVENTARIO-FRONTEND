@@ -25,6 +25,16 @@ export default [
     loadComponent: () => import('./kardex/kardex-page.component').then(m => m.KardexPageComponent),
   },
   {
+    path: 'reservas',
+    title: 'Reservas | Exodia',
+    loadComponent: () => import('./reservas/reservations-page.component').then(m => m.ReservationsPageComponent),
+  },
+  {
+    path: 'conciliacion',
+    title: 'Cuadre del inventario | Exodia',
+    loadComponent: () => import('./conciliacion/reconciliation-page.component').then(m => m.ReconciliationPageComponent),
+  },
+  {
     path: 'maximos-minimos',
     title: 'Máximos y mínimos | Exodia',
     loadComponent: () => import('./maximos-minimos/min-max-page.component').then(m => m.MinMaxPageComponent),

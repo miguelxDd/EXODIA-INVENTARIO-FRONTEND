@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse, SurtirPickingRequest, RespaldoRequest, DocumentFilters } from '@core/models';
+import { OrdenPickingResponse, CrearOrdenPickingRequest, PaginaResponse, SurtirPickingRequest, RespaldoRequest, DocumentFilters, PickingReservaResponse } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -34,5 +34,10 @@ export class PickingService extends BaseApiService {
 
   cerrar(id: number, motivo: string): Observable<OrdenPickingResponse> {
     return this.patch<OrdenPickingResponse>(`${API.PICKING}/${id}/cerrar`, { motivo });
+  }
+
+  /** Pending holds of the order, with where each container is. */
+  reservas(id: number): Observable<PickingReservaResponse[]> {
+    return this.get<PickingReservaResponse[]>(`${API.PICKING}/${id}/reservas`);
   }
 }
