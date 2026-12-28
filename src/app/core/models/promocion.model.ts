@@ -53,6 +53,7 @@ export type SimulacionPromocion = CalculoVenta;
 export interface ConfiguracionVentas {
   descuentoMaximo: number | null;
   puedeAutorizar: boolean;
+  diasReserva: number;
 }
 
 export interface PromocionesFiltros {

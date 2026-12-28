@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -95,14 +95,32 @@ const PAGE_SIZE = 20;
     @if (session.isAdmin()) {
       <section class="limit" aria-labelledby="pr-limit">
         <h2 id="pr-limit">{{ limitUi.TITLE }}</h2>
-        <div class="limit-row">
-          <div class="form-field">
-            <label for="pr-max">{{ limitUi.LABEL }}</label>
-            <p-inputNumber inputId="pr-max" ariaDescribedBy="pr-max-hint" [formControl]="limit" [min]="0" [max]="100" [maxFractionDigits]="2" />
-          </div>
-          <p-button [label]="limitUi.SAVE" icon="pi pi-check" severity="secondary" (onClick)="saveLimit()" />
-        </div>
-        <small class="muted" id="pr-max-hint">{{ limitUi.HINT }}</small>
+        @switch (configState()) {
+          @case ('loading') { <p class="muted" role="status">{{ limitUi.LOADING }}</p> }
+          @case ('failed') {
+            <div class="stack" role="alert">
+              <p-message severity="error" [text]="limitUi.LOAD_ERROR" />
+              <div><p-button [label]="retry" icon="pi pi-refresh" severity="secondary" (onClick)="loadConfig()" /></div>
+            </div>
+          }
+          @default {
+            <div class="settings">
+              <div class="form-field">
+                <label for="pr-max">{{ limitUi.LABEL }}</label>
+                <p-inputNumber inputId="pr-max" ariaDescribedBy="pr-max-hint" [formControl]="limit" [min]="0" [max]="100" [maxFractionDigits]="2" />
+                <small class="muted" id="pr-max-hint">{{ limitUi.HINT }}</small>
+              </div>
+              <div class="form-field">
+                <label for="pr-days">{{ limitUi.DAYS_LABEL }}</label>
+                <p-inputNumber inputId="pr-days" ariaDescribedBy="pr-days-hint" [formControl]="days" [min]="1" [max]="90"
+                  [maxFractionDigits]="0" [useGrouping]="false" />
+                <small class="muted" id="pr-days-hint">{{ limitUi.DAYS_HINT }}</small>
+                @if (days.invalid && days.touched) { <small class="field-error" role="alert">{{ limitUi.DAYS_REQUIRED }}</small> }
+              </div>
+            </div>
+            <div><p-button [label]="limitUi.SAVE" icon="pi pi-check" severity="secondary" [loading]="savingConfig()" (onClick)="saveConfig()" /></div>
+          }
+        }
       </section>
     }
   `,
@@ -116,7 +134,7 @@ const PAGE_SIZE = 20;
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
     .limit { margin-top: 2rem; }
     .limit h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
-    .limit-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-bottom: 0.35rem; }
+    .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 28rem)); gap: 1rem; margin-bottom: 0.75rem; }
   `,
 })
 export class PromocionesListPageComponent {
@@ -142,16 +160,26 @@ export class PromocionesListPageComponent {
   readonly search = new FormControl('', { nonNullable: true });
   readonly type = new FormControl<TipoPromocion | null>(null);
   readonly limit = new FormControl<number | null>(null);
+  readonly days = new FormControl<number | null>(null, Validators.required);
+  readonly configState = signal<'loading' | 'failed' | 'ready'>('loading');
+  readonly savingConfig = signal(false);
 
   constructor() {
     this.search.valueChanges.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.restart());
     this.type.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.restart());
-    if (this.session.isAdmin()) {
-      this.promociones.configuracion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: c => this.limit.setValue(c.descuentoMaximo),
-        error: () => undefined,
-      });
-    }
+    if (this.session.isAdmin()) { this.loadConfig(); }
+  }
+
+  loadConfig(): void {
+    this.configState.set('loading');
+    this.promociones.configuracion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: config => {
+        this.limit.setValue(config.descuentoMaximo);
+        this.days.setValue(config.diasReserva);
+        this.configState.set('ready');
+      },
+      error: () => this.configState.set('failed'),
+    });
   }
 
   onLazy(event: TableLazyLoadEvent): void {
@@ -193,10 +221,17 @@ export class PromocionesListPageComponent {
     });
   }
 
-  saveLimit(): void {
-    this.promociones.guardarConfiguracion(this.limit.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.toast.add({ severity: 'success', summary: this.limitUi.SAVED }),
-      error: (err: UiError) => this.toast.add({ severity: 'error', summary: serverDetail(err) || this.limitUi.ERROR }),
+  saveConfig(): void {
+    this.days.markAsTouched();
+    const days = this.days.value;
+    if (days === null) return;
+    this.savingConfig.set(true);
+    this.promociones.guardarConfiguracion(this.limit.value, days).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.savingConfig.set(false); this.toast.add({ severity: 'success', summary: this.limitUi.SAVED }); },
+      error: (err: UiError) => {
+        this.savingConfig.set(false);
+        this.toast.add({ severity: 'error', summary: serverDetail(err) || this.limitUi.ERROR });
+      },
     });
   }
 
