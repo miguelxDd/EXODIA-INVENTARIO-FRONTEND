@@ -1,3 +1,5 @@
+import type { Alcance } from './alcance.model';
+
 export interface EmpresaResponse {
   id: number;
   codigo: string;
@@ -104,6 +106,7 @@ export interface UsuarioResponse {
   activo: boolean;
   administrador: boolean;
   modulos: string[];
+  alcance?: Alcance;
 }
 
 export interface CrearUsuarioRequest {
@@ -111,6 +114,13 @@ export interface CrearUsuarioRequest {
   clave: string;
   administrador: boolean;
   modulos: string[];
+  /** Omitted: every branch. */
+  alcance?: Alcance;
+}
+
+export interface CambiarAlcanceRequest extends Alcance {
+  /** null closes the sessions only when the change takes something away. */
+  cerrarSesiones: boolean | null;
 }
 
 export interface PermisosRequest {

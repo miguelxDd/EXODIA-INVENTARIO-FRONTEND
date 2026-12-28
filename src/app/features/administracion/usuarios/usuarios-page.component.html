@@ -29,6 +29,7 @@
         <th>{{ ui.COLUMNS.user }}</th>
         <th>{{ ui.COLUMNS.role }}</th>
         <th>{{ ui.COLUMNS.modules }}</th>
+        <th>{{ scopeUi.COLUMN }}</th>
         <th>{{ ui.COLUMNS.status }}</th>
         <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ ui.COLUMNS.actions }}</span></th>
       </tr>
@@ -49,6 +50,13 @@
             <span class="muted">{{ ui.NO_MODULES }}</span>
           }
         </td>
+        <td class="scope-cell">
+          @if (u.restricted) {
+            @for (line of u.scopeLines; track $index) { <span class="scope-line">{{ line }}</span> }
+          } @else {
+            <p-tag [value]="scopeUi.SUMMARY_ALL" severity="secondary" />
+          }
+        </td>
         <td><p-tag [value]="u.activo ? ui.ACTIVE : ui.SUSPENDED" [severity]="u.activo ? 'success' : 'warn'" /></td>
         <td pFrozenColumn alignFrozen="right" [frozen]="true" class="actions-col">
           <div class="row-actions">
@@ -58,6 +66,9 @@
             <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary"
               [pTooltip]="ui.ACTIONS.PERMISSIONS" [ariaLabel]="ui.ACTIONS.PERMISSIONS + ': ' + u.usuario"
               [disabled]="busyId() === u.usuarioId" (onClick)="openPermissions(u)" />
+            <p-button icon="pi pi-sitemap" [text]="true" [rounded]="true" severity="secondary"
+              [pTooltip]="u.self ? scopeUi.SELF_HINT : scopeUi.ACTION" [ariaLabel]="scopeUi.ACTION + ': ' + u.usuario"
+              [disabled]="u.self || busyId() === u.usuarioId" (onClick)="scopeTarget.set(u)" />
             <p-button [icon]="u.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
               [severity]="u.activo ? 'danger' : 'success'"
               [pTooltip]="u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE"
@@ -71,7 +82,7 @@
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      <tr><td colspan="5" class="empty-msg">{{ search() ? ui.EMPTY_FILTER : ui.EMPTY }}</td></tr>
+      <tr><td colspan="6" class="empty-msg">{{ search() ? ui.EMPTY_FILTER : ui.EMPTY }}</td></tr>
     </ng-template>
   </p-table>
   @if (hasMore()) {
@@ -112,6 +123,11 @@
         <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
       }
     </fieldset>
+    <fieldset class="form-fieldset">
+      <legend>{{ scopeUi.SECTION }}</legend>
+      <app-scope-editor idPrefix="create-scope" [creating]="true" [form]="createScope()" [structure]="structure()"
+        [failed]="structureFailed()" (retry)="loadStructure()" />
+    </fieldset>
     <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CREATE.SUBMIT }}</button>
   </form>
   <ng-template #footer>
@@ -151,7 +167,7 @@
   </ng-template>
 </p-dialog>
 
-<p-dialog [header]="ui.INVITE_DIALOG.TITLE" [(visible)]="inviteVisible" [modal]="true" [draggable]="false" styleClass="dialog-sm"
+<p-dialog [header]="ui.INVITE_DIALOG.TITLE" [(visible)]="inviteVisible" [modal]="true" [draggable]="false" styleClass="dialog-md"
   (onHide)="closeInvite()">
   <div class="form">
     @if (sentTo()) {
@@ -179,6 +195,11 @@
         <app-form-field [label]="ui.INVITE_DIALOG.EMAIL" for="invite-email" [control]="inviteEmail" [hint]="ui.INVITE_DIALOG.EMAIL_HELP" [messages]="{ pattern: emailError }">
           <input id="invite-email" pInputText type="email" [formControl]="inviteEmail" maxlength="254" autocomplete="off" />
         </app-form-field>
+        <fieldset class="form-fieldset">
+          <legend>{{ scopeUi.SECTION }}</legend>
+          <app-scope-editor idPrefix="invite-scope" [creating]="true" [form]="inviteScope()" [structure]="structure()"
+            [failed]="structureFailed()" (retry)="loadStructure()" />
+        </fieldset>
         <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.INVITE_DIALOG.SUBMIT }}</button>
       </form>
     }
@@ -196,3 +217,6 @@
     }
   </ng-template>
 </p-dialog>
+
+<app-scope-dialog [user]="scopeTarget()" [structure]="structure()" [failed]="structureFailed()"
+  (retry)="loadStructure()" (saved)="onScopeSaved($event)" (closed)="scopeTarget.set(null)" />

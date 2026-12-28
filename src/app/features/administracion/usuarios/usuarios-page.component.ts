@@ -17,7 +17,12 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES } from '@core/constants';
 import type { InvitacionResponse, UsuarioResponse } from '@core/models';
-import { SessionService, UsuarioService } from '@core/services';
+import { BodegaService, EstructuraEmpresaService, SessionService, UsuarioService } from '@core/services';
+import { ScopeDialogComponent } from '../alcance/scope-dialog.component';
+import { ScopeEditorComponent } from '../alcance/scope-editor.component';
+import { buildScopeForm, isOpenScope, scopeFromForm, type ScopeForm } from '../alcance/scope-form';
+import { loadScopeStructure, type ScopeStructure } from '../alcance/scope-structure';
+import { scopeSummary } from '../alcance/scope-summary';
 import { adminErrorMessage } from '../admin-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -38,6 +43,8 @@ type PermissionsForm = FormGroup<{
 interface UserRow extends UsuarioResponse {
   self: boolean;
   moduleLabels: string[];
+  restricted: boolean;
+  scopeLines: string[];
 }
 
 const PAGE_SIZE = 50;
@@ -56,7 +63,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   selector: 'app-usuarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, 
+  imports: [FormFieldComponent, ScopeDialogComponent, ScopeEditorComponent,
     ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, TooltipModule,
   ],
@@ -68,6 +75,8 @@ export class UsuariosPageComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly service = inject(UsuarioService);
   private readonly session = inject(SessionService);
+  private readonly branches = inject(EstructuraEmpresaService);
+  private readonly warehouses = inject(BodegaService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -76,6 +85,15 @@ export class UsuariosPageComponent implements OnInit {
   readonly common = ADMINISTRACION_UI.COMMON;
   readonly passwordRules = PASSWORD_RULES;
   readonly emailError = FORM_UI.ERRORS.EMAIL;
+  readonly scopeUi = ADMINISTRACION_UI.USERS.SCOPE;
+
+  readonly structure = signal<ScopeStructure | null>(null);
+  readonly structureFailed = signal(false);
+  readonly scopeTarget = signal<UsuarioResponse | null>(null);
+  private readonly createOpening = signal(0);
+  private readonly inviteOpening = signal(0);
+  readonly createScope = computed(() => this.newScope(this.createOpening()));
+  readonly inviteScope = computed(() => this.newScope(this.inviteOpening()));
 
   readonly users = signal<UsuarioResponse[]>([]);
   readonly grantable = signal<readonly string[] | null>(null);
@@ -92,6 +110,7 @@ export class UsuariosPageComponent implements OnInit {
   });
 
   readonly rows = computed<UserRow[]>(() => {
+    const structure = this.structure();
     const term = this.search().trim().toLowerCase();
     const me = this.session.username().toLowerCase();
     return this.users()
@@ -100,6 +119,8 @@ export class UsuariosPageComponent implements OnInit {
         ...u,
         self: u.usuario.toLowerCase() === me,
         moduleLabels: u.modulos.map(m => MODULE_LABELS.get(m as never) ?? m),
+        restricted: !isOpenScope(u.alcance),
+        scopeLines: scopeSummary(u.alcance, structure),
       }));
   });
 
@@ -149,6 +170,7 @@ export class UsuariosPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.loadStructure();
     this.service.grantableModules().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => this.grantable.set(list),
       error: () => this.grantable.set(null),
@@ -169,6 +191,33 @@ export class UsuariosPageComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  loadStructure(): void {
+    this.structureFailed.set(false);
+    loadScopeStructure(this.branches, this.warehouses).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: structure => this.structure.set(structure),
+      error: () => this.structureFailed.set(true),
+    });
+  }
+
+  onScopeSaved(result: { user: UsuarioResponse; closed: boolean }): void {
+    this.replace(result.user);
+    this.scopeTarget.set(null);
+    this.messages.add({ severity: 'success', summary: result.closed ? this.scopeUi.SUCCESS_CLOSED : this.scopeUi.SUCCESS, life: 5000 });
+  }
+
+  private newScope(opening: number): ScopeForm | null {
+    const structure = this.structure();
+    return opening && structure ? buildScopeForm(structure) : null;
+  }
+
+  // undefined keeps the default of the server: every branch.
+  private chosenScope(form: ScopeForm | null) {
+    const structure = this.structure();
+    if (!form || !structure) return undefined;
+    const scope = scopeFromForm(form, structure);
+    return isOpenScope(scope) ? undefined : scope;
   }
 
   loadMore(): void {
@@ -197,13 +246,16 @@ export class UsuariosPageComponent implements OnInit {
     this.createForm.reset({ usuario: '', clave: '', administrador: false, modulos: [] });
     this.createSubmitted.set(false);
     this.createError.set('');
+    this.createOpening.update(n => n + 1);
     this.createVisible.set(true);
   }
 
   create(): void {
     this.createSubmitted.set(true);
     if (this.creating()) return;
-    if (this.createForm.invalid) {
+    const scopeForm = this.createScope();
+    if (this.createForm.invalid || scopeForm?.invalid) {
+      scopeForm?.markAllAsTouched();
       this.createForm.markAllAsTouched();
       focusFirstError(this.injector);
       return;
@@ -211,7 +263,11 @@ export class UsuariosPageComponent implements OnInit {
     const value = this.createForm.getRawValue();
     this.creating.set(true);
     this.createError.set('');
-    this.service.create({ usuario: value.usuario.trim(), clave: value.clave, administrador: value.administrador, modulos: value.modulos })
+    const alcance = this.chosenScope(scopeForm);
+    this.service.create({
+      usuario: value.usuario.trim(), clave: value.clave, administrador: value.administrador, modulos: value.modulos,
+      ...(alcance ? { alcance } : {}),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: created => {
           this.users.update(current => [...current, created]);
@@ -296,12 +352,15 @@ export class UsuariosPageComponent implements OnInit {
   openInvite(): void {
     this.resetInvite();
     this.inviteError.set('');
+    this.inviteOpening.update(n => n + 1);
     this.inviteVisible.set(true);
   }
 
   invite(): void {
     if (this.inviting()) return;
-    if (this.inviteUser.invalid || this.inviteEmail.invalid) {
+    const scopeForm = this.inviteScope();
+    if (this.inviteUser.invalid || this.inviteEmail.invalid || scopeForm?.invalid) {
+      scopeForm?.markAllAsTouched();
       this.inviteUser.markAsTouched();
       this.inviteEmail.markAsTouched();
       focusFirstError(this.injector);
@@ -310,7 +369,7 @@ export class UsuariosPageComponent implements OnInit {
     this.inviting.set(true);
     this.inviteError.set('');
     const email = this.inviteEmail.value.trim();
-    this.service.invite(this.inviteUser.value.trim(), email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.service.invite(this.inviteUser.value.trim(), email, this.chosenScope(scopeForm)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: invitation => {
         // With an email the code travels by mail only, so it is not kept on screen.
         if (email) this.sentTo.set(email);

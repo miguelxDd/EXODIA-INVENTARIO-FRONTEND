@@ -1,0 +1,100 @@
+@if (failed()) {
+  <p-message severity="error" [text]="creating() ? ui.LOAD_ERROR + ' ' + ui.LOAD_ERROR_CREATE : ui.LOAD_ERROR" />
+  <p-button type="button" class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small"
+    (onClick)="retry.emit()" />
+} @else if (!view()) {
+  <div class="loading" role="status"><p-progressSpinner strokeWidth="4" [style]="{ width: '2rem', height: '2rem' }" />
+    <span>{{ ui.LOADING }}</span></div>
+} @else {
+  <div class="editor" [formGroup]="form()!">
+    <fieldset class="modes">
+      <legend class="sr-only">{{ ui.MODE_LABEL }}</legend>
+      <div class="option">
+        <p-radiobutton [inputId]="idPrefix() + '-all'" [name]="idPrefix() + '-mode'" formControlName="mode" value="TODAS" />
+        <label [for]="idPrefix() + '-all'">{{ ui.ALL }} <span class="field-hint">{{ ui.ALL_HELP }}</span></label>
+      </div>
+      <div class="option">
+        <p-radiobutton [inputId]="idPrefix() + '-some'" [name]="idPrefix() + '-mode'" formControlName="mode" value="LISTA" />
+        <label [for]="idPrefix() + '-some'">{{ ui.SOME }} <span class="field-hint">{{ ui.SOME_HELP }}</span></label>
+      </div>
+    </fieldset>
+
+    @if (view()!.mode === 'LISTA') {
+      @if (!structure()!.warehousesAvailable) {
+        <p-message severity="warn" [text]="ui.WAREHOUSES_UNAVAILABLE" />
+        <p-button type="button" class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small"
+          (onClick)="retry.emit()" />
+      }
+      <ul class="tree" [attr.aria-label]="ui.TREE_LABEL">
+        @for (branch of branches(); track branch.id) {
+          <li class="branch" [formGroup]="branch.group">
+            <div class="option">
+              <p-checkbox [inputId]="idPrefix() + '-b' + branch.id" formControlName="selected" [binary]="true" />
+              <label [for]="idPrefix() + '-b' + branch.id">
+                <strong>{{ branch.name }}</strong> <code>{{ branch.code }}</code>
+                @if (branch.main) { <p-tag [value]="ui.MAIN" severity="info" /> }
+                @if (!branch.active) { <p-tag [value]="ui.INACTIVE" severity="warn" /> }
+              </label>
+            </div>
+            @if (view()!.selected.has(branch.id)) {
+              <div class="inside">
+                <div class="choice" role="radiogroup" [attr.aria-label]="ui.BRANCH_MODE(branch.name)">
+                  <div class="option">
+                    <p-radiobutton [inputId]="idPrefix() + '-f' + branch.id" [name]="idPrefix() + '-full' + branch.id"
+                      formControlName="full" [value]="true" />
+                    <label [for]="idPrefix() + '-f' + branch.id">{{ ui.BRANCH_FULL }}</label>
+                  </div>
+                  <div class="option">
+                    <p-radiobutton [inputId]="idPrefix() + '-p' + branch.id" [name]="idPrefix() + '-full' + branch.id"
+                      formControlName="full" [value]="false" />
+                    <label [for]="idPrefix() + '-p' + branch.id">{{ ui.BRANCH_PARTIAL }}</label>
+                  </div>
+                </div>
+                @if (view()!.partial.has(branch.id)) {
+                  <div class="groups">
+                    @if (structure()!.warehousesAvailable) {
+                      <fieldset>
+                        <legend>{{ ui.WAREHOUSES }}</legend>
+                        @for (item of branch.warehouses; track item.id) {
+                          <div class="option">
+                            <p-checkbox [inputId]="idPrefix() + '-w' + item.id" formControlName="warehouses" [value]="item.id" />
+                            <label [for]="idPrefix() + '-w' + item.id">{{ item.name }} <code>{{ item.code }}</code>
+                              @if (item.unassigned) { <span class="field-hint">{{ ui.UNASSIGNED }}</span> }
+                            </label>
+                          </div>
+                        } @empty {
+                          <span class="field-hint">{{ ui.NO_WAREHOUSES }}</span>
+                        }
+                      </fieldset>
+                    }
+                    <fieldset>
+                      <legend>{{ ui.REGISTERS }}</legend>
+                      @for (item of branch.registers; track item.id) {
+                        <div class="option">
+                          <p-checkbox [inputId]="idPrefix() + '-r' + item.id" formControlName="registers" [value]="item.id" />
+                          <label [for]="idPrefix() + '-r' + item.id">{{ item.name }} <code>{{ item.code }}</code>
+                            @if (item.inactive) { <span class="field-hint">{{ ui.INACTIVE }}</span> }
+                          </label>
+                        </div>
+                      } @empty {
+                        <span class="field-hint">{{ ui.NO_REGISTERS }}</span>
+                      }
+                    </fieldset>
+                  </div>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="summary" aria-live="polite">
+      <span class="field-label">{{ ui.SUMMARY }}</span>
+      @for (line of view()!.summary; track $index) { <span>{{ line }}</span> }
+    </div>
+    @if (view()!.problem && view()!.touched) {
+      <small class="field-error" role="alert">{{ view()!.problem }}</small>
+    }
+  </div>
+}

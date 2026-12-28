@@ -32,7 +32,7 @@ describe('UsuariosPageComponent invitations', () => {
     const component = create();
     component.inviteEmail.setValue(' ana@ejemplo.com ');
     component.invite();
-    expect(service.invite).toHaveBeenCalledOnceWith('ana', 'ana@ejemplo.com');
+    expect(service.invite).toHaveBeenCalledOnceWith('ana', 'ana@ejemplo.com', undefined);
     expect(component.sentTo()).toBe('ana@ejemplo.com');
     expect(component.invitation()).toBeNull();
     await component.render();
@@ -43,7 +43,7 @@ describe('UsuariosPageComponent invitations', () => {
   it('should show the code and the link to hand over without an email', () => {
     const component = create();
     component.invite();
-    expect(service.invite).toHaveBeenCalledOnceWith('ana', '');
+    expect(service.invite).toHaveBeenCalledOnceWith('ana', '', undefined);
     expect(component.invitation()?.codigo).toBe('secreto');
     expect(component.inviteLink()).toMatch(/\/invitacion\?empresa=7$/);
   });
@@ -61,6 +61,6 @@ describe('UsuariosPageComponent invitations', () => {
     const component = create([{ usuarioId: 2, empresaId: 7, usuario: 'ana', activo: true, administrador: false, modulos: [] }]);
     await component.render();
     const names = Array.from(document.querySelectorAll('.row-actions button'), b => b.getAttribute('aria-label'));
-    expect(names).toEqual(['Ver actividad: ana', 'Permisos: ana', 'Desactivar: ana', 'Cerrar sesiones: ana']);
+    expect(names).toEqual(['Ver actividad: ana', 'Permisos: ana', 'Alcance: ana', 'Desactivar: ana', 'Cerrar sesiones: ana']);
   });
 });

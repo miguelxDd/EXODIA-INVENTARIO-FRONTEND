@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import type {
-  CrearUsuarioRequest, InvitacionResponse, PermisosRequest, UsuarioResponse,
+  Alcance, CambiarAlcanceRequest, CrearUsuarioRequest, InvitacionResponse, PermisosRequest, UsuarioResponse,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -25,6 +25,10 @@ export class UsuarioService extends BaseApiService {
     return this.put<UsuarioResponse>(`${ACCESS_PATH}/usuarios/${id}/permisos`, request);
   }
 
+  changeScope(id: number, request: CambiarAlcanceRequest): Observable<UsuarioResponse> {
+    return this.put<UsuarioResponse>(`${ACCESS_PATH}/usuarios/${id}/alcance`, request);
+  }
+
   setActive(id: number, active: boolean): Observable<UsuarioResponse> {
     return this.patch<UsuarioResponse>(`${ACCESS_PATH}/usuarios/${id}/estado`, { activo: active });
   }
@@ -33,8 +37,8 @@ export class UsuarioService extends BaseApiService {
     return this.delete(`${ACCESS_PATH}/usuarios/${id}/sesiones`);
   }
 
-  invite(username: string, email?: string): Observable<InvitacionResponse> {
+  invite(username: string, email?: string, scope?: Alcance): Observable<InvitacionResponse> {
     return this.post<InvitacionResponse>(`${ACCESS_PATH}/usuarios/invitaciones`,
-      { usuario: username, ...(email ? { correo: email } : {}) });
+      { usuario: username, ...(email ? { correo: email } : {}), ...(scope ? { alcance: scope } : {}) });
   }
 }
