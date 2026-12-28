@@ -1,0 +1,25 @@
+@use '../../node_modules/leaflet/dist/leaflet';
+
+.location-map {
+  font-family: var(--font-sans);
+}
+
+// Softens the light tiles in the dark theme without touching markers or controls.
+html.app-dark .location-map {
+  background: var(--p-content-background);
+
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+  }
+
+  .leaflet-bar a,
+  .leaflet-control-attribution {
+    background: var(--p-content-background);
+    border-color: var(--p-content-border-color);
+    color: var(--p-text-color);
+  }
+
+  .leaflet-control-attribution a {
+    color: var(--p-primary-color);
+  }
+}
