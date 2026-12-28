@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
-import { catchError, of, switchMap, tap } from 'rxjs';
+import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { MERMA_UI } from '@core/constants';
 import { LoteResponse, MermaPorProducto, MermaPorProductoRequest, MotivoMerma, UnidadResponse } from '@core/models';
 import { LoteService, MermaService, ProductoService, UnidadService, WarehouseCacheService } from '@core/services';
@@ -156,7 +156,7 @@ export class MermaByProductDialogComponent {
       if (product && this.form.controls.unidadId.value == null) this.form.controls.unidadId.setValue(product.unidadBaseId);
     });
     this.form.controls.productoId.valueChanges.pipe(
-      switchMap(id => id == null ? of([]) : this.lots.listarPorProducto(id).pipe(catchError(() => {
+      switchMap(id => id == null ? of([]) : this.lots.buscar({ productoId: id, tamanio: 100 }).pipe(map(page => page.contenido), catchError(() => {
         this.loadError.set(UI.LOTS_ERROR);
         return of([]);
       }))),
