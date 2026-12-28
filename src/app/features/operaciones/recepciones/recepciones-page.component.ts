@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, of, switchMap, tap, map } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
@@ -9,7 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { INVENTARIO_UI, RESPALDO_UI, UI_MESSAGES, DOCUMENT_FILTERS_UI } from '@core/constants';
-import { EtiquetaService, RecepcionService } from '@core/services';
+import { EtiquetaService, RecepcionService, SessionService, UnidadService } from '@core/services';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { RecepcionUbicarDialogComponent } from './recepcion-ubicar-dialog.component';
 import { RecepcionResponse, PaginaResponse, DocumentFilters } from '@core/models';
@@ -19,6 +19,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
 
 type RecepcionRow = RecepcionResponse & {
@@ -32,7 +33,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentFiltersComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -126,6 +127,8 @@ const PAGE_SIZE = 20;
           <tr>
             <td></td>
             <td colspan="7">
+              @if (r.proveedorId) { <p class="note"><strong>{{ ui.SUPPLIER_LABEL }}:</strong> <app-tercero-label [id]="r.proveedorId" /></p> }
+              @if (r.comentarios) { <p class="note"><strong>{{ ui.COMMENTS_LABEL }}:</strong> {{ r.comentarios }}</p> }
               <table class="lines-table">
                 <thead>
                   <tr>
@@ -134,16 +137,27 @@ const PAGE_SIZE = 20;
                     <th>{{ ui.LINE_COLUMNS.LOT }}</th>
                     <th>{{ ui.LINE_COLUMNS.BARCODE }}</th>
                     <th>{{ ui.LINE_COLUMNS.LOCATION }}</th>
+                    <th class="num">{{ ui.UNIT_PRICE_COLUMN }}</th>
+                    <th>{{ ui.EXPIRY_COLUMN }}</th>
+                    <th class="num">{{ ui.MERMA_COLUMN }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (l of r.lineas; track l.id) {
                     <tr>
                       <td><app-producto-label [id]="l.productoId" /></td>
-                      <td class="num">{{ l.cantidad }}</td>
+                      <td class="num">{{ l.cantidad }} {{ unitName(l.unidadId) }}</td>
                       <td>{{ l.numeroLote || emptyValue }}</td>
-                      <td><code>{{ l.codigoBarras }}</code></td>
+                      <td><code>{{ l.codigoBarras }}</code>
+                        @if (l.barcodeReutilizado) { <small class="extra">{{ ui.REUSED }}</small> }
+                        @if (l.numeroSerie) { <small class="extra">{{ ui.SERIAL_SHORT }} {{ l.numeroSerie }}</small> }
+                        @if (l.infoGarantia) { <small class="extra">{{ ui.WARRANTY }}: {{ l.infoGarantia }}</small> }
+                        @if (l.proveedorId && l.proveedorId !== r.proveedorId) { <small class="extra"><app-tercero-label [id]="l.proveedorId" /></small> }
+                      </td>
                       <td><app-location-label [bodegaId]="r.bodegaId" [ubicacionId]="l.ubicacionId" /></td>
+                      <td class="num">{{ l.precioUnitario ?? emptyValue }}</td>
+                      <td>{{ l.fechaVencimiento ? (l.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
+                      <td class="num">{{ l.cantidadMerma || emptyValue }}</td>
                     </tr>
                   }
                 </tbody>
@@ -161,13 +175,14 @@ const PAGE_SIZE = 20;
       <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
   `,
   styles: [`
-    .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
     .actions { white-space: nowrap; }
     .next-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
     .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .lines-table th, .lines-table td { text-align: left; padding: 0.25rem 0.75rem; }
     .lines-table .num { text-align: right; }
+    .extra { display: block; color: var(--p-text-muted-color); }
+    .note { margin: 0.25rem 0.75rem; overflow-wrap: anywhere; }
   `]
 })
 export class RecepcionesPageComponent implements OnInit {
@@ -178,7 +193,13 @@ export class RecepcionesPageComponent implements OnInit {
   readonly ui = INVENTARIO_UI.RECEPCIONES;
   readonly common = INVENTARIO_UI.COMMON;
   readonly pageSize = PAGE_SIZE;
-  private readonly typeLabels = new Map<string, string>(this.ui.TYPES.map(t => [t.value, t.label]));
+  private readonly units = toSignal(
+    inject(SessionService).canReadCatalog()
+      ? inject(UnidadService).listar().pipe(
+        map(units => new Map(units.map(u => [u.id, u.codigo]))),
+        catchError(() => of(new Map<number, string>())))
+      : of(new Map<number, string>()),
+    { initialValue: new Map<number, string>() });
   private readonly requests = new Subject<number>();
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly formVisible = signal(false);
@@ -189,7 +210,7 @@ export class RecepcionesPageComponent implements OnInit {
     this.source().map(item => ({
       ...item,
       lineCount: item.lineas?.length ?? 0,
-      tipoLabel: this.typeLabels.get(item.tipoRecepcion) ?? item.tipoRecepcion,
+      tipoLabel: this.ui.TYPE_LABELS[item.tipoRecepcion] ?? item.tipoRecepcion,
       estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
     }))
   );
@@ -245,6 +266,10 @@ export class RecepcionesPageComponent implements OnInit {
     this.filters.set(filters);
     this.focus.clear();
     this.cargar(0);
+  }
+
+  unitName(id: number | null | undefined): string {
+    return id == null ? '' : this.units().get(id) ?? '';
   }
 
   cargar(pagina = 0): void {

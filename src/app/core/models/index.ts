@@ -61,3 +61,4 @@ export * from './maximo-minimo.model';
 export * from './warehouse-setup.model';
 export * from './document-filters.model';
 export * from './conciliacion.model';
+export * from './salida-venta.model';

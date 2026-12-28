@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, Injector, eff
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -23,6 +24,9 @@ import { baseEquivalence, quantityText, roundQuantity } from '@core/utils/unidad
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { Gs1Data } from '@core/utils/gs1';
 import { gs1Summary, withSummary } from '@core/utils/gs1-summary';
+import { toIsoDate, toLocalDate } from './recepcion-dates';
+import { RecepcionLotFieldComponent } from './recepcion-lot-field.component';
+import { RecepcionReturnSaleComponent, ReturnedSale } from './recepcion-return-sale.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
@@ -46,18 +50,15 @@ function lineGroup(fb: NonNullableFormBuilder) {
     precioUnitario: new FormControl<number | null>(null, Validators.min(0)),
     numeroLote: fb.control('', Validators.maxLength(100)),
     fechaVencimiento: new FormControl<Date | null>(null),
+    codigoBarras: fb.control('', Validators.maxLength(100)),
+    codigoNuevo: fb.control(false),
+    numeroSerie: fb.control('', Validators.maxLength(100)),
+    infoGarantia: fb.control('', Validators.maxLength(500)),
+    proveedorId: new FormControl<number | null>(null),
   });
 }
 
 type LineGroup = ReturnType<typeof lineGroup>;
-
-const toLocalDate = (iso: string): Date => {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(year, month - 1, day);
-};
-
-const toIsoDate = (d: Date): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 @Component({
   selector: 'app-recepcion-form-dialog',
@@ -65,7 +66,8 @@ const toIsoDate = (d: Date): string =>
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
-    ScanScopeBarComponent, ScanInputDirective, DocumentoRespaldoComponent,
+    ScanScopeBarComponent, ScanInputDirective, DocumentoRespaldoComponent, CheckboxModule,
+    RecepcionLotFieldComponent, RecepcionReturnSaleComponent,
   ],
   template: `
     <p-dialog
@@ -83,7 +85,7 @@ const toIsoDate = (d: Date): string =>
         <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="retryOptions()" />
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" id="recepcion-form" class="form" novalidate
-          scanInput scanEditableOnly (scanned)="scanHandler.handle($event)">
+          scanInput scanEditableOnly (scanned)="onScanned($event)">
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
           <app-form-section heading="Datos de la recepción">
             <div class="form-grid form-grid--3">
@@ -101,15 +103,13 @@ const toIsoDate = (d: Date): string =>
                     [filter]="true" [emptyMessage]="ui.ORDER_EMPTY" appendTo="body" />
                 </app-form-field>
               }
-              @if (isProductionType()) {
-                <app-form-field [label]="ui.PRODUCTION_ORDER" for="rec-produccion" [control]="form.controls.ordenProduccion"
-                  [hint]="ui.PRODUCTION_ORDER_HINT" [messages]="{ required: ui.PRODUCTION_ORDER_REQUIRED, min: common.POSITIVE }">
-                  <p-inputNumber inputId="rec-produccion" formControlName="ordenProduccion" [min]="1" [useGrouping]="false" />
+              @if (isReturnType()) {
+                <app-recepcion-return-sale (chosen)="onSaleChosen($event)" />
+              } @else {
+                <app-form-field [label]="ui.SUPPLIER" for="rec-proveedor">
+                  <app-tercero-picker inputId="rec-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
                 </app-form-field>
               }
-              <app-form-field [label]="ui.SUPPLIER" for="rec-proveedor">
-                <app-tercero-picker inputId="rec-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
-              </app-form-field>
               <app-form-field class="span-full" [label]="ui.COMMENTS" for="rec-comentarios" [control]="form.controls.comentarios">
                 <textarea pTextarea id="rec-comentarios" formControlName="comentarios" rows="2" maxlength="2000"></textarea>
               </app-form-field>
@@ -147,19 +147,41 @@ const toIsoDate = (d: Date): string =>
                     <p-select [inputId]="'rec-ubi-' + i" formControlName="ubicacionId" [options]="locationOptions()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
                       [placeholder]="ui.LOCATION_PLACEHOLDER" appendTo="body" />
                   </app-form-field>
-                  <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [control]="line.controls.cantidad" [messages]="balanceOf(line) ? { required: common.POSITIVE, min: common.POSITIVE, max: ui.ORDER_QTY_OVER } : { required: common.POSITIVE, min: common.POSITIVE }" [hint]="balanceHint(line)">
+                  <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [control]="line.controls.cantidad" [messages]="{ required: common.POSITIVE, min: common.POSITIVE, max: isReturnType() ? ui.RETURN_QTY_OVER : ui.ORDER_QTY_OVER }" [hint]="balanceHint(line)">
                     <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
                   </app-form-field>
                   <app-form-field [label]="ui.UNIT_PRICE" [for]="'rec-price-' + i" [control]="line.controls.precioUnitario">
                     <p-inputNumber [inputId]="'rec-price-' + i" formControlName="precioUnitario" [min]="0" [maxFractionDigits]="6" />
                   </app-form-field>
                   <app-form-field [label]="ui.LOT" [for]="'rec-lot-' + i" [control]="line.controls.numeroLote">
-                    <input pInputText [id]="'rec-lot-' + i" formControlName="numeroLote" maxlength="100" />
+                    <app-recepcion-lot-field [inputId]="'rec-lot-' + i" [lot]="line.controls.numeroLote"
+                      [expiry]="line.controls.fechaVencimiento" [product]="line.controls.productoId" />
                   </app-form-field>
                   <app-form-field [label]="ui.EXPIRY" [for]="'rec-exp-' + i">
                     <p-datepicker [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
                   </app-form-field>
                 </div>
+                <details class="more">
+                  <summary>{{ ui.MORE }}</summary>
+                  <div class="form-grid form-grid--3">
+                    <app-form-field [label]="ui.BARCODE" [for]="'rec-code-' + i" [control]="line.controls.codigoBarras" [hint]="ui.BARCODE_HINT">
+                      <input pInputText [id]="'rec-code-' + i" formControlName="codigoBarras" maxlength="100" autocomplete="off" />
+                    </app-form-field>
+                    <div class="form-check">
+                      <p-checkbox [inputId]="'rec-new-' + i" formControlName="codigoNuevo" [binary]="true" />
+                      <label [for]="'rec-new-' + i">{{ ui.NEW_CODE }}</label>
+                    </div>
+                    <app-form-field [label]="ui.SERIAL" [for]="'rec-serial-' + i" [control]="line.controls.numeroSerie">
+                      <input pInputText [id]="'rec-serial-' + i" formControlName="numeroSerie" maxlength="100" autocomplete="off" />
+                    </app-form-field>
+                    <app-form-field [label]="ui.WARRANTY" [for]="'rec-warranty-' + i" [control]="line.controls.infoGarantia">
+                      <input pInputText [id]="'rec-warranty-' + i" formControlName="infoGarantia" maxlength="500" autocomplete="off" />
+                    </app-form-field>
+                    <app-form-field [label]="ui.LINE_SUPPLIER" [for]="'rec-line-supplier-' + i">
+                      <app-tercero-picker [inputId]="'rec-line-supplier-' + i" formControlName="proveedorId" partyRole="PROVEEDOR" />
+                    </app-form-field>
+                  </div>
+                </details>
               </div>
               }
             </div>
@@ -176,6 +198,11 @@ const toIsoDate = (d: Date): string =>
           [disabled]="!catalogoAvailable || !!optionsError()" />
       </ng-template>
     </p-dialog>
+  `,
+  styles: `
+    .more { margin-top: 0.5rem; }
+    .more summary { cursor: pointer; }
+    .more .form-grid { margin-top: 0.75rem; }
   `,
 })
 export class RecepcionFormDialogComponent {
@@ -218,7 +245,7 @@ export class RecepcionFormDialogComponent {
   readonly loadingOrder = signal(false);
   readonly orderError = signal<string | null>(null);
   readonly isOrderType = signal(false);
-  readonly isProductionType = signal(false);
+  readonly isReturnType = signal(false);
   readonly respaldoUi = RESPALDO_UI;
   readonly respaldo = respaldoForm();
   readonly saving = signal(false);
@@ -228,7 +255,7 @@ export class RecepcionFormDialogComponent {
     bodegaId: new FormControl<number | null>(null, Validators.required),
     tipoRecepcion: this.fb.control('MANUAL', Validators.required),
     ordenId: new FormControl<number | null>(null),
-    ordenProduccion: new FormControl<number | null>(null),
+    ventaId: new FormControl<number | null>(null),
     proveedorId: new FormControl<number | null>(null),
     comentarios: this.fb.control('', Validators.maxLength(2000)),
     lineas: this.fb.array<LineGroup>([]),
@@ -238,6 +265,7 @@ export class RecepcionFormDialogComponent {
   private readonly lineSubscriptions = new Map<LineGroup, Subscription>();
   private idempotencyKey = crypto.randomUUID();
   private lastBody = '';
+  private saleLines = false;
 
   constructor() {
     this.scanScopes.bind(
@@ -396,12 +424,17 @@ export class RecepcionFormDialogComponent {
       precioUnitario: l.precioUnitario ?? undefined,
       numeroLote: l.numeroLote.trim() || undefined,
       fechaVencimiento: l.fechaVencimiento ? toIsoDate(l.fechaVencimiento) : undefined,
+      codigoBarras: l.codigoBarras.trim() || undefined,
+      codigoNuevo: l.codigoBarras.trim() && l.codigoNuevo ? true : undefined,
+      numeroSerie: l.numeroSerie.trim() || undefined,
+      infoGarantia: l.infoGarantia.trim() || undefined,
+      proveedorId: l.proveedorId ?? undefined,
     }));
     return {
       bodegaId: v.bodegaId!,
       tipoRecepcion: v.tipoRecepcion,
       referenciaOrigenId: this.isOrderType() ? v.ordenId ?? undefined
-        : this.isProductionType() ? v.ordenProduccion ?? undefined : undefined,
+        : this.isReturnType() ? v.ventaId ?? undefined : undefined,
       proveedorId: v.proveedorId ?? undefined,
       comentarios: v.comentarios.trim() || undefined,
       lineas,
@@ -418,8 +451,9 @@ export class RecepcionFormDialogComponent {
     this.orders.set([]);
     this.orderError.set(null);
     this.isOrderType.set(fixedOrderId != null);
-    this.setProductionType(false);
+    this.isReturnType.set(false);
     this.respaldo.reset();
+    this.saleLines = false;
     this.clearLines();
     this.addLine();
     this.locations.set([]);
@@ -459,17 +493,54 @@ export class RecepcionFormDialogComponent {
   private onTypeChange(type: string): void {
     const isOrder = type === 'ORDEN_COMPRA';
     this.isOrderType.set(isOrder);
-    this.setProductionType(type === 'PRODUCCION');
+    const wasReturn = this.isReturnType();
+    this.isReturnType.set(type === 'DEVOLUCION');
+    this.form.controls.ventaId.setValue(null);
+    if (type === 'DEVOLUCION') this.form.controls.proveedorId.setValue(null);
+    else if (wasReturn) this.resetSaleLines();
     this.orderError.set(null);
     if (isOrder) { this.loadOrders(); return; }
     this.releaseOrder();
   }
 
-  private setProductionType(production: boolean): void {
-    const control = this.form.controls.ordenProduccion;
-    this.isProductionType.set(production);
-    control.setValidators(production ? [Validators.required, Validators.min(1)] : []);
-    control.reset();
+  onSaleChosen({ sale, issued }: ReturnedSale): void {
+    this.form.controls.ventaId.setValue(sale?.id ?? null);
+    if (!issued?.lineas.length) {
+      this.resetSaleLines();
+      return;
+    }
+    if (sale && this.form.controls.bodegaId.value === null) this.form.controls.bodegaId.setValue(sale.bodegaId);
+    this.clearLines();
+    for (const line of issued.lineas) {
+      this.addLine();
+      const group = this.lines.at(this.lines.length - 1);
+      group.controls.unidadId.setValue(line.unidadId);
+      group.controls.productoId.setValue(line.productoId);
+      group.controls.cantidad.setValue(line.cantidad);
+      group.controls.cantidad.addValidators(Validators.max(line.cantidad));
+      const [only, ...others] = line.contenedores;
+      if (only && !others.length && only.numeroLote) {
+        group.patchValue({
+          numeroLote: only.numeroLote,
+          fechaVencimiento: only.fechaVencimiento ? toLocalDate(only.fechaVencimiento) : null,
+        });
+      }
+    }
+    this.saleLines = true;
+  }
+
+  private resetSaleLines(): void {
+    if (!this.saleLines) return;
+    this.saleLines = false;
+    this.clearLines();
+    this.addLine();
+  }
+
+  onScanned(code: string): void {
+    // A read typed into a label field is that line's code, not a product.
+    const match = /^rec-code-(\d+)$/.exec(document.activeElement?.id ?? '');
+    if (match) this.lines.at(Number(match[1]))?.controls.codigoBarras.setValue(code);
+    else this.scanHandler.handle(code);
   }
 
   private loadOrders(): void {
