@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -49,7 +50,8 @@ export class MermasPageComponent {
 
   readonly ui = UI;
   readonly pageSize = PAGE_SIZE;
-  readonly tab = signal<Tab>('records');
+  private readonly linkedTab = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('tab');
+  readonly tab = signal<Tab>(this.linkedTab === 'limits' ? 'limits' : 'records');
   private readonly unitNames = signal<ReadonlyMap<number, string>>(new Map());
 
   readonly records = signal<PaginaResponse<MermaResponse> | null>(null);

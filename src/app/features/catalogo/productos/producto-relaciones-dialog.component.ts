@@ -15,11 +15,13 @@ import { TabsModule } from 'primeng/tabs';
 import { TagModule } from 'primeng/tag';
 import { CATALOGO_UI, REFERENCE_UI } from '@core/constants';
 import { ProductoProveedorRequest, ProductoProveedorResponse, ProductoResponse, UnidadResponse } from '@core/models';
-import { ProductoService } from '@core/services';
+import { ProductoService, SessionService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { ProductoPresentacionesComponent } from './producto-presentaciones.component';
+import { ProductoInventarioComponent } from './producto-inventario.component';
+import { EquivalenciasListaComponent } from '../equivalencias/equivalencias-lista.component';
 import { ProductoCambiosUnidadComponent } from './cambio-unidad/producto-cambios-unidad.component';
 import { serverMessage } from '@core/utils/api-error';
 
@@ -36,7 +38,7 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
   imports: [
     ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
     SelectModule, TableModule, TabsModule, TagModule, FormFieldComponent, ProductoPickerComponent, TerceroPickerComponent,
-    ProductoPresentacionesComponent, ProductoCambiosUnidadComponent,
+    ProductoPresentacionesComponent, ProductoCambiosUnidadComponent, EquivalenciasListaComponent, ProductoInventarioComponent,
   ],
   template: `
     <p-dialog [header]="title()" [visible]="!!producto()" (visibleChange)="close()" [modal]="true" [draggable]="false"
@@ -46,8 +48,10 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
       <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))">
         <p-tablist>
           <p-tab value="presentations">{{ presentationsTab }}</p-tab>
+          <p-tab value="equivalences">{{ equivalencesTab }}</p-tab>
           <p-tab value="suppliers">{{ ui.SUPPLIERS_TAB }}</p-tab>
           @if (isKit()) { <p-tab value="components">{{ ui.COMPONENTS_TAB }}</p-tab> }
+          @if (hasInventory()) { <p-tab value="inventory">{{ inventoryTab }}</p-tab> }
           <p-tab value="unit-changes">{{ unitChangesTab }}</p-tab>
         </p-tablist>
         <p-tabpanels>
@@ -56,6 +60,18 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
               <app-producto-presentaciones [producto]="product" [units]="units()" [canWrite]="canWrite()" />
             }
           </p-tabpanel>
+
+          <p-tabpanel value="equivalences">
+            @if (tab() === 'equivalences' && producto()) {
+              <app-equivalencias-lista [producto]="producto()" [canWrite]="canWrite()" />
+            }
+          </p-tabpanel>
+
+          @if (hasInventory()) {
+            <p-tabpanel value="inventory">
+              @if (tab() === 'inventory' && producto()) { <app-producto-inventario [productoId]="producto()!.id" /> }
+            </p-tabpanel>
+          }
 
           <p-tabpanel value="suppliers">
             <p-table [value]="suppliers()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
@@ -169,6 +185,7 @@ export class ProductoRelacionesDialogComponent {
   private readonly productos = inject(ProductoService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly session = inject(SessionService);
 
   readonly producto = model<ProductoResponse | null>(null);
   readonly units = input<(UnidadResponse & { label: string })[]>([]);
@@ -179,7 +196,10 @@ export class ProductoRelacionesDialogComponent {
   readonly presentationsTab = CATALOGO_UI.PRESENTATIONS.TAB;
   readonly unitChangesTab = CATALOGO_UI.UNIT_CHANGE.HISTORY_TAB;
   readonly common = CATALOGO_UI.COMMON;
-  readonly tab = signal<'presentations' | 'suppliers' | 'components' | 'unit-changes'>('presentations');
+  readonly equivalencesTab = CATALOGO_UI.EQUIVALENCES.TAB;
+  readonly inventoryTab = CATALOGO_UI.PRODUCT_INVENTORY.TAB;
+  readonly hasInventory = computed(() => this.session.can('inventario'));
+  readonly tab = signal<'presentations' | 'equivalences' | 'suppliers' | 'inventory' | 'components' | 'unit-changes'>('presentations');
   readonly suppliers = signal<ProductoProveedorResponse[]>([]);
   readonly lines = signal<ReturnType<typeof componentLine>[]>([]);
   readonly editing = signal<ProductoProveedorResponse | null>(null);

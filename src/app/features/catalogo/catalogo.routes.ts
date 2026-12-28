@@ -25,5 +25,11 @@ export default [
     data: { navId: 'catalog-units' },
     loadComponent: () => import('./unidades/unidades-page.component').then(m => m.UnidadesPageComponent),
   },
+  {
+    path: 'equivalencias',
+    title: 'Equivalencias entre unidades | Exodia',
+    data: { navId: 'catalog-equivalences' },
+    loadComponent: () => import('./equivalencias/equivalencias-page.component').then(m => m.EquivalenciasPageComponent),
+  },
   { path: '', redirectTo: 'productos', pathMatch: 'full' as const },
 ] satisfies Routes;

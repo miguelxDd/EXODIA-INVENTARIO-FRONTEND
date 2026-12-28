@@ -23,7 +23,7 @@ import { BlockerTarget, blockerTarget } from './cambio-unidad.utils';
                 [loading]="opening() === row.key" (onClick)="open(row.key, target)" />
             } @else {
               <a class="open" [routerLink]="target.commands" [queryParams]="target.queryParams"
-                [attr.aria-label]="ui.OPEN_DOCUMENT_ARIA(row.reference)">{{ ui.OPEN_DOCUMENT }} {{ row.reference }}</a>
+                [attr.aria-label]="target.label ?? ui.OPEN_DOCUMENT_ARIA(row.reference)">{{ target.label ?? ui.OPEN_DOCUMENT + ' ' + row.reference }}</a>
             }
           }
         </li>
@@ -50,7 +50,8 @@ export class CambioBloqueosComponent {
   readonly rows = computed(() => this.bloqueos().map((blocker, key) => ({
     key,
     service: this.ui.SERVICES[blocker.servicio] ?? blocker.servicio,
-    message: blocker.mensaje,
+    message: blocker.codigo === 'EQUIVALENCIAS_SIN_MIGRAR' && blocker.referencia
+      ? this.ui.UNMIGRATED(blocker.referencia) : blocker.mensaje,
     reference: blocker.referencia ?? this.ui.SERVICES[blocker.servicio] ?? '',
     target: blockerTarget(blocker),
   })));

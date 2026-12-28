@@ -9,6 +9,8 @@ export const API = {
   UBICACIONES: '/api/v1/ubicaciones',
   UNIDADES: '/api/v1/unidades',
   UNIDADES_ESTANDAR: '/api/v1/unidades-estandar',
+  EQUIVALENCIAS_UNIDAD: '/api/v1/equivalencias-unidad',
+  CONVERSIONES_UNIDAD: '/api/v1/conversiones-unidad',
   LOTES: '/api/v1/lotes',
 
   STOCK: '/api/v1/inventario/stock',

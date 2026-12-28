@@ -11,6 +11,8 @@ export { UbicacionService } from './ubicacion.service';
 export { WarehouseSetupService, TypeOption, typeOptions } from './warehouse-setup.service';
 export { MermaService } from './merma.service';
 export { UnidadService } from './unidad.service';
+export { EquivalenciaUnidadService } from './equivalencia-unidad.service';
+export { ConfiguracionProductoService } from './configuracion-producto.service';
 export { PresentacionService } from './presentacion.service';
 export { StockService, type StockConsolidadoFiltros } from './stock.service';
 export { KardexService, type KardexFiltros } from './kardex.service';

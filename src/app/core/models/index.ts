@@ -6,6 +6,7 @@ export {
   LabelOwner, ReplaceReason, ReemplazarEtiquetaRequest, EtiquetaReemplazo, EtiquetasBodega,
 } from './ubicacion.model';
 export * from './unidad.model';
+export * from './equivalencia-unidad.model';
 export * from './presentacion.model';
 export { ContenedorStockResponse, ProductoBodegaStockResponse, TotalStockResponse } from './stock.model';
 export { OperacionResponse } from './operacion.model';

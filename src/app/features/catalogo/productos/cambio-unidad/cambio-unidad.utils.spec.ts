@@ -46,4 +46,11 @@ describe('unit change utils', () => {
     expect(blockerTarget(blocker('inventario', 'DOCUMENTO_PENDIENTE', 'AJU00000001'))?.commands).toEqual(['/operaciones', 'ajustes']);
     expect(blockerTarget(blocker('catalogo', 'PRODUCTO_ES_KIT', 'KIT-1'))).toBeNull();
   });
+
+  it('should send unmigrated equivalences to the screen that brings them', () => {
+    const target = blockerTarget(blocker('inventario', 'EQUIVALENCIAS_SIN_MIGRAR', 'CJ a UND'));
+    expect(target?.commands).toEqual(['/catalogo', 'equivalencias']);
+    expect(target?.label).toBeTruthy();
+    expect(target?.lookup).toBeUndefined();
+  });
 });

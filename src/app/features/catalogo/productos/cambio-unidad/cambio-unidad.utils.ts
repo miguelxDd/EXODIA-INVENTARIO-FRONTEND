@@ -1,3 +1,4 @@
+import { CATALOGO_UI } from '@core/constants';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { BloqueoCambio, CambioUnidadResponse, ParticipanteCambio, UnidadResponse } from '@core/models';
 import { SessionService } from '@core/services';
@@ -42,6 +43,7 @@ export interface BlockerTarget {
   readonly queryParams?: Readonly<Record<string, string>>;
   /** Code that has to be looked up to open the exact document; `commands` is the fallback. */
   readonly lookup?: string;
+  readonly label?: string;
 }
 
 const INVENTORY_SECTIONS: Readonly<Record<string, readonly string[]>> = {
@@ -55,6 +57,9 @@ const INVENTORY_SECTIONS: Readonly<Record<string, readonly string[]>> = {
 
 export function blockerTarget(blocker: BloqueoCambio): BlockerTarget | null {
   const reference = blocker.referencia?.trim() ?? '';
+  if (blocker.codigo === 'EQUIVALENCIAS_SIN_MIGRAR') {
+    return { commands: ['/catalogo', 'equivalencias'], label: CATALOGO_UI.UNIT_CHANGE.UNMIGRATED_LINK };
+  }
   if (/^VE-\d+$/i.test(reference)) return { commands: ['/ventas', 'ventas'], queryParams: { numero: reference } };
   if (/^OC-\d+$/i.test(reference)) return { commands: ['/compras', 'ordenes'], queryParams: { numero: reference } };
   if (blocker.codigo === 'PROMOCION_NO_EXACTA') return { commands: ['/ventas', 'promociones'] };
