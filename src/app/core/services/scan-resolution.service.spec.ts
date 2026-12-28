@@ -3,7 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { ScanDestination } from '@core/models';
 import { ScanResolutionService } from './scan-resolution.service';
-import { SCAN_RESOLVERS, ScanResolver } from './scan/scan-resolver';
+import { ScanResolver } from './scan/scan-resolver';
+import { SCAN_RESOLVERS } from './scan/scan-resolvers.provider';
 import { DteCodeResolver, extractGenerationCode } from './scan/document-code.resolvers';
 import { SessionService } from './session.service';
 

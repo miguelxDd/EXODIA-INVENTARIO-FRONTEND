@@ -2,7 +2,9 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { API, AUTH_MESSAGES, type AppModule, type AppNavigationItem } from '@core/constants';
+import { API } from '@core/constants/api.constants';
+import { AUTH_MESSAGES } from '@core/constants/ui.constants';
+import { type AppModule, type AppNavigationItem } from '@core/constants/navigation.constants';
 import type { ApiResponse } from '@core/models';
 import { readApiError } from '@core/utils/api-error';
 

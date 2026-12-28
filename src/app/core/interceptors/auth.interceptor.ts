@@ -2,7 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
 import { inject } from '@angular/core';
 import { tap } from 'rxjs';
-import { API } from '@core/constants';
+import { API } from '@core/constants/api.constants';
 import { SessionService } from '@core/services/session.service';
 
 const PUBLIC_ACCESS_PATHS: readonly string[] = [

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
-import { SUPPORT_UI } from '@core/constants';
+import { SUPPORT_UI } from '@core/constants/ui.constants';
 import { SupportNoticeService } from '@core/services/support-notice.service';
 
 const TOAST_KEY = 'support';

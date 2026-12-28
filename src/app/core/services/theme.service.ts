@@ -1,6 +1,6 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
-import { APP_CONSTANTS } from '@core/constants';
+import { APP_CONSTANTS } from '@core/constants/app.constants';
 import type { ModoColor } from '@core/models';
 
 type ThemeMode = 'light' | 'dark';

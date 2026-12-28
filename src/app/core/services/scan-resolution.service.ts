@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, concatMap, from, map, of, takeWhile, toArray } from 'rxjs';
 import { ScanDestination, ScanOutcome } from '@core/models';
-import { SCAN_RESOLVERS } from './scan/scan-resolver';
+import { SCAN_RESOLVERS } from './scan/scan-resolvers.provider';
 import { isUnknownCodeError } from './scan/scan-errors';
 import { replacedLabelText } from '@core/utils/replaced-label';
 
@@ -14,7 +14,7 @@ interface ResolverStep {
 // Chain of responsibility: the first strategy that recognises the code wins.
 @Injectable({ providedIn: 'root' })
 export class ScanResolutionService {
-  private readonly resolvers = inject(SCAN_RESOLVERS, { optional: true }) ?? [];
+  private readonly resolvers = inject(SCAN_RESOLVERS);
 
   resolve(rawCode: string): Observable<ScanOutcome> {
     const code = rawCode.trim();

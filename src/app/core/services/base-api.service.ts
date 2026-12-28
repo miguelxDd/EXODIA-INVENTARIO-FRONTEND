@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { API } from '@core/constants';
+import { API } from '@core/constants/api.constants';
 import { ApiResponse, PaginaResponse } from '@core/models';
 
 type QueryValue = string | number | boolean;

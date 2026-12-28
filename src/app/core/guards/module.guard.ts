@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Router } from '@angular/router';
-import { AUTH_MESSAGES, type AppModule } from '@core/constants';
+import { AUTH_MESSAGES } from '@core/constants/ui.constants';
+import { type AppModule } from '@core/constants/navigation.constants';
 import { SessionService } from '@core/services/session.service';
 
 export const moduleGuard = (module: AppModule): CanMatchFn => () => {

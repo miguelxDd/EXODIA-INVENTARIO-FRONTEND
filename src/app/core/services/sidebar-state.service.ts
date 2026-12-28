@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { APP_CONSTANTS } from '@core/constants';
+import { APP_CONSTANTS } from '@core/constants/app.constants';
 import { AppearanceService } from './appearance.service';
 
 @Injectable({ providedIn: 'root' })

@@ -3,7 +3,8 @@ import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } 
 import { updatePreset } from '@primeuix/themes';
 import type { Preset } from '@primeuix/themes/types';
 import { Observable, catchError, of, tap } from 'rxjs';
-import { API, APPEARANCE_DEFAULTS } from '@core/constants';
+import { API } from '@core/constants/api.constants';
+import { APPEARANCE_DEFAULTS } from '@core/constants/appearance.constants';
 import type { AparienciaRequest, AparienciaResponse } from '@core/models';
 import { buildPresetPatch, normalizeHex, primaryPalette, readableTextOn } from '@core/utils/appearance-theme';
 import { BaseApiService } from './base-api.service';

@@ -1,5 +1,5 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { API } from '@core/constants';
+import { API } from '@core/constants/api.constants';
 import { CORRELATION_HEADER } from '@core/utils/api-error';
 
 // One id per request: it points support to exactly the call that failed, without threading context through the app.

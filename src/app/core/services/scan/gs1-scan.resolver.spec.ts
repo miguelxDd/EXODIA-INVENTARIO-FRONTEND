@@ -5,8 +5,7 @@ import { ProductoService } from '../producto.service';
 import { SessionService } from '../session.service';
 import { Gs1ScanResolver } from './gs1-scan.resolver';
 import { InventoryScanService } from './inventory-scan.service';
-import { provideScanResolvers } from './scan-resolvers.provider';
-import { SCAN_RESOLVERS } from './scan-resolver';
+import { SCAN_RESOLVERS } from './scan-resolvers.provider';
 
 describe('Gs1ScanResolver', () => {
   let inventory: jasmine.SpyObj<InventoryScanService>;
@@ -20,7 +19,6 @@ describe('Gs1ScanResolver', () => {
     inventory.read.and.returnValue(of({ tipo: 'CONTENEDOR', id: 4, codigo: 'C-4', descripcion: '' } as InventoryScanResponse));
     products.porCodigo.and.returnValue(of({ id: 9, sku: 'CLAV-2' } as ProductoResponse));
     TestBed.configureTestingModule({ providers: [
-      provideScanResolvers(),
       { provide: InventoryScanService, useValue: inventory },
       { provide: ProductoService, useValue: products },
       {

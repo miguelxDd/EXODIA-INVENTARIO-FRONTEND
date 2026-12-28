@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { AppearanceService } from '@core/services';
+import { AppearanceService } from '@core/services/appearance.service';
 import { SupportNoticeComponent } from '@shared/components/support-notice/support-notice.component';
 
 @Component({

@@ -6,7 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { SHELL_UI } from '@core/constants';
-import { AvisosService, NotificacionService, SessionService, provideScanResolvers } from '@core/services';
+import { AvisosService, NotificacionService, SessionService } from '@core/services';
 import { LayoutComponent } from './layout.component';
 
 describe('LayoutComponent accessibility', () => {
@@ -22,7 +22,7 @@ describe('LayoutComponent accessibility', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), ...provideScanResolvers(),
+        provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
         { provide: NotificacionService, useValue: {} },
         { provide: AvisosService, useValue: {
           unread: signal(0), revision: signal(0), lastTitle: signal(''), markAll: () => of(undefined), connect: () => undefined, disconnect: () => undefined,

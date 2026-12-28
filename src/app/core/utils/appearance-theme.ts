@@ -1,5 +1,5 @@
 import { palette } from '@primeuix/themes';
-import { APPEARANCE_DENSITY, APPEARANCE_RADIUS } from '@core/constants';
+import { APPEARANCE_DENSITY, APPEARANCE_RADIUS } from '@core/constants/appearance.constants';
 import type { AparienciaResponse, ModoColor } from '@core/models';
 import { EXODIA_PRIMARY_PALETTE } from '../../theme/exodia-preset';
 

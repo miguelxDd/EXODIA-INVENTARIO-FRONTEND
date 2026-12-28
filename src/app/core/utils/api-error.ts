@@ -1,4 +1,4 @@
-import { HTTP_ERROR_MESSAGES } from '@core/constants';
+import { HTTP_ERROR_MESSAGES } from '@core/constants/ui.constants';
 import type { ApiError, ApiFieldError } from '@core/models';
 
 export const CORRELATION_HEADER = 'X-Correlation-Id';
