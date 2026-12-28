@@ -9,33 +9,10 @@ import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { authInterceptor, correlationInterceptor, errorInterceptor } from '@core/interceptors';
 import { provideScanResolvers } from '@core/services';
+import { PRIMENG_PASS_THROUGH, PRIMENG_TRANSLATION } from '@core/constants';
 import ExodiaPreset from './theme/exodia-preset';
 
 registerLocaleData(localeEsSv);
-
-const PRIMENG_ES = {
-  dayNames: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
-  dayNamesShort: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
-  dayNamesMin: ['D', 'L', 'M', 'X', 'J', 'V', 'S'],
-  monthNames: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
-  monthNamesShort: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
-  today: 'Hoy',
-  clear: 'Limpiar',
-  weekHeader: 'Sem',
-  firstDayOfWeek: 1,
-  dateFormat: 'dd/mm/yy',
-  accept: 'Sí',
-  reject: 'No',
-  choose: 'Elegir',
-  upload: 'Subir',
-  cancel: 'Cancelar',
-  emptyMessage: 'Sin opciones disponibles',
-  emptySearchMessage: 'No se encontraron resultados',
-  emptyFilterMessage: 'No se encontraron resultados',
-  searchMessage: '{0} resultados disponibles',
-  selectionMessage: '{0} elementos seleccionados',
-  emptySelectionMessage: 'Ningún elemento seleccionado',
-};
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -51,7 +28,8 @@ export const appConfig: ApplicationConfig = {
     ),
     providePrimeNG({
       ripple: true,
-      translation: PRIMENG_ES,
+      translation: PRIMENG_TRANSLATION,
+      pt: PRIMENG_PASS_THROUGH,
       theme: {
         preset: ExodiaPreset,
         options: {
