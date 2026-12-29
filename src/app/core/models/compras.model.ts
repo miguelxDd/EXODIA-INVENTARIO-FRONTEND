@@ -114,6 +114,7 @@ export interface OrdenCompra extends OrdenCompraResumen {
   requiereEnvio?: boolean;
   impedimentoFirma?: string | null;
   solicitudes?: { id: number; numero: string }[];
+  cotizacion?: { id: number; numero: string } | null;
   subtotal?: number;
   descuentos?: number;
   cargosProveedor?: number;
@@ -473,4 +474,117 @@ export interface OrdenarSolicitudRequest {
   bodegaDestinoId: number;
   fechaEmision: string;
   lineas: { lineaId: number; cantidad: number; precioUnitario: number }[];
+}
+
+export type EstadoCotizacion = 'ABIERTA' | 'ADJUDICADA' | 'DESCARTADA';
+export type FuentePrecio = 'COTIZACION' | 'ORDEN' | 'FACTURA';
+
+export interface CotizacionResumen {
+  id: number;
+  numero: string;
+  sucursalNombre: string | null;
+  motivo: string;
+  estado: EstadoCotizacion;
+  proveedores: number;
+  respuestas: number;
+  creadoEn: string;
+}
+
+export interface CotizacionPrecio {
+  lineaId: number;
+  precioUnitario: number;
+  precioBase: number;
+  costoBase: number;
+  ultimoPagado: number | null;
+  mejor: boolean;
+  adjudicada: boolean;
+  motivo: string | null;
+}
+
+export interface CotizacionOferta {
+  proveedorId: number;
+  respondida: boolean;
+  vencida: boolean;
+  referencia: string | null;
+  fecha: string | null;
+  vigencia: string | null;
+  plazoDias: number | null;
+  diasCredito: number | null;
+  condiciones: string | null;
+  preciosIncluyenIva: boolean;
+  flete: number;
+  precios: CotizacionPrecio[];
+}
+
+export interface Cotizacion {
+  id: number;
+  numero: string;
+  sucursalId: number | null;
+  sucursalNombre: string | null;
+  bodegaId: number | null;
+  solicitud: { id: number; numero: string } | null;
+  motivo: string;
+  estado: EstadoCotizacion;
+  version: number;
+  lineas: { id: number; productoId: number; unidadNombre: string | null; cantidad: number }[];
+  ofertas: CotizacionOferta[];
+  ordenes: { id: number; numero: string; proveedorId: number; estado: EstadoOrdenCompra }[];
+}
+
+export interface CotizacionRequest {
+  solicitudId?: number;
+  sucursalId?: number;
+  bodegaId: number | null;
+  motivo: string;
+  proveedores: number[];
+  lineas?: { productoId: number; unidadId?: number; presentacionId?: number; cantidad: number }[];
+}
+
+export interface OfertaRequest {
+  version: number;
+  referencia: string | null;
+  fecha: string;
+  vigencia: string | null;
+  plazoDias: number | null;
+  diasCredito: number | null;
+  condiciones: string | null;
+  preciosIncluyenIva: boolean;
+  flete: number | null;
+  lineas: { lineaId: number; precioUnitario: number }[];
+}
+
+export interface AdjudicarRequest {
+  version: number;
+  fechaEmision: string;
+  bodegaDestinoId: number;
+  lineas: { lineaId: number; proveedorId: number; motivo?: string }[];
+}
+
+export interface PrecioCompra {
+  proveedorId: number;
+  productoId: number;
+  fecha: string;
+  fuente: FuentePrecio;
+  documentoId: number;
+  documentoNumero: string;
+  cantidadBase: number;
+  precioBase: number;
+  costoBase: number;
+}
+
+export interface DesviacionPrecio {
+  productoId: number;
+  precioBase: number;
+  ultimoBase: number;
+  fecha: string;
+  fuente: FuentePrecio;
+  documentoNumero: string;
+  desviacion: number;
+  excede: boolean;
+}
+
+export interface CompararPreciosRequest {
+  proveedorId: number;
+  preciosIncluyenIva: boolean;
+  lineas: { productoId: number; unidadId?: number; presentacionId?: number; precioUnitario: number }[];
 }

@@ -41,6 +41,7 @@ export { OrdenCompraService } from './orden-compra.service';
 export { FacturaProveedorService } from './factura-proveedor.service';
 export * from './devolucion-proveedor.service';
 export * from './solicitud-compra.service';
+export * from './cotizacion.service';
 export { CuentaPorPagarService } from './cuenta-por-pagar.service';
 export { ImportacionService, IMPORTACION_LOTE } from './importacion.service';
 export { VentaService, type AccionVenta } from './venta.service';

@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, formatCurrency } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -16,14 +16,15 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
-import { COMPRAS_UI, SCAN_UI } from '@core/constants';
+import { COMPRAS_UI, PRECIO_UI, SCAN_UI } from '@core/constants';
 import {
-  BodegaResponse, CalculoOrden, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, Sucursal, UnidadSeleccion,
+  BodegaResponse, CalculoOrden, CompararPreciosRequest, DesviacionPrecio, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, Sucursal, UnidadSeleccion,
 } from '@core/models';
 import {
-  OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService,
+  CotizacionService, OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
@@ -88,7 +89,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
 @Component({
   selector: 'app-orden-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, FormSectionComponent, 
+  imports: [ProductoLabelComponent, FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective, UnidadPickerComponent, CheckboxModule, OrdenCargosComponent,
@@ -209,6 +210,12 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             }
           </div>
 
+          @for (warning of priceWarnings(); track warning.id) {
+            <p-message severity="warn" role="status">
+              <app-producto-label [id]="warning.id" />: {{ warning.text }}
+            </p-message>
+          }
+
           <div class="total-row">
             <span>{{ ui.TOTAL }}</span>
             <strong>{{ total() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
@@ -276,6 +283,7 @@ export class OrdenFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
   private readonly scopeOptions = inject(ScopeOptionsService);
+  private readonly prices = inject(CotizacionService);
   private readonly session = inject(SessionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -376,6 +384,20 @@ export class OrdenFormPageComponent {
     });
   });
 
+  private readonly deviations = signal<DesviacionPrecio[]>([]);
+  readonly priceWarnings = computed(() => this.deviations().filter(d => d.excede).map(d => ({
+    id: d.productoId,
+    text: PRECIO_UI.WARNING(d.desviacion, formatCurrency(d.ultimoBase, 'en-US', '$', 'USD', '1.2-6'),
+      d.fecha.split('-').reverse().join('/'), d.documentoNumero),
+  })));
+  private readonly comparison = computed(() => {
+    const v = this.value();
+    const lineas = v.lineas.filter(l => l.productoId != null && l.precioUnitario != null)
+      .map(l => ({ productoId: l.productoId!, ...optionBody(l), precioUnitario: l.precioUnitario! }));
+    return v.proveedorId != null && lineas.length
+      ? JSON.stringify({ proveedorId: v.proveedorId, preciosIncluyenIva: v.preciosIncluyenIva, lineas }) : null;
+  });
+
   private readonly selections = signal<ReadonlyMap<LineForm, UnidadSeleccion | null>>(new Map());
   private readonly initialOptions = new WeakMap<LineForm, OpcionUnidad>();
 
@@ -416,6 +438,15 @@ export class OrdenFormPageComponent {
       this.previewError.set(result && 'error' in result ? result.error : null);
       this.preview.set(result && 'error' in result ? null : result);
     });
+    if (this.session.can('compras.precio.consultar')) {
+      toObservable(this.comparison).pipe(
+        debounceTime(400),
+        distinctUntilChanged(),
+        switchMap(body => body === null ? of<DesviacionPrecio[]>([])
+          : this.prices.comparar(JSON.parse(body) as CompararPreciosRequest).pipe(catchError(() => of<DesviacionPrecio[]>([])))),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(list => this.deviations.set(list));
+    }
     this.loadBranches();
     this.addLine();
     if (this.orderId !== null) { this.loadOrder(); }

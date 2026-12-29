@@ -1,5 +1,5 @@
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, formatCurrency } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,9 +11,9 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI } from '@core/constants';
-import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse } from '@core/models';
-import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
+import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI, COTIZACION_UI, PRECIO_UI } from '@core/constants';
+import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse, DesviacionPrecio } from '@core/models';
+import { CotizacionService, EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -63,6 +63,9 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
       <div class="stack">
         @if (actionError()) { <p-message severity="error" [text]="actionError()!" role="alert" /> }
 
+        @for (warning of priceWarnings(); track warning.id) {
+          <div role="status"><p-message severity="warn"><app-producto-label [id]="warning.id" />: {{ warning.text }}</p-message></div>
+        }
         @if (pendingReceipts()) {
           <div class="notice" role="status">
             <p-message severity="warn" [text]="ui.PENDING_RECEIPTS(pendingReceipts())" />
@@ -127,6 +130,11 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
           @if (o.estado === 'CERRADA') {
             <div><dt>{{ ui.CLOSED_ON }}</dt><dd>{{ o.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
             <div class="wide"><dt>{{ ui.CLOSE_REASON }}</dt><dd>{{ o.motivoCierre || common.NO_VALUE }}</dd></div>
+          }
+          @if (o.cotizacion) {
+            <div class="wide"><dt>{{ quoteLabel }}</dt><dd>
+              <a class="origin" *appRequiere="'compras.cotizacion.consultar'" [routerLink]="['/compras/cotizaciones', o.cotizacion.id]">{{ o.cotizacion.numero }}</a>
+            </dd></div>
           }
           @if (o.solicitudes?.length) {
             <div class="wide"><dt>{{ originLabel }}</dt><dd>
@@ -229,6 +237,14 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
 export class OrdenDetailPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
+  private readonly prices = inject(CotizacionService);
+  private readonly deviations = signal<DesviacionPrecio[]>([]);
+  readonly priceWarnings = computed(() => this.deviations().filter(d => d.excede).map(d => ({
+    id: d.productoId,
+    text: PRECIO_UI.WARNING(d.desviacion, formatCurrency(d.ultimoBase, 'en-US', '$', 'USD', '1.2-6'),
+      d.fecha.split('-').reverse().join('/'), d.documentoNumero),
+  })));
+  readonly quoteLabel = COTIZACION_UI.ORIGIN;
   private readonly productCache = inject(ProductoCacheService);
   private readonly confirm = inject(ConfirmationService);
   private readonly toast = inject(MessageService);
@@ -353,6 +369,7 @@ export class OrdenDetailPageComponent {
         this.loading.set(false);
         this.resolveNames(order);
         this.loadPendingReceipts(order);
+        this.loadDeviations(order.id);
         if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
       },
       error: (err: UiError) => {
@@ -509,6 +526,14 @@ export class OrdenDetailPageComponent {
     if (err.status === 404) { return this.ui.NOT_FOUND; }
     if (err.status === 403) { return forbiddenText(err, this.common.FORBIDDEN_HINT); }
     return err.userMessage ?? this.ui.LOAD_ERROR;
+  }
+
+  private loadDeviations(orderId: number): void {
+    if (!this.session.can('compras.precio.consultar')) return;
+    this.prices.desviaciones(orderId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.deviations.set(list),
+      error: () => this.deviations.set([]),
+    });
   }
 
   private resolveNames(order: OrdenCompra): void {

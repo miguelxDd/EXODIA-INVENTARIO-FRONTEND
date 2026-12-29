@@ -13,7 +13,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { Observable } from 'rxjs';
-import { COMPRAS_UI, ORDEN_ESTADO_LABELS, SOLICITUD_UI } from '@core/constants';
+import { COMPRAS_UI, COTIZACION_UI, ORDEN_ESTADO_LABELS, SOLICITUD_UI } from '@core/constants';
 import { SolicitudCompra } from '@core/models';
 import { ScopeOptionsService, SolicitudCompraService } from '@core/services';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
@@ -60,6 +60,10 @@ import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
               <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="approve(r)" />
               <p-button [label]="ui.REJECT" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="ask('reject')" />
             </ng-container>
+          }
+          @if (r.estado === 'APROBADA' || r.estado === 'PARCIAL') {
+            <p-button *appRequiere="'compras.cotizacion.gestionar'" [label]="quoteLabel" icon="pi pi-list-check"
+              severity="secondary" [outlined]="true" routerLink="/compras/cotizaciones/nueva" [queryParams]="{ solicitudId: r.id }" />
           }
           @if (r.estado === 'BORRADOR' || r.estado === 'ENVIADA' || r.estado === 'APROBADA') {
             <p-button *appRequiere="'compras.solicitud.crear'" [label]="ui.CANCEL" icon="pi pi-ban" severity="secondary"
@@ -201,6 +205,7 @@ export class SolicitudDetailPageComponent {
   private lastSubmitted = '';
 
   readonly ui = SOLICITUD_UI;
+  readonly quoteLabel = COTIZACION_UI.QUOTE;
   readonly common = COMPRAS_UI.COMMON;
   readonly orderStates = ORDEN_ESTADO_LABELS;
   readonly request = signal<SolicitudCompra | null>(null);
