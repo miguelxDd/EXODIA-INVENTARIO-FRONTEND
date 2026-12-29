@@ -17,6 +17,7 @@ import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, Ses
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
@@ -30,7 +31,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
   imports: [OrdenDestinoComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, IsoDatePipe, OrdenEstadoTagComponent,
-    ProductoLabelComponent, RecepcionFormDialogComponent,
+    ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -61,7 +62,8 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
             <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
           }
           @if (canApprove()) {
-            <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()" />
+            <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()"
+              appRequiereDeshabilitar="compras.orden.aprobar" />
           }
           @if (canReceive()) {
             <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
@@ -69,13 +71,10 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
           }
           @if (canCancel()) {
             <p-button [label]="ui.CANCEL_ORDER" icon="pi pi-times" severity="danger" [outlined]="true"
-              [loading]="acting()" (onClick)="confirmCancel()" />
+              [loading]="acting()" (onClick)="confirmCancel()" appRequiereDeshabilitar="compras.orden.cancelar" />
           }
         </div>
         @if (receivable() && !session.can('inventario')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
-        @if (o.estado === 'BORRADOR' && !session.isAdmin()) {
-          <small class="muted">{{ ui.APPROVE_ADMIN_ONLY }}</small>
-        }
         @if (cancelBlocked()) { <small class="muted">{{ ui.CANCEL_BLOCKED }}</small> }
 
         <dl class="summary">
@@ -194,8 +193,8 @@ export class OrdenDetailPageComponent {
     return pendingText(summary, summary.productoId === null ? null : this.units.baseName(summary.productoId));
   });
   readonly hasReceipts = computed(() => (this.order()?.lineas ?? []).some(line => line.cantidadRecibida > 0));
-  readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR');
-  readonly canApprove = computed(() => this.order()?.estado === 'BORRADOR' && this.session.isAdmin());
+  readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.editar'));
+  readonly canApprove = computed(() => this.order()?.estado === 'BORRADOR');
   readonly receivable = computed(() => {
     const state = this.order()?.estado;
     return (state === 'APROBADA' || state === 'PARCIAL') && this.pendingSummary().lines > 0;

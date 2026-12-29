@@ -52,7 +52,7 @@ export const COMPRAS_UI = {
     EMPTY_HINT: 'Quita los filtros o crea la primera orden.',
     EMPTY_FILTERED_HINT: 'Prueba con otro estado, proveedor o sucursal.',
     LOAD_ERROR: 'No se pudo cargar la lista de órdenes. Revisa tu conexión e inténtalo de nuevo.',
-    READ_ONLY_NOTE: 'Tu sesión no tiene el módulo de compras: puedes consultar, pero la API rechazará cambios.',
+    READ_ONLY_NOTE: 'Puedes consultar las órdenes, pero no crear nuevas.',
     COLUMNS: {
       NUMBER: 'Número',
       SUPPLIER: 'Proveedor',
@@ -146,7 +146,6 @@ export const COMPRAS_UI = {
     APPROVE: 'Aprobar',
     CANCEL_ORDER: 'Cancelar orden',
     RECEIVE: 'Registrar recepción',
-    APPROVE_ADMIN_ONLY: 'Solo un administrador de la empresa puede aprobar órdenes.',
     CANCEL_BLOCKED: 'No se puede cancelar una orden con mercadería ya recibida.',
     CONFIRM_APPROVE: 'Al aprobar, la orden deja de ser editable y queda lista para recibir. ¿Aprobar?',
     CONFIRM_CANCEL: 'La orden quedará cancelada y no podrá recibirse. Esta acción no se puede deshacer. ¿Cancelar la orden?',

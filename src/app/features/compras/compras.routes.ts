@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { permissionGuard } from '@core/guards/permission.guard';
 
 export default [
   {
@@ -12,11 +13,13 @@ export default [
       },
       {
         path: 'nueva',
+        canMatch: [permissionGuard('compras.orden.crear')],
         title: 'Nueva orden de compra | Exodia',
         loadComponent: () => import('./ordenes/orden-form-page.component').then(m => m.OrdenFormPageComponent),
       },
       {
         path: ':id/editar',
+        canMatch: [permissionGuard('compras.orden.editar')],
         title: 'Editar orden de compra | Exodia',
         loadComponent: () => import('./ordenes/orden-form-page.component').then(m => m.OrdenFormPageComponent),
       },

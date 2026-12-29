@@ -54,7 +54,7 @@ export const routes: Routes = [
       },
       {
         path: 'compras',
-        canMatch: [moduleGuard('compras')],
+        canMatch: [permissionGuard('compras.orden.consultar')],
         loadChildren: () => import('./features/compras/compras.routes'),
       },
       {
