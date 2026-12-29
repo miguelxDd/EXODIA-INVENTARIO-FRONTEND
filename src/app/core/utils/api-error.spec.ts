@@ -55,4 +55,13 @@ describe('readApiError', () => {
   it('should read an already parsed text body', () => {
     expect(serverMessage({ status: 422, error: JSON.stringify({ mensaje: 'Sin código' }) })).toBe('Sin código');
   });
+
+  it('should explain a module refusal and a company or branch that changed elsewhere', () => {
+    const refused = readApiError({ status: 403, error: { codigo: 'ACC-104', detail: 'Acceso denegado' } }, { companyName: 'Demo' });
+
+    expect(refused.mensaje).toBe(HTTP_ERROR_MESSAGES.NOT_ALLOWED('Demo'));
+    for (const codigo of ['ACC-103', 'ACC-109']) {
+      expect(readApiError({ status: 403, error: { codigo } }).mensaje).toBe(HTTP_ERROR_MESSAGES.CONTEXT_CHANGED);
+    }
+  });
 });

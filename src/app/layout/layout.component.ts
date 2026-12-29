@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
@@ -21,6 +21,7 @@ import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import {
   APP_CONSTANTS,
+  APP_NAVIGATION_ITEMS,
   APP_NAVIGATION_SECTIONS,
   NOTIFICACIONES_UI,
   SCAN_UI,
@@ -696,6 +697,9 @@ export class LayoutComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (this.auth.permissionsRevision()) untracked(() => this.leaveForbiddenPage());
+    });
     afterNextRender(() => {
       this.auth.companies().then(list => this.companyCount.set(list.length), () => this.companyCount.set(0));
       const desktop = window.matchMedia(DESKTOP_MEDIA_QUERY);
@@ -726,6 +730,13 @@ export class LayoutComponent {
     this.themeControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(dark => this.theme.setMode(dark ? 'dark' : 'light'));
+  }
+
+  private leaveForbiddenPage(): void {
+    const item = APP_NAVIGATION_ITEMS.find(candidate => isActiveRoute(candidate.path, this.router.url));
+    if (!item || this.auth.canOpen(item)) return;
+    this.messages.add({ key: 'scan', severity: 'warn', summary: SHELL_UI.PERMISSIONS_CHANGED, life: 8000 });
+    void this.router.navigateByUrl('/inicio');
   }
 
   @HostListener('document:keydown.control.k', ['$event'])

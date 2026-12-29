@@ -17,7 +17,7 @@ describe('UsuariosPageComponent invitations', () => {
       providers: [
         provideRouter([]),
         { provide: UsuarioService, useValue: service },
-        { provide: SessionService, useValue: { username: () => 'admin' } },
+        { provide: SessionService, useValue: { username: () => 'admin', canAny: () => true, companyName: () => 'Demo' } },
       ],
     });
     const fixture = TestBed.createComponent(UsuariosPageComponent);

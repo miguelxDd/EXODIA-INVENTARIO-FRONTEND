@@ -14,7 +14,6 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
 import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES } from '@core/constants';
 import type { InvitacionResponse, UsuarioResponse } from '@core/models';
 import { BodegaService, EstructuraEmpresaService, SessionService, UsuarioService } from '@core/services';
@@ -24,6 +23,7 @@ import { buildScopeForm, isOpenScope, scopeFromForm, type ScopeForm } from '../a
 import { loadScopeStructure, type ScopeStructure } from '../alcance/scope-structure';
 import { scopeSummary } from '../alcance/scope-summary';
 import { adminErrorMessage } from '../admin-errors';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { trimmedPattern } from '@shared/forms/form-validators';
@@ -63,9 +63,9 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   selector: 'app-usuarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, ScopeDialogComponent, ScopeEditorComponent,
+  imports: [FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
     ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
-    InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, TooltipModule,
+    InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule,
   ],
   templateUrl: './usuarios-page.component.html',
   styleUrl: './usuarios-page.component.scss',

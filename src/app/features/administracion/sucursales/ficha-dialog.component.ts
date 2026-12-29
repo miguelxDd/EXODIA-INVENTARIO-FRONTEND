@@ -50,7 +50,7 @@ export class FichaDialogComponent implements OnInit {
   readonly closed = output<void>();
 
   protected readonly ui = UI;
-  readonly canSeeHistory = this.session.can('configuracion') && this.session.isAdmin();
+  readonly canSeeHistory = this.session.can('configuracion.historial.consultar');
   readonly historyTarget = signal<HistorialTarget | null>(null);
   private readonly catalog = signal<UbicacionesMh | null>(null);
 

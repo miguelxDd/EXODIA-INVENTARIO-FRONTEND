@@ -1,4 +1,4 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpResponse, type HttpHeaders } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, tap, throwError } from 'rxjs';
@@ -11,6 +11,7 @@ const PUBLIC_ACCESS_PATHS: readonly string[] = [
   '/api/v1/accesos/registro',
 ];
 const BRANCH_MISMATCH = 'ACC-109';
+const PERMISSIONS_HEADER = 'X-Permisos-Version';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(SessionService);
@@ -33,8 +34,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (current.branchId !== null) headers['X-Sucursal-Id'] = String(current.branchId);
     }
     return next(req.clone({ setHeaders: headers, redirect: 'error', transferCache: false })).pipe(tap({
-      error: (error: { status?: number }) => {
+      next: event => {
+        if (event instanceof HttpResponse) {
+          auth.notePermissionsVersion(current.token, event.headers.get(PERMISSIONS_HEADER));
+        }
+      },
+      error: (error: { status?: number; headers?: HttpHeaders }) => {
         if (error.status === 401) auth.expire(current.token);
+        else auth.notePermissionsVersion(current.token, error.headers?.get(PERMISSIONS_HEADER) ?? null);
       },
     }));
   };

@@ -1,3 +1,5 @@
+import type { AccionCodigo } from './acciones.generated';
+
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones';
 
 export interface AppNavigationItem {
@@ -9,6 +11,8 @@ export interface AppNavigationItem {
   readonly featureKey: string;
   readonly module: AppModule;
   readonly adminOnly?: boolean;
+  /** Any of these actions opens the option; `module` still groups it. */
+  readonly requires?: AccionCodigo | readonly AccionCodigo[];
   readonly keywords: readonly string[];
 }
 
@@ -558,6 +562,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-user-edit',
         featureKey: 'admin.users',
         module: 'administracion',
+        requires: 'accesos.usuario.consultar',
         keywords: ['usuario', 'permiso', 'invitacion', 'acceso'],
       },
       {
@@ -568,6 +573,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-history',
         featureKey: 'admin.audit',
         module: 'administracion',
+        requires: 'accesos.auditoria.consultar',
         keywords: ['auditoria', 'actividad', 'sesion', 'acceso', 'bloqueo', 'intentos'],
       },
     ],
@@ -582,6 +588,7 @@ export const SHELL_UI = {
   BRANCH_TRIGGER: (name: string) => `Sucursal activa: ${name}. Cambiar`,
   BRANCH_DENIED: 'Ya no tienes acceso a esa sucursal.',
   BRANCH_ERROR: 'No se pudo cambiar de sucursal. Inténtalo de nuevo.',
+  PERMISSIONS_CHANGED: 'Tus permisos cambiaron',
   MENU_TITLE: 'Menú principal',
   MENU_HELPER: 'Encuentra rápido la pantalla que necesitas.',
   SEARCH_PLACEHOLDER: 'Buscar sección o pantalla',
