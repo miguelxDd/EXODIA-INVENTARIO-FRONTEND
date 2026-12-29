@@ -202,7 +202,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
           <div class="quick" role="group" [attr.aria-label]="ui.QUICK_TITLE">
             <div class="form-field quick-product">
               <label for="ve-quick-prod">{{ ui.QUICK_PRODUCT }}</label>
-              <app-producto-picker #quickPicker [formControl]="quickProduct" inputId="ve-quick-prod" [stock]="stockSource()" />
+              <app-producto-picker #quickPicker [formControl]="quickProduct" inputId="ve-quick-prod" [stock]="stockSource()"
+                (picked)="focusQuickQuantity()" />
             </div>
             <div class="form-field quick-qty">
               <label for="ve-quick-qty">{{ ui.QUICK_QUANTITY }}</label>
@@ -284,7 +285,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                       <span class="field-error">{{ view.unavailable ? place.WAREHOUSE_UNAVAILABLE : lineUi.PREPARE_ERROR }}</span>
                       <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" [text]="true" size="small" (onClick)="prepare(line)" />
                     } @else if (view.data) {
-                      <span class="muted">{{ view.stock }}</span>
+                      @if (!flagged().has(line)) { <span class="muted">{{ view.stock }}</span> }
                       @if (view.vat) { <p-tag severity="secondary" [value]="view.vat" /> }
                       @if (view.priceSource) { <p-tag severity="info" [value]="view.priceSource" /> }
                     }
@@ -330,7 +331,11 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
         </app-form-section>
 
         @if (submitted() && form.invalid) { <p-message severity="warn" [text]="ui.INVALID_SUMMARY" role="alert" /> }
-        @if (blocked()) { <p-message severity="warn" [text]="ui.CONFIRM_BLOCKED" role="status" /> }
+        @if (outOfStock()) {
+          <p-message severity="warn" [text]="ui.OUT_OF_STOCK_BLOCKED" role="status" />
+        } @else if (blocked()) {
+          <p-message severity="warn" [text]="ui.CONFIRM_BLOCKED" role="status" />
+        }
 
         <div class="form-actions form-actions--sticky">
           <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
@@ -561,10 +566,11 @@ export class VentaFormPageComponent {
     const value = this.value();
     const kits = this.kits();
     const views = this.views();
+    const flagged = this.flagged();
     return this.lines.controls.map((line, index) => {
       const data = value.lineas[index];
       const known = kits.get(line);
-      if (!data || data.productoId === null || value.bodegaId === null || known?.productoId !== data.productoId || known.kit) return null;
+      if (!data || data.productoId === null || value.bodegaId === null || known?.productoId !== data.productoId || known.kit || flagged.has(line)) return null;
       const view = views[index];
       return {
         productoId: data.productoId,
@@ -624,9 +630,13 @@ export class VentaFormPageComponent {
     header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.chooseLot(line, null)); } });
     // The product waiting in the quick field may not exist in the new warehouse.
-    header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.quickProduct.reset(null); this.clearNotices(); });
+    header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.quickProduct.reset(null);
+      this.quickNotice.set(null);
+      this.clearNotices();
+    });
     this.quickProduct.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
-      if (id !== null) { this.clearNotices(); focusFieldAfterRender(this.injector, 've-quick-qty'); }
+      if (id !== null) { this.clearNotices(); }
     });
     this.watchCalculation();
     if (this.saleId !== null) { this.loadSale(); }
@@ -726,6 +736,8 @@ export class VentaFormPageComponent {
   }
 
   focusQuick(): void { focusFieldAfterRender(this.injector, 've-quick-prod'); }
+
+  focusQuickQuantity(): void { focusFieldAfterRender(this.injector, 've-quick-qty'); }
 
   chooseLot(line: LineForm, choice: LotChoice | null): void {
     line.patchValue({ numeroLote: choice?.numeroLote ?? null, contenedorId: choice?.contenedorId ?? null });

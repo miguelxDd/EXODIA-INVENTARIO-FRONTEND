@@ -250,6 +250,22 @@ describe('VentaFormPageComponent', () => {
     expect(line.getRawValue().contenedorId).toBeNull();
   });
 
+  it('offers no lot on a line without stock and forgets the quick notice with the warehouse', () => {
+    const component = create();
+    component.form.patchValue({ clienteId: 1, bodegaId: 1 });
+    add(component, 1);
+    const line = component.lines.at(0);
+    component.onUnit(line, unit({ unidadId: 3, factor: 1, cantidadBase: 1 }));
+    component.flagLine(line, true);
+
+    expect(component.lotPickers()[0]).toBeNull();
+    expect(component.outOfStock()).toBeTrue();
+    expect(component.quickNotice()).not.toBeNull();
+
+    component.form.controls.bodegaId.setValue(2);
+    expect(component.quickNotice()).toBeNull();
+  });
+
   const twoBranches = () => [branch(1, true, [[1, true]]), branch(2, false, [[3, true]])];
   const readyLine = (component: VentaFormPageComponent) => {
     component.form.patchValue({ clienteId: 1, bodegaId: 1 });

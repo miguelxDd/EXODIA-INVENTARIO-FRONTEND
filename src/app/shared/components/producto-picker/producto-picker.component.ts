@@ -7,7 +7,7 @@ import {
 } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
-import { Observable, Subject, catchError, concat, last, map, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, concat, concatMap, last, map, of, switchMap, tap } from 'rxjs';
 import { CATALOGO_UI, REFERENCE_UI, SCAN_UI } from '@core/constants';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoImagenComponent } from '@shared/components/producto-imagen/producto-imagen.component';
@@ -19,9 +19,24 @@ interface ProductoOption {
   label: string;
   image?: ProductoImagen | null;
   stock?: ProductStock;
-  disabled?: boolean;
+  blocked?: boolean;
+  checking?: boolean;
   kit?: boolean;
 }
+
+interface SearchResult {
+  options: ProductoOption[];
+  truncated: boolean;
+}
+
+const PAGE_SIZE = 10;
+// Sales answers the stock of 25 products at most.
+const STOCK_PAGE_SIZE = 25;
+const STOCK_MAX_PAGES = 4;
+const WANTED_AVAILABLE = 10;
+
+const blockedLast = (options: ProductoOption[]): ProductoOption[] =>
+  [...options].sort((a, b) => Number(a.stock?.available === false) - Number(b.stock?.available === false));
 
 const toOption = (p: ProductoResponse): ProductoOption =>
   ({ id: p.id, label: `${p.sku} · ${p.nombre}`, image: p.imagen, kit: p.tipo === 'KIT' });
@@ -35,6 +50,9 @@ const toOption = (p: ProductoResponse): ProductoOption =>
     @container (max-width: 20rem) { .picker-thumb { display: none; } }
     .picker-option span { white-space: normal; }
     .picker-stock { display: block; color: var(--p-text-muted-color); }
+    .picker-option--blocked { color: var(--p-text-muted-color); cursor: not-allowed; }
+    .picker-option--blocked app-producto-imagen { opacity: 0.5; }
+    .picker-more { display: block; padding: 0.5rem 0.75rem; color: var(--p-text-muted-color); }
     .picker-scan-message { display: block; margin-top: 0.25rem; color: var(--p-text-muted-color); }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +69,9 @@ const toOption = (p: ProductoResponse): ProductoOption =>
     <p-autoComplete
       [formControl]="control"
       [suggestions]="options()"
-      optionDisabled="disabled"
+      [pt]="passThrough"
+      (onSelect)="onOptionPicked($event.value)"
+      (onHide)="announcePick()"
       appendTo="body"
       (completeMethod)="search($event)"
       optionLabel="label"
@@ -72,12 +92,15 @@ const toOption = (p: ProductoResponse): ProductoOption =>
       [inputStyle]="{ width: '100%', textOverflow: 'ellipsis' }"
     >
       <ng-template let-option #item>
-        <span class="picker-option">
+        <span class="picker-option" [class.picker-option--blocked]="option.blocked">
           <app-producto-imagen [image]="option.image" [alt]="option.label" />
           <span>{{ option.label }}
             @if (option.stock; as stock) { <small class="picker-stock">{{ stock.text }}</small> }
           </span>
         </span>
+      </ng-template>
+      <ng-template #footer>
+        @if (truncated()) { <small class="picker-more" role="status">{{ ui.STOCK.MORE }}</small> }
       </ng-template>
     </p-autoComplete>
     </div>
@@ -104,6 +127,9 @@ export class ProductoPickerComponent implements ControlValueAccessor, Validator 
   readonly removeLabel = input<string | null>(null);
   readonly remove = output<void>();
   readonly availabilityChange = output<boolean>();
+  /** The user chose a product and the list is already closed, so the focus can move on. */
+  readonly picked = output<void>();
+  private pendingPick = false;
   readonly unavailable = signal(false);
   private readonly chosen = signal<{ id: number; kit: boolean } | null>(null);
   private host: AbstractControl | null = null;
@@ -114,27 +140,33 @@ export class ProductoPickerComponent implements ControlValueAccessor, Validator 
   readonly searchFailed = signal(false);
   readonly scanMessage = signal<string | null>(null);
   readonly selected = signal<ProductoOption | null>(null);
+  readonly truncated = signal(false);
+  // The list announces each option by its label alone: the stock has to travel with it.
+  readonly passThrough = {
+    option: ({ context }: { context: { option: ProductoOption } }) => {
+      const { label, stock, blocked } = context.option;
+      return stock ? { 'aria-label': `${label}. ${stock.text}`, 'aria-disabled': String(!!blocked) } : {};
+    },
+  };
 
   private onChange: (value: number | null) => void = () => {};
   protected onTouched: () => void = () => {};
 
   constructor() {
     this.queries.pipe(
-      switchMap(texto => this.productos.listar({ texto, tamano: 10 }).pipe(
-        tap(() => this.searchFailed.set(false)),
-        map(page => page?.contenido.map(toOption) ?? []),
-        catchError(() => { this.searchFailed.set(true); return of([] as ProductoOption[]); }),
-        switchMap(options => this.withStock(options)),
-      )),
+      tap(() => this.truncated.set(false)),
+      switchMap(texto => this.find(texto, 0, [])),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(options => this.options.set(options));
+    ).subscribe(result => {
+      this.options.set(result.options);
+      this.truncated.set(result.truncated);
+    });
 
     this.control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(value => {
       const option = value !== null && typeof value === 'object' ? value : null;
-      // Typing the exact name of an option that cannot be taken still selects it.
-      if (option?.disabled) {
+      if (option?.blocked) {
         this.reject(option);
-        this.control.setValue(null);
+        this.control.setValue(this.selected(), { emitEvent: false });
         return;
       }
       if (option) this.scanMessage.set(null);
@@ -148,6 +180,7 @@ export class ProductoPickerComponent implements ControlValueAccessor, Validator 
       this.stock();
       untracked(() => {
         this.options.set([]);
+        this.truncated.set(false);
         this.scanMessage.set(null);
         if (disabled) { this.control.disable({ emitEvent: false }); } else { this.control.enable({ emitEvent: false }); }
       });
@@ -201,7 +234,11 @@ export class ProductoPickerComponent implements ControlValueAccessor, Validator 
       last(),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: ([option]) => option.disabled ? this.reject(option) : this.control.setValue(option),
+      next: ([option]) => {
+        if (option.blocked) { this.reject(option); return; }
+        this.control.setValue(option);
+        this.picked.emit();
+      },
       error: (err: { status?: number }) => this.scanMessage.set(
         err.status === 404 || err.status === 400 ? SCAN_UI.PICKER_NOT_FOUND(code) : SCAN_UI.PICKER_FAILED(code)),
     });
@@ -211,28 +248,58 @@ export class ProductoPickerComponent implements ControlValueAccessor, Validator 
     this.queries.next(event.query);
   }
 
-  // What cannot be taken goes last.
+  onOptionPicked(option: ProductoOption): void {
+    this.pendingPick = !option.blocked;
+  }
+
+  announcePick(): void {
+    if (!this.pendingPick) return;
+    this.pendingPick = false;
+    this.picked.emit();
+  }
+
+  // With a warehouse, the search goes on while too few of the products found can be taken.
+  private find(texto: string, page: number, previous: ProductoOption[]): Observable<SearchResult> {
+    const size = this.stock() ? STOCK_PAGE_SIZE : PAGE_SIZE;
+    return this.productos.listar({ texto, tamano: size, pagina: page }).pipe(
+      tap(() => this.searchFailed.set(false)),
+      map(found => ({ batch: found?.contenido.map(toOption) ?? [], more: !!found && (page + 1) * size < found.total })),
+      catchError(() => {
+        if (page === 0) this.searchFailed.set(true);
+        return of({ batch: [] as ProductoOption[], more: page > 0 });
+      }),
+      switchMap(({ batch, more }) => this.withStock(batch).pipe(concatMap(described => {
+        const options = blockedLast([...previous, ...described]);
+        const truncated = more && !!this.stock() && !described.some(o => o.checking);
+        const current = of({ options, truncated });
+        const goOn = truncated && page + 1 < STOCK_MAX_PAGES
+          && options.filter(o => o.stock?.available !== false).length < WANTED_AVAILABLE;
+        return goOn ? concat(current, this.find(texto, page + 1, options)) : current;
+      }))),
+    );
+  }
+
   // The names show at once; the stock completes them when it arrives.
   private withStock(options: ProductoOption[]): Observable<ProductoOption[]> {
     const source = this.stock();
     if (!source || !options.length) return of(options);
     const kit = (o: ProductoOption) => !!source.kitsAreNotStock && !!o.kit;
-    const describe = (found: ReadonlyMap<number, ProductStock> | null) => options
-      .map(o => {
-        const stock: ProductStock = kit(o) ? { available: false, text: this.ui.STOCK.KIT }
-          : found === null ? { available: null, text: this.ui.STOCK.CHECKING }
-            : found.get(o.id) ?? { available: null, text: this.ui.STOCK.UNKNOWN };
-        return { ...o, stock, disabled: stock.available === false };
-      })
-      .sort((a, b) => Number(a.disabled) - Number(b.disabled));
+    const describe = (found: ReadonlyMap<number, ProductStock> | null) => options.map(o => {
+      const checking = !kit(o) && found === null;
+      const stock: ProductStock = kit(o) ? { available: false, text: this.ui.STOCK.KIT }
+        : found === null ? { available: null, text: this.ui.STOCK.CHECKING }
+          : found.get(o.id) ?? { available: null, text: this.ui.STOCK.UNKNOWN };
+      return { ...o, stock, checking, blocked: checking || stock.available === false };
+    });
     const ids = options.filter(o => !kit(o)).map(o => o.id);
     return concat(of(describe(null)), source.load(ids).pipe(map(describe)));
   }
 
   private reject(option: ProductoOption): void {
     const source = this.stock();
-    this.scanMessage.set(option.kit && source?.kitsAreNotStock ? this.ui.STOCK.KIT_REJECTED(option.label)
-      : this.ui.STOCK.REJECTED(option.label, source?.warehouseName ?? ''));
+    this.scanMessage.set(option.checking ? this.ui.STOCK.WAIT(option.label)
+      : option.kit && source?.kitsAreNotStock ? this.ui.STOCK.KIT_REJECTED(option.label)
+        : this.ui.STOCK.REJECTED(option.label, source?.warehouseName ?? ''));
   }
 
   writeValue(id: number | null): void {

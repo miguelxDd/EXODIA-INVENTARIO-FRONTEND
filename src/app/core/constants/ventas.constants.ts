@@ -135,6 +135,7 @@ export const VENTAS_UI = {
     CREATE_AND_CONFIRM: 'Crear y confirmar',
     SAVE_AND_CONFIRM: 'Guardar y confirmar',
     CONFIRM_BLOCKED: 'Para confirmar, corrige las líneas marcadas. Puedes guardar la venta como borrador.',
+    OUT_OF_STOCK_BLOCKED: 'Quita o cambia las líneas sin existencias para guardar.',
     CONFIRM_FAILED: 'La venta se guardó en borrador, pero no se pudo confirmar.',
     QUICK_TITLE: 'Añadir producto',
     QUICK_PRODUCT: 'Buscar o escanear producto',

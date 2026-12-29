@@ -89,14 +89,14 @@ describe('ProductoPickerComponent', () => {
       return { component: fixture.componentInstance, chosen };
     }
 
-    const none: ProductStock = { available: false, text: 'Sin existencias en BC · Central' };
+    const none: ProductStock = { available: false, text: 'Sin existencias disponibles en BC · Central' };
 
     it('should list what has no stock last and disabled', () => {
       const { component } = picker(3, [[8, none], [9, { available: true, text: 'Disponible: 4' }]]);
 
       component.search({ query: '' } as AutoCompleteCompleteEvent);
 
-      expect(component.options().map(o => [o.id, o.disabled])).toEqual([[9, false], [8, true]]);
+      expect(component.options().map(o => [o.id, o.blocked])).toEqual([[9, false], [8, true]]);
     });
 
     it('should not take a scanned product without stock', () => {
@@ -105,7 +105,7 @@ describe('ProductoPickerComponent', () => {
       component.selectByCode('750');
 
       expect(chosen).not.toHaveBeenCalled();
-      expect(component.scanMessage()).toContain('no tiene existencias en BC · Central');
+      expect(component.scanMessage()).toContain('no tiene existencias disponibles en BC · Central');
     });
 
     it('should take a scanned product when the stock is unknown', () => {
@@ -141,7 +141,7 @@ describe('ProductoPickerComponent', () => {
 
       component.search({ query: '' } as AutoCompleteCompleteEvent);
 
-      expect(component.options()[0].disabled).toBeTrue();
+      expect(component.options()[0].blocked).toBeTrue();
       expect(component.options()[0].stock!.text).toBe('Un kit no se mueve como existencia');
     });
 
@@ -154,8 +154,115 @@ describe('ProductoPickerComponent', () => {
       component.search({ query: '' } as AutoCompleteCompleteEvent);
       expect(component.options().map(o => o.stock!.text)).toEqual(['Consultando existencias…', 'Consultando existencias…']);
 
+      expect(component.options().every(o => o.blocked)).toBeTrue();
+
       pending.next(new Map([[8, none]]));
-      expect(component.options().map(o => o.disabled)).toEqual([false, true]);
+      expect(component.options().map(o => o.blocked)).toEqual([false, true]);
+    });
+
+    it('should leave everything selectable when the stock cannot be confirmed', () => {
+      const { component } = picker(3);
+
+      component.search({ query: '' } as AutoCompleteCompleteEvent);
+
+      expect(component.options().map(o => [o.blocked, o.stock!.text]))
+        .toEqual([[false, 'Existencias sin confirmar'], [false, 'Existencias sin confirmar']]);
+    });
+
+    const open = async () => {
+      const element = fixtureRef.nativeElement as HTMLElement;
+      element.querySelector<HTMLButtonElement>('p-autocomplete button.p-autocomplete-dropdown')!.click();
+      await settle();
+      return element.querySelector<HTMLInputElement>('input')!;
+    };
+    const settle = async () => {
+      for (let i = 0; i < 3; i++) {
+        fixtureRef.detectChanges();
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+    };
+    const rows = () => Array.from(document.querySelectorAll<HTMLElement>('li[role="option"]'));
+    const press = async (input: HTMLInputElement, code: string) => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+      await settle();
+    };
+
+    it('should announce the stock of each suggestion and mark what cannot be taken', async () => {
+      picker(3, [[8, none], [9, { available: true, text: 'Disponible: 4' }]]);
+
+      await open();
+
+      expect(rows().map(row => [row.getAttribute('aria-label'), row.getAttribute('aria-disabled')])).toEqual([
+        ['CLAV-2 · Clavos. Disponible: 4', 'false'],
+        [`${LABEL}. Sin existencias disponibles en BC · Central`, 'true'],
+      ]);
+    });
+
+    it('should reach with the arrows what cannot be taken and refuse it, keeping the clean label', async () => {
+      const { component, chosen } = picker(3, [[8, none], [9, { available: true, text: 'Disponible: 4' }]]);
+      const picked = jasmine.createSpy('picked');
+      component.picked.subscribe(picked);
+      const input = await open();
+
+      await press(input, 'ArrowDown');
+      await press(input, 'Enter');
+      expect(chosen).toHaveBeenCalledOnceWith(9);
+      expect(picked).toHaveBeenCalledTimes(1);
+      expect(input.value).toBe('CLAV-2 · Clavos');
+
+      await open();
+      await press(input, 'ArrowDown');
+      await press(input, 'ArrowDown');
+      await press(input, 'Enter');
+
+      expect(component.scanMessage()).toContain('SAGA-KG');
+      expect(chosen).toHaveBeenCalledOnceWith(9);
+      expect(picked).toHaveBeenCalledTimes(1);
+      expect(input.value).toBe('CLAV-2 · Clavos');
+      expect(component.control.value).toEqual(jasmine.objectContaining({ id: 9 }));
+    });
+
+    describe('with more products than a page', () => {
+      const catalog = (total: number) => Array.from({ length: total }, (_, i) =>
+        ({ id: i + 1, sku: `P-${i + 1}`, nombre: 'Producto', imagen: null }) as ProductoResponse);
+
+      function search(total: number, available: (id: number) => boolean) {
+        const all = catalog(total);
+        const listar = jasmine.createSpy('listar').and.callFake(({ pagina, tamano }: { pagina: number; tamano: number }) =>
+          of({ contenido: all.slice(pagina * tamano, (pagina + 1) * tamano), pagina, tamano, total }));
+        TestBed.configureTestingModule({
+          imports: [ProductoPickerComponent],
+          providers: [provideNoopAnimations(), { provide: ProductoService, useValue: { listar } }],
+        });
+        const fixture = TestBed.createComponent(ProductoPickerComponent);
+        const load = (ids: readonly number[]) => of(new Map(ids.map(id =>
+          [id, { available: available(id), text: '' } as ProductStock])));
+        fixture.componentRef.setInput('stock', { warehouseId: 3, warehouseName: 'BC', load });
+        fixture.detectChanges();
+        fixture.componentInstance.search({ query: '' } as AutoCompleteCompleteEvent);
+        return { component: fixture.componentInstance, listar };
+      }
+
+      it('should look further until enough products can be taken', () => {
+        const { component, listar } = search(60, id => id > 30);
+
+        expect(listar).toHaveBeenCalledTimes(2);
+        expect(component.options()[0].id).toBe(31);
+        expect(component.truncated()).toBeTrue();
+      });
+
+      it('should not ask again when the first page is enough', () => {
+        const { listar } = search(60, () => true);
+
+        expect(listar).toHaveBeenCalledTimes(1);
+      });
+
+      it('should stop after a few pages and say that there is more', () => {
+        const { component, listar } = search(500, () => false);
+
+        expect(listar).toHaveBeenCalledTimes(4);
+        expect(component.truncated()).toBeTrue();
+      });
     });
 
     it('should stay closed until a warehouse is chosen', () => {
