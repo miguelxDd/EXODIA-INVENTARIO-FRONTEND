@@ -44,6 +44,7 @@ import { defaultRegister, registerOptions, ruleField } from './registers';
 import { Gs1Data } from '@core/utils/gs1';
 import { gs1Summary } from '@core/utils/gs1-summary';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -121,7 +122,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
-    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent, VentaLotePickerComponent,
+    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent, VentaLotePickerComponent, RequiereDirective,
   ],
   template: `
     <div class="page-header">
@@ -341,7 +342,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
           <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
           <p-button type="submit" icon="pi pi-save" severity="secondary" [outlined]="true"
             [label]="editing() ? common.SAVE : common.CREATE" [loading]="saving()" [disabled]="outOfStock()" />
-          <p-button type="button" icon="pi pi-check" [label]="editing() ? ui.SAVE_AND_CONFIRM : ui.CREATE_AND_CONFIRM"
+          <p-button *appRequiere="'ventas.venta.confirmar'" type="button" icon="pi pi-check" [label]="editing() ? ui.SAVE_AND_CONFIRM : ui.CREATE_AND_CONFIRM"
             [disabled]="saving() || blocked() || preparing() || lines.length === 0" (onClick)="save(true)" />
         </div>
       </form>

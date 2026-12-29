@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
+import { permissionGuard } from '@core/guards/permission.guard';
 
 export default [
   {
     path: 'ventas',
+    canMatch: [permissionGuard('ventas.venta.consultar')],
     title: 'Ventas | Exodia',
     data: { navId: 'sales-orders' },
     children: [
@@ -12,11 +14,13 @@ export default [
       },
       {
         path: 'nueva',
+        canMatch: [permissionGuard('ventas.venta.crear')],
         title: 'Nueva venta | Exodia',
         loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
       },
       {
         path: ':id/editar',
+        canMatch: [permissionGuard('ventas.venta.editar')],
         title: 'Editar venta | Exodia',
         loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
       },
@@ -29,12 +33,14 @@ export default [
   },
   {
     path: 'precios',
+    canMatch: [permissionGuard('ventas.precio.consultar')],
     title: 'Lista de precios | Exodia',
     data: { navId: 'sales-prices' },
     loadComponent: () => import('./precios/precios-page.component').then(m => m.PreciosPageComponent),
   },
   {
     path: 'promociones',
+    canMatch: [permissionGuard('ventas.promocion.consultar')],
     title: 'Promociones | Exodia',
     data: { navId: 'sales-promotions' },
     children: [
@@ -44,6 +50,7 @@ export default [
       },
       {
         path: 'nueva',
+        canMatch: [permissionGuard('ventas.promocion.gestionar')],
         title: 'Nueva promoción | Exodia',
         loadComponent: () => import('./promociones/promocion-form-page.component').then(m => m.PromocionFormPageComponent),
       },

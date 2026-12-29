@@ -21,6 +21,7 @@ import { baseEquivalence, optionBody, optionKey, quantityText } from '@core/util
 import {
   AccionVenta, EquivalenciaCacheService, ProductoCacheService, SessionService, VentaService,
 } from '@core/services';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { DtePrintComponent } from '@shared/components/dte-print/dte-print.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
@@ -38,7 +39,7 @@ import { establishmentName, ruleField } from './registers';
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
-    VentaPreviewDialogComponent, VentaInventarioComponent,
+    VentaPreviewDialogComponent, VentaInventarioComponent, RequiereDirective, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -67,7 +68,7 @@ import { establishmentName, ruleField } from './registers';
         @if (s.estado === 'CONFIRMADA' && (s.motivoDespacho || s.despachoIncierto)) {
           <div class="blocker" role="alert">
             <p-message severity="error" [text]="dispatchProblem()" />
-            @if (!s.despachoIncierto) {
+            @if (!s.despachoIncierto && canFix()) {
               <div><p-button [label]="ui.FIX" icon="pi pi-wrench" (onClick)="fix()" [loading]="acting() === 'reabrir'"
                 [disabled]="acting() !== null" /></div>
             }
@@ -77,7 +78,7 @@ import { establishmentName, ruleField } from './registers';
           <div class="blocker" [attr.role]="r.retry ? 'alert' : 'status'">
             <p-message [severity]="r.severity" [text]="r.text" />
             @if (r.retry) {
-              <div><p-button [label]="r.retry" icon="pi pi-refresh" [loading]="acting() === 'confirmar'"
+              <div><p-button *appRequiere="'ventas.venta.confirmar'" [label]="r.retry" icon="pi pi-refresh" [loading]="acting() === 'confirmar'"
                 [disabled]="acting() !== null" (onClick)="retryConfirm()" /></div>
             }
           </div>
@@ -92,35 +93,31 @@ import { establishmentName, ruleField } from './registers';
 
         <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
           @if (s.estado === 'BORRADOR') {
-            <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
-            <p-button [label]="ui.CONFIRM" icon="pi pi-check" [loading]="acting() === 'confirmar'"
+            <p-button *appRequiere="'ventas.venta.editar'" [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
+            <p-button *appRequiere="'ventas.venta.confirmar'" [label]="ui.CONFIRM" icon="pi pi-check" [loading]="acting() === 'confirmar'"
               [disabled]="acting() !== null || checking() || blockers().length > 0" (onClick)="ask('confirmar')" />
           }
           @if (s.estado === 'CONFIRMADA') {
-            <p-button [label]="ui.DISPATCH" icon="pi pi-truck" [loading]="acting() === 'despachar'"
+            <p-button *appRequiere="'ventas.venta.despachar'" [label]="ui.DISPATCH" icon="pi pi-truck" [loading]="acting() === 'despachar'"
               [disabled]="acting() !== null" (onClick)="ask('despachar')" />
           }
           @if (s.estado === 'CONFIRMADA' && !s.despachoIncierto) {
-            <p-button [label]="ui.REOPEN" icon="pi pi-undo" severity="secondary" [outlined]="true"
+            <p-button *appRequiere="'ventas.venta.reabrir'" [label]="ui.REOPEN" icon="pi pi-undo" severity="secondary" [outlined]="true"
               [disabled]="acting() !== null" (onClick)="ask('reabrir')" />
           }
           @if (canPreview()) {
-            <p-button [label]="ui.PREVIEW" icon="pi pi-eye" severity="secondary" [outlined]="true"
+            <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.PREVIEW" icon="pi pi-eye" severity="secondary" [outlined]="true"
               [disabled]="acting() !== null" (onClick)="previewing.set(true)" />
           }
           @if (s.estado === 'DESPACHADA') {
-            <p-button [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
+            <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
               [disabled]="acting() !== null" (onClick)="ask('facturar')" />
           }
           @if (canVoid()) {
-            <p-button [label]="ui.VOID" icon="pi pi-times" severity="danger" [outlined]="true"
+            <p-button appRequiereDeshabilitar="ventas.venta.anular" [label]="ui.VOID" icon="pi pi-times" severity="danger" [outlined]="true"
               [loading]="acting() === 'anular'" [disabled]="acting() !== null" (onClick)="ask('anular')" />
           }
         </div>
-        @if ((s.estado === 'BORRADOR' || s.estado === 'CONFIRMADA') && !session.isAdmin()) {
-          <small class="muted">{{ ui.VOID_ADMIN_ONLY }}</small>
-        }
-
         <dl class="summary">
           <div><dt>{{ ui.CUSTOMER }}</dt><dd><app-tercero-label [id]="s.clienteId" /></dd></div>
           <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-bodega-label [id]="s.bodegaId" /></dd></div>
@@ -193,7 +190,7 @@ import { establishmentName, ruleField } from './registers';
         @if (s.respaldoEstado === 'PENDIENTE') {
           <div class="blocker" role="status">
             <p-message severity="warn" [text]="promoUi.BACKUP_PENDING + ' ' + (s.respaldoError ?? '')" />
-            <div><p-button [label]="promoUi.BACKUP_RETRY" icon="pi pi-refresh" severity="secondary" [outlined]="true"
+            <div><p-button *appRequiere="'ventas.venta.respaldar'" [label]="promoUi.BACKUP_RETRY" icon="pi pi-refresh" severity="secondary" [outlined]="true"
               [loading]="backingUp()" (onClick)="retryBackup()" /></div>
           </div>
         } @else if (s.respaldoEstado === 'REGISTRADO') {
@@ -334,8 +331,10 @@ export class VentaDetailPageComponent {
   });
   readonly canVoid = computed(() => {
     const state = this.sale()?.estado;
-    return (state === 'BORRADOR' || state === 'CONFIRMADA') && this.session.isAdmin();
+    return state === 'BORRADOR' || state === 'CONFIRMADA';
   });
+  // Fixing reopens the sale and goes straight to the editor.
+  readonly canFix = computed(() => this.session.can('ventas.venta.reabrir') && this.session.can('ventas.venta.editar'));
   readonly place = VENTAS_UI.ESTABLISHMENT;
   readonly branchName = computed(() => establishmentName(this.sale()?.sucursal));
   readonly registerName = computed(() => establishmentName(this.sale()?.puntoVenta));
@@ -432,6 +431,8 @@ export class VentaDetailPageComponent {
     this.blockers.set([]);
     this.checkFailed.set(false);
     if (sale.estado !== 'BORRADOR' || sale.lineas.length === 0) return;
+    // The line check is only served to who can register or edit sales.
+    if (!this.session.can('ventas.venta.crear') && !this.session.can('ventas.venta.editar')) return;
     this.checking.set(true);
     forkJoin(sale.lineas.map((line, index) => this.ventas.preparacion({
       productoId: line.productoId,

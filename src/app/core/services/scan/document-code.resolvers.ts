@@ -40,7 +40,7 @@ export class PurchaseOrderCodeResolver implements ScanResolver {
 export class SaleCodeResolver implements ScanResolver {
   private readonly session = inject(SessionService);
 
-  isAvailable(): boolean { return this.session.can('ventas'); }
+  isAvailable(): boolean { return this.session.can('ventas.venta.consultar'); }
 
   resolve(code: string): Observable<ScanDestination | null> {
     const number = code.trim().toUpperCase();

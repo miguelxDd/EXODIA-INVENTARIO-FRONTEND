@@ -48,7 +48,7 @@ describe('appRequiere', () => {
     expect(fixture.componentInstance.clicks).toBe(0);
     expect(button().disabled).toBeFalse();
     expect(button().getAttribute('aria-disabled')).toBe('true');
-    expect(button().getAttribute('aria-description')).toContain('Te falta el permiso «Consultar una venta»');
+    expect(button().getAttribute('aria-description')).toContain('Te falta el permiso «Consultar ventas»');
   });
 
   it('should release the button with the permission', async () => {

@@ -22,6 +22,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
 import { UiError, longDateTime, toIsoDate } from './venta-utils';
 import { forbiddenText } from '@core/utils/api-error';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 
 const PAGE_SIZE = 20;
 
@@ -43,7 +44,7 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TerceroLabelComponent, 
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule, DatePickerModule,
-    InputTextModule, TagModule, CurrencyPipe, IsoDatePipe, VentaEstadoTagComponent, TerceroPickerComponent,
+    InputTextModule, TagModule, CurrencyPipe, IsoDatePipe, VentaEstadoTagComponent, TerceroPickerComponent, RequiereDirective,
   ],
   template: `
     <div class="page-header">
@@ -52,12 +53,12 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
         <p>{{ ui.SUBTITLE }}</p>
       </div>
       <div class="header-actions">
-        <p-button [label]="pricesLabel" icon="pi pi-tags" severity="secondary" [outlined]="true" (onClick)="prices()" />
-        <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
+        <p-button *appRequiere="'ventas.precio.consultar'" [label]="pricesLabel" icon="pi pi-tags" severity="secondary" [outlined]="true" (onClick)="prices()" />
+        <p-button *appRequiere="'ventas.venta.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
       </div>
     </div>
 
-    @if (!canUse()) {
+    @if (!canCreate()) {
       <div class="note"><p-message severity="info" [text]="ui.READ_ONLY_NOTE" /></div>
     }
 
@@ -230,7 +231,7 @@ export class VentasListPageComponent {
   });
   readonly hasRegisterFilter = computed(() => this.branches().reduce((sum, b) => sum + b.puntosVenta.length, 0) > 1);
 
-  readonly canUse = computed(() => this.session.can('ventas'));
+  readonly canCreate = computed(() => this.session.can('ventas.venta.crear'));
   readonly items = signal<VentaResumen[]>([]);
   readonly total = signal(0);
   readonly first = signal(0);

@@ -351,6 +351,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-money-bill',
         featureKey: 'sales.orders',
         module: 'ventas',
+        requires: 'ventas.venta.consultar',
         keywords: ['venta', 'cliente', 'factura', 'despacho', 'crédito fiscal', 'vender'],
       },
       {
@@ -361,6 +362,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-tags',
         featureKey: 'sales.prices',
         module: 'ventas',
+        requires: 'ventas.precio.consultar',
         keywords: ['precio', 'lista', 'tarifa', 'venta'],
       },
       {
@@ -371,6 +373,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-percentage',
         featureKey: 'sales.promotions',
         module: 'ventas',
+        requires: 'ventas.promocion.consultar',
         keywords: ['promoción', 'promocion', 'descuento', 'combo', 'cupón', 'oferta'],
       },
     ],

@@ -18,7 +18,7 @@ import {
   DIAS_SEMANA, PROMOCIONES_UI, PROMOCION_TIPO_LABELS, TIPO_DOCUMENTO_LABELS, VENTAS_UI,
 } from '@core/constants';
 import { BodegaResponse, Promocion, SimulacionPromocion, TipoDocumentoVenta, TipoPromocion } from '@core/models';
-import { PromocionService, ScopeOptionsService, SessionService, VentaService } from '@core/services';
+import { PromocionService, ScopeOptionsService, VentaService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -28,6 +28,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UiError, serverDetail } from '../ventas/venta-utils';
 import { toPromocionRequest } from './promocion-utils';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const product = (id: number | null = null) => new FormControl<number | null>(id);
 const component = (productoId: number | null = null, cantidad: number | null = 1) => new FormGroup({
@@ -51,6 +52,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
     ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, InputNumberModule, InputTextModule,
     MessageModule, MultiSelectModule, ProgressSpinnerModule, SelectModule, TextareaModule, CurrencyPipe,
     FormFieldComponent, FormSectionComponent, ProductoLabelComponent, ProductoPickerComponent, TerceroPickerComponent,
+    RequiereDeshabilitarDirective,
   ],
   template: `
     <div class="page-header">
@@ -266,7 +268,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
           <div class="preview-actions">
             <p-button type="button" [label]="ui.PREVIEW_ADD" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small" (onClick)="addSample()" />
             <p-button type="button" [label]="ui.PREVIEW_USE" icon="pi pi-copy" severity="secondary" [outlined]="true" size="small" (onClick)="useRuleProducts()" />
-            <p-button type="button" [label]="ui.PREVIEW_RUN" icon="pi pi-calculator" size="small" [loading]="simulating()" (onClick)="simulate()" />
+            <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" type="button" [label]="ui.PREVIEW_RUN" icon="pi pi-calculator" size="small" [loading]="simulating()" (onClick)="simulate()" />
           </div>
           @if (previewError()) { <p-message severity="warn" [text]="previewError()!" role="alert" /> }
           @if (result(); as r) {
@@ -288,7 +290,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
 
         <div class="form-actions form-actions--sticky">
           <p-button [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
-          <p-button type="submit" icon="pi pi-save" [label]="ui.SAVE" [loading]="saving()" [disabled]="!session.isAdmin()" />
+          <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" type="submit" icon="pi pi-save" [label]="ui.SAVE" [loading]="saving()" />
         </div>
       </form>
     }
@@ -313,7 +315,6 @@ export class PromocionFormPageComponent {
   private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
-  readonly session = inject(SessionService);
 
   readonly ui = PROMOCIONES_UI.FORM;
   readonly retry = VENTAS_UI.COMMON.RETRY;
