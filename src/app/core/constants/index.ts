@@ -11,8 +11,8 @@ export {
   type AppNavigationSection,
 } from './navigation.constants';
 export { CATALOGO_UI, PRODUCT_IMAGE_RULES } from './catalogo.constants';
-export { CUENTAS_UI, PAGOS_UI } from './finanzas.constants';
-export { COMPRAS_UI, ORDEN_ESTADO_LABELS, ORDEN_ESTADO_SEVERITY, FACTURA_UI, FACTURA_SEVERITY, TOLERANCIAS_UI } from './compras.constants';
+export { CUENTAS_UI, PAGOS_UI, NOTAS_UI } from './finanzas.constants';
+export { COMPRAS_UI, ORDEN_ESTADO_LABELS, ORDEN_ESTADO_SEVERITY, FACTURA_UI, FACTURA_SEVERITY, TOLERANCIAS_UI, DEVOLUCION_UI } from './compras.constants';
 export { IMPORTACION_UI, IMPORTACION_TIPO_LABELS, IMPORTACION_TIPO_REQUISITOS, IMPORTACION_ESTADO_LABELS, IMPORTACION_ESTADO_SEVERITY, FILA_ESTADO_LABELS, FILA_ESTADO_SEVERITY, TIPO_DATO_LABELS } from './importacion.constants';
 export { APARTADO_ESTADO_LABELS, APARTADO_ESTADO_SEVERITY, VENTAS_UI, VENTA_ESTADO_LABELS, VENTA_ESTADO_SEVERITY, TIPO_DOCUMENTO_LABELS } from './ventas.constants';
 export {
@@ -20,7 +20,7 @@ export {
 } from './facturacion.constants';
 export { DOCUMENT_ID_TYPES, CANCELLATION_TYPES, MH_ENVIRONMENTS } from './facturacion-options.constants';
 export { ADMINISTRACION_UI, ADMIN_MODULES, LOGO_RULES, PASSWORD_RULES } from './administracion.constants';
-export { INVENTARIO_UI } from './inventario.constants';
+export { INVENTARIO_UI, DESPACHO_DEVOLUCION_UI } from './inventario.constants';
 export { CODE_SETTINGS_UI } from './codigos.constants';
 export { ESTRUCTURA_UI, STRUCTURE_TYPE_LABELS, STRUCTURE_TYPE_SEVERITY, SYMBOLOGY_OPTIONS } from './estructura.constants';
 export { SCAN_UI, SCAN_BURST } from './scan.constants';

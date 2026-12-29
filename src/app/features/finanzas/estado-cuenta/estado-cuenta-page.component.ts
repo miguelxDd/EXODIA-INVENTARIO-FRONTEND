@@ -9,12 +9,14 @@ import { TableModule } from 'primeng/table';
 import { PAGOS_UI } from '@core/constants';
 import { EstadoCuentaProveedor } from '@core/models';
 import { CuentaPorPagarService } from '@core/services';
+import { NotasSaldoComponent } from './notas-saldo.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-estado-cuenta-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule],
+  imports: [CurrencyPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule,
+    NotasSaldoComponent],
   template: `
     <div class="page-header">
       <div>
@@ -41,8 +43,12 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
           <tr>
             <td>{{ row.fecha | isoDate }}</td>
             <td>
-              <a [routerLink]="[row.tipo === 'PAGO' ? '/finanzas/pagos' : '/finanzas/cuentas-por-pagar', row.id]">
-                {{ row.tipo === 'PAGO' ? ui.KINDS.PAGO : ui.KINDS.DOCUMENTO }} {{ row.numero }}</a>
+              @if (row.tipo === 'NOTA_CREDITO') {
+                {{ ui.KINDS.NOTA_CREDITO }} {{ row.numero }}
+              } @else {
+                <a [routerLink]="[row.tipo === 'PAGO' ? '/finanzas/pagos' : '/finanzas/cuentas-por-pagar', row.id]">
+                  {{ row.tipo === 'PAGO' ? ui.KINDS.PAGO : ui.KINDS.DOCUMENTO }} {{ row.numero }}</a>
+              }
             </td>
             <td class="num">{{ row.cargo === null || row.cargo === undefined ? '' : (row.cargo | currency: 'USD' : 'symbol' : '1.2-2') }}</td>
             <td class="num">{{ row.abono === null || row.abono === undefined ? '' : (row.abono | currency: 'USD' : 'symbol' : '1.2-2') }}</td>
@@ -50,6 +56,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
           </tr>
         </ng-template>
       </p-table>
+      <app-notas-saldo [supplierId]="supplierId" (applied)="load()" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     }
@@ -59,7 +66,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 export class EstadoCuentaPageComponent {
   private readonly api = inject(CuentaPorPagarService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly supplierId = Number(inject(ActivatedRoute).snapshot.paramMap.get('proveedorId'));
+  readonly supplierId = Number(inject(ActivatedRoute).snapshot.paramMap.get('proveedorId'));
 
   readonly ui = PAGOS_UI;
   readonly statement = signal<EstadoCuentaProveedor | null>(null);

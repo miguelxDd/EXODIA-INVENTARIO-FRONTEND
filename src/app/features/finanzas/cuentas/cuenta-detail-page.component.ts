@@ -10,7 +10,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { CUENTAS_UI, PAGOS_UI } from '@core/constants';
+import { CUENTAS_UI, NOTAS_UI, PAGOS_UI } from '@core/constants';
 import { Cuenta, EstadoPago } from '@core/models';
 import { CuentaPorPagarService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
@@ -42,6 +42,7 @@ export class CuentaDetailPageComponent {
 
   readonly ui = CUENTAS_UI;
   readonly pay = PAGOS_UI;
+  readonly notesUi = NOTAS_UI;
   readonly account = signal<Cuenta | null>(null);
   readonly loading = signal(true);
   readonly acting = signal(false);
@@ -65,6 +66,22 @@ export class CuentaDetailPageComponent {
   }
 
   paymentState(value: unknown): EstadoPago { return value as EstadoPago; }
+
+  revertNote(note: number, application: number): void {
+    this.acting.set(true);
+    this.error.set(null);
+    this.api.revertirNota(note, application).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.acting.set(false);
+        this.toast.add({ severity: 'success', summary: this.notesUi.REVERTED_OK });
+        this.load();
+      },
+      error: () => {
+        this.acting.set(false);
+        this.error.set(this.ui.ACTION_ERROR);
+      },
+    });
+  }
 
   hold(motivo: string): void {
     this.run(this.api.retener(this.id, this.account()!.version, motivo), this.ui.HELD_OK);

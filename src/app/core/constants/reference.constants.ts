@@ -47,6 +47,7 @@ export const REFERENCE_UI = {
     CONVERSION: 'Conversión',
     CAMBIO_UNIDAD: 'Cambio de unidad',
     AJUSTE_COSTO: 'Costo según factura',
+    DEVOLUCION_PROVEEDOR: 'Devolución a proveedor',
   } as Readonly<Record<string, string>>,
   OPEN_DOCUMENT: (text: string) => `Abrir ${text}`,
 } as const;

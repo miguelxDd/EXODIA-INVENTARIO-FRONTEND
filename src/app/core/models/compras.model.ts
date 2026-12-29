@@ -335,3 +335,88 @@ export interface Factura extends Omit<FacturaResumen, 'cuentaPorPagar'> {
     importeFactura: number;
   }[];
 }
+
+export type EstadoDevolucion = 'BORRADOR' | 'APROBADA' | 'DESPACHADA' | 'ACREDITADA' | 'CERRADA_SIN_CREDITO' | 'ANULADA';
+
+export interface DevolucionResumen {
+  id: number;
+  numero: string;
+  ordenId: number;
+  ordenNumero: string;
+  proveedorId: number;
+  bodegaId: number;
+  estado: EstadoDevolucion;
+  porConfirmar: boolean;
+  creditoEsperado?: number | null;
+  creadoEn: string;
+}
+
+export interface NotaCreditoProveedor {
+  id: number;
+  numero: string;
+  numeroDocumento: string;
+  fechaEmision: string;
+  subtotal: number;
+  iva: number;
+  total: number;
+  variacion: number;
+  envio?: EstadoSincronizacion | null;
+  errorEnvio?: string | null;
+}
+
+export interface Devolucion extends DevolucionResumen {
+  recepcionId: number;
+  motivo: string;
+  esperaReposicion: boolean;
+  costoSalida?: number | null;
+  facturaId?: number | null;
+  facturaNumero?: string | null;
+  motivoCierre?: string | null;
+  aprobadaPor?: number | null;
+  despachadaEn?: string | null;
+  creadoPor?: number | null;
+  version: number;
+  lineas: { id: number; productoId: number; cantidad: number; costoSalida?: number | null }[];
+  notaCredito?: NotaCreditoProveedor | null;
+}
+
+export interface Devolvible {
+  recepcionId: number;
+  recibidaEn: string;
+  lineas: { lineaRecepcionId: number; productoId: number; recibida: number; devuelta: number; disponible: number }[];
+}
+
+export interface DevolucionRequest {
+  recepcionId: number;
+  motivo: string;
+  esperaReposicion: boolean;
+  lineas: { lineaRecepcionId: number; cantidad: number }[];
+}
+
+export interface NotaCreditoRequest {
+  dte?: string;
+  numeroDocumento?: string;
+  fechaEmision?: string;
+  iva?: number;
+  total?: number;
+}
+
+export interface DevolucionPorDespachar {
+  id: number;
+  numero: string;
+  ordenNumero: string;
+  proveedorId: number;
+  bodegaId: number;
+  motivo: string;
+  lineas: { productoId: number; cantidad: number }[];
+  contenedores: {
+    contenedorId: number;
+    productoId: number;
+    codigoBarras: string;
+    numeroLote?: string | null;
+    fechaVencimiento?: string | null;
+    ubicacion: string;
+    unidad: string;
+    disponible: number;
+  }[];
+}

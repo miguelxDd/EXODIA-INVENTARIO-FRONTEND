@@ -8,6 +8,12 @@ export default [
     loadComponent: () => import('./recepciones/recepciones-page.component').then(m => m.RecepcionesPageComponent),
   },
   {
+    path: 'devoluciones',
+    title: 'Devoluciones por despachar | Exodia',
+    canMatch: [permissionGuard('inventario.devolucion_proveedor.despachar')],
+    loadComponent: () => import('./devoluciones/despacho-devoluciones-page.component').then(m => m.DespachoDevolucionesPageComponent),
+  },
+  {
     path: 'transferencias',
     canMatch: [permissionGuard('inventario.transferencia.consultar')],
     loadComponent: () => import('./transferencias/transferencias-page.component').then(m => m.TransferenciasPageComponent),

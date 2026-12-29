@@ -63,9 +63,13 @@ export const API = {
   ORDENES_COMPRA: '/api/v1/ordenes-compra',
   POLITICA_COMPRAS: '/api/v1/politica-compras',
   FACTURAS_PROVEEDOR: '/api/v1/facturas-proveedor',
+  DEVOLUCIONES_PROVEEDOR: '/api/v1/devoluciones-proveedor',
+  // Misma ruta en Inventario: el proxy la separa de la de Compras.
+  DESPACHO_DEVOLUCIONES: '/api/v1/inventario/devoluciones-proveedor',
 
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
   PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
+  NOTAS_CREDITO_PROVEEDOR: '/api/v1/notas-credito',
 
   VENTAS: '/api/v1/ventas',
 

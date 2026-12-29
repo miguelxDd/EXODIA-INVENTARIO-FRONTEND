@@ -34,6 +34,9 @@ export interface Cuenta extends Omit<CuentaResumen, 'bloqueo'> {
   retenidoMotivo?: string | null;
   retenidoPor?: number | null;
   motivoAnulacion?: string | null;
+  retenido?: number;
+  notas?: { aplicacionId: number; notaId: number; referencia: string; numeroDocumento: string; importe: number;
+    automatica: boolean; revertida: boolean }[];
   version: number;
   cuotas: { numero: number; vencimiento: string; importe: number }[];
   pagos: { pagoId: number; numero: string; fecha: string; importe: number; estado: EstadoPago }[];
@@ -101,7 +104,7 @@ export interface EstadoCuentaProveedor {
   saldo: number;
   movimientos: {
     fecha: string;
-    tipo: 'DOCUMENTO' | 'PAGO';
+    tipo: 'DOCUMENTO' | 'PAGO' | 'NOTA_CREDITO';
     id: number;
     numero: string;
     cargo?: number | null;
@@ -112,4 +115,14 @@ export interface EstadoCuentaProveedor {
 
 export interface PoliticaPago {
   separarRegistroYPago: boolean;
+}
+
+export interface NotaCreditoSaldo {
+  id: number;
+  referencia: string;
+  proveedorId: number;
+  numeroDocumento: string;
+  fechaEmision: string;
+  total: number;
+  saldo: number;
 }

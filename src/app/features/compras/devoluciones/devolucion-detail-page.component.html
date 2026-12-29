@@ -1,0 +1,100 @@
+<p-toast />
+<div class="page-header">
+  <div>
+    <h1>{{ ui.FIELDS.NUMBER }} {{ item()?.numero }}
+      @if (item(); as d) { <p-tag [value]="ui.STATES[d.estado]" [severity]="ui.SEVERITY[d.estado]" /> }
+    </h1>
+  </div>
+  <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/devoluciones" />
+</div>
+
+@if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
+
+@if (loading() && !item()) {
+  <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+} @else if (item(); as d) {
+  <div class="stack">
+    <div class="buttons">
+      @if (d.estado === 'BORRADOR' && !own()) {
+        <p-button *appRequiere="'compras.devolucion.aprobar'" [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()"
+          (onClick)="approve()" />
+      }
+      @if (expectsNote()) {
+        <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.NOTE.REGISTER" icon="pi pi-file-plus"
+          (onClick)="noteVisible.set(true)" />
+        <p-button *appRequiere="'compras.devolucion.aprobar'" [label]="ui.CLOSE" icon="pi pi-lock" severity="secondary"
+          (onClick)="closeVisible.set(true)" />
+      }
+      @if (d.estado === 'ACREDITADA') {
+        <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.NOTE.VOID" icon="pi pi-times" severity="danger"
+          [outlined]="true" (onClick)="noteVoidVisible.set(true)" />
+      }
+      @if (canVoid()) {
+        <p-button *appRequiere="'compras.devolucion.aprobar'" [label]="ui.VOID" icon="pi pi-times" severity="danger"
+          [outlined]="true" (onClick)="voidVisible.set(true)" />
+      }
+    </div>
+    @if (d.estado === 'BORRADOR' && own()) {
+      <p-message *appRequiere="'compras.devolucion.aprobar'" severity="info" [text]="ui.OWN" />
+    }
+    @if (d.porConfirmar) { <p-message severity="warn" [text]="ui.PENDING" /> }
+
+    <dl class="facts">
+      <div><dt>{{ ui.FIELDS.SUPPLIER }}</dt><dd><app-tercero-label [id]="d.proveedorId" /></dd></div>
+      <div><dt>{{ ui.FIELDS.ORDER }}</dt><dd><a [routerLink]="['/compras/ordenes', d.ordenId]">{{ d.ordenNumero }}</a></dd></div>
+      <div><dt>{{ ui.FIELDS.WAREHOUSE }}</dt><dd><app-bodega-label [id]="d.bodegaId" /></dd></div>
+      <div><dt>{{ ui.FIELDS.REASON }}</dt><dd>{{ d.motivo }}</dd></div>
+      <div><dt>{{ ui.FIELDS.REPLACEMENT }}</dt><dd>{{ d.esperaReposicion ? ui.YES : ui.NO }}</dd></div>
+      @if (d.costoSalida !== null && d.costoSalida !== undefined) {
+        <div><dt>{{ ui.FIELDS.COST }}</dt><dd>{{ d.costoSalida | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+      }
+      @if (d.creditoEsperado) { <div><dt>{{ ui.FIELDS.CREDIT }}</dt><dd>{{ d.creditoEsperado | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+      @if (d.facturaId) {
+        <div><dt>{{ ui.FIELDS.INVOICE }}</dt><dd><a [routerLink]="['/compras/facturas', d.facturaId]">{{ d.facturaNumero }}</a></dd></div>
+      }
+      <div><dt>{{ ui.FIELDS.CREATED_BY }}</dt><dd><app-usuario-nombre [id]="d.creadoPor" /></dd></div>
+      @if (d.aprobadaPor) { <div><dt>{{ ui.FIELDS.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="d.aprobadaPor" /></dd></div> }
+      @if (d.motivoCierre) { <div><dt>{{ ui.FIELDS.CLOSE_REASON }}</dt><dd>{{ d.motivoCierre }}</dd></div> }
+    </dl>
+
+    <p-table [value]="d.lineas" styleClass="p-datatable-sm" [scrollable]="true">
+      <ng-template #header>
+        <tr><th>{{ ui.FIELDS.PRODUCT }}</th><th class="num">{{ ui.FIELDS.QUANTITY }}</th><th class="num">{{ ui.FIELDS.LINE_COST }}</th></tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td><app-producto-label [id]="row.productoId" /></td>
+          <td class="num">{{ row.cantidad | number: '1.0-6' }} {{ units.baseName(row.productoId) }}</td>
+          <td class="num">{{ row.costoSalida === null || row.costoSalida === undefined ? common.NO_VALUE : (row.costoSalida | currency: 'USD' : 'symbol' : '1.2-2') }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    @if (d.notaCredito; as note) {
+      <section aria-labelledby="dev-nota">
+        <h2 id="dev-nota">{{ ui.NOTE.TITLE }}</h2>
+        @if (note.envio === 'FALLIDA' || note.envio === 'PENDIENTE') {
+          <p-message [severity]="note.envio === 'FALLIDA' ? 'error' : 'warn'"
+            [text]="note.envio === 'FALLIDA' ? ui.NOTE.SEND_FAILED(note.errorEnvio ?? '') : ui.NOTE.SEND_PENDING" />
+        }
+        <dl class="facts">
+          <div><dt>{{ ui.NOTE.NUMBER }}</dt><dd>{{ note.numero }}</dd></div>
+          <div><dt>{{ ui.NOTE.DOCUMENT }}</dt><dd>{{ note.numeroDocumento }}</dd></div>
+          <div><dt>{{ ui.NOTE.DATE }}</dt><dd>{{ note.fechaEmision | isoDate }}</dd></div>
+          <div><dt>{{ ui.NOTE.SUBTOTAL }}</dt><dd>{{ note.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+          <div><dt>{{ ui.NOTE.VAT }}</dt><dd>{{ note.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+          <div><dt>{{ ui.NOTE.TOTAL }}</dt><dd><strong>{{ note.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+          <div><dt>{{ ui.NOTE.VARIANCE }}</dt><dd>{{ note.variacion | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+        </dl>
+      </section>
+    }
+  </div>
+
+  <app-nota-credito-dialog [(visible)]="noteVisible" [busy]="acting()" [error]="noteError()" (save)="registerNote($event)" />
+  <app-motivo-dialog [(visible)]="voidVisible" [heading]="ui.VOID_TITLE(d.numero)" [help]="ui.VOID_MESSAGE"
+    [confirmLabel]="ui.VOID" [busy]="acting()" (confirmed)="voidReturn($event)" />
+  <app-motivo-dialog [(visible)]="closeVisible" [heading]="ui.CLOSE_TITLE(d.numero)" [help]="ui.CLOSE_MESSAGE"
+    [confirmLabel]="ui.CLOSE" [busy]="acting()" (confirmed)="closeReturn($event)" />
+  <app-motivo-dialog [(visible)]="noteVoidVisible" [heading]="ui.NOTE.VOID_TITLE(d.notaCredito?.numero ?? '')"
+    [help]="ui.NOTE.VOID_MESSAGE" [confirmLabel]="ui.NOTE.VOID" [busy]="acting()" (confirmed)="voidNote($event)" />
+}

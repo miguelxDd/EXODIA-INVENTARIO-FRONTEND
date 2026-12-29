@@ -72,5 +72,26 @@ export default [
     canMatch: [permissionGuard('compras.factura.consultar')],
     loadComponent: () => import('./facturas/factura-detail-page.component').then(m => m.FacturaDetailPageComponent),
   },
+  {
+    path: 'devoluciones',
+    title: 'Devoluciones a proveedores | Exodia',
+    data: { navId: 'purchasing-returns' },
+    canMatch: [permissionGuard('compras.devolucion.consultar')],
+    loadComponent: () => import('./devoluciones/devoluciones-page.component').then(m => m.DevolucionesPageComponent),
+  },
+  {
+    path: 'devoluciones/nueva',
+    title: 'Devolver al proveedor | Exodia',
+    data: { navId: 'purchasing-returns' },
+    canMatch: [permissionGuard('compras.devolucion.crear')],
+    loadComponent: () => import('./devoluciones/devolucion-form-page.component').then(m => m.DevolucionFormPageComponent),
+  },
+  {
+    path: 'devoluciones/:id',
+    title: 'Devolución a proveedor | Exodia',
+    data: { navId: 'purchasing-returns' },
+    canMatch: [permissionGuard('compras.devolucion.consultar')],
+    loadComponent: () => import('./devoluciones/devolucion-detail-page.component').then(m => m.DevolucionDetailPageComponent),
+  },
   { path: '', redirectTo: 'ordenes', pathMatch: 'full' as const },
 ] satisfies Routes;

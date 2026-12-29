@@ -62,6 +62,7 @@
       @if (c.retencionIva) { <div><dt>{{ ui.FIELDS.VAT_WITHHELD }}</dt><dd>{{ c.retencionIva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
       @if (c.retencionRenta) { <div><dt>{{ ui.FIELDS.INCOME_WITHHELD }}</dt><dd>{{ c.retencionRenta | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
       @if (c.aplicado) { <div><dt>{{ ui.FIELDS.APPLIED }}</dt><dd>{{ c.aplicado | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+      @if (c.retenido) { <div><dt>{{ notesUi.RETAINED }}</dt><dd>{{ c.retenido | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
       <div><dt>{{ ui.FIELDS.BALANCE }}</dt><dd><strong>{{ c.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
       @if (c.retenidoPor) { <div><dt>{{ ui.FIELDS.HELD_BY }}</dt><dd><app-usuario-nombre [id]="c.retenidoPor" /></dd></div> }
       @if (c.motivoAnulacion) { <div><dt>{{ ui.FIELDS.VOID_REASON }}</dt><dd>{{ c.motivoAnulacion }}</dd></div> }
@@ -81,6 +82,36 @@
         </ng-template>
       </p-table>
     </section>
+
+    @if (c.notas?.length) {
+      <section aria-labelledby="cxp-notes">
+        <h2 id="cxp-notes">{{ notesUi.SECTION }}</h2>
+        <p-table [value]="c.notas!" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ notesUi.NUMBER }}</th><th>{{ notesUi.DOCUMENT }}</th><th class="num">{{ pay.AMOUNT }}</th>
+              <th>{{ notesUi.STATE }}</th><th></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.referencia }}</td>
+              <td>{{ row.numeroDocumento }}</td>
+              <td class="num">{{ row.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ row.revertida ? notesUi.REVERTED : notesUi.ACTIVE }}</td>
+              <td>
+                @if (!row.revertida && !row.automatica) {
+                  <p-button *appRequiere="'finanzas.pago.revertir'" [label]="notesUi.REVERT" severity="secondary" size="small"
+                    [loading]="acting()" (onClick)="revertNote(row.notaId, row.aplicacionId)" />
+                } @else if (!row.revertida) {
+                  <small>{{ notesUi.AUTOMATIC }}</small>
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+    }
 
     @if (c.pagos.length) {
       <section aria-labelledby="cxp-paid">
