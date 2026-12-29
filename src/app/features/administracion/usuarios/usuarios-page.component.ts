@@ -1,6 +1,6 @@
 import { DOCUMENT, DatePipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal, Injector } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, Signal, computed, inject, signal, Injector } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -16,6 +16,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
+import { map, of, startWith, switchMap } from 'rxjs';
 import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES, ROLES_UI, USER_SECURITY_UI } from '@core/constants';
 import type { InvitacionResponse, Rol, UsuarioResponse } from '@core/models';
 import { BodegaService, EstructuraEmpresaService, RolService, SessionService, UsuarioService } from '@core/services';
@@ -26,6 +27,7 @@ import { loadScopeStructure, type ScopeStructure } from '../alcance/scope-struct
 import { scopeSummary } from '../alcance/scope-summary';
 import { adminErrorMessage } from '../admin-errors';
 import { roleErrorMessage } from '../roles/role-errors';
+import { AccessPreviewComponent } from './access-preview.component';
 import { RolePickerComponent, type RoleOption } from './role-picker.component';
 import { UserSecurityDialogComponent } from './user-security-dialog.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
@@ -63,7 +65,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   selector: 'app-usuarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [DatePipe, NgTemplateOutlet, RolePickerComponent, SelectModule, TooltipModule, FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
+  imports: [DatePipe, NgTemplateOutlet, AccessPreviewComponent, RolePickerComponent, SelectModule, TooltipModule, FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
     ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, UserSecurityDialogComponent,
   ],
@@ -130,12 +132,10 @@ export class UsuariosPageComponent implements OnInit {
   });
 
   // Choosing roles takes the same permissions as assigning them later.
-  private readonly companyRoles = signal<Rol[]>([]);
+  readonly companyRoles = signal<Rol[]>([]);
   readonly rolesFailed = signal(false);
   readonly canPickRoles = computed(() => this.session.can('accesos.rol.consultar')
     && this.session.can('accesos.usuario.asignar_permisos'));
-  readonly usesRoles = computed(() => this.canPickRoles() && this.companyRoles()
-    .some(r => r.activo && (r.tipo === 'PROPIO' || r.tipo === 'PLANTILLA' && r.usuarios > 0)));
   readonly roleChoices = computed(() => this.choices(r => r.tipo !== 'HEREDADO'));
   // The per module grants of an invitation, which has no `modulos` field.
   readonly moduleRoleChoices = computed(() => this.choices(r => r.tipo === 'HEREDADO'
@@ -175,6 +175,11 @@ export class UsuariosPageComponent implements OnInit {
     roles: new FormControl<number[]>([], nonNull),
   });
 
+  readonly createRoles = toSignal(this.createForm.controls.roles.valueChanges, { initialValue: [] as number[] });
+  readonly createModules = toSignal(this.createForm.controls.modulos.valueChanges, { initialValue: [] as string[] });
+  readonly createAdmin = toSignal(this.createForm.controls.administrador.valueChanges, { initialValue: false });
+  readonly createReach = this.reach(this.createScope);
+
   // Invite dialog
   readonly inviteVisible = signal(false);
   readonly inviting = signal(false);
@@ -184,6 +189,10 @@ export class UsuariosPageComponent implements OnInit {
   readonly inviteEmail = new FormControl('', { ...nonNull, validators: [Validators.maxLength(254), trimmedPattern(EMAIL)] });
   readonly inviteRoles = new FormControl<number[]>([], nonNull);
   readonly inviteModuleRoles = new FormControl<number[]>([], nonNull);
+  private readonly inviteRoleValue = toSignal(this.inviteRoles.valueChanges, { initialValue: [] as number[] });
+  private readonly inviteModuleValue = toSignal(this.inviteModuleRoles.valueChanges, { initialValue: [] as number[] });
+  readonly inviteChosen = computed(() => [...this.inviteRoleValue(), ...this.inviteModuleValue()]);
+  readonly inviteReach = this.reach(this.inviteScope);
   readonly sentTo = signal('');
   readonly inviteLink = computed(() => {
     const invitation = this.invitation();
@@ -262,6 +271,15 @@ export class UsuariosPageComponent implements OnInit {
   private newScope(opening: number): ScopeForm | null {
     const structure = this.structure();
     return opening && structure ? buildScopeForm(structure) : null;
+  }
+
+  /** The scope being edited in a dialog, in words, as it changes. */
+  private reach(form: Signal<ScopeForm | null>) {
+    const value = toSignal(toObservable(form).pipe(
+      switchMap(f => f ? f.valueChanges.pipe(startWith(null), map(() => f)) : of(null)),
+      map(f => this.chosenScope(f)),
+    ));
+    return computed(() => ({ restricted: !!value(), lines: scopeSummary(value(), this.structure()) }));
   }
 
   // undefined keeps the default of the server: every branch.

@@ -1,0 +1,57 @@
+<section class="preview" [attr.aria-labelledby]="headingId()">
+  <h3 [id]="headingId()">{{ ui.TITLE }}</h3>
+  @if (!ids().length) {
+    <p class="field-hint" role="status">{{ ui.NONE }}</p>
+  } @else if (failed()) {
+    <div role="alert">
+      <p-message severity="error" [text]="ui.ERROR" />
+      <p-button type="button" [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="retry()" />
+    </div>
+  } @else if (!ready()) {
+    <div class="pending" role="status">
+      <p-progressSpinner strokeWidth="4" [ariaLabel]="ui.LOADING" />
+      <span class="field-hint">{{ ui.LOADING }}</span>
+    </div>
+  } @else {
+    @if (picked().length) {
+      <ul class="picked">
+        @for (role of picked(); track role.id) {
+          <li><strong>{{ role.nombre }}</strong> @if (role.descripcion) { <span class="field-hint">{{ role.descripcion }}</span> }</li>
+        }
+      </ul>
+    }
+    <p role="status">{{ groups().length ? total() : ui.NOTHING }}</p>
+    @if (notGrantable()) { <p-message severity="warn" [text]="notGrantable()" /> }
+    @if (risky().length) {
+      <details class="risk" [open]="riskyOpen()">
+        <summary><p-tag severity="danger" [value]="ui.HIGH_RISK" /> {{ ui.ACTIONS(risky().length) }}</summary>
+        <ul>
+          @for (item of risky(); track item.code) { <li>{{ item.label }}</li> }
+        </ul>
+      </details>
+    }
+    <div class="scope">
+      <span class="field-label">{{ ui.SCOPE }}</span>
+      @for (line of scopeLines(); track $index) { <span>{{ line }}</span> }
+      @if (limited()) { <span class="field-hint">{{ ui.LIMITED(limited()) }}</span> }
+    </div>
+    @for (group of groups(); track group.service) {
+      <details class="group">
+        <summary>
+          {{ group.service }} <span class="field-hint">{{ ui.ACTIONS(group.actions.length) }}</span>
+          @if (group.high) { <p-tag severity="danger" [value]="ui.HIGH_COUNT(group.high)" /> }
+        </summary>
+        <ul>
+          @for (action of group.actions; track action.code) {
+            <li>
+              {{ action.name }}
+              @if (action.high) { <p-tag severity="danger" [value]="ui.HIGH_RISK" /> }
+              @if (restricted() && action.scope !== 'NINGUNO') { <p-tag severity="secondary" [value]="ui.BY_SCOPE[action.scope] ?? ui.SCOPED" /> }
+            </li>
+          }
+        </ul>
+      </details>
+    }
+    @if (withoutDetail()) { <p class="field-hint">{{ withoutDetail() }}</p> }
+  }
+</section>

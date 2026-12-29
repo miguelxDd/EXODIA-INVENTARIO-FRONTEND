@@ -1,0 +1,12 @@
+.preview { display: grid; gap: 0.75rem; min-width: 0; padding: 0.875rem 1rem; border: 1px solid var(--p-content-border-color); border-radius: 0.5rem; }
+h3 { margin: 0; font-size: 1rem; }
+p { margin: 0; }
+.pending { display: flex; align-items: center; gap: 0.5rem; }
+.pending p-progressspinner { width: 1.5rem; height: 1.5rem; }
+ul { display: grid; gap: 0.35rem; margin: 0.5rem 0 0; padding-left: 1.25rem; }
+.picked { margin: 0; }
+li { min-width: 0; overflow-wrap: anywhere; }
+summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+summary .field-hint { font-weight: 400; }
+.group { border-top: 1px solid var(--p-content-border-color); padding-top: 0.5rem; }
+.scope { display: grid; gap: 0.15rem; overflow-wrap: anywhere; }

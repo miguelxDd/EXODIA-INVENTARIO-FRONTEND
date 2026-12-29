@@ -319,11 +319,31 @@ export const ADMINISTRACION_UI = {
       SECTION: 'Roles',
       LABEL: 'Roles de la persona',
       PICK: 'Elige uno o varios roles',
-      HELP: 'Qué podrá hacer. Solo puedes dar roles cuyas acciones tú también tienes.',
+      HELP: 'Basta con un rol, por ejemplo Vendedor o Bodeguero. Solo puedes dar roles cuyas acciones tú también tienes.',
       HELP_INVITE: 'Se aplican cuando la persona acepte la invitación.',
       LOAD_ERROR: 'No se pudieron cargar los roles.',
       ADVANCED: 'Opciones avanzadas: permisos por módulo',
       MODULE_ROLES: 'Permisos por módulo',
+    },
+    ACCESS: {
+      TITLE: 'Lo que podrá hacer',
+      NONE: 'Aún no elegiste ningún rol: sin rol, la cuenta no podrá hacer nada en la empresa.',
+      NOTHING: 'Con esta selección no podrá hacer nada en la empresa.',
+      LOADING: 'Calculando lo que podrá hacer…',
+      ERROR: 'No se pudo calcular lo que podrá hacer. Reintenta antes de continuar.',
+      TOTAL: (actions: number, areas: number) =>
+        `${actions} ${actions === 1 ? 'acción' : 'acciones'} en ${areas} ${areas === 1 ? 'área' : 'áreas'}. Abre cada una para ver el detalle.`,
+      ACTIONS: (count: number) => `${count} ${count === 1 ? 'acción' : 'acciones'}`,
+      HIGH_RISK: 'Riesgo alto',
+      HIGH_COUNT: (count: number) => `${count} de riesgo alto`,
+      SCOPE: 'Alcance',
+      LIMITED: (count: number) =>
+        `${count === 1 ? '1 acción solo vale' : `${count} acciones solo valen`} dentro de ese alcance.`,
+      SCOPED: 'Según el alcance',
+      BY_SCOPE: { SUCURSAL: 'Según sucursal', BODEGA: 'Según bodega', PUNTO_VENTA: 'Según caja' } as Readonly<Record<string, string | undefined>>,
+      NOT_GRANTABLE: (names: string) => `No podrás guardar: incluye acciones que tú no tienes (${names}).`,
+      WITHOUT_DETAIL: (count: number) =>
+        count === 1 ? 'Uno de los módulos marcados no muestra aquí sus acciones.' : `${count} módulos marcados no muestran aquí sus acciones.`,
     },
     PERMISSIONS: {
       MODULES: 'Módulos',

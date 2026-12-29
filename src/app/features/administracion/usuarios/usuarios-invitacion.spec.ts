@@ -29,9 +29,9 @@ describe('UsuariosPageComponent invitations', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: RolService, useValue: { list: () => of(roles) } },
+        { provide: RolService, useValue: { list: () => of(roles), catalog: () => of([]), one: (id: number) => of({ id, permisos: [] }) } },
         { provide: UsuarioService, useValue: service },
-        { provide: SessionService, useValue: { username: () => 'admin', canAny: () => true, can: () => permitted, isAdmin: () => true, companyName: () => 'Demo' } },
+        { provide: SessionService, useValue: { username: () => 'admin', actions: () => new Set<string>(), canAny: () => true, can: () => permitted, isAdmin: () => true, companyName: () => 'Demo' } },
       ],
     });
     const fixture = TestBed.createComponent(UsuariosPageComponent);
@@ -77,7 +77,6 @@ describe('UsuariosPageComponent invitations', () => {
       role(20, 'HEREDADO', 'heredado_ventas_admin', { asignable: false }),
     ];
     const component = create();
-    expect(component.usesRoles()).toBeTrue();
     expect(component.roleChoices().map(o => o.value)).toEqual([4, 2]);
     expect(component.moduleRoleChoices().map(o => o.value)).toEqual([19]);
     component.inviteRoles.setValue([4]);
@@ -86,9 +85,13 @@ describe('UsuariosPageComponent invitations', () => {
     expect(service.invite).toHaveBeenCalledOnceWith('ana', '', undefined, [4, 19]);
   });
 
-  it('should keep the modules first while the company does not use roles', () => {
-    roles = [role(2, 'PLANTILLA', 'Vendedor'), role(19, 'HEREDADO', 'heredado_ventas', { usuarios: 3 })];
-    expect(create().usesRoles()).toBeFalse();
+  it('should show the module permissions as an advanced option of the roles', async () => {
+    roles = [role(2, 'PLANTILLA', 'Vendedor')];
+    const component = create();
+    component.openCreate();
+    await component.render();
+    expect(document.querySelector('details.advanced summary')?.textContent).toContain('Opciones avanzadas');
+    expect(document.body.textContent).toContain('Aún no elegiste ningún rol');
   });
 
   it('should create a user with the chosen roles and without the field when there are none', () => {
