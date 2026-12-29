@@ -10,9 +10,10 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
+import { TabsModule } from 'primeng/tabs';
 import { TagModule } from 'primeng/tag';
 import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
-import { ADMINISTRACION_UI } from '@core/constants';
+import { ADMINISTRACION_UI, ROLES_UI } from '@core/constants';
 import type {
   AuditoriaAccesoResponse, AuditoriaFiltros, ResultadoAuditoria, TipoAuditoria,
 } from '@core/models';
@@ -20,6 +21,7 @@ import { AuditoriaAccesoService, UsuarioService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
 import { allMembers } from '../all-members';
 import { browserSummary, dayKey } from './auditoria-utils';
+import { CambiosTabComponent } from './cambios-tab.component';
 
 const PAGE_SIZE = 20;
 const UI = ADMINISTRACION_UI.AUDIT;
@@ -62,7 +64,7 @@ function options<T extends string>(labels: Record<T, string>): { value: T; label
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe, NgTemplateOutlet, ReactiveFormsModule, ButtonModule, DatePickerModule, MessageModule, PaginatorModule,
-    ProgressSpinnerModule, SelectModule, TableModule, TagModule,
+    ProgressSpinnerModule, SelectModule, TableModule, TabsModule, TagModule, CambiosTabComponent,
   ],
   templateUrl: './auditoria-page.component.html',
   styleUrl: './auditoria-page.component.scss',
@@ -73,6 +75,8 @@ export class AuditoriaPageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ui = UI;
+  readonly tabs = ROLES_UI.AUDIT;
+  readonly tab = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('pestana') === 'cambios' ? 'cambios' : 'accesos');
   readonly common = ADMINISTRACION_UI.COMMON;
   readonly pageSize = PAGE_SIZE;
   readonly typeOptions = options<TipoAuditoria>(UI.TYPES);
@@ -138,6 +142,10 @@ export class AuditoriaPageComponent {
         this.usersLoading.set(false);
       },
     });
+  }
+
+  select(value: unknown): void {
+    this.tab.set(value === 'cambios' ? 'cambios' : 'accesos');
   }
 
   load(): void {

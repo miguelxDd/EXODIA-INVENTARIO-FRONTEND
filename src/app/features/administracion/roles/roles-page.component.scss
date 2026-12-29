@@ -1,0 +1,11 @@
+.search { width: min(24rem, 100%); }
+.inactive { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; cursor: pointer; }
+.inactive input { width: 1.05rem; height: 1.05rem; accent-color: var(--p-primary-color); }
+.retry { display: inline-block; margin-top: 0.75rem; }
+.group { margin-bottom: 2rem; min-width: 0; }
+.group h2 { margin: 0; font-size: 1.1rem; }
+.group > .field-hint { margin: 0.25rem 0 0.75rem; }
+.name { min-width: 14rem; overflow-wrap: anywhere; }
+.name a { font-weight: 600; color: var(--p-primary-color); text-decoration: none; }
+.name a:hover, .name a:focus-visible { text-decoration: underline; }
+.in-use { max-width: 12rem; text-align: right; margin-left: auto; }

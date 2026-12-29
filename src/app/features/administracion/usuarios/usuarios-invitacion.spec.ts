@@ -61,6 +61,6 @@ describe('UsuariosPageComponent invitations', () => {
     const component = create([{ usuarioId: 2, empresaId: 7, usuario: 'ana', activo: true, administrador: false, modulos: [] }]);
     await component.render();
     const names = Array.from(document.querySelectorAll('.row-actions button'), b => b.getAttribute('aria-label'));
-    expect(names).toEqual(['Ver actividad: ana', 'Permisos: ana', 'Alcance: ana', 'Desactivar: ana', 'Sesiones y contraseña: ana', 'Cerrar sesiones: ana']);
+    expect(names).toEqual(['Ver actividad: ana', 'Detalle y roles: ana', 'Alcance: ana', 'Desactivar: ana', 'Sesiones y contraseña: ana', 'Cerrar sesiones: ana']);
   });
 });

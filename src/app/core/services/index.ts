@@ -31,6 +31,7 @@ export { PlataformaService } from './plataforma.service';
 export { RegionalService } from './regional.service';
 export { BrandingService } from './branding.service';
 export { UsuarioService } from './usuario.service';
+export { RolService } from './rol.service';
 export { AuditoriaAccesoService } from './auditoria-acceso.service';
 export { DteService, type DteFilters } from './dte.service';
 export { EmisorService } from './emisor.service';

@@ -1,0 +1,10 @@
+:host { display: block; min-width: 0; }
+.back { display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem; color: var(--p-primary-color); text-decoration: none; }
+.back:hover, .back:focus-visible { text-decoration: underline; }
+h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+section .field-hint { margin-top: 0; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.retry { display: inline-block; margin-top: 0.75rem; }
+.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
+.check input { width: 1.05rem; height: 1.05rem; flex: none; accent-color: var(--p-primary-color); }
+h1 { overflow-wrap: anywhere; }

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import type {
-  Alcance, CambiarAlcanceRequest, CrearUsuarioRequest, InvitacionResponse, PermisosRequest, UsuarioResponse,
+  Alcance, CambiarAlcanceRequest, CrearUsuarioRequest, InvitacionResponse, UsuarioResponse,
 } from '@core/models';
 import type { EnlaceRestablecimientoResponse, SesionAbiertaResponse } from '@core/models/cuenta.model';
 import { BaseApiService } from './base-api.service';
@@ -22,8 +22,8 @@ export class UsuarioService extends BaseApiService {
     return this.post<UsuarioResponse>(`${ACCESS_PATH}/usuarios`, request);
   }
 
-  changePermissions(id: number, request: PermisosRequest): Observable<UsuarioResponse> {
-    return this.put<UsuarioResponse>(`${ACCESS_PATH}/usuarios/${id}/permisos`, request);
+  one(id: number): Observable<UsuarioResponse> {
+    return this.get<UsuarioResponse>(`${ACCESS_PATH}/usuarios/${id}`);
   }
 
   changeScope(id: number, request: CambiarAlcanceRequest): Observable<UsuarioResponse> {

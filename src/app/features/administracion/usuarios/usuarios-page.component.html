@@ -15,6 +15,10 @@
 <div class="page-toolbar">
   <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [ariaLabel]="ui.SEARCH"
     [value]="search()" (input)="onSearch($event)" />
+  <p-select class="filter" [formControl]="roleFilter" [options]="roleOptions()" optionLabel="label" optionValue="value"
+    [ariaLabel]="rolesUi.FILTER_ROLE" [placeholder]="rolesUi.FILTER_ROLE_ALL" [filter]="true" filterBy="label" [showClear]="true" appendTo="body" />
+  <p-select class="filter" [formControl]="stateFilter" [options]="stateOptions" optionLabel="label" optionValue="value"
+    [ariaLabel]="rolesUi.FILTER_STATE" [placeholder]="rolesUi.FILTER_STATE_ALL" [showClear]="true" appendTo="body" />
 </div>
 
 @if (loading()) {
@@ -27,28 +31,34 @@
     <ng-template #header>
       <tr>
         <th>{{ ui.COLUMNS.user }}</th>
-        <th>{{ ui.COLUMNS.role }}</th>
-        <th>{{ ui.COLUMNS.modules }}</th>
+        <th>{{ rolesUi.ROLES }}</th>
         <th>{{ scopeUi.COLUMN }}</th>
+        <th>{{ rolesUi.MFA }}</th>
+        <th>{{ rolesUi.LAST_SESSION }}</th>
         <th>{{ ui.COLUMNS.status }}</th>
         <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ ui.COLUMNS.actions }}</span></th>
       </tr>
     </ng-template>
     <ng-template #body let-u>
       <tr>
-        <td>
-          <strong>{{ u.usuario }}</strong>
+        <td class="who">
+          <a [routerLink]="['/administracion/usuarios', u.usuarioId]"><strong>{{ u.usuario }}</strong></a>
           @if (u.self) { <p-tag class="self-tag" [value]="ui.SELF" severity="info" /> }
-        </td>
-        <td>{{ u.administrador ? ui.ADMIN : ui.ROLE_USER }}</td>
-        <td>
-          @if (u.moduleLabels.length) {
-            <span class="chips">
-              @for (label of u.moduleLabels; track label) { <p-tag [value]="label" severity="secondary" /> }
-            </span>
-          } @else {
-            <span class="muted">{{ ui.NO_MODULES }}</span>
+          @if (u.nombre) { <span class="scope-line">{{ u.nombre }}</span> }
+          @if (u.correo) {
+            <span class="scope-line muted">{{ u.correo }}</span>
+            @if (!u.correoVerificado) { <p-tag [value]="userUi.UNVERIFIED" severity="warn" /> }
           }
+        </td>
+        <td class="roles-cell">
+          <span class="chips">
+            @if (u.administrador) { <p-tag [value]="ui.ADMIN" severity="info" /> }
+            @for (role of u.roles; track role.id) {
+              <p-tag [value]="role.nombre" severity="secondary" />
+            } @empty {
+              <span class="muted">{{ userUi.NO_ROLES }}</span>
+            }
+          </span>
         </td>
         <td class="scope-cell">
           @if (u.restricted) {
@@ -57,15 +67,16 @@
             <p-tag [value]="scopeUi.SUMMARY_ALL" severity="secondary" />
           }
         </td>
+        <td><p-tag [value]="u.mfaActivo ? userUi.MFA_ON : userUi.MFA_OFF" [severity]="u.mfaActivo ? 'success' : 'secondary'" /></td>
+        <td class="nowrap">{{ u.ultimaSesionEn ? (u.ultimaSesionEn | date: 'dd/MM/yyyy HH:mm') : userUi.NEVER }}</td>
         <td><p-tag [value]="u.activo ? ui.ACTIVE : ui.SUSPENDED" [severity]="u.activo ? 'success' : 'warn'" /></td>
         <td pFrozenColumn alignFrozen="right" [frozen]="true" class="actions-col">
           <div class="row-actions">
             <p-button icon="pi pi-history" [text]="true" [rounded]="true" severity="secondary"
               appRequiereDeshabilitar="accesos.auditoria.consultar" [requiereAyuda]="ui.ACTIONS.ACTIVITY" [ariaLabel]="ui.ACTIONS.ACTIVITY + ': ' + u.usuario"
               routerLink="/administracion/auditoria" [queryParams]="{ usuarioId: u.usuarioId }" />
-            <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary"
-              appRequiereDeshabilitar="accesos.usuario.asignar_permisos" [requiereAyuda]="ui.ACTIONS.PERMISSIONS" [ariaLabel]="ui.ACTIONS.PERMISSIONS + ': ' + u.usuario"
-              [disabled]="busyId() === u.usuarioId" (onClick)="openPermissions(u)" />
+            <p-button icon="pi pi-id-card" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="rolesUi.DETAIL"
+              tooltipPosition="top" [ariaLabel]="rolesUi.DETAIL + ': ' + u.usuario" [routerLink]="['/administracion/usuarios', u.usuarioId]" />
             <p-button icon="pi pi-sitemap" [text]="true" [rounded]="true" severity="secondary"
               appRequiereDeshabilitar="accesos.usuario.asignar_permisos"
               [requiereAyuda]="u.self ? scopeUi.SELF_HINT : scopeUi.ACTION" [ariaLabel]="scopeUi.ACTION + ': ' + u.usuario"
@@ -86,7 +97,7 @@
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      <tr><td colspan="6" class="empty-msg">{{ search() ? ui.EMPTY_FILTER : ui.EMPTY }}</td></tr>
+      <tr><td colspan="8" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTER : ui.EMPTY }}</td></tr>
     </ng-template>
   </p-table>
   @if (hasMore()) {
@@ -137,37 +148,6 @@
   <ng-template #footer>
     <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="createVisible.set(false)" />
     <p-button type="button" [label]="ui.CREATE.SUBMIT" icon="pi pi-check" [loading]="creating()" (onClick)="create()" />
-  </ng-template>
-</p-dialog>
-
-<p-dialog [header]="permissionsTarget() ? ui.PERMISSIONS.TITLE(permissionsTarget()!.usuario) : ''" [(visible)]="permissionsVisible"
-  [modal]="true" [draggable]="false" styleClass="dialog-md">
-  <form class="form" [formGroup]="permissionsForm" (ngSubmit)="savePermissions()" novalidate>
-    @if (permissionsError()) { <p-message class="form-alert" severity="error" [text]="permissionsError()" /> }
-    <p-message severity="warn" [text]="ui.PERMISSIONS.WARNING" />
-    <div class="form-check">
-      <p-checkbox inputId="perm-admin" formControlName="administrador" [binary]="true" />
-      <label for="perm-admin">{{ ui.PERMISSIONS.ADMIN }} <span class="field-hint">{{ ui.PERMISSIONS.ADMIN_HELP }}</span></label>
-    </div>
-    <fieldset class="form-fieldset">
-      <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
-      <div class="form-grid">
-        @for (m of moduleOptions(); track m.value) {
-          <div class="form-check">
-            <p-checkbox [inputId]="'perm-' + m.value" formControlName="modulos" [value]="m.value" />
-            <label [for]="'perm-' + m.value">{{ m.label }} <span class="field-hint">{{ m.description }}</span></label>
-          </div>
-        }
-      </div>
-      @if (permissionsForm.controls.modulos.hasError('altaNeedsConfig')) {
-        <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
-      }
-    </fieldset>
-    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.PERMISSIONS.SAVE }}</button>
-  </form>
-  <ng-template #footer>
-    <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="permissionsVisible.set(false)" />
-    <p-button type="button" [label]="ui.PERMISSIONS.SAVE" icon="pi pi-check" [loading]="savingPermissions()" (onClick)="savePermissions()" />
   </ng-template>
 </p-dialog>
 

@@ -46,6 +46,7 @@ export * from './ventas.model';
 export * from './importacion.model';
 export * from './facturacion.model';
 export * from './administracion.model';
+export * from './roles.model';
 export type * from './cuenta.model';
 export { InventoryScanType, InventoryScanResponse, ScanDestination, ScanSource, ScanOutcome, ScanScopeVerdict, ScanFeedback, ScanFeedbackSeverity } from './scan.model';
 export { LabelSource, LabelTemplateChoice } from './label.model';

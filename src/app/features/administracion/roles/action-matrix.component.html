@@ -1,0 +1,60 @@
+<div class="tools">
+  <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [ariaLabel]="ui.SEARCH"
+    [value]="search()" (input)="onSearch($event)" />
+  <label class="check">
+    <input type="checkbox" [checked]="onlySelected()" (change)="onOnlySelected($event)" />
+    <span>{{ ui.ONLY_SELECTED }}</span>
+  </label>
+  <span class="total" role="status">{{ total() }}</span>
+</div>
+
+@if (services().length) {
+  <p-accordion [multiple]="true" [value]="open()" (valueChange)="setOpen($event)">
+    @for (service of services(); track service.id) {
+      <p-accordion-panel [value]="service.id">
+        <p-accordion-header>
+          <span class="service-head">
+            <span>{{ service.name }}</span>
+            @if (service.count) { <p-tag [value]="service.count" severity="secondary" /> }
+          </span>
+        </p-accordion-header>
+        <p-accordion-content>
+          @if (service.byModule) {
+            <p class="field-hint">{{ ui.BY_MODULE }}</p>
+          } @else {
+            <label class="check whole">
+              <input type="checkbox" [checked]="service.all" [indeterminate]="service.some && !service.all"
+                [disabled]="service.wholeDisabled" (change)="set(service.codes, $event)" />
+              <span>{{ service.whole }}</span>
+            </label>
+            @for (resource of service.resources; track resource.id) {
+              <fieldset class="resource">
+                <legend>{{ resource.name }}</legend>
+                <div class="actions">
+                  @for (action of resource.actions; track action.code) {
+                    <div class="action" [class.action--off]="action.disabled && !action.checked">
+                      <label class="check">
+                        <input type="checkbox" [checked]="action.checked" [disabled]="action.disabled"
+                          (change)="set([action.code], $event)" />
+                        <span>{{ action.name }}</span>
+                      </label>
+                      @if (action.high) { <p-tag [value]="ui.RISK_HIGH" severity="danger" /> }
+                      @if (action.description) { <small class="field-hint">{{ action.description }}</small> }
+                      @if (action.reason) {
+                        <small class="field-hint reason">{{ action.reason }}</small>
+                      } @else if (action.requires) {
+                        <small class="field-hint">{{ action.requires }}</small>
+                      }
+                    </div>
+                  }
+                </div>
+              </fieldset>
+            }
+          }
+        </p-accordion-content>
+      </p-accordion-panel>
+    }
+  </p-accordion>
+} @else {
+  <p class="empty-msg">{{ onlySelected() && !search() ? ui.EMPTY_SELECTED : ui.EMPTY }}</p>
+}

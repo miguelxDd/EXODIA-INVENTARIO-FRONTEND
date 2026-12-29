@@ -1,6 +1,6 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal, Injector } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -12,9 +12,11 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
+import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
-import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES, USER_SECURITY_UI } from '@core/constants';
+import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES, ROLES_UI, USER_SECURITY_UI } from '@core/constants';
 import type { InvitacionResponse, UsuarioResponse } from '@core/models';
 import { BodegaService, EstructuraEmpresaService, SessionService, UsuarioService } from '@core/services';
 import { ScopeDialogComponent } from '../alcance/scope-dialog.component';
@@ -36,14 +38,8 @@ type CreateForm = FormGroup<{
   modulos: FormControl<string[]>;
 }>;
 
-type PermissionsForm = FormGroup<{
-  administrador: FormControl<boolean>;
-  modulos: FormControl<string[]>;
-}>;
-
 interface UserRow extends UsuarioResponse {
   self: boolean;
-  moduleLabels: string[];
   restricted: boolean;
   scopeLines: string[];
 }
@@ -53,7 +49,6 @@ const USERNAME = /^[a-zA-Z0-9_.@-]{1,120}$/;
 const PASSWORD = /^[^\r\n\0]+$/;
 const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
 const nonNull = { nonNullable: true } as const;
-const MODULE_LABELS: ReadonlyMap<string, string> = new Map(ADMIN_MODULES.map(m => [m.value, m.label]));
 
 function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   const modules: string[] = control.value ?? [];
@@ -64,7 +59,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   selector: 'app-usuarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
+  imports: [DatePipe, SelectModule, TooltipModule, FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
     ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, UserSecurityDialogComponent,
   ],
@@ -88,6 +83,8 @@ export class UsuariosPageComponent implements OnInit {
   readonly emailError = FORM_UI.ERRORS.EMAIL;
   readonly scopeUi = ADMINISTRACION_UI.USERS.SCOPE;
 
+  readonly rolesUi = ROLES_UI.LIST;
+  readonly userUi = ROLES_UI.USER;
   readonly securityUi = USER_SECURITY_UI;
   readonly securityTarget = signal<UsuarioResponse | null>(null);
 
@@ -106,6 +103,17 @@ export class UsuariosPageComponent implements OnInit {
   readonly hasMore = signal(false);
   readonly loadError = signal('');
   readonly search = signal('');
+  readonly roleFilter = new FormControl<number | null>(null);
+  readonly stateFilter = new FormControl<boolean | null>(null);
+  private readonly roleValue = toSignal(this.roleFilter.valueChanges, { initialValue: null });
+  private readonly stateValue = toSignal(this.stateFilter.valueChanges, { initialValue: null });
+  readonly stateOptions = [
+    { value: true, label: ADMINISTRACION_UI.USERS.ACTIVE }, { value: false, label: ADMINISTRACION_UI.USERS.SUSPENDED },
+  ];
+  // The roles somebody already holds, so the filter needs no extra permission.
+  readonly roleOptions = computed(() => [...new Map(this.users().flatMap(u => u.roles ?? []).map(r => [r.id, r.nombre]))]
+    .map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'es')));
+  readonly filtered = computed(() => !!this.search() || this.roleValue() !== null || this.stateValue() !== null);
   readonly busyId = signal<number | null>(null);
 
   readonly moduleOptions = computed(() => {
@@ -117,12 +125,15 @@ export class UsuariosPageComponent implements OnInit {
     const structure = this.structure();
     const term = this.search().trim().toLowerCase();
     const me = this.session.username().toLowerCase();
+    const role = this.roleValue();
+    const active = this.stateValue();
     return this.users()
-      .filter(u => !term || u.usuario.toLowerCase().includes(term))
+      .filter(u => !term || [u.usuario, u.nombre, u.correo].some(text => text?.toLowerCase().includes(term)))
+      .filter(u => role === null || u.roles?.some(r => r.id === role))
+      .filter(u => active === null || u.activo === active)
       .map(u => ({
         ...u,
         self: u.usuario.toLowerCase() === me,
-        moduleLabels: u.modulos.map(m => MODULE_LABELS.get(m as never) ?? m),
         restricted: !isOpenScope(u.alcance),
         scopeLines: scopeSummary(u.alcance, structure),
       }));
@@ -139,16 +150,6 @@ export class UsuariosPageComponent implements OnInit {
       ...nonNull,
       validators: [Validators.required, Validators.minLength(PASSWORD_RULES.MIN), Validators.maxLength(PASSWORD_RULES.MAX), Validators.pattern(PASSWORD)],
     }),
-    administrador: new FormControl(false, nonNull),
-    modulos: new FormControl<string[]>([], { ...nonNull, validators: [altaNeedsConfig] }),
-  });
-
-  // Permissions dialog
-  readonly permissionsVisible = signal(false);
-  readonly permissionsTarget = signal<UsuarioResponse | null>(null);
-  readonly savingPermissions = signal(false);
-  readonly permissionsError = signal('');
-  readonly permissionsForm: PermissionsForm = new FormGroup({
     administrador: new FormControl(false, nonNull),
     modulos: new FormControl<string[]>([], { ...nonNull, validators: [altaNeedsConfig] }),
   });
@@ -289,39 +290,6 @@ export class UsuariosPageComponent implements OnInit {
 
   closeCreate(): void {
     this.createForm.reset({ usuario: '', clave: '', administrador: false, modulos: [] });
-  }
-
-  // Permissions
-  openPermissions(user: UsuarioResponse): void {
-    this.permissionsTarget.set(user);
-    this.permissionsForm.reset({ administrador: user.administrador, modulos: [...user.modulos] });
-    this.permissionsError.set('');
-    this.permissionsVisible.set(true);
-  }
-
-  savePermissions(): void {
-    const target = this.permissionsTarget();
-    if (!target || this.savingPermissions()) return;
-    if (this.permissionsForm.invalid) {
-      this.permissionsForm.markAllAsTouched();
-      focusFirstError(this.injector);
-      return;
-    }
-    this.savingPermissions.set(true);
-    this.permissionsError.set('');
-    this.service.changePermissions(target.usuarioId, this.permissionsForm.getRawValue())
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: updated => {
-          this.replace(updated);
-          this.savingPermissions.set(false);
-          this.permissionsVisible.set(false);
-          this.messages.add({ severity: 'success', summary: this.ui.PERMISSIONS.SUCCESS, life: 5000 });
-        },
-        error: error => {
-          this.permissionsError.set(adminErrorMessage(error, this.ui.PERMISSIONS.ERROR));
-          this.savingPermissions.set(false);
-        },
-      });
   }
 
   // State and sessions (confirmed)

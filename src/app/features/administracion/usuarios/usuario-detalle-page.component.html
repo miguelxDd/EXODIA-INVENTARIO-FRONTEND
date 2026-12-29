@@ -1,0 +1,128 @@
+<p-toast />
+
+<a class="back" routerLink="/administracion/usuarios"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ ui.BACK }}</a>
+
+@if (loading()) {
+  <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner strokeWidth="3" /></div>
+} @else if (loadError()) {
+  <div role="alert">
+    <p-message severity="error" [text]="loadError()" />
+    <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+  </div>
+} @else {
+  @if (user(); as person) {
+    <div class="page-header">
+      <div>
+        <h1>{{ person.usuario }}</h1>
+        <div class="tags">
+          <p-tag [value]="person.activo ? userUi.ACTIVE : userUi.SUSPENDED" [severity]="person.activo ? 'success' : 'warn'" />
+          @if (person.administrador) { <p-tag [value]="userUi.ADMIN" severity="info" /> }
+          @if (self()) { <p-tag [value]="userUi.SELF" severity="secondary" /> }
+        </div>
+      </div>
+      <div class="header-actions">
+        <p-button [label]="securityAction" icon="pi pi-shield" severity="secondary" [outlined]="true" (onClick)="securityOpen.set(true)" />
+        <p-button [label]="ui.ACTIVITY" icon="pi pi-history" severity="secondary" [outlined]="true"
+          appRequiereDeshabilitar="accesos.auditoria.consultar" routerLink="/administracion/auditoria" [queryParams]="{ usuarioId: person.usuarioId }" />
+        <p-button [label]="ui.CHANGES" icon="pi pi-list" severity="secondary" [outlined]="true"
+          appRequiereDeshabilitar="accesos.auditoria.consultar" routerLink="/administracion/auditoria"
+          [queryParams]="{ usuarioId: person.usuarioId, pestana: 'cambios' }" />
+      </div>
+    </div>
+
+    <dl class="surface-panel facts">
+      <div><dt>{{ ui.NAME }}</dt><dd>{{ person.nombre || ui.NO_NAME }}</dd></div>
+      <div>
+        <dt>{{ ui.EMAIL }}</dt>
+        <dd>
+          {{ person.correo || ui.NO_EMAIL }}
+          @if (person.correo) {
+            <p-tag [value]="person.correoVerificado ? ui.VERIFIED : ui.UNVERIFIED" [severity]="person.correoVerificado ? 'success' : 'warn'" />
+          }
+        </dd>
+      </div>
+      <div><dt>{{ ui.MFA }}</dt><dd><p-tag [value]="person.mfaActivo ? ui.MFA_ON : ui.MFA_OFF" [severity]="person.mfaActivo ? 'success' : 'secondary'" /></dd></div>
+      <div><dt>{{ ui.LAST_SESSION }}</dt><dd>{{ person.ultimaSesionEn ? (person.ultimaSesionEn | date: 'dd/MM/yyyy HH:mm') : ui.NEVER }}</dd></div>
+      <div>
+        <dt>{{ ui.SCOPE }}</dt>
+        <dd>
+          @for (line of scopeLines(); track $index) { <span class="line">{{ line }}</span> }
+          <p-button [label]="ui.EDIT_SCOPE" icon="pi pi-sitemap" [text]="true" size="small"
+            appRequiereDeshabilitar="accesos.usuario.asignar_permisos" [requiereAyuda]="self() ? ui.SCOPE_SELF : ui.EDIT_SCOPE"
+            [disabled]="self()" (onClick)="scopeOpen.set(true)" />
+        </dd>
+      </div>
+    </dl>
+
+    <section class="surface-panel" aria-labelledby="user-roles">
+      <h2 id="user-roles">{{ ui.ROLES }}</h2>
+      @if (self()) { <p-message class="note" severity="info" [text]="ui.SELF" /> }
+      @if (rolesError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="ui.ROLES_ERROR" />
+          <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadRoles()" />
+        </div>
+      }
+      @if (canAssign() && !rolesError()) {
+        <div class="form-field picker">
+          <label for="user-role-select">{{ ui.ROLES }}</label>
+          <p-multiselect inputId="user-role-select" [formControl]="selection" [options]="options()" optionLabel="label" optionValue="value"
+            [filter]="true" filterBy="label" display="chip" [showToggleAll]="false" [placeholder]="ui.ROLES_PICK" appendTo="body" />
+          <small class="field-hint">{{ ui.ROLES_HELP }}</small>
+        </div>
+      } @else {
+        <div class="tags">
+          @for (role of person.roles; track role.id) {
+            <p-tag [value]="role.nombre" severity="secondary" />
+          } @empty {
+            <span class="field-hint">{{ ui.NO_ROLES }}</span>
+          }
+        </div>
+        @if (!self() && !rolesError()) { <p class="field-hint">{{ ui.ROLES_NEED_PERMISSION }}</p> }
+      }
+
+      @if (changed() && canAssign()) {
+        <div class="simulation" aria-live="polite">
+          <h3>{{ ui.SIMULATION_TITLE }}</h3>
+          <label class="check">
+            <input type="checkbox" [formControl]="closeSessions" />
+            <span>{{ ui.CLOSE_SESSIONS }}</span>
+          </label>
+          @if (simulating()) { <p class="field-hint" role="status">{{ ui.SIMULATING }}</p> }
+          @if (simulationError()) {
+            <div class="note" role="alert">
+              <p-message severity="error" [text]="simulationError()" />
+              <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="retryPreview()" />
+            </div>
+          }
+          @if (simulation(); as result) { <app-simulation-summary [simulation]="result" [names]="names()" /> }
+          @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()" /> }
+          <div class="form-actions">
+            <p-button type="button" [label]="ui.DISCARD" severity="secondary" [text]="true" (onClick)="discard()" />
+            <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [disabled]="!canSave()" [loading]="saving()" (onClick)="save()" />
+          </div>
+        </div>
+      }
+    </section>
+
+    <section class="surface-panel" aria-labelledby="user-actions">
+      <h2 id="user-actions">{{ effectiveTitle }}</h2>
+      @if (simulation(); as result) {
+        <app-effective-actions [actions]="result.acciones" [roleNames]="roleNames()" />
+      } @else if (actionsError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="actionsError()" />
+          <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadActions()" />
+        </div>
+      } @else if (actions(); as list) {
+        <app-effective-actions [actions]="list" [roleNames]="roleNames()" />
+      } @else {
+        <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner strokeWidth="3" /></div>
+      }
+    </section>
+
+    <app-user-security-dialog [user]="securityOpen() ? person : null" (closed)="securityOpen.set(false)" />
+    <app-scope-dialog [user]="scopeOpen() ? person : null" [structure]="structure()" [failed]="structureFailed()"
+      (retry)="loadStructure()" (saved)="onScopeSaved($event)" (closed)="scopeOpen.set(false)" />
+  }
+}

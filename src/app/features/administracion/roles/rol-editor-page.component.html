@@ -1,0 +1,87 @@
+<p-toast />
+
+<a class="back" routerLink="/administracion/roles"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ ui.BACK }}</a>
+
+<div class="page-header">
+  <div>
+    <h1>{{ title() }}</h1>
+    @if (typeLabel()) { <p-tag [value]="typeLabel()" severity="secondary" /> }
+  </div>
+  @if (!loading() && !loadError() && canCopy()) {
+    <p-button [label]="ui.COPY" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="copyThis()" />
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner strokeWidth="3" /></div>
+} @else if (loadError()) {
+  <div role="alert">
+    <p-message severity="error" [text]="loadError()" />
+    <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="reload()" />
+  </div>
+} @else {
+  @if (lock()) { <p-message class="note" severity="info" [text]="lock()" /> }
+
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <section class="surface-panel" aria-labelledby="role-data">
+      <h2 id="role-data">{{ ui.DATA_SECTION }}</h2>
+      <div class="form-grid">
+        @if (isNew()) {
+          <app-form-field class="span-full" [label]="ui.START" for="role-origin" [control]="origin" [hint]="ui.START_HINT">
+            <p-select inputId="role-origin" [formControl]="origin" [options]="originOptions()" optionLabel="label"
+              optionValue="value" [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.START_BLANK" appendTo="body" />
+          </app-form-field>
+        }
+        <app-form-field [label]="ui.NAME" for="role-name" [control]="form.controls.nombre">
+          <input id="role-name" pInputText formControlName="nombre" maxlength="80" autocomplete="off" [readonly]="!!lock()" />
+        </app-form-field>
+        <app-form-field [label]="ui.DESCRIPTION" for="role-description" [control]="form.controls.descripcion" [hint]="ui.DESCRIPTION_HINT">
+          <textarea id="role-description" pTextarea formControlName="descripcion" maxlength="300" rows="2" [readonly]="!!lock()"></textarea>
+        </app-form-field>
+      </div>
+    </section>
+
+    <section class="surface-panel" aria-labelledby="role-actions">
+      <h2 id="role-actions">{{ ui.ACTIONS_SECTION }}</h2>
+      <p class="field-hint">{{ ui.ACTIONS_HELP }}</p>
+      @if (omitted()) { <p-message class="note" severity="warn" [text]="omitted()" /> }
+      <app-action-matrix [catalog]="catalog()" [selected]="selected()" [held]="held()" [readOnly]="!!lock()"
+        (selectedChange)="selected.set($event)" />
+    </section>
+
+    @if (error()) {
+      <div class="note" role="alert">
+        <p-message severity="error" [text]="error()" />
+        @if (stale()) {
+          <p-button type="button" [label]="ui.RELOAD" icon="pi pi-refresh" severity="secondary" (onClick)="reload()" />
+        }
+      </div>
+    }
+
+    @if (!lock()) {
+      <div class="form-actions form-actions--sticky">
+        <p-button type="button" [label]="ui.DISCARD" severity="secondary" [text]="true" (onClick)="discard()" />
+        <p-button type="submit" [label]="isNew() ? ui.CREATE : ui.SAVE" icon="pi pi-check" [loading]="saving()" />
+      </div>
+    }
+  </form>
+
+  @if (role(); as saved) { <app-role-usage [role]="saved" [roles]="roles()" [actionNames]="names()" /> }
+}
+
+<p-dialog [header]="ui.CONFIRM_HEADER" [visible]="!!impact()" (visibleChange)="$event || impact.set(null)" [modal]="true"
+  [draggable]="false" styleClass="dialog-md">
+  @if (impact(); as change) {
+    <p role="status"><strong>{{ change.summary }}</strong></p>
+    @if (change.added) { <p>{{ change.added }}</p> }
+    @if (change.removed) { <p>{{ change.removed }}</p> }
+    <label class="check">
+      <input type="checkbox" [formControl]="closeSessions" />
+      <span>{{ ui.CLOSE_SESSIONS }} <span class="field-hint">{{ ui.CLOSE_SESSIONS_HELP }}</span></span>
+    </label>
+  }
+  <ng-template #footer>
+    <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="impact.set(null)" />
+    <p-button type="button" [label]="ui.CONFIRM_SAVE" icon="pi pi-check" [loading]="saving()" (onClick)="confirmSave()" />
+  </ng-template>
+</p-dialog>

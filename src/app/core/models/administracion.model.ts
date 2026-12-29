@@ -1,4 +1,5 @@
 import type { Alcance } from './alcance.model';
+import type { TipoRol } from './roles.model';
 
 export interface EmpresaResponse {
   id: number;
@@ -112,6 +113,19 @@ export interface UsuarioResponse {
   administrador: boolean;
   modulos: string[];
   alcance?: Alcance;
+  nombre?: string | null;
+  correo?: string | null;
+  correoVerificado?: boolean;
+  /** Exactly what `PUT /usuarios/{id}/roles` expects back. */
+  roles?: RolAsignado[];
+  mfaActivo?: boolean;
+  ultimaSesionEn?: string | null;
+}
+
+export interface RolAsignado {
+  id: number;
+  nombre: string;
+  tipo: TipoRol;
 }
 
 export interface CrearUsuarioRequest {
@@ -126,11 +140,6 @@ export interface CrearUsuarioRequest {
 export interface CambiarAlcanceRequest extends Alcance {
   /** null closes the sessions only when the change takes something away. */
   cerrarSesiones: boolean | null;
-}
-
-export interface PermisosRequest {
-  administrador: boolean;
-  modulos: string[];
 }
 
 export interface RegistroRequest {

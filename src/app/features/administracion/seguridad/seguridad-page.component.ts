@@ -10,7 +10,7 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { SECURITY_POLICY_UI } from '@core/constants/cuentas.constants';
-import type { ExigenciaMfaPolitica, PoliticaResponse } from '@core/models/cuenta.model';
+import type { ExigenciaMfaPolitica, PoliticaResponse, RevocacionPolitica } from '@core/models/cuenta.model';
 import { PoliticaService } from '@core/services/politica.service';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -48,6 +48,9 @@ import { adminErrorMessage } from '../admin-errors';
             [messages]="{ min: ui.SESSION_RANGE, max: ui.SESSION_RANGE }">
             <p-inputNumber inputId="policy-session" formControlName="duracionSesionMinutos" [useGrouping]="false" />
           </app-form-field>
+          <app-form-field [label]="ui.REVOCATION" for="policy-revocation" [control]="form.controls.revocacion" [hint]="ui.REVOCATION_HELP">
+            <p-select inputId="policy-revocation" formControlName="revocacion" [options]="revocationOptions" optionLabel="label" optionValue="value" appendTo="body" />
+          </app-form-field>
           @if (error()) { <p-message severity="error" role="alert">{{ error() }}</p-message> }
           @if (needsOwnMfa()) { <a class="auth-link" routerLink="/cuenta/seguridad">{{ ui.ACTIVATE_MINE }}</a> }
           @if (saved()) { <p-message severity="success" role="status">{{ ui.SAVED }}</p-message> }
@@ -64,6 +67,7 @@ export class SeguridadPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly ui = SECURITY_POLICY_UI;
   readonly options = [...SECURITY_POLICY_UI.MFA_OPTIONS];
+  readonly revocationOptions = [...SECURITY_POLICY_UI.REVOCATION_OPTIONS];
 
   readonly loading = signal(true);
   readonly loadError = signal('');
@@ -77,6 +81,7 @@ export class SeguridadPageComponent {
     mfa: new FormControl<ExigenciaMfaPolitica>('NINGUNO', { nonNullable: true, validators: [Validators.required] }),
     mfaGraciaDias: new FormControl<number | null>(7, [Validators.required, Validators.min(0), Validators.max(30)]),
     duracionSesionMinutos: new FormControl<number | null>(null, [Validators.min(15), Validators.max(1440)]),
+    revocacion: new FormControl<RevocacionPolitica>('AL_RESTRINGIR', { nonNullable: true }),
   });
 
   constructor() {
@@ -122,12 +127,12 @@ export class SeguridadPageComponent {
   }
 
   private save(): void {
-    const { mfa, mfaGraciaDias, duracionSesionMinutos } = this.form.getRawValue();
+    const { mfa, mfaGraciaDias, duracionSesionMinutos, revocacion } = this.form.getRawValue();
     this.saving.set(true);
     this.saved.set(false);
     this.error.set('');
     this.needsOwnMfa.set(false);
-    this.service.savePolicy({ mfa, mfaGraciaDias: mfaGraciaDias!, duracionSesionMinutos }, this.current!.version)
+    this.service.savePolicy({ mfa, mfaGraciaDias: mfaGraciaDias!, duracionSesionMinutos, revocacion }, this.current!.version)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: policy => {
           this.show(policy);
@@ -158,6 +163,7 @@ export class SeguridadPageComponent {
     this.current = policy;
     this.form.reset({
       mfa: policy.mfa, mfaGraciaDias: policy.mfaGraciaDias, duracionSesionMinutos: policy.duracionSesionMinutos,
+      revocacion: policy.revocacion ?? 'AL_RESTRINGIR',
     });
   }
 }

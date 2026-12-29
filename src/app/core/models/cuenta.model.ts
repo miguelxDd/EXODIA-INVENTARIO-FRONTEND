@@ -33,12 +33,16 @@ export interface EnlaceRestablecimientoResponse {
   venceEn: string;
 }
 
+export type RevocacionPolitica = 'AL_RESTRINGIR' | 'EN_CALIENTE';
+
 export type ExigenciaMfaPolitica = 'NINGUNO' | 'PRIVILEGIADOS' | 'TODOS';
 
 export interface PoliticaRequest {
   mfa: ExigenciaMfaPolitica;
   mfaGraciaDias: number;
   duracionSesionMinutos: number | null;
+  /** Omitted: the server keeps the current one. */
+  revocacion?: RevocacionPolitica;
 }
 
 export interface PoliticaResponse extends PoliticaRequest {

@@ -170,7 +170,7 @@ export const MFA_UI = {
 
 export const SECURITY_POLICY_UI = {
   TITLE: 'Seguridad',
-  SUBTITLE: 'Verificación en dos pasos y duración de las sesiones de la empresa.',
+  SUBTITLE: 'Verificación en dos pasos, sesiones y retiro de permisos en la empresa.',
   LOADING: 'Cargando la política de seguridad…',
   LOAD_ERROR: 'No se pudo cargar la política de seguridad.',
   RETRY: 'Reintentar',
@@ -187,6 +187,12 @@ export const SECURITY_POLICY_UI = {
   SESSION: 'Duración máxima de la sesión (minutos)',
   SESSION_HELP: 'Entre 15 y 1440. Vacío usa el máximo del sistema.',
   SESSION_RANGE: 'Escribe un número entre 15 y 1440, o déjalo vacío.',
+  REVOCATION: 'Al quitar permisos o alcance',
+  REVOCATION_OPTIONS: [
+    { value: 'AL_RESTRINGIR', label: 'Cerrar las sesiones de las personas afectadas' },
+    { value: 'EN_CALIENTE', label: 'Mantener las sesiones y aplicar en la siguiente acción' },
+  ],
+  REVOCATION_HELP: 'Conceder permisos nunca cierra sesiones. Suspender a alguien o quitarle la administración las cierra siempre.',
   SAVE: 'Guardar política',
   SAVED: 'La política de seguridad se guardó.',
   SAVE_ERROR: 'No se pudo guardar la política. Revisa los datos e inténtalo de nuevo.',
