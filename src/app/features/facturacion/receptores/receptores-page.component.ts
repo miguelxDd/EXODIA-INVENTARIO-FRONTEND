@@ -20,6 +20,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
 import { svAddressControls } from '@shared/forms/sv-address';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 
 type ReceptorForm = FormGroup<{
   tipoDocumento: FormControl<string>;
@@ -45,7 +46,7 @@ const PAGE_SIZE = 20;
   providers: [ConfirmationService, MessageService],
   imports: [FormFieldComponent, FormSectionComponent, SvAddressComponent,
     ReactiveFormsModule, TableModule, ButtonModule, DialogModule, InputTextModule, SelectModule,
-    MessageModule, ToastModule, ConfirmDialogModule,
+    MessageModule, ToastModule, ConfirmDialogModule, RequiereDirective,
   ],
   templateUrl: './receptores-page.component.html',
   styleUrl: './receptores-page.component.scss',

@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { Confirmation, ConfirmationService, MessageService } from 'primeng/api';
 import { Observable, of, throwError } from 'rxjs';
 import { OrigenEstablecimientoResponse } from '@core/models';
-import { EmisorService } from '@core/services';
+import { EmisorService, SessionService } from '@core/services';
 import { EstablishmentOriginComponent } from './establishment-origin.component';
 
 const ready: OrigenEstablecimientoResponse = { origen: 'EMISOR', puedeUsarSucursales: true, faltantes: [] };
@@ -16,10 +16,12 @@ describe('EstablishmentOriginComponent', () => {
   let fixture: ComponentFixture<EstablishmentOriginComponent>;
   let asked: Confirmation | undefined;
 
-  async function render(response: Observable<OrigenEstablecimientoResponse>) {
+  async function render(response: Observable<OrigenEstablecimientoResponse>, allowed = true) {
     service.establishmentOrigin.and.returnValue(response);
+    const session = { can: () => allowed, canAny: () => allowed, companyName: () => 'Empresa Uno' };
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), MessageService, { provide: EmisorService, useValue: service }],
+      providers: [provideRouter([]), MessageService, { provide: EmisorService, useValue: service },
+        { provide: SessionService, useValue: session }],
     });
     fixture = TestBed.createComponent(EstablishmentOriginComponent);
     fixture.componentRef.setInput('issuerId', 7);
@@ -70,6 +72,13 @@ describe('EstablishmentOriginComponent', () => {
     expect(toggle().disabled).toBeTrue();
     expect(text()).toContain('Falta completar en Sucursales');
     expect(text()).toContain('Santa Ana');
+  });
+
+  it('should leave the switch read-only without permission to manage the issuer', async () => {
+    await render(of(ready), false);
+    expect(toggle().disabled).toBeTrue();
+    toggle().click();
+    expect(asked).toBeUndefined();
   });
 
   it('should offer a retry when the branches cannot be consulted', async () => {

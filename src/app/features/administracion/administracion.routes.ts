@@ -27,7 +27,7 @@ export default [
   {
     path: 'documentos',
     title: 'Documentos e impresión | Exodia',
-    canMatch: [moduleGuard('facturacion')],
+    canMatch: [permissionGuard('facturacion.plantilla.consultar')],
     data: { navId: 'admin-documents' },
     loadComponent: () => import('./documentos/documentos-impresion-page.component').then(m => m.DocumentosImpresionPageComponent),
   },

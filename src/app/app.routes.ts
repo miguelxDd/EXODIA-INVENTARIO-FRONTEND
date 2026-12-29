@@ -80,7 +80,7 @@ export const routes: Routes = [
       },
       {
         path: 'facturacion',
-        canMatch: [moduleGuard('facturacion')],
+        canMatch: [permissionGuard('facturacion.dte.listar', 'facturacion.receptor.consultar', 'facturacion.emisor.consultar')],
         loadChildren: () => import('./features/facturacion/facturacion.routes'),
       },
       {

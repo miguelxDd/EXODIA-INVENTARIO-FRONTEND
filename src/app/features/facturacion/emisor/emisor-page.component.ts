@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, Injector } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, Injector, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
@@ -15,7 +15,7 @@ import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { FACTURACION_UI, MH_ENVIRONMENTS } from '@core/constants';
 import { EmisorRequest, EmisorResponse, ModoNumeracion } from '@core/models';
-import { EmisorService } from '@core/services';
+import { EmisorService, SessionService } from '@core/services';
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
 import { EstablishmentOriginComponent } from './establishment-origin.component';
 import { documentNumberValidator, nullable, trimmed } from '../facturacion-form.utils';
@@ -24,6 +24,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
 import { svAddressControls } from '@shared/forms/sv-address';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 type IssuerForm = FormGroup<{
   nit: FormControl<string>;
@@ -62,7 +63,7 @@ const resolutionRequired: ValidatorFn = control =>
   imports: [FormFieldComponent, FormSectionComponent, SvAddressComponent,
     FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule,
     PasswordModule, ProgressSpinnerModule, SelectModule, ToastModule, CredentialsNoticeComponent,
-    EstablishmentOriginComponent,
+    EstablishmentOriginComponent, RequiereDeshabilitarDirective,
   ],
   templateUrl: './emisor-page.component.html',
   styleUrl: './emisor-page.component.scss',
@@ -73,8 +74,11 @@ export class EmisorPageComponent implements OnInit {
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private readonly session = inject(SessionService);
 
   protected readonly ui = FACTURACION_UI.ISSUER;
+  protected readonly canManage = computed(() => this.session.can('facturacion.emisor.gestionar'));
+  protected readonly canRegisterCredentials = computed(() => this.session.can('facturacion.emisor.credenciales'));
   protected readonly formUi = FACTURACION_UI.FORM;
   protected readonly environments = MH_ENVIRONMENTS;
 
@@ -125,6 +129,13 @@ export class EmisorPageComponent implements OnInit {
     { initialValue: false },
   );
 
+  constructor() {
+    effect(() => {
+      const editable = this.canManage();
+      untracked(() => (editable ? this.form.enable({ emitEvent: false }) : this.form.disable({ emitEvent: false })));
+    });
+  }
+
   ngOnInit(): void {
     this.form.controls.modoNumeracion.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.form.controls.resolucionNumeracion.updateValueAndValidity());
@@ -143,6 +154,7 @@ export class EmisorPageComponent implements OnInit {
   }
 
   protected save(): void {
+    if (!this.canManage()) return;
     this.submitted.set(true);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -181,6 +193,7 @@ export class EmisorPageComponent implements OnInit {
   }
 
   protected openCredentials(): void {
+    if (!this.canRegisterCredentials()) return;
     this.credentialsError.set('');
     this.credentialsSubmitted.set(false);
     this.clearCredentials();
