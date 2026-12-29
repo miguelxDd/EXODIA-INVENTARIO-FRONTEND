@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { OrdenDetailPageComponent } from './orden-detail-page.component';
 
@@ -36,5 +36,32 @@ describe('OrdenDetailPageComponent', () => {
     expect(ensure).toHaveBeenCalledWith([9, 9]);
     expect(component.lines()[0].ordered).toBe('15 Unidad');
     expect(component.pending()).toBe('15 Unidad');
+  });
+
+  it('goes back to the list when the order is out of the reach of the user', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: OrdenCompraService, useValue: { obtener: () => throwError(() => ({ status: 404, error: { codigo: 'ACC-105' } })) } },
+        { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
+        { provide: SessionService, useValue: { isAdmin: () => false, can: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(OrdenDetailPageComponent, {
+      set: {
+        template: '', imports: [],
+        providers: [
+          { provide: ConfirmationService, useValue: {} },
+          { provide: MessageService, useValue: {} },
+          { provide: EquivalenciaCacheService, useValue: {} },
+        ],
+      },
+    });
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+    TestBed.createComponent(OrdenDetailPageComponent);
+
+    expect(navigate).toHaveBeenCalledOnceWith(['/compras/ordenes'], { replaceUrl: true });
   });
 });

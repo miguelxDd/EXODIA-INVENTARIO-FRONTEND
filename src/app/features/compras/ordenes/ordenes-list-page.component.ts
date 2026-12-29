@@ -13,7 +13,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { Observable, Subscription, catchError, expand, map, of, reduce } from 'rxjs';
 import { COMPRAS_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
 import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen, Sucursal } from '@core/models';
-import { EquivalenciaCacheService, EstructuraEmpresaService, OrdenCompraService, SessionService } from '@core/services';
+import { EquivalenciaCacheService, OrdenCompraService, ScopeOptionsService, SessionService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenDestinoComponent } from './orden-destino.component';
@@ -55,7 +55,7 @@ const SCAN_MAX_PAGES = 10;
       </div>
       @if (showBranch()) {
         <p-select [options]="branchOptions()" [formControl]="branch" optionLabel="label" optionValue="id"
-          [placeholder]="ui.FILTER_BRANCH_ALL" [showClear]="true" [filter]="branchOptions().length > 8" filterBy="label"
+          [placeholder]="branchPlaceholder()" [showClear]="true" [filter]="branchOptions().length > 8" filterBy="label"
           [ariaLabel]="ui.FILTER_BRANCH" appendTo="body" />
       }
       @if (numberFilter()) {
@@ -149,7 +149,7 @@ export class OrdenesListPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
   private readonly session = inject(SessionService);
-  private readonly structure = inject(EstructuraEmpresaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly balances = inject(OrdenSaldoCacheService);
@@ -172,6 +172,9 @@ export class OrdenesListPageComponent {
     label: b.activa ? b.nombre ?? b.codigo : this.common.INACTIVE_BRANCH(b.nombre ?? b.codigo),
   })));
   readonly showBranch = computed(() => this.branches().length > 1);
+  // Without a filter the server lists the active branch, so the placeholder names it.
+  readonly branchPlaceholder = computed(() =>
+    this.branchOptions().find(option => option.id === this.session.branchId?.())?.label ?? this.ui.FILTER_BRANCH_ALL);
   // With one branch the column says nothing; if the branches failed, the names of the orders still do.
   readonly showBranchColumn = computed(() => this.showBranch() || this.branchesFailed());
 
@@ -235,7 +238,7 @@ export class OrdenesListPageComponent {
 
   loadBranches(): void {
     this.branchesFailed.set(false);
-    this.structure.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.scopeOptions.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => this.branches.set(list),
       error: () => this.branchesFailed.set(true),
     });

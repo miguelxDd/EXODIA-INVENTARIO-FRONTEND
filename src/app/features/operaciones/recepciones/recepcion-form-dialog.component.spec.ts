@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { EMPTY, of } from 'rxjs';
 import { OrdenCompra, ProductoResponse } from '@core/models';
 import {
-  BodegaService, OrdenCompraService, ProductoService, RecepcionService, SessionService, UbicacionService, UnidadService,
+  OrdenCompraService, ProductoService, RecepcionService, ScopeOptionsService, SessionService, UbicacionService, UnidadService,
 } from '@core/services';
 import { CatalogoMhService } from '@core/services';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
@@ -21,7 +21,7 @@ describe('RecepcionFormDialogComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: OrdenCompraService, useValue: { obtener: () => of(order), listar: () => EMPTY } },
-        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: ScopeOptionsService, useValue: { warehouses: () => of([]) } },
         { provide: UnidadService, useValue: { listar: () => of([{ id: 2, codigo: 'UND', nombre: 'Unidad' }]) } },
         { provide: UbicacionService, useValue: { buscar: () => EMPTY } },
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
@@ -49,7 +49,7 @@ describe('RecepcionFormDialogComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: OrdenCompraService, useValue: { obtener: () => of(order), listar: () => EMPTY } },
-        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: ScopeOptionsService, useValue: { warehouses: () => of([]) } },
         { provide: UnidadService, useValue: { listar: () => of([]) } },
         { provide: UbicacionService, useValue: { buscar: () => EMPTY } },
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
@@ -80,7 +80,7 @@ describe('RecepcionFormDialogComponent', () => {
   it('adds the factor of a presentation in base units on each read', () => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: ScopeOptionsService, useValue: { warehouses: () => of([]) } },
         { provide: UnidadService, useValue: { listar: () => of([{ id: 2, codigo: 'UND', nombre: 'Unidad' }]) } },
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
         { provide: OrdenCompraService, useValue: {} },
@@ -111,7 +111,7 @@ describe('RecepcionFormDialogComponent', () => {
   it('preloads batch, expiry and quantity of a GS1 reading and keeps each batch on its own line', () => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: ScopeOptionsService, useValue: { warehouses: () => of([]) } },
         { provide: UnidadService, useValue: { listar: () => of([]) } },
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
         { provide: OrdenCompraService, useValue: {} },
@@ -141,7 +141,7 @@ describe('RecepcionFormDialogComponent', () => {
     const create = jasmine.createSpy('crear').and.returnValue(EMPTY);
     TestBed.configureTestingModule({
       providers: [
-        { provide: BodegaService, useValue: { listar: () => of([]) } },
+        { provide: ScopeOptionsService, useValue: { warehouses: () => of([]) } },
         { provide: UnidadService, useValue: { listar: () => of([]) } },
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
         { provide: OrdenCompraService, useValue: {} },

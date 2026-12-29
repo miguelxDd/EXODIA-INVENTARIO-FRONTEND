@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { EMPTY, of, throwError } from 'rxjs';
 import { BodegaResponse, Sucursal, UnidadSeleccion } from '@core/models';
-import { BodegaService, EstructuraEmpresaService, OrdenCompraService } from '@core/services';
+import { OrdenCompraService, ScopeOptionsService, SessionService } from '@core/services';
 import { OrdenFormPageComponent } from './orden-form-page.component';
 
 describe('OrdenFormPageComponent', () => {
@@ -13,16 +13,22 @@ describe('OrdenFormPageComponent', () => {
   let orders: jasmine.SpyObj<OrdenCompraService>;
   let warehouses: jasmine.Spy;
 
-  function create(branches: Sucursal[] = [head]) {
-    warehouses = jasmine.createSpy('listar').and.returnValue(of([] as BodegaResponse[]));
+  function create(branches: Sucursal[] = [head], session: { active?: number; restricted?: number[] } = {}) {
+    warehouses = jasmine.createSpy('warehouses').and.returnValue(of([] as BodegaResponse[]));
     orders = jasmine.createSpyObj<OrdenCompraService>('OrdenCompraService', ['crear']);
     orders.crear.and.returnValue(EMPTY);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: OrdenCompraService, useValue: orders },
-        { provide: BodegaService, useValue: { listar: warehouses } },
-        { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
+        { provide: ScopeOptionsService, useValue: { branches: () => of(branches), warehouses } },
+        {
+          provide: SessionService,
+          useValue: {
+            branchId: () => session.active ?? null, can: () => true,
+            scope: () => session.restricted ? { sucursales: { modo: 'LISTA', ids: session.restricted } } : null,
+          },
+        },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
     });
@@ -49,7 +55,25 @@ describe('OrdenFormPageComponent', () => {
 
     expect(component.form.controls.sucursalId.value).toBe(1);
     expect(component.showBranch()).toBeFalse();
-    expect(warehouses).toHaveBeenCalledOnceWith(undefined);
+    expect(warehouses).toHaveBeenCalledOnceWith(1);
+  });
+
+  it('proposes the active branch', () => {
+    const component = create([head, north], { active: 2 });
+
+    expect(component.form.controls.sucursalId.value).toBe(2);
+    expect(warehouses).toHaveBeenCalledOnceWith(2);
+  });
+
+  it('makes the user choose the branch without active branch nor head office', () => {
+    const component = create([north], { restricted: [2] });
+
+    expect(component.showBranch()).toBeTrue();
+    expect(component.form.controls.sucursalId.hasError('required')).toBeTrue();
+    expect(warehouses).not.toHaveBeenCalled();
+
+    component.form.controls.sucursalId.setValue(2);
+    expect(warehouses).toHaveBeenCalledOnceWith(2);
   });
 
   it('filters the warehouses by branch and empties the destination when the branch changes', () => {

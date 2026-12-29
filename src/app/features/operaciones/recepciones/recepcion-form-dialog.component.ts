@@ -19,7 +19,7 @@ import {
   RecepcionResponse, ScanFeedback, UnidadResponse, PaisMh
 } from '@core/models';
 import {
-  BodegaService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService,
+  OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService, ScopeOptionsService,
   ScanScopeService, SessionService, UbicacionService, UnidadService, CatalogoMhService,
 } from '@core/services';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
@@ -232,7 +232,7 @@ export class RecepcionFormDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly formUi = FORM_UI;
   private readonly recepciones = inject(RecepcionService);
-  private readonly bodegaService = inject(BodegaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly ubicacionService = inject(UbicacionService);
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
@@ -529,7 +529,7 @@ export class RecepcionFormDialogComponent {
 
   private loadOptions(): void {
     this.loadingOptions.set(true);
-    forkJoin({ bodegas: this.bodegaService.listar(), unidades: this.unidadService.listar() })
+    forkJoin({ bodegas: this.scopeOptions.warehouses(null), unidades: this.unidadService.listar() })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: ({ bodegas, unidades }) => {
           const labels = new Map(warehouseOptions(bodegas).map(o => [o.id, o.label]));

@@ -21,7 +21,7 @@ import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { UiError, isInactiveBranch, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
-import { forbiddenText } from '@core/utils/api-error';
+import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 
 @Component({
   selector: 'app-orden-detail-page',
@@ -229,6 +229,11 @@ export class OrdenDetailPageComponent {
         if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
       },
       error: (err: UiError) => {
+        // The shell already says it is not available; the list is the only place to go.
+        if (readApiError(err).codigo === OUT_OF_SCOPE_CODE) {
+          void this.router.navigate(['/compras/ordenes'], { replaceUrl: true });
+          return;
+        }
         this.loadError.set(this.loadMessage(err));
         this.loading.set(false);
       },

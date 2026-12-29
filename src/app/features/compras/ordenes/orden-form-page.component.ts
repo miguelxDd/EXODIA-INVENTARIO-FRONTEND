@@ -20,7 +20,7 @@ import {
   BodegaResponse, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, Sucursal, UnidadSeleccion,
 } from '@core/models';
 import {
-  BodegaService, EstructuraEmpresaService, OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService,
+  OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -33,7 +33,8 @@ import { UiError, fromIsoDate, isInactiveBranch, roundQuantity, serverDetail, to
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
-import { forbiddenText, readApiError } from '@core/utils/api-error';
+import { OUT_OF_SCOPE_CODE, forbiddenText, readApiError } from '@core/utils/api-error';
+import { proposedBranch } from '@core/utils/scope-options';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 
@@ -121,7 +122,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
               </app-form-field>
             }
             <app-form-field [label]="ui.WAREHOUSE" for="oc-bodega" [error]="errors.of('bodegaDestinoId')"
-              [hint]="showBranch() ? ui.WAREHOUSE_HINT_BRANCH : ui.WAREHOUSE_HINT">
+              [hint]="warehouseHint()">
               @if (warehousesFailed()) {
                 <small class="field-error" role="alert">{{ ui.WAREHOUSES_ERROR }}</small>
                 <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="refreshWarehouses()" />
@@ -227,8 +228,8 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
 export class OrdenFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ordenes = inject(OrdenCompraService);
-  private readonly bodegas = inject(BodegaService);
-  private readonly structure = inject(EstructuraEmpresaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
+  private readonly session = inject(SessionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -270,8 +271,10 @@ export class OrdenFormPageComponent {
       label: b.activa ? b.nombre ?? b.codigo : this.common.INACTIVE_BRANCH(b.nombre ?? b.codigo),
     }));
   });
-  readonly showBranch = computed(() => this.branchOptions().length > 1);
-  private readonly warehouseQuery = new Subject<number | undefined>();
+  /** No active branch and no reach over the head office: the order needs a branch chosen by hand. */
+  readonly mustChooseBranch = signal(false);
+  readonly showBranch = computed(() => this.branchOptions().length > 1 || this.mustChooseBranch());
+  private readonly warehouseQuery = new Subject<number | null | undefined>();
 
   readonly form: OrderForm = new FormGroup({
     proveedorId: new FormControl<number | null>(null, Validators.required),
@@ -311,6 +314,11 @@ export class OrdenFormPageComponent {
 
   readonly errors = serverFieldErrors([this.form]);
 
+  readonly warehouseHint = computed(() => {
+    if (this.mustChooseBranch() && this.value().sucursalId === null) return this.ui.WAREHOUSE_PICK_BRANCH;
+    return this.showBranch() ? this.ui.WAREHOUSE_HINT_BRANCH : this.ui.WAREHOUSE_HINT;
+  });
+
   // New key per unique body: the same key is only reused when retrying an identical submission.
   private idempotencyKey = crypto.randomUUID();
   private lastSubmitted = '';
@@ -318,7 +326,9 @@ export class OrdenFormPageComponent {
   constructor() {
     this.scanScopes.bind(this.scanFactory.create(product => this.addScanned(product)), () => !this.loading() && !this.loadError());
     this.warehouseQuery.pipe(
-      switchMap(branchId => this.bodegas.listar(branchId).pipe(catchError(() => of(null)))),
+      // null: the branch is still to be chosen, so there is nothing to offer.
+      switchMap(branchId => branchId === null ? of<BodegaResponse[]>([])
+        : this.scopeOptions.warehouses(branchId).pipe(catchError(() => of(null)))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(list => {
       this.warehouses.set(list ?? []);
@@ -412,6 +422,10 @@ export class OrdenFormPageComponent {
         this.refreshWarehouses();
       },
       error: (err: UiError) => {
+        if (readApiError(err).codigo === OUT_OF_SCOPE_CODE) {
+          void this.router.navigate(['/compras/ordenes'], { replaceUrl: true });
+          return;
+        }
         this.loadError.set(err.status === 404 ? COMPRAS_UI.DETAIL.NOT_FOUND : err.userMessage ?? this.ui.LOAD_ERROR);
         this.loading.set(false);
       },
@@ -469,6 +483,8 @@ export class OrdenFormPageComponent {
       this.saveError.set(`${this.ui.CONFLICT_HINT}${detail ? ` (${detail})` : ''}`);
     } else if (err.status === 403) {
       this.saveError.set(forbiddenText(err, this.common.FORBIDDEN_HINT));
+    } else if (api.codigo === OUT_OF_SCOPE_CODE) {
+      this.saveError.set(this.ui.OUT_OF_SCOPE);
     } else if (err.status === 404) {
       this.saveError.set(detail ? `${this.ui.CATALOG_HINT} (${detail})` : this.ui.CATALOG_HINT);
     } else {
@@ -513,13 +529,19 @@ export class OrdenFormPageComponent {
   loadBranches(): void {
     this.branchesFailed.set(false);
     this.branchesLoading.set(true);
-    this.structure.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.scopeOptions.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         this.branches.set(list);
         this.branchesLoading.set(false);
         const control = this.form.controls.sucursalId;
         if (this.orderId === null && control.value === null) {
-          control.setValue(list.find(b => b.esCasaMatriz)?.id ?? null, { emitEvent: false });
+          const proposed = proposedBranch(list.filter(b => b.activa), this.session.branchId());
+          control.setValue(proposed, { emitEvent: false });
+          if (proposed === null && this.session.scope()?.sucursales.modo === 'LISTA') {
+            this.mustChooseBranch.set(true);
+            control.addValidators(Validators.required);
+            control.updateValueAndValidity({ emitEvent: false });
+          }
         }
         this.refreshWarehouses();
       },
@@ -536,7 +558,7 @@ export class OrdenFormPageComponent {
     this.warehousesFailed.set(false);
     this.warehousesLoading.set(true);
     if (this.branchesLoading() || (this.orderId !== null && !this.order())) return;
-    const several = this.branches().length > 1;
-    this.warehouseQuery.next(several ? this.form.controls.sucursalId.value ?? undefined : undefined);
+    const branchId = this.form.controls.sucursalId.value;
+    this.warehouseQuery.next(branchId ?? (this.mustChooseBranch() ? null : undefined));
   }
 }

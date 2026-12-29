@@ -77,6 +77,8 @@ export const COMPRAS_UI = {
     WAREHOUSE_HINT: 'Opcional. Es donde se espera recibir la mercadería.',
     WAREHOUSE_HINT_BRANCH: 'Opcional. Solo aparecen las bodegas de la sucursal elegida.',
     WAREHOUSE_EMPTY: 'No hay bodegas activas para elegir.',
+    WAREHOUSE_PICK_BRANCH: 'Elige primero la sucursal para ver sus bodegas.',
+    OUT_OF_SCOPE: 'La sucursal o la bodega elegida no está disponible para tu usuario. Elige otra.',
     WAREHOUSES_ERROR: 'No se pudieron cargar las bodegas. Puedes guardar sin destino, reintentar o revisar tu acceso a Inventario.',
     BRANCHES_HINT: 'La orden conservará su sucursal; si es nueva, será de la casa matriz.',
     INACTIVE_BRANCH_HINT: 'Elige otra sucursal o pide que la reactiven en Administración. No se guardó la orden.',
