@@ -242,6 +242,9 @@ export const INVENTARIO_UI = {
   },
   FORM: {
     AVAILABLE: (quantity: number, unit: string) => `Disponible en la bodega: ${quantity}${unit ? ' ' + unit : ''}`,
+    NONE_AVAILABLE: (unit: string) => `Sin existencias en la bodega${unit ? ' en ' + unit : ''}.`,
+    OVER_AVAILABLE: (quantity: number, unit: string) =>
+      `Disponible en la bodega: ${quantity}${unit ? ' ' + unit : ''}. Reduce la cantidad.`,
     BODEGA: 'Bodega',
     BODEGA_PLACEHOLDER: 'Selecciona una bodega',
     COMMENTS: 'Comentarios',

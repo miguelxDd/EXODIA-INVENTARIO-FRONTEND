@@ -37,6 +37,7 @@ export { ProductoCacheService, type ProductoRef } from './producto-cache.service
 export { OrdenCompraService } from './orden-compra.service';
 export { ImportacionService, IMPORTACION_LOTE } from './importacion.service';
 export { VentaService, type AccionVenta } from './venta.service';
+export { ProductStockService } from './product-stock.service';
 export { WarehouseCacheService } from './warehouse-cache.service';
 export { ContenedorCacheService, CONTENEDOR_PAGE_SIZE, type ContenedorRef } from './contenedor-cache.service';
 export { BarcodeScannerService } from './barcode-scanner.service';

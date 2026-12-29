@@ -17,6 +17,8 @@ import { formatQuantity } from '@core/utils/format-quantity';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { ProductStockService } from '@core/services/product-stock.service';
+import { AvailableStockComponent } from '@shared/components/available-stock/available-stock.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
@@ -29,19 +31,21 @@ const UI = MERMA_UI.PRODUCT_DIALOG;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TableModule, TextareaModule,
-    DestinationLocationComponent, FormFieldComponent, ProductoPickerComponent,
+    DestinationLocationComponent, FormFieldComponent, ProductoPickerComponent, AvailableStockComponent,
   ],
   template: `
     <p-dialog [header]="ui.TITLE" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" styleClass="dialog-lg">
       <form class="form" [formGroup]="form" (ngSubmit)="simulate()" novalidate>
         <p class="help">{{ ui.HELP }}</p>
         <div class="form-grid">
-          <app-form-field class="span-full" [label]="ui.PRODUCT" for="mp-product" [error]="errors.of('productoId')" [control]="form.controls.productoId">
-            <app-producto-picker inputId="mp-product" formControlName="productoId" />
-          </app-form-field>
-          <app-form-field [label]="ui.WAREHOUSE" for="mp-warehouse" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
+          <app-form-field class="span-full" [label]="ui.WAREHOUSE" for="mp-warehouse" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
             <p-select inputId="mp-warehouse" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
               [filter]="true" filterBy="label" appendTo="body" />
+          </app-form-field>
+          <app-form-field class="span-full" [label]="ui.PRODUCT" for="mp-product" [error]="errors.of('productoId')" [control]="form.controls.productoId">
+            <app-producto-picker inputId="mp-product" formControlName="productoId" [stock]="stockSource()" />
+            <app-available-stock [productId]="productId()" [warehouseId]="bodegaId()" [unitId]="unitId()" [unitLabel]="unitLabel()"
+              [requested]="quantity()" />
           </app-form-field>
           <app-form-field [label]="ui.LOCATION" for="mp-location" [error]="errors.of('ubicacionId')">
             <app-destination-location inputId="mp-location" [control]="form.controls.ubicacionId" [bodegaId]="bodegaId()"
@@ -132,6 +136,15 @@ export class MermaByProductDialogComponent {
 
   private readonly value = toSignal(this.form.valueChanges);
   readonly bodegaId = computed(() => { this.value(); return this.form.controls.bodegaId.value; });
+  readonly productId = computed(() => { this.value(); return this.form.controls.productoId.value; });
+  readonly unitId = computed(() => { this.value(); return this.form.controls.unidadId.value; });
+  readonly quantity = computed(() => { this.value(); return this.form.controls.cantidad.value; });
+  readonly unitLabel = computed(() => this.units().find(u => u.id === this.unitId())?.nombre ?? '');
+  private readonly productStock = inject(ProductStockService);
+  readonly stockSource = computed(() => {
+    const id = this.bodegaId();
+    return this.productStock.forInventory(id, this.warehouses.bodegaOptions().find(o => o.id === id)?.label ?? '');
+  });
   readonly unitOptions = computed(() => this.units().map(u => ({ value: u.id, label: u.nombre })));
   readonly lotOptions = computed(() => this.lotList().map(l => ({ value: l.id, label: l.numeroLote })));
   // A plan only stands for the exact values it was simulated with.

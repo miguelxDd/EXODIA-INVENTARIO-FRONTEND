@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
-import { PreparacionLinea, Sucursal, UnidadSeleccion } from '@core/models';
+import { isObservable, of, throwError } from 'rxjs';
+import { PreparacionLinea, ProductStock, ProductoResponse, Sucursal, UnidadSeleccion } from '@core/models';
 import {
-  ProductoService, PromocionService, ScopeOptionsService, SessionService, VentaService,
+  ProductStockService, ProductoService, PromocionService, ScopeOptionsService, SessionService, VentaService,
 } from '@core/services';
 import { branch } from './registers.spec';
 import { VentaFormPageComponent } from './venta-form-page.component';
@@ -19,10 +19,12 @@ describe('VentaFormPageComponent', () => {
   let listar: jasmine.Spy;
   let branches: Sucursal[];
   let activeBranch: number | null;
+  let stock: Map<number, ProductStock>;
 
   beforeEach(() => {
     branches = [];
     activeBranch = null;
+    stock = new Map();
     listar = jasmine.createSpy('listar').and.returnValue(of([]));
   });
 
@@ -34,6 +36,8 @@ describe('VentaFormPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: VentaService, useValue: ventas },
+        { provide: ProductStockService, useValue: { forSale: (warehouseId: number | null, warehouseName: string) =>
+          ({ warehouseId, warehouseName, load: () => of(stock) }) } },
         { provide: PromocionService, useValue: { configuracion: () => of({ descuentoMaximo: 10, puedeAutorizar: false }) } },
         { provide: ScopeOptionsService, useValue: { branches: () => of(branches), warehouses: listar } },
         { provide: SessionService, useValue: { branchId: () => activeBranch, scope: () => null, can: () => true } },
@@ -50,6 +54,36 @@ describe('VentaFormPageComponent', () => {
     component.quickQuantity.setValue(quantity);
     component.addQuick();
   }
+
+  function scan(component: VentaFormPageComponent): string {
+    const read = component['addScanned']({ id: 2, sku: 'CLAV-2', nombre: 'Clavos' } as ProductoResponse);
+    let text = '';
+    (isObservable(read) ? read : of(read)).subscribe(feedback => text = feedback.text);
+    return text;
+  }
+
+  it('does not add a scanned product without stock in the warehouse', () => {
+    const component = create();
+    component.form.controls.bodegaId.setValue(3);
+    stock.set(2, { available: false, text: '' });
+    expect(scan(component)).toContain('no tiene existencias');
+    expect(component.lines.length).toBe(0);
+  });
+
+  it('adds a scanned product when it has stock or Inventory cannot say', () => {
+    const component = create();
+    component.form.controls.bodegaId.setValue(3);
+    scan(component);
+    stock.set(2, { available: true, text: '' });
+    scan(component);
+    expect(component.lines.at(0).controls.cantidad.value).toBe(2);
+  });
+
+  it('asks for the warehouse before reading products', () => {
+    const component = create();
+    expect(scan(component)).toContain('Elige primero la bodega');
+    expect(component.lines.length).toBe(0);
+  });
 
   it('preloads the unit and the suggested price of the product', () => {
     const component = create();

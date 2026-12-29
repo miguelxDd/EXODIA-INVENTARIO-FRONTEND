@@ -22,6 +22,7 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { AvailableStockComponent } from '@shared/components/available-stock/available-stock.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { ProductStockService } from '@core/services/product-stock.service';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 
@@ -109,7 +110,7 @@ interface ReferenceDocument {
                 </div>
                 <div class="form-grid form-grid--4">
                   <app-form-field [label]="form_.PRODUCT" [for]="'pk-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId">
-                    <app-producto-picker [inputId]="'pk-prod-' + i" formControlName="productoId" />
+                    <app-producto-picker [inputId]="'pk-prod-' + i" formControlName="productoId" [stock]="stockSource()" />
                   </app-form-field>
                   <app-form-field [label]="form_.UNIT" [for]="'pk-uni-' + i" [error]="errors.of('lineas.' + i + '.unidadId')" [control]="line.controls.unidadId">
                     <p-select [inputId]="'pk-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
@@ -120,7 +121,8 @@ interface ReferenceDocument {
                       <p-inputNumber [inputId]="'pk-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
                     </app-form-field>
                     <app-available-stock [productId]="line.controls.productoId.value" [warehouseId]="bodegaId()"
-                      [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)" />
+                      [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)"
+                      [requested]="line.controls.cantidadSolicitada.value" />
                   </div>
                   <app-form-field [label]="ui.CONTAINER_OPTIONAL" [for]="'pk-cont-' + i" [error]="errors.of('lineas.' + i + '.contenedorId')">
                     <app-contenedor-picker [inputId]="'pk-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()"
@@ -173,6 +175,11 @@ export class PickingFormDialogComponent {
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
   readonly bodegaId = signal<number | null>(null);
+  private readonly productStock = inject(ProductStockService);
+  readonly stockSource = computed(() => {
+    const id = this.bodegaId();
+    return this.productStock.forInventory(id, this.warehouses.bodegaOptions().find(o => o.id === id)?.label ?? '');
+  });
   readonly referenceType = signal<string | null>(null);
   readonly documentsLoading = signal(false);
   readonly documentsError = signal(false);

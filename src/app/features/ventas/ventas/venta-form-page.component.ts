@@ -14,16 +14,16 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subscription, catchError, debounceTime, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
+import { Observable, Subscription, catchError, debounceTime, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
 import { DISCOUNT_RULES, lineGross } from './discount';
 import { InputTextModule } from 'primeng/inputtext';
-import { PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
+import { CATALOGO_UI, PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { TagModule } from 'primeng/tag';
 import {
-  BodegaResponse, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, Sucursal, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
+  BodegaResponse, ProductStockSource, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, Sucursal, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
 } from '@core/models';
 import {
-  ProductScanScopeFactory, PromocionService, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
+  ProductScanScopeFactory, ProductStockService, PromocionService, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -202,7 +202,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
           <div class="quick" role="group" [attr.aria-label]="ui.QUICK_TITLE">
             <div class="form-field quick-product">
               <label for="ve-quick-prod">{{ ui.QUICK_PRODUCT }}</label>
-              <app-producto-picker [formControl]="quickProduct" inputId="ve-quick-prod" />
+              <app-producto-picker [formControl]="quickProduct" inputId="ve-quick-prod" [stock]="stockSource()" />
             </div>
             <div class="form-field quick-qty">
               <label for="ve-quick-qty">{{ ui.QUICK_QUANTITY }}</label>
@@ -224,7 +224,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
                 <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId">
-                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" />
+                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" [stock]="stockSource()" />
                 </app-form-field>
                 <div class="form-field">
                   <label [for]="'ve-uni-' + i">{{ ui.UNIT }}</label>
@@ -395,6 +395,7 @@ export class VentaFormPageComponent {
   private readonly injector = inject(Injector);
   private readonly scanScopes = inject(ScanScopeService);
   private readonly scanFactory = inject(ProductScanScopeFactory);
+  private readonly productStock = inject(ProductStockService);
   readonly scanHandler = inject(ScanHandlerService);
 
   readonly scanUi = SCAN_UI.SCOPE;
@@ -488,6 +489,11 @@ export class VentaFormPageComponent {
     this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())),
     { initialValue: this.form.getRawValue() },
   );
+  private readonly saleWarehouse = computed(() => this.value().bodegaId);
+  readonly stockSource = computed((): ProductStockSource => {
+    const id = this.saleWarehouse();
+    return this.productStock.forSale(id, this.warehouseOptions().find(o => o.id === id)?.label ?? '');
+  });
   readonly documentNote = computed(() => this.value().tipoDocumento === '01' ? this.ui.DOCUMENT_NOTE_01 : this.ui.DOCUMENT_NOTE_03);
   readonly priceLabel = computed(() => this.value().tipoDocumento === '01' ? this.ui.UNIT_PRICE_WITH_VAT : this.ui.UNIT_PRICE_NO_VAT);
   readonly authorizationWarning = computed(() => {
@@ -601,6 +607,8 @@ export class VentaFormPageComponent {
       .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.prepare(line)); } });
     header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.chooseLot(line, null)); } });
+    // The product waiting in the quick field may not exist in the new warehouse.
+    header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.quickProduct.reset(null));
     this.quickProduct.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
       if (id !== null) { focusFieldAfterRender(this.injector, 've-quick-qty'); }
     });
@@ -776,11 +784,22 @@ export class VentaFormPageComponent {
     return { index, total: quantity, added: true };
   }
 
-  private addScanned(product: ProductoResponse, data?: Gs1Data): ScanFeedback {
+  private addScanned(product: ProductoResponse, data?: Gs1Data): ScanFeedback | Observable<ScanFeedback> {
     const presentation = product.presentacion;
     if (presentation && !presentation.activo) {
       return { severity: 'warn', text: SCAN_UI.SCOPE.INACTIVE(`${product.sku} · ${presentation.nombre}`) };
     }
+    const source = this.stockSource();
+    if (source.warehouseId === null) {
+      return { severity: 'warn', text: CATALOGO_UI.PICKER.STOCK.PICK_WAREHOUSE };
+    }
+    return source.load([product.id]).pipe(map((found): ScanFeedback => found.get(product.id)?.available === false
+      ? { severity: 'warn', text: CATALOGO_UI.PICKER.STOCK.REJECTED(`${product.sku} · ${product.nombre}`, source.warehouseName) }
+      : this.addRead(product, data)));
+  }
+
+  private addRead(product: ProductoResponse, data?: Gs1Data): ScanFeedback {
+    const presentation = product.presentacion;
     const { index, total, added } = this.addProduct(product.id, 1, presentation?.id);
     focusFieldAfterRender(this.injector, `ve-cant-${index}`);
     const label = presentation ? `${product.sku} · ${presentation.nombre}` : product.sku;

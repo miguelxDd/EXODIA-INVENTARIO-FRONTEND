@@ -301,3 +301,11 @@ export interface CalculoVenta {
   requiereAutorizacion: boolean;
   lineas: LineaVenta[];
 }
+
+export interface ExistenciaProducto {
+  productoId: number;
+  /** In the base unit, net of reservations; for a kit, how many can be assembled. Null if unknown. */
+  existencias: number | null;
+  unidadNombre: string | null;
+  kit: boolean;
+}

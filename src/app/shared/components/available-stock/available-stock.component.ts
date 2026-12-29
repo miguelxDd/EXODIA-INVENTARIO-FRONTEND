@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { INVENTARIO_UI } from '@core/constants';
@@ -16,9 +16,7 @@ interface Query {
   selector: 'app-available-stock',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <small class="field-hint" role="status">
-      @if (available() !== null) { {{ ui.AVAILABLE(available()!, unitLabel()) }} }
-    </small>
+    <small [class]="short() ? 'field-error' : 'field-hint'" role="status">{{ message() }}</small>
   `,
 })
 export class AvailableStockComponent {
@@ -28,9 +26,20 @@ export class AvailableStockComponent {
   readonly warehouseId = input<number | null>(null);
   readonly unitId = input<number | null>(null);
   readonly unitLabel = input('');
+  readonly requested = input<number | null>(null);
 
   readonly ui = INVENTARIO_UI.FORM;
   readonly available = signal<number | null>(null);
+  readonly short = computed(() => {
+    const available = this.available();
+    return available !== null && (available <= 0 || (this.requested() ?? 0) > available);
+  });
+  readonly message = computed(() => {
+    const available = this.available();
+    if (available === null) return '';
+    if (available <= 0) return this.ui.NONE_AVAILABLE(this.unitLabel());
+    return this.short() ? this.ui.OVER_AVAILABLE(available, this.unitLabel()) : this.ui.AVAILABLE(available, this.unitLabel());
+  });
   private readonly queries = new Subject<Query | null>();
 
   constructor() {

@@ -22,6 +22,7 @@ import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { ProductStockService } from '@core/services/product-stock.service';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 
@@ -100,7 +101,7 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                     </app-form-field>
                   } @else {
                     <app-form-field [label]="form_.PRODUCT" [for]="'tr-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId">
-                      <app-producto-picker [inputId]="'tr-prod-' + i" formControlName="productoId" />
+                      <app-producto-picker [inputId]="'tr-prod-' + i" formControlName="productoId" [stock]="stockSource()" />
                     </app-form-field>
                     <app-form-field [label]="form_.UNIT" [for]="'tr-uni-' + i" [error]="errors.of('lineas.' + i + '.unidadId')" [control]="line.controls.unidadId">
                       <p-select [inputId]="'tr-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
@@ -113,7 +114,8 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                     </app-form-field>
                     @if (!byContainer()) {
                       <app-available-stock [productId]="line.controls.productoId.value" [warehouseId]="originId()"
-                        [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)" />
+                        [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)"
+                        [requested]="line.controls.cantidadSolicitada.value" />
                     }
                   </div>
                 </div>
@@ -164,6 +166,11 @@ export class TransferenciaFormDialogComponent {
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
   readonly originId = signal<number | null>(null);
+  private readonly productStock = inject(ProductStockService);
+  readonly stockSource = computed(() => {
+    const id = this.originId();
+    return this.productStock.forInventory(id, this.warehouses.bodegaOptions().find(o => o.id === id)?.label ?? '');
+  });
   readonly byContainer = signal(false);
   readonly sameBodega = signal(false);
 

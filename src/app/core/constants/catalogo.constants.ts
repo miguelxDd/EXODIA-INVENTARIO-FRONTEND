@@ -544,5 +544,14 @@ export const CATALOGO_UI = {
     NO_RESULTS: 'Sin resultados. Prueba con otro texto.',
     SEARCH_ERROR: 'No se pudo buscar. Escribe de nuevo para reintentar.',
     CLEAR: 'Limpiar selección',
+    STOCK: {
+      AVAILABLE: (amount: string) => `Disponible: ${amount}`,
+      BUILDABLE: (amount: string) => `Se pueden armar: ${amount}`,
+      NONE: (warehouse: string) => `Sin existencias en ${warehouse || 'la bodega'}`,
+      UNKNOWN: 'Existencias sin confirmar',
+      PICK_WAREHOUSE: 'Elige primero la bodega',
+      REJECTED: (product: string, warehouse: string) =>
+        `${product} no tiene existencias en ${warehouse || 'la bodega'}: no se añadió. Elige otro, cambia de bodega o registra la entrada en Inventario.`,
+    },
   },
 } as const;
