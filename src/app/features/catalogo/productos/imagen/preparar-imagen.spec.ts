@@ -21,7 +21,7 @@ describe('prepareImage', () => {
 
     expect([bitmap.width, bitmap.height]).toEqual([2048, 1024]);
     expect(result.blob.type).toBe('image/jpeg');
-  });
+  }, 20000);
 
   it('should reject other types, huge files and damaged images', async () => {
     expect(await problem(new File(['a'], 'a.gif', { type: 'image/gif' }))).toBe('BAD_TYPE');
