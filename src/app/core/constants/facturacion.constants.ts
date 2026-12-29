@@ -52,6 +52,7 @@ export const FACTURACION_UI = {
     VIEW: 'Ver detalle',
     DETAIL_TITLE: 'Detalle del documento',
     DETAIL_ERROR: 'No se pudo cargar el documento. Intenta de nuevo.',
+    DETAIL_NOT_FOUND: 'Documento no encontrado.',
     GENERATION_CODE: 'Código de generación',
     CONTROL_NUMBER: 'Número de control',
     RECEPTION_SEAL: 'Sello de recepción',

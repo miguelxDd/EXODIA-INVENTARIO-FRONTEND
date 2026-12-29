@@ -18,9 +18,10 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, DTE_TYPE_LABELS, FACTURACION_UI } from '@core/constants';
 import { DteResponse, Sucursal } from '@core/models';
-import { DteFilters, DteService, EstructuraEmpresaService } from '@core/services';
+import { DteFilters, DteService, ScopeOptionsService } from '@core/services';
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
 import { establishmentOf } from './dte-establishment';
+import { OUT_OF_SCOPE_CODE, readApiError } from '@core/utils/api-error';
 import { DteRepresentationComponent } from './dte-representation.component';
 import { InvalidarDialogComponent } from './invalidar-dialog.component';
 
@@ -73,7 +74,7 @@ function dayKey(date: Date): string {
 })
 export class DocumentosPageComponent {
   private readonly dte = inject(DteService);
-  private readonly structure = inject(EstructuraEmpresaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -172,7 +173,7 @@ export class DocumentosPageComponent {
   protected loadBranches(): void {
     this.branchesFailed.set(false);
     // Inactive ones too: old documents still belong to them.
-    this.structure.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.scopeOptions.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: branches => this.branches.set(branches),
       error: () => this.branchesFailed.set(true),
     });
@@ -287,7 +288,7 @@ export class DocumentosPageComponent {
         this.detailVisible.set(true);
       },
       error: (err: { codigoError?: string | null }) => {
-        this.messages.add({ severity: 'warn', summary: this.ui.DETAIL_TITLE, detail: this.ui.DETAIL_ERROR });
+        this.messages.add({ severity: 'warn', summary: this.ui.DETAIL_TITLE, detail: this.detailMessage(err) });
         this.credentialsMissing.set(isCredentialsMissing(err));
       },
     });
@@ -304,9 +305,13 @@ export class DocumentosPageComponent {
       error: (err: { codigoError?: string | null }) => {
         this.detailLoading.set(false);
         this.detailCredentialsMissing.set(isCredentialsMissing(err));
-        this.detailError.set(this.ui.DETAIL_ERROR);
+        this.detailError.set(this.detailMessage(err));
       },
     });
+  }
+
+  private detailMessage(err: unknown): string {
+    return readApiError(err).codigo === OUT_OF_SCOPE_CODE ? this.ui.DETAIL_NOT_FOUND : this.ui.DETAIL_ERROR;
   }
 
   private load(page: number): void {
