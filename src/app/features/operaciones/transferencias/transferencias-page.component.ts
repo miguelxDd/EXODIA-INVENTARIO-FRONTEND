@@ -267,6 +267,9 @@ export class TransferenciasPageComponent implements OnInit {
     const busy = this.cargando() || active !== null;
     return this.source().map(item => {
       const state = item.estadoCodigo;
+      // A transfer is run from its origin and received at its destination.
+      const origin = this.warehouses.canOperate(item.bodegaOrigenId);
+      const destination = this.warehouses.canOperate(item.bodegaDestinoId);
       const is = (type: TransferAction) => active?.id === item.id && active.type === type;
       return {
         ...item,
@@ -274,11 +277,11 @@ export class TransferenciasPageComponent implements OnInit {
         estadoLabel: this.ui.STATE_LABELS[state] ?? state,
         tipoLabel: this.ui.TYPE_LABELS[item.tipoTransferencia] ?? item.tipoTransferencia,
         lineCount: item.lineas?.length ?? 0,
-        canConfirm: state === 'BORRADOR',
-        canDispatch: state === 'CONFIRMADO',
-        canReceive: state === 'EN_TRANSITO' || state === 'RECIBIDO_PARCIAL',
-        canCancel: state === 'BORRADOR' || state === 'CONFIRMADO',
-        canCloseShort: state === 'EN_TRANSITO' || state === 'RECIBIDO_PARCIAL',
+        canConfirm: origin && state === 'BORRADOR',
+        canDispatch: origin && state === 'CONFIRMADO',
+        canReceive: destination && (state === 'EN_TRANSITO' || state === 'RECIBIDO_PARCIAL'),
+        canCancel: origin && (state === 'BORRADOR' || state === 'CONFIRMADO'),
+        canCloseShort: origin && (state === 'EN_TRANSITO' || state === 'RECIBIDO_PARCIAL'),
         confirmLoading: is('confirm'),
         dispatchLoading: is('dispatch'),
         cancelLoading: is('cancel'),

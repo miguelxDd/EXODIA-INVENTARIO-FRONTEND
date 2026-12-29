@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, input, model, output, signal, computed, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -10,10 +10,11 @@ import { TextareaModule } from 'primeng/textarea';
 import { Subscription } from 'rxjs';
 import { INVENTARIO_UI, FORM_UI, } from '@core/constants';
 import {
-  ContenedorStockResponse, CrearTransferenciaRequest, TransferenciaLineaResponse, TransferenciaResponse, UnidadResponse,
+  BodegaResponse, ContenedorStockResponse, CrearTransferenciaRequest, TransferenciaLineaResponse, TransferenciaResponse, UnidadResponse,
 } from '@core/models';
 import { AvailableStockComponent } from '@shared/components/available-stock/available-stock.component';
-import { ProductoService, SessionService, TransferenciaService, UnidadService, WarehouseCacheService } from '@core/services';
+import { ProductoService, SessionService, TransferenciaService, UnidadService, ScopeOptionsService, WarehouseCacheService } from '@core/services';
+import { warehouseOptions } from '@core/utils/warehouse-branch';
 import { bindDefaultUnit } from '@core/utils/default-unit';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
@@ -70,8 +71,8 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                   [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading() || loadingOptions()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
               <app-form-field [label]="ui.DESTINATION" for="tr-destino" [control]="form.controls.bodegaDestinoId" [error]="sameBodega() ? ui.SAME_BODEGA : errors.of('bodegaDestinoId')">
-                <p-select inputId="tr-destino" formControlName="bodegaDestinoId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
-                  [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
+                <p-select inputId="tr-destino" formControlName="bodegaDestinoId" [options]="destinationOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
+                  [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="loadingDestinations()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
               </app-form-field>
               <app-form-field [label]="ui.TYPE" for="tr-tipo" [error]="errors.of('tipoTransferencia')" [hint]="ui.TYPE_CHANGE_NOTE">
                 <p-select inputId="tr-tipo" formControlName="tipoTransferencia" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
@@ -140,6 +141,10 @@ export class TransferenciaFormDialogComponent {
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
   readonly warehouses = inject(WarehouseCacheService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
+  private readonly destinations = signal<BodegaResponse[]>([]);
+  readonly loadingDestinations = signal(false);
+  readonly destinationOptions = computed(() => warehouseOptions(this.destinations()));
 
   readonly visible = model(false);
   /** A draft to edit; null creates a new transfer. */
@@ -313,6 +318,14 @@ export class TransferenciaFormDialogComponent {
   loadOptions(): void {
     this.optionsError.set(null);
     this.warehouses.loadBodegas(this.warehouses.bodegasFailed());
+    this.loadingDestinations.set(true);
+    this.scopeOptions.transferDestinations().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => { this.destinations.set(list); this.loadingDestinations.set(false); },
+      error: err => {
+        this.loadingDestinations.set(false);
+        this.optionsError.set(inventarioErrorMessage(err, FORM.LOAD_OPTIONS_ERROR));
+      },
+    });
     this.loadingOptions.set(true);
     this.unidadService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: unidades => {
