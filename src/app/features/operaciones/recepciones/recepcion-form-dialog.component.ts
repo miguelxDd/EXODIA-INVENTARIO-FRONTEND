@@ -164,9 +164,11 @@ type LineGroup = ReturnType<typeof lineGroup>;
                   <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidad')" [control]="line.controls.cantidad" [messages]="{ required: common.POSITIVE, min: common.POSITIVE, max: isReturnType() ? ui.RETURN_QTY_OVER : ui.ORDER_QTY_OVER }" [hint]="balanceHint(line)">
                     <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
                   </app-form-field>
-                  <app-form-field [label]="ui.UNIT_PRICE" [for]="'rec-price-' + i" [error]="errors.of('lineas.' + i + '.precioUnitario')" [control]="line.controls.precioUnitario">
-                    <p-inputNumber [inputId]="'rec-price-' + i" formControlName="precioUnitario" [min]="0" [maxFractionDigits]="6" />
-                  </app-form-field>
+                  @if (!isOrderType()) {
+                    <app-form-field [label]="ui.UNIT_PRICE" [for]="'rec-price-' + i" [error]="errors.of('lineas.' + i + '.precioUnitario')" [control]="line.controls.precioUnitario">
+                      <p-inputNumber [inputId]="'rec-price-' + i" formControlName="precioUnitario" [min]="0" [maxFractionDigits]="6" />
+                    </app-form-field>
+                  }
                   <app-form-field [label]="ui.LOT" [for]="'rec-lot-' + i" [error]="errors.of('lineas.' + i + '.numeroLote')" [control]="line.controls.numeroLote">
                     <app-recepcion-lot-field [inputId]="'rec-lot-' + i" [lot]="line.controls.numeroLote"
                       [expiry]="line.controls.fechaVencimiento" [product]="line.controls.productoId" />
@@ -458,6 +460,8 @@ export class RecepcionFormDialogComponent {
       },
       error: err => {
         this.saving.set(false);
+        // A 409 applied nothing, and the key may have been discarded: the next attempt is a new command.
+        if (err.status === 409) this.lastBody = '';
         this.submitError.set(inventarioErrorMessage(err, UI.CREATE_ERROR));
         if (this.errors.show(err)) focusFirstError(this.injector);
       },
@@ -471,7 +475,8 @@ export class RecepcionFormDialogComponent {
       unidadId: l.unidadId!,
       ubicacionId: l.ubicacionId!,
       cantidad: l.cantidad!,
-      precioUnitario: l.precioUnitario ?? undefined,
+      // The cost of an order is set by the order; a price typed before choosing it is not sent.
+      precioUnitario: this.isOrderType() ? undefined : l.precioUnitario ?? undefined,
       numeroLote: l.numeroLote.trim() || undefined,
       fechaVencimiento: l.fechaVencimiento ? toIsoDate(l.fechaVencimiento) : undefined,
       codigoBarras: l.codigoBarras.trim() || undefined,
@@ -662,7 +667,6 @@ export class RecepcionFormDialogComponent {
       const balance = line.saldoBase ?? line.saldo;
       group.controls.cantidad.setValue(balance);
       group.controls.cantidad.addValidators(Validators.max(balance));
-      group.controls.precioUnitario.setValue(line.precioBase ?? line.precioUnitario);
     }
   }
 

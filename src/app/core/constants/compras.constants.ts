@@ -149,6 +149,12 @@ export const COMPRAS_UI = {
     CANCEL_ORDER: 'Cancelar orden',
     RECEIVE: 'Registrar recepción',
     CANCEL_BLOCKED: 'No se puede cancelar una orden con mercadería ya recibida.',
+    PENDING_RECEIPTS: (count: number) => (count === 1 ? 'Hay 1 recepción' : `Hay ${count} recepciones`)
+      + ' sin confirmar con Inventario. El saldo ya la descuenta; se resuelve sola en unos minutos.',
+    CHECK_RECEIPTS: 'Comprobar ahora',
+    RECEIPTS_CONFIRMED: (count: number) => `Recepciones confirmadas: ${count}.`,
+    RECEIPTS_VOIDED: (count: number) => `Recepciones anuladas porque Inventario no las registró: ${count}. El saldo volvió a la orden.`,
+    CHECK_ERROR: 'No se pudo comprobar con Inventario. Se volverá a intentar solo.',
     CONFIRM_APPROVE: 'Al aprobar, la orden deja de ser editable y queda lista para recibir. ¿Aprobar?',
     CONFIRM_CANCEL: 'La orden quedará cancelada y no podrá recibirse. Esta acción no se puede deshacer. ¿Cancelar la orden?',
     CONFIRM_KEEP: 'Conservar',

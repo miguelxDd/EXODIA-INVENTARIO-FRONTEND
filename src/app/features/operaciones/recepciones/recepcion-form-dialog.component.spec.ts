@@ -40,7 +40,10 @@ describe('RecepcionFormDialogComponent', () => {
 
     expect(line.getRawValue().unidadId).toBe(2);
     expect(line.getRawValue().cantidad).toBe(48);
-    expect(line.getRawValue().precioUnitario).toBe(1);
+    expect(line.getRawValue().precioUnitario).toBeNull();
+    component.form.controls.bodegaId.setValue(1);
+    line.controls.precioUnitario.setValue(99);
+    expect(component['buildRequest']().lineas[0].precioUnitario).toBeUndefined();
     expect(component.balanceOf(line)).toBe(48);
     expect(component.balanceHint(line)).toContain('2 Caja ×24 = 48 Unidad');
   });

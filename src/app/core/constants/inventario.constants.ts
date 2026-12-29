@@ -105,7 +105,7 @@ export const INVENTARIO_UI = {
     ORDER_REFERENCE: (captured: string, base: string) => `En la orden: ${captured} ${base}`,
     ORDER_QTY_OVER: 'No puedes recibir más que el saldo pendiente de la orden.',
     ORDER_STATES: { APROBADA: 'Aprobada', PARCIAL: 'Parcial' } as Readonly<Record<string, string>>,
-    ORDER_LOCKED: 'Proveedor y productos vienen de la orden.',
+    ORDER_LOCKED: 'Proveedor, productos y costo vienen de la orden.',
     CREATED_NUMBER: (number: string) => `Recepción ${number} registrada.`,
     LINE_COLUMNS: { PRODUCT: 'Producto', QUANTITY: 'Cantidad', LOT: 'Lote', BARCODE: 'Código de barras', LOCATION: 'Ubicación' },
     BODEGAS_ERROR: 'No se pudieron cargar las bodegas. Reintenta en unos segundos.',

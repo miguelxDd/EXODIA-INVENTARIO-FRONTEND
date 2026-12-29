@@ -84,13 +84,13 @@ export interface LineaRecepcionOrdenRequest {
   cantidad: number;
 }
 
-export interface RecepcionOrdenRequest {
-  lineas: LineaRecepcionOrdenRequest[];
-}
+export type EstadoRecepcionOrden = 'POR_CONFIRMAR' | 'CONFIRMADA' | 'ANULADA';
 
+/** A receipt Compras noted when Inventario asked for it. */
 export interface RecepcionOrden {
   id: number;
   ordenId: number;
+  estado: EstadoRecepcionOrden;
   estadoOrden: EstadoOrdenCompra;
   creadoEn: string;
   creadoPor: number;

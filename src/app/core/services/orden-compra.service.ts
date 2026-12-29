@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   ComprasPagina, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
-  RecepcionOrden, RecepcionOrdenRequest,
+  RecepcionOrden,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -40,7 +40,11 @@ export class OrdenCompraService extends BaseApiService {
     return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/cancelar`, {});
   }
 
-  recibir(id: number, request: RecepcionOrdenRequest, idempotencyKey: string): Observable<RecepcionOrden> {
-    return this.postCommand<RecepcionOrden>(`${API.ORDENES_COMPRA}/${id}/recepciones`, request, idempotencyKey);
+  pendientes(id: number): Observable<RecepcionOrden[]> {
+    return this.get<RecepcionOrden[]>(`${API.ORDENES_COMPRA}/${id}/recepciones-pendientes`);
+  }
+
+  reintentar(id: number): Observable<RecepcionOrden[]> {
+    return this.post<RecepcionOrden[]>(`${API.ORDENES_COMPRA}/${id}/recepciones-pendientes/reintentar`, {});
   }
 }
