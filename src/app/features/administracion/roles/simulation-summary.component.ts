@@ -25,7 +25,7 @@ const UI = ROLES_UI.EFFECTIVE;
   styles: [`
     :host { display: grid; gap: 0.75rem; min-width: 0; }
     p { margin: 0; }
-    ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.25rem 0 0; padding-left: 1.1rem; }
+    ul { display: flex; flex-wrap: wrap; gap: 0.25rem 2.25rem; margin: 0.25rem 0 0; padding-left: 1.1rem; }
     li { overflow-wrap: anywhere; }
   `],
 })

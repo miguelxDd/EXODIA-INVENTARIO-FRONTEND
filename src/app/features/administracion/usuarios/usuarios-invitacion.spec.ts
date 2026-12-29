@@ -58,7 +58,7 @@ describe('UsuariosPageComponent invitations', () => {
   });
 
   it('should name every icon button of a user row', async () => {
-    const component = create([{ usuarioId: 2, empresaId: 7, usuario: 'ana', activo: true, administrador: false, modulos: [] }]);
+    const component = create([{ usuarioId: 2, empresaId: 7, usuario: 'ana', activo: true, administrador: false, modulos: [], roles: [] }]);
     await component.render();
     const names = Array.from(document.querySelectorAll('.row-actions button'), b => b.getAttribute('aria-label'));
     expect(names).toEqual(['Ver actividad: ana', 'Detalle y roles: ana', 'Alcance: ana', 'Desactivar: ana', 'Sesiones y contraseña: ana', 'Cerrar sesiones: ana']);

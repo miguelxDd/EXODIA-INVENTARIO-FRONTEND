@@ -92,8 +92,8 @@ export const ROLES_UI = {
     IMPACT: (users: number, sessions: number) =>
       `${users ? `Afecta a ${plural(users, 'usuario', 'usuarios')}` : 'No afecta a ningún usuario'}; `
       + (sessions ? `se cerrarán ${plural(sessions, 'sesión', 'sesiones')}.` : 'no se cerrará ninguna sesión.'),
-    ADDED: (count: number) => `Se agregan ${plural(count, 'acción', 'acciones')}`,
-    REMOVED: (count: number) => `Se quitan ${plural(count, 'acción', 'acciones')}`,
+    ADDED: (count: number) => `${count === 1 ? 'Se agrega' : 'Se agregan'} ${plural(count, 'acción', 'acciones')}`,
+    REMOVED: (count: number) => `${count === 1 ? 'Se quita' : 'Se quitan'} ${plural(count, 'acción', 'acciones')}`,
     SIMULATION_ERROR: 'No se pudo calcular a quién afecta el cambio. Inténtalo de nuevo.',
     MEMBERS_SECTION: 'Quién tiene este rol',
     MEMBERS_EMPTY: 'Nadie tiene este rol todavía.',
@@ -189,6 +189,7 @@ export const ROLES_UI = {
     MFA: 'Dos pasos',
     LAST_SESSION: 'Última sesión',
     DETAIL: 'Detalle y roles',
+    MORE_ROLES: (count: number) => `y ${count} más`,
     FILTER_ROLE: 'Rol',
     FILTER_ROLE_ALL: 'Todos los roles',
     FILTER_STATE: 'Estado',

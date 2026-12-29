@@ -84,6 +84,8 @@ export class UsuariosPageComponent implements OnInit {
   readonly scopeUi = ADMINISTRACION_UI.USERS.SCOPE;
 
   readonly rolesUi = ROLES_UI.LIST;
+  /** A pinned column would cover the whole table on a phone. */
+  readonly pinActions = signal(true);
   readonly userUi = ROLES_UI.USER;
   readonly securityUi = USER_SECURITY_UI;
   readonly securityTarget = signal<UsuarioResponse | null>(null);
@@ -174,6 +176,13 @@ export class UsuariosPageComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    const narrow = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 768px)') : null;
+    if (narrow) {
+      const sync = () => this.pinActions.set(!narrow.matches);
+      sync();
+      narrow.addEventListener('change', sync);
+      this.destroyRef.onDestroy(() => narrow.removeEventListener('change', sync));
+    }
     this.load();
     this.loadStructure();
     this.service.grantableModules().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

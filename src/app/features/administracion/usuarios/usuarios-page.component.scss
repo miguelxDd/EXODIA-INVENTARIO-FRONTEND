@@ -5,7 +5,7 @@
 .muted { color: var(--p-text-muted-color); }
 .self-tag { margin-left: 0.5rem; }
 .actions-col { width: 14rem; min-width: 14rem; }
-.scope-cell { min-width: 14rem; max-width: 22rem; }
+.scope-cell { min-width: 9rem; max-width: 16rem; }
 .scope-line { display: block; font-size: 0.85rem; }
 .row-actions { display: flex; gap: 0.125rem; justify-content: flex-end; }
 .empty-msg { text-align: center; padding: 2rem 1rem; color: var(--p-text-muted-color); }
@@ -13,8 +13,9 @@
 .invite-link { display: block; overflow-wrap: anywhere; user-select: all; }
 .invite-code { display: block; padding: 0.75rem 1rem; font-size: 1.15rem; letter-spacing: 0.08em; background: var(--p-surface-50); border: 1px solid var(--p-content-border-color); border-radius: 0.5rem; overflow-wrap: anywhere; user-select: all; }
 .filter { width: min(16rem, 100%); }
-.who { min-width: 13rem; max-width: 18rem; overflow-wrap: anywhere; }
+.who { min-width: 11rem; max-width: 16rem; overflow-wrap: anywhere; }
 .who a { color: var(--p-primary-color); text-decoration: none; }
 .who a:hover, .who a:focus-visible { text-decoration: underline; }
-.roles-cell { min-width: 14rem; max-width: 22rem; }
-.nowrap { white-space: nowrap; }
+.roles-cell { min-width: 11rem; max-width: 16rem; }
+.more-roles { color: var(--p-primary-color); font-size: 0.85rem; }
+.session-cell { min-width: 6.5rem; }

@@ -36,7 +36,7 @@
         <th>{{ rolesUi.MFA }}</th>
         <th>{{ rolesUi.LAST_SESSION }}</th>
         <th>{{ ui.COLUMNS.status }}</th>
-        <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ ui.COLUMNS.actions }}</span></th>
+        <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="pinActions()"><span class="sr-only">{{ ui.COLUMNS.actions }}</span></th>
       </tr>
     </ng-template>
     <ng-template #body let-u>
@@ -53,10 +53,13 @@
         <td class="roles-cell">
           <span class="chips">
             @if (u.administrador) { <p-tag [value]="ui.ADMIN" severity="info" /> }
-            @for (role of u.roles; track role.id) {
+            @for (role of u.roles.slice(0, 3); track role.id) {
               <p-tag [value]="role.nombre" severity="secondary" />
             } @empty {
               <span class="muted">{{ userUi.NO_ROLES }}</span>
+            }
+            @if (u.roles.length > 3) {
+              <a class="more-roles" [routerLink]="['/administracion/usuarios', u.usuarioId]">{{ rolesUi.MORE_ROLES(u.roles.length - 3) }}</a>
             }
           </span>
         </td>
@@ -68,9 +71,9 @@
           }
         </td>
         <td><p-tag [value]="u.mfaActivo ? userUi.MFA_ON : userUi.MFA_OFF" [severity]="u.mfaActivo ? 'success' : 'secondary'" /></td>
-        <td class="nowrap">{{ u.ultimaSesionEn ? (u.ultimaSesionEn | date: 'dd/MM/yyyy HH:mm') : userUi.NEVER }}</td>
+        <td class="session-cell">{{ u.ultimaSesionEn ? (u.ultimaSesionEn | date: 'dd/MM/yyyy HH:mm') : userUi.NEVER }}</td>
         <td><p-tag [value]="u.activo ? ui.ACTIVE : ui.SUSPENDED" [severity]="u.activo ? 'success' : 'warn'" /></td>
-        <td pFrozenColumn alignFrozen="right" [frozen]="true" class="actions-col">
+        <td pFrozenColumn alignFrozen="right" [frozen]="pinActions()" class="actions-col">
           <div class="row-actions">
             <p-button icon="pi pi-history" [text]="true" [rounded]="true" severity="secondary"
               appRequiereDeshabilitar="accesos.auditoria.consultar" [requiereAyuda]="ui.ACTIONS.ACTIVITY" [ariaLabel]="ui.ACTIONS.ACTIVITY + ': ' + u.usuario"
