@@ -438,7 +438,9 @@ export class BodegasPageComponent implements OnInit {
   readonly branches = signal<Sucursal[]>([]);
   readonly branchesLoading = signal(false);
   readonly branchesFailed = signal(false);
-  readonly branchOptions = computed(() => this.branches().map(s => ({ id: s.id, label: `${s.nombre} · ${s.codEstable}` })));
+  readonly branchOptions = computed(() => this.branches().map(s => ({
+    id: s.id, label: s.codEstable ? `${s.nombre} · ${s.codEstable}` : s.nombre,
+  })));
   private readonly editing = signal<BodegaResponse | null>(null);
   // An assigned branch that is no longer active must still be shown as the current one.
   readonly dialogBranchOptions = computed(() => {

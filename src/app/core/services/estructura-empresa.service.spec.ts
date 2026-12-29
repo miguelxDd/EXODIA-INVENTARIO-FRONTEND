@@ -25,6 +25,14 @@ describe('EstructuraEmpresaService', () => {
     expect(respond('/configuracion/sucursales/2/puntos-venta', 'POST').headers.get('Idempotency-Key')).toBe('k2');
   });
 
+  it('should ask for the registers along with the branches', () => {
+    service.list(true).subscribe();
+
+    const request = http.expectOne(r => r.url.endsWith('/configuracion/sucursales')).request;
+    expect(request.params.get('incluirInactivas')).toBe('true');
+    expect(request.params.get('conCajas')).toBe('true');
+  });
+
   it('should use the activation routes of each record', () => {
     service.setBranchActive(2, false, { version: 1 }).subscribe();
     service.setRegisterActive(13, true, { version: 1 }).subscribe();

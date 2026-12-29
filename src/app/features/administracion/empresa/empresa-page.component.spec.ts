@@ -7,7 +7,13 @@ describe('EmpresaPageComponent', () => {
   const create = (modules: string[], admin: boolean, asked: Record<string, string> = {}) => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: SessionService, useValue: { can: (m: string) => modules.includes(m.split('.')[0]) && (m !== 'configuracion.historial.consultar' || admin) } },
+        {
+          provide: SessionService,
+          useValue: {
+            can: (m: string) => modules.includes(m.split('.')[0]) && (m !== 'configuracion.historial.consultar' || admin),
+            canAny: () => modules.includes('configuracion'),
+          },
+        },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(asked) } } },
       ],
     });
@@ -24,11 +30,11 @@ describe('EmpresaPageComponent', () => {
     expect(values(create(['configuracion'], false))).toEqual(['identidad', 'sucursales', 'regional']);
   });
 
-  it('should leave only the branch tree without the module', () => {
+  it('should leave only the regional settings without the module', () => {
     const page = create(['ventas'], true, { pestana: 'historial' });
 
-    expect(values(page)).toEqual(['sucursales', 'regional']);
-    expect(page.tab()).toBe('sucursales');
+    expect(values(page)).toEqual(['regional']);
+    expect(page.tab()).toBe('regional');
   });
 
   it('should keep the identity rendered after leaving it', () => {

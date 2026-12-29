@@ -14,8 +14,9 @@ export class EstructuraEmpresaService extends BaseApiService {
   /** Moves with every branch created, activated or deactivated, for whoever lists them. */
   readonly revision = this.changes.asReadonly();
 
+  // Without the permission to manage branches each one brings only id, code, name, state and registers.
   list(includeInactive: boolean): Observable<Sucursal[]> {
-    return this.get<Sucursal[]>(API.SUCURSALES, { incluirInactivas: includeInactive });
+    return this.get<Sucursal[]>(API.SUCURSALES, { incluirInactivas: includeInactive, conCajas: true });
   }
 
   getBranch(id: number): Observable<Sucursal> {

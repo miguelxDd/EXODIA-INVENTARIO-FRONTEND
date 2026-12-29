@@ -65,7 +65,8 @@ export class EmpresaPageComponent {
     const configures = this.session.can('configuracion.empresa.consultar');
     return [
       ...(configures ? [{ value: 'identidad' as const, label: labels.IDENTITY }] : []),
-      { value: 'sucursales' as const, label: labels.BRANCHES },
+      ...(this.session.canAny('configuracion.sucursal.gestionar', 'configuracion.sucursal.supervisar')
+        ? [{ value: 'sucursales' as const, label: labels.BRANCHES }] : []),
       { value: 'regional' as const, label: labels.REGIONAL },
       ...(this.session.can('configuracion.historial.consultar') ? [{ value: 'historial' as const, label: labels.HISTORY }] : []),
     ];
