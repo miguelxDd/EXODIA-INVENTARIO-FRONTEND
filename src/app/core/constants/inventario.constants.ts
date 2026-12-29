@@ -381,7 +381,7 @@ export const INVENTARIO_UI = {
     REASON_DETAIL: 'Explicación',
     REASONS_ERROR: 'No se pudieron cargar los motivos. Puedes registrar el ajuste con tu explicación.',
     REASONS_EMPTY: 'No hay motivos activos. Créalos en Almacenes › Motivos de ajuste.',
-    STATE_LABELS: { PENDIENTE: 'Pendiente de aprobación', APLICADO: 'Aplicado', RECHAZADO: 'Rechazado' } as Readonly<Record<string, string>>,
+    STATE_LABELS: { PENDIENTE: 'Pendiente', APLICADO: 'Aplicado', RECHAZADO: 'Rechazado' } as Readonly<Record<string, string>>,
     CREATED_PENDING: (numero: string) =>
       `El ajuste ${numero} quedó pendiente de aprobación: no mueve stock ni cambia precios hasta que otra persona lo apruebe.`,
     APPROVAL: {

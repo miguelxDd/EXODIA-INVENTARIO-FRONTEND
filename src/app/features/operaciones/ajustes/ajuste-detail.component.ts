@@ -110,6 +110,10 @@ const UI = INVENTARIO_UI.AJUSTES;
     .lines-table .num { text-align: right; }
     td small { display: block; color: var(--p-text-muted-color); }
     .note { overflow-wrap: anywhere; }
+    /* The list scrolls sideways on phones; the detail stays within the screen. */
+    @media (max-width: 640px) {
+      :host { position: sticky; left: 0; box-sizing: border-box; width: calc(100vw - 2rem); }
+    }
   `,
 })
 export class AjusteDetailComponent {
