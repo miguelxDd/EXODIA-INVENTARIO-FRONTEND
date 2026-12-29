@@ -15,7 +15,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { Subscription, catchError, debounceTime, merge, of } from 'rxjs';
 import { TIPO_DOCUMENTO_LABELS, VENTAS_UI, VENTA_ESTADO_LABELS } from '@core/constants';
 import { EstadoVenta, ReservaEstadoVenta, Sucursal, VentaResumen } from '@core/models';
-import { EstructuraEmpresaService, SessionService, VentaService } from '@core/services';
+import { ScopeOptionsService, SessionService, VentaService } from '@core/services';
 import { establishmentName } from './registers';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
@@ -212,7 +212,7 @@ export class VentasListPageComponent {
   readonly register = new FormControl<number | null>(null);
 
   readonly place = VENTAS_UI.ESTABLISHMENT;
-  private readonly estructura = inject(EstructuraEmpresaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly branches = signal<readonly Sucursal[]>([]);
   readonly branchesFailed = signal(false);
   private readonly selectedBranch = signal<number | null>(null);
@@ -273,7 +273,7 @@ export class VentasListPageComponent {
 
   loadBranches(): void {
     this.branchesFailed.set(false);
-    this.estructura.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.scopeOptions.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: branches => this.branches.set(branches),
       error: () => this.branchesFailed.set(true),
     });

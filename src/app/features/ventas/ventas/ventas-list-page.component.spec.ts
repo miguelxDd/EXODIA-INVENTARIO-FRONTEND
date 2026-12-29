@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
-import { EstructuraEmpresaService, SessionService } from '@core/services';
+import { ScopeOptionsService, SessionService } from '@core/services';
 import { VentaService } from '@core/services/venta.service';
 import { branch } from './registers.spec';
 import { VentasListPageComponent } from './ventas-list-page.component';
@@ -14,8 +14,8 @@ describe('VentasListPageComponent', () => {
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ numero: 'VE-000010' }) } } },
         { provide: VentaService, useValue: { listar: () => of({ contenido: [{ id: 10, numero: 'VE-000010' }], total: 1 }) } },
-        { provide: SessionService, useValue: { can: () => true } },
-        { provide: EstructuraEmpresaService, useValue: { list: () => of([]) } },
+        { provide: SessionService, useValue: { can: () => true, branchId: () => null } },
+        { provide: ScopeOptionsService, useValue: { branches: () => of([]) } },
       ],
     });
     TestBed.overrideComponent(VentasListPageComponent, { set: { template: '', imports: [] } });
@@ -33,8 +33,8 @@ describe('VentasListPageComponent', () => {
         { provide: Router, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
         { provide: VentaService, useValue: { listar } },
-        { provide: SessionService, useValue: { can: () => true } },
-        { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
+        { provide: SessionService, useValue: { can: () => true, branchId: () => null } },
+        { provide: ScopeOptionsService, useValue: { branches: () => of(branches) } },
       ],
     });
     TestBed.overrideComponent(VentasListPageComponent, { set: { template: '', imports: [] } });
@@ -56,8 +56,8 @@ describe('VentasListPageComponent', () => {
         { provide: Router, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
         { provide: VentaService, useValue: { listar } },
-        { provide: SessionService, useValue: { can: () => true } },
-        { provide: EstructuraEmpresaService, useValue: { list: () => of([]) } },
+        { provide: SessionService, useValue: { can: () => true, branchId: () => null } },
+        { provide: ScopeOptionsService, useValue: { branches: () => of([]) } },
       ],
     });
     TestBed.overrideComponent(VentasListPageComponent, { set: { template: '', imports: [] } });

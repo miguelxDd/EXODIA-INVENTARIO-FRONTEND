@@ -23,7 +23,7 @@ import {
   BodegaResponse, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, Sucursal, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
 } from '@core/models';
 import {
-  BodegaService, EstructuraEmpresaService, ProductScanScopeFactory, PromocionService, ScanHandlerService, ScanScopeService, VentaService,
+  ProductScanScopeFactory, PromocionService, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -38,7 +38,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { LineIssue, lineIssues } from './line-checks';
 import { LotChoice, VentaLotePickerComponent } from './venta-lote-picker.component';
-import { forbiddenText, readApiError } from '@core/utils/api-error';
+import { OUT_OF_SCOPE_CODE, forbiddenText, readApiError } from '@core/utils/api-error';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { defaultRegister, registerOptions, ruleField } from './registers';
 import { Gs1Data } from '@core/utils/gs1';
@@ -94,6 +94,8 @@ interface LineState {
   readonly loading: boolean;
   readonly data: PreparacionLinea | null;
   readonly failed: boolean;
+  /** The chosen warehouse is out of the reach of the user. */
+  readonly unavailable?: boolean;
 }
 
 interface LineView extends LineState {
@@ -141,6 +143,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
       <form [formGroup]="form" (ngSubmit)="save()" class="form" novalidate scanInput scanEditableOnly
         (scanned)="scanHandler.handle($event)">
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" role="alert" /> }
+
+        @if (noRegister()) { <p-message class="form-alert" severity="warn" [text]="place.NO_REGISTER" role="alert" /> }
 
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_HEADER">
           <div class="form-grid form-grid--3">
@@ -276,7 +280,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                     @if (view.loading) {
                       <span class="muted"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ lineUi.PREPARING }}</span>
                     } @else if (view.failed) {
-                      <span class="field-error">{{ lineUi.PREPARE_ERROR }}</span>
+                      <span class="field-error">{{ view.unavailable ? place.WAREHOUSE_UNAVAILABLE : lineUi.PREPARE_ERROR }}</span>
                       <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" [text]="true" size="small" (onClick)="prepare(line)" />
                     } @else if (view.data) {
                       <span class="muted">{{ view.stock }}</span>
@@ -383,8 +387,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
 export class VentaFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
-  private readonly bodegas = inject(BodegaService);
-  private readonly estructura = inject(EstructuraEmpresaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
+  private readonly session = inject(SessionService);
   private readonly promociones = inject(PromocionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -457,14 +461,27 @@ export class VentaFormPageComponent {
   readonly registersFailed = signal(false);
   readonly warehouseNotice = signal<string | null>(null);
   private readonly savedRegister = signal<number | null>(null);
-  readonly registers = computed(() => registerOptions(this.branches(), this.savedRegister()));
+  // The active branch narrows the choice; the register of a saved sale stays.
+  readonly registers = computed(() => {
+    const active = this.session.branchId();
+    const saved = this.savedRegister();
+    return registerOptions(this.branches(), saved)
+      .filter(option => active === null || option.branchId === active || option.id === saved);
+  });
+  readonly noRegister = computed(() => {
+    const scope = this.session.scope();
+    const restricted = this.session.branchId() !== null
+      || scope?.sucursales.modo === 'LISTA' || scope?.puntosVenta.modo === 'LISTA';
+    return restricted && !this.registersLoading() && !this.registersFailed()
+      && !this.registers().some(option => !option.disabled);
+  });
   // With a single register there is nothing to choose.
   readonly fixedRegister = computed(() => {
     const options = this.registers();
     return options.length === 1 && !options[0].disabled ? options[0] : null;
   });
   readonly showRegister = computed(() => this.registersLoading() || this.registersFailed() || this.registers().length > 0);
-  private warehouseBranch: number | undefined;
+  private warehouseBranch: number | null | undefined;
   private warehouseRequest?: Subscription;
 
   private readonly value = toSignal(
@@ -806,9 +823,10 @@ export class VentaFormPageComponent {
         const price = line.controls.precioUnitario;
         if (!price.dirty) { price.setValue(data.precioSugerido); }
       },
-      error: () => {
+      error: (err: UiError) => {
         if (this.latestRequest.get(line) !== request) { return; }
-        this.setState(line, { loading: false, data: null, failed: true });
+        const unavailable = readApiError(err).codigo === OUT_OF_SCOPE_CODE;
+        this.setState(line, { loading: false, data: null, failed: true, unavailable });
       },
     });
   }
@@ -900,8 +918,9 @@ export class VentaFormPageComponent {
     this.saving.set(false);
     const problems = (err.error as { datos?: ProblemaVenta[] } | undefined)?.datos;
     this.problems.set(Array.isArray(problems) ? problems : []);
-    const detail = serverDetail(err);
-    const field = ruleField(readApiError(err).codigo);
+    const { codigo } = readApiError(err);
+    const detail = codigo === 'VEN-SUC-005' ? this.place.NO_REGISTER : serverDetail(err);
+    const field = ruleField(codigo);
     const shown = field === 'bodegaId' || (field === 'puntoVentaId' && this.showRegister());
     if (field && detail && shown) {
       this.fieldErrors.show({ error: { errores: [{ campo: field, mensaje: detail }] } });
@@ -912,6 +931,8 @@ export class VentaFormPageComponent {
       this.saveError.set(`${this.ui.CONFLICT_HINT}${detail ? ` (${detail})` : ''}`);
     } else if (err.status === 403) {
       this.saveError.set(forbiddenText(err, detail || this.common.FORBIDDEN_HINT));
+    } else if (codigo === OUT_OF_SCOPE_CODE) {
+      this.saveError.set(this.place.OUT_OF_SCOPE);
     } else if (err.status === 404) {
       this.saveError.set(detail ? `${this.ui.CATALOG_HINT} (${detail})` : this.ui.CATALOG_HINT);
     } else {
@@ -982,12 +1003,14 @@ export class VentaFormPageComponent {
     this.registersFailed.set(false);
     this.registersLoading.set(true);
     // Inactive ones too, to name the register a saved draft still points to.
-    this.estructura.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.scopeOptions.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: branches => {
         this.branches.set(branches);
         this.registersLoading.set(false);
         const control = this.form.controls.puntoVentaId;
-        if (this.saleId === null && control.value === null) { control.setValue(defaultRegister(branches)); }
+        const active = this.session.branchId();
+        const working = active === null ? branches : branches.filter(branch => branch.id === active);
+        if (this.saleId === null && control.value === null) { control.setValue(defaultRegister(working)); }
         this.syncWarehouses();
       },
       error: () => { this.registersFailed.set(true); this.registersLoading.set(false); },
@@ -999,9 +1022,9 @@ export class VentaFormPageComponent {
     return this.branches().find(branch => branch.puntosVenta.some(register => register.id === id));
   }
 
-  // Only a company with several branches restricts the warehouses.
-  private branchFilter(): number | undefined {
-    return this.branches().filter(branch => branch.activa).length > 1 ? this.chosenBranch()?.id : undefined;
+  // The branch of the register rules. Without one, a new sale follows the active branch and a saved one sees all.
+  private branchFilter(): number | null | undefined {
+    return this.chosenBranch()?.id ?? (this.saleId === null ? undefined : null);
   }
 
   private syncWarehouses(): void {
@@ -1014,11 +1037,12 @@ export class VentaFormPageComponent {
     this.warehouseRequest?.unsubscribe();
     this.warehousesFailed.set(false);
     this.warehousesLoading.set(true);
-    this.warehouseRequest = this.bodegas.listar(branchId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.warehouseRequest = this.scopeOptions.warehouses(branchId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         this.warehouses.set(list);
         this.warehousesLoading.set(false);
-        if (branchId !== undefined) { this.dropForeignWarehouse(list); }
+        const several = this.branches().filter(branch => branch.activa).length > 1;
+        if (typeof branchId === 'number' && several) { this.dropForeignWarehouse(list); }
       },
       error: () => { this.warehousesFailed.set(true); this.warehousesLoading.set(false); },
     });

@@ -40,6 +40,7 @@ const RULE_FIELDS: Readonly<Record<string, string>> = {
   'VEN-SUC-002': 'bodegaId',
   'VEN-SUC-003': 'puntoVentaId',
   'VEN-SUC-004': 'puntoVentaId',
+  'VEN-SUC-005': 'puntoVentaId',
 };
 
 export function ruleField(code: string | null): string | null {

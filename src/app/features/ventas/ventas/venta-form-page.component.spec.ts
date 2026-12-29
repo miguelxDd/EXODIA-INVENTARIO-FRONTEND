@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PreparacionLinea, Sucursal, UnidadSeleccion } from '@core/models';
-import { BodegaService, EstructuraEmpresaService, ProductoService, PromocionService, VentaService } from '@core/services';
+import {
+  ProductoService, PromocionService, ScopeOptionsService, SessionService, VentaService,
+} from '@core/services';
 import { branch } from './registers.spec';
 import { VentaFormPageComponent } from './venta-form-page.component';
 
@@ -16,9 +18,11 @@ describe('VentaFormPageComponent', () => {
   let ventas: jasmine.SpyObj<VentaService>;
   let listar: jasmine.Spy;
   let branches: Sucursal[];
+  let activeBranch: number | null;
 
   beforeEach(() => {
     branches = [];
+    activeBranch = null;
     listar = jasmine.createSpy('listar').and.returnValue(of([]));
   });
 
@@ -31,8 +35,8 @@ describe('VentaFormPageComponent', () => {
         provideRouter([]),
         { provide: VentaService, useValue: ventas },
         { provide: PromocionService, useValue: { configuracion: () => of({ descuentoMaximo: 10, puedeAutorizar: false }) } },
-        { provide: BodegaService, useValue: { listar } },
-        { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
+        { provide: ScopeOptionsService, useValue: { branches: () => of(branches), warehouses: listar } },
+        { provide: SessionService, useValue: { branchId: () => activeBranch, scope: () => null, can: () => true } },
         { provide: ProductoService, useValue: { obtenerPorId: () => of(), listar: () => of() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
@@ -222,11 +226,47 @@ describe('VentaFormPageComponent', () => {
     expect(component.warehouseNotice()).toContain('Sucursal 02');
   });
 
-  it('does not filter warehouses in a company with one branch', () => {
+  it('keeps the chosen warehouse in a company with one branch', () => {
     branches = [branch(1, true, [[1, true]])];
     const component = create();
+    component.form.controls.bodegaId.setValue(8);
+    component['loadRegisters']();
+
     expect(component.fixedRegister()!.label).toBe('Caja 01 · Casa matriz');
-    expect(listar.calls.allArgs()).toEqual([[undefined]]);
+    expect(component.form.controls.bodegaId.value).toBe(8);
+  });
+
+  it('offers only the register of the active branch and preselects it', () => {
+    branches = twoBranches();
+    activeBranch = 2;
+    const component = create();
+
+    expect(component.registers().map(option => option.id)).toEqual([3]);
+    expect(component.form.controls.puntoVentaId.value).toBe(3);
+    expect(listar.calls.mostRecent().args[0]).toBe(2);
+    expect(component.noRegister()).toBeFalse();
+  });
+
+  it('warns that there is no register within reach', () => {
+    branches = [branch(1, true, [])];
+    activeBranch = 1;
+    const component = create();
+    expect(component.noRegister()).toBeTrue();
+
+    readyLine(component);
+    ventas.crear.and.returnValue(throwError(() => ({ status: 422, error: { codigo: 'VEN-SUC-005', detail: 'x' } })));
+    component.save();
+
+    expect(component.saveError()).toContain('No tienes ninguna caja activa a tu alcance');
+  });
+
+  it('says that the warehouse is not available when the line answers out of scope', () => {
+    const component = create();
+    ventas.preparacion.and.returnValue(throwError(() => ({ status: 404, error: { codigo: 'ACC-105' } })));
+    component.form.patchValue({ bodegaId: 1 });
+    add(component, 1);
+
+    expect(component.views()[0]).toEqual(jasmine.objectContaining({ failed: true, unavailable: true }));
   });
 
   it('shows the warehouse rule under the warehouse', () => {

@@ -158,6 +158,9 @@ export const VENTAS_UI = {
     HEAD_OFFICE_OPTION: (branch: string): string => `${branch} (incluye sin asignar)`,
     FILTERS_ERROR: 'No se pudieron cargar las sucursales y cajas para filtrar.',
     WAREHOUSE_CLEARED: (branch: string): string => `La bodega que estaba elegida es de otra sucursal: elige una de ${branch}.`,
+    NO_REGISTER: 'No tienes ninguna caja activa a tu alcance. Pide a un administrador que te asigne una o cambia la sucursal activa.',
+    WAREHOUSE_UNAVAILABLE: 'La bodega elegida no está disponible para tu usuario: elige otra.',
+    OUT_OF_SCOPE: 'La bodega o la caja elegida no está disponible para tu usuario. Elige otra.',
   },
   LINE: {
     PREPARING: 'Consultando precio y existencias…',
