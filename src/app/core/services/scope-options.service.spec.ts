@@ -83,6 +83,13 @@ describe('Allowed options', () => {
     expect(await result).toBe(503);
   });
 
+  it('asks every warehouse for the scope editor, without falling back to the narrowed list', async () => {
+    const result = firstValueFrom(TestBed.inject(BodegaService).opcionesParaAlcance()).catch((e: { status: number }) => e.status);
+    http.expectOne(r => r.url === API.BASE_URL + API.BODEGAS_OPCIONES && r.params.get('paraAlcance') === 'true')
+      .flush({}, { status: 404, statusText: 'Not Found' });
+    expect(await result).toBe(404);
+  });
+
   it('proposes the active branch, else the head office, else none', () => {
     expect(proposedBranch(branches, 2)).toBe(2);
     expect(proposedBranch(branches, null)).toBe(1);

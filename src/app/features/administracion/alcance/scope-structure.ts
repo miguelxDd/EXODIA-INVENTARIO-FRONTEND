@@ -55,6 +55,6 @@ function asWarehouse({ id, codigo, nombre, sucursalId }: BodegaOpcion): BodegaRe
 export function loadScopeStructure(estructura: EstructuraEmpresaService, bodegas: BodegaService): Observable<ScopeStructure> {
   return forkJoin({
     sucursales: estructura.list(true),
-    bodegas: bodegas.opciones().pipe(map(list => list.map(asWarehouse)), catchError(() => of(null))),
+    bodegas: bodegas.opcionesParaAlcance().pipe(map(list => list.map(asWarehouse)), catchError(() => of(null))),
   }).pipe(map(result => buildStructure(result.sucursales, result.bodegas)));
 }

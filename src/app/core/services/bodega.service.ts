@@ -27,6 +27,11 @@ export class BodegaService extends BaseApiService {
     }));
   }
 
+  /** Every warehouse, ignoring the active branch: only for whoever assigns scopes and reaches the whole company. */
+  opcionesParaAlcance(): Observable<BodegaOpcion[]> {
+    return this.get<BodegaOpcion[]>(API.BODEGAS_OPCIONES, { paraAlcance: true });
+  }
+
   obtenerPorId(id: number): Observable<BodegaResponse> {
     return this.get<BodegaResponse>(`${API.BODEGAS}/${id}`);
   }
