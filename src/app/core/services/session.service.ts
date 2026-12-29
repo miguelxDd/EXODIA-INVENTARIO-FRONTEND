@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { ACCIONES, type AccionCodigo, type AccionDefinicion } from '@core/constants/acciones.generated';
 import { API } from '@core/constants/api.constants';
 import { AUTH_MESSAGES } from '@core/constants/ui.constants';
 import { type AppModule, type AppNavigationItem } from '@core/constants/navigation.constants';
@@ -12,7 +13,12 @@ import { readApiError } from '@core/utils/api-error';
 const DEFAULT_RETRY_SECONDS = 60;
 // Password verification is saturated: nothing to do with the caller's attempts.
 const BUSY_CODE = 'ACC-011';
+// Several responses carry the new version at once; one reading of the session serves them all.
+const PERMISSIONS_GROUPING_MS = 1000;
 const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'ventas', 'facturacion'];
+
+/** A module, or an action of the catalog (`servicio.recurso.accion`). */
+export type Permiso = AppModule | AccionCodigo;
 
 interface SessionInfo {
   usuarioId: string;
@@ -20,6 +26,9 @@ interface SessionInfo {
   administrador: boolean;
   expiraEn: string;
   modulos: string[];
+  /** Absent in an Accesos without permissions by action. */
+  acciones?: string[];
+  permisosVersion?: number;
   codigoEmpresa: string | null;
   nombreEmpresa: string | null;
   sucursalId?: number;
@@ -40,6 +49,8 @@ interface ActiveSession {
   companyCode?: string;
   admin: boolean;
   modules: readonly string[];
+  actions: readonly string[];
+  permissionsVersion: number;
   expiresAt: number;
   branchId: number | null;
   scope: Alcance | null;
@@ -54,6 +65,9 @@ export class SessionService {
   private readonly current = signal<ActiveSession | null>(null);
   private timer?: ReturnType<typeof setTimeout>;
   private refreshing?: Promise<boolean>;
+  private refreshTimer?: ReturnType<typeof setTimeout>;
+  private announcedVersion = 0;
+  private readonly permissionsChanges = signal(0);
   readonly username = computed(() => this.current()?.username ?? '');
   readonly initials = computed(() => this.username().slice(0, 2).toUpperCase());
   readonly companyId = computed(() => this.current()?.companyId);
@@ -62,6 +76,9 @@ export class SessionService {
   readonly companyName = computed(() => this.current()?.companyName ?? '');
   readonly isAdmin = computed(() => this.current()?.admin ?? false);
   readonly modules = computed(() => this.current()?.modules ?? []);
+  readonly actions = computed<ReadonlySet<string>>(() => new Set(this.current()?.actions));
+  /** Grows each time the permissions of the open session change. */
+  readonly permissionsRevision = this.permissionsChanges.asReadonly();
   /** null means every branch the member reaches. */
   readonly branchId = computed(() => this.current()?.branchId ?? null);
   readonly scope = computed(() => this.current()?.scope ?? null);
@@ -101,7 +118,7 @@ export class SessionService {
         || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || !Array.isArray(info.modulos)) {
         throw new Error();
       }
-      if (!info.administrador && info.modulos.length === 0) {
+      if (!info.administrador && info.modulos.length === 0 && !info.acciones?.length) {
         this.notice.set(AUTH_MESSAGES.DENIED);
         await this.revoke(token);
         return false;
@@ -111,6 +128,7 @@ export class SessionService {
         username: username.trim(), token, companyId: info.empresaId, expiresAt,
         companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
         admin: info.administrador === true, modules: [...info.modulos],
+        actions: [...info.acciones ?? []], permissionsVersion: info.permisosVersion ?? 0,
         branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
       });
       this.timer = setTimeout(() => this.expire(result.datos.token), expiresAt - Date.now());
@@ -156,10 +174,36 @@ export class SessionService {
     return this.refreshing;
   }
 
+  /** Reads again when an API reports a newer version of the permissions. */
+  notePermissionsVersion(token: string, header: string | null): void {
+    const session = this.current();
+    const version = Number(header);
+    if (!session || session.token !== token || !Number.isSafeInteger(version)
+      || version <= Math.max(session.permissionsVersion, this.announcedVersion)) return;
+    this.announcedVersion = version;
+    this.refreshTimer ??= setTimeout(() => {
+      this.refreshTimer = undefined;
+      // A reading already under way may predate the change.
+      void Promise.resolve(this.refreshing).then(() => this.refresh()).then(read => {
+        if (!read) this.announcedVersion = 0;
+      });
+    }, PERMISSIONS_GROUPING_MS);
+  }
+
   private adoptContext(token: string | undefined, info: SessionInfo): void {
-    this.current.update(session => session && session.token === token
-      ? { ...session, branchId: info.sucursalId ?? null, scope: info.alcance ?? null }
-      : session);
+    const session = this.current();
+    if (!session || session.token !== token) return;
+    const next: ActiveSession = {
+      ...session,
+      admin: info.administrador ?? session.admin,
+      modules: info.modulos ?? session.modules,
+      actions: info.acciones ?? session.actions,
+      permissionsVersion: info.permisosVersion ?? session.permissionsVersion,
+      branchId: info.sucursalId ?? null,
+      scope: info.alcance ?? null,
+    };
+    this.current.set(next);
+    if (permissionKey(next) !== permissionKey(session)) this.permissionsChanges.update(n => n + 1);
   }
 
   // Older Accesos ignores `detalle` and answers bare ids.
@@ -183,16 +227,40 @@ export class SessionService {
     void this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
-  can(module: AppModule): boolean {
-    return module === 'administracion' ? this.isAdmin() : this.modules().includes(module);
+  /** An action is granted by the session or by the module rule it replaces, as the APIs do in `MIXTO` mode. */
+  can(permission: Permiso): boolean {
+    if (permission.includes('.')) {
+      return this.actions().has(permission) || this.grantedByModule(permission as AccionCodigo);
+    }
+    if (permission === 'administracion') return this.isAdmin() || this.hasActionOf('accesos');
+    return this.modules().includes(permission) || this.hasActionOf(permission);
   }
 
-  canOpen(item: Pick<AppNavigationItem, 'module' | 'adminOnly'>): boolean {
+  canAny(...permissions: readonly Permiso[]): boolean {
+    return permissions.some(permission => this.can(permission));
+  }
+
+  canOpen(item: Pick<AppNavigationItem, 'module' | 'adminOnly' | 'requires'>): boolean {
+    if (item.requires) return this.canAny(...[item.requires].flat());
     return this.can(item.module) && (!item.adminOnly || this.isAdmin());
   }
 
   canReadCatalog(): boolean {
-    return CATALOG_READ_MODULES.some(module => this.modules().includes(module));
+    return this.actions().has('catalogo.producto.consultar')
+      || CATALOG_READ_MODULES.some(module => this.modules().includes(module));
+  }
+
+  private grantedByModule(action: AccionCodigo): boolean {
+    const rule: AccionDefinicion | undefined = ACCIONES[action];
+    if (!rule || (rule.administrador && !this.isAdmin())) return false;
+    return rule.modulos.length
+      ? rule.modulos.some(module => this.modules().includes(module))
+      : rule.administrador;
+  }
+
+  private hasActionOf(service: string): boolean {
+    const prefix = `${service}.`;
+    return [...this.actions()].some(action => action.startsWith(prefix));
   }
 
   expire(token: string): void {
@@ -216,6 +284,10 @@ export class SessionService {
 
   private clear(): void {
     clearTimeout(this.timer);
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = undefined;
+    this.announcedVersion = 0;
+    this.permissionsChanges.set(0);
     this.deniedNotice.set('');
     this.current.set(null);
   }
@@ -235,4 +307,8 @@ export class SessionService {
       timeout: 6000, redirect: 'error' as const, transferCache: false,
     };
   }
+}
+
+function permissionKey(session: ActiveSession): string {
+  return JSON.stringify([session.admin, [...session.modules].sort(), [...session.actions].sort()]);
 }

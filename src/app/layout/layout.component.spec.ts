@@ -3,14 +3,16 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { SHELL_UI } from '@core/constants';
 import { AvisosService, NotificacionService, SessionService } from '@core/services';
 import { LayoutComponent } from './layout.component';
 
-describe('LayoutComponent accessibility', () => {
+describe('LayoutComponent', () => {
   let fixture: ComponentFixture<LayoutComponent>;
+  const permissionsRevision = signal(0);
+  const allowed = signal(true);
 
   const root = () => fixture.nativeElement as HTMLElement;
   const button = (label: string) => root().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
@@ -20,6 +22,8 @@ describe('LayoutComponent accessibility', () => {
   };
 
   beforeEach(async () => {
+    permissionsRevision.set(0);
+    allowed.set(true);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
@@ -30,7 +34,8 @@ describe('LayoutComponent accessibility', () => {
         { provide: SessionService, useValue: {
           username: signal('admin'), initials: signal('AD'), companyName: signal('Empresa de prueba'), companyId: signal(undefined), branchId: signal(null), scope: signal(null),
           sessionKey: signal(null), isAdmin: signal(true), modules: signal([]), closing: signal(false),
-          can: () => true, canOpen: () => true, companies: () => Promise.resolve([{ id: 1 }, { id: 2 }]), logout: () => undefined,
+          permissionsRevision,
+          can: () => true, canOpen: () => allowed(), companies: () => Promise.resolve([{ id: 1 }, { id: 2 }]), logout: () => undefined,
         } },
       ],
     });
@@ -76,5 +81,21 @@ describe('LayoutComponent accessibility', () => {
     expect(account.getAttribute('aria-expanded')).toBe('true');
     const panel = document.getElementById(account.getAttribute('aria-controls')!);
     expect(panel?.closest('[role="dialog"]')?.getAttribute('aria-label')).toBe(SHELL_UI.ACCOUNT_ARIA);
+  });
+
+  it('should leave a page the changed permissions no longer open', async () => {
+    const router = TestBed.inject(Router);
+    spyOnProperty(router, 'url').and.returnValue('/inventario/stock');
+    const leave = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+
+    permissionsRevision.set(1);
+    await settle();
+    expect(leave).not.toHaveBeenCalled();
+
+    allowed.set(false);
+    permissionsRevision.set(2);
+    await settle();
+    expect(leave).toHaveBeenCalledOnceWith('/inicio');
+    expect(document.body.textContent).toContain(SHELL_UI.PERMISSIONS_CHANGED);
   });
 });

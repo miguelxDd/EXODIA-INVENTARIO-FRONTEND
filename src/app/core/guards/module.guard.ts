@@ -1,12 +1,5 @@
-import { inject } from '@angular/core';
-import { CanMatchFn, Router } from '@angular/router';
-import { AUTH_MESSAGES } from '@core/constants/ui.constants';
 import { type AppModule } from '@core/constants/navigation.constants';
-import { SessionService } from '@core/services/session.service';
+import { permissionGuard } from './permission.guard';
 
-export const moduleGuard = (module: AppModule): CanMatchFn => () => {
-  const session = inject(SessionService);
-  if (session.can(module)) return true;
-  session.deniedNotice.set(AUTH_MESSAGES.MODULE_DENIED);
-  return inject(Router).createUrlTree(['/inicio']);
-};
+/** Alias kept while areas move to `permissionGuard` with their actions. */
+export const moduleGuard = (module: AppModule) => permissionGuard(module);

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { moduleGuard } from '@core/guards/module.guard';
+import { permissionGuard } from '@core/guards/permission.guard';
 
 export default [
   {
@@ -33,14 +34,14 @@ export default [
   {
     path: 'usuarios',
     title: 'Usuarios | Exodia',
-    canMatch: [moduleGuard('administracion')],
+    canMatch: [permissionGuard('accesos.usuario.consultar')],
     data: { navId: 'admin-users' },
     loadComponent: () => import('./usuarios/usuarios-page.component').then(m => m.UsuariosPageComponent),
   },
   {
     path: 'auditoria',
     title: 'Auditoría de accesos | Exodia',
-    canMatch: [moduleGuard('administracion')],
+    canMatch: [permissionGuard('accesos.auditoria.consultar')],
     data: { navId: 'admin-audit' },
     loadComponent: () => import('./auditoria/auditoria-page.component').then(m => m.AuditoriaPageComponent),
   },

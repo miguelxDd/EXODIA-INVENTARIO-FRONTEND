@@ -4,6 +4,9 @@ export const HTTP_ERROR_MESSAGES = {
   FORBIDDEN: 'No tienes permisos para realizar esta acción.',
   PERMISSION: (action: string, company?: string) =>
     `Te falta el permiso «${action}». Pídeselo a un administrador de ${company || 'la empresa'}.`,
+  NOT_ALLOWED: (company?: string) =>
+    `Tu cuenta no tiene permiso para esta operación. Pídeselo a un administrador de ${company || 'la empresa'}.`,
+  CONTEXT_CHANGED: 'Cambiaste de empresa o sucursal en otra pestaña. Recarga la página.',
   NOT_FOUND: 'El recurso solicitado no fue encontrado.',
   OUT_OF_SCOPE: 'No disponible con tu alcance.',
   COMPANY_CONTEXT_REQUIRED: 'Debes definir una empresa activa para usar el sistema.',

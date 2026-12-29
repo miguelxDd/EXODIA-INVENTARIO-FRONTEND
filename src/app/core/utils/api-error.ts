@@ -3,6 +3,9 @@ import type { ApiError, ApiFieldError } from '@core/models';
 
 export const CORRELATION_HEADER = 'X-Correlation-Id';
 export const OUT_OF_SCOPE_CODE = 'ACC-105';
+const NOT_ALLOWED_CODE = 'ACC-104';
+// Company and branch sent by this tab no longer match the session.
+const CONTEXT_CODES: readonly string[] = ['ACC-103', 'ACC-109'];
 
 type Failure = {
   status?: number;
@@ -30,7 +33,8 @@ export function readApiError(error: unknown, context: ApiErrorContext = {}): Api
   return {
     estado,
     codigo,
-    mensaje: userText(estado, serverText, accionNombre, context.companyName),
+    mensaje: codeText(codigo, accionNombre, context.companyName)
+      ?? userText(estado, serverText, accionNombre, context.companyName),
     mensajeServidor: serverText,
     correlacion: text(body['correlacion']) ?? failure.headers?.get(CORRELATION_HEADER)
       ?? context.sentCorrelation ?? null,
@@ -60,6 +64,11 @@ export function errorBody(raw: unknown): Record<string, unknown> {
     }
   }
   return body && typeof body === 'object' ? body as Record<string, unknown> : {};
+}
+
+function codeText(codigo: string | null, accionNombre: string | null, companyName?: string): string | null {
+  if (codigo === NOT_ALLOWED_CODE && !accionNombre) return HTTP_ERROR_MESSAGES.NOT_ALLOWED(companyName);
+  return codigo && CONTEXT_CODES.includes(codigo) ? HTTP_ERROR_MESSAGES.CONTEXT_CHANGED : null;
 }
 
 function userText(estado: number, serverText: string | null, accionNombre: string | null, companyName?: string): string {
