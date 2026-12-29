@@ -11,7 +11,7 @@ export const CUENTAS_UI = {
     { value: 'bloqueadas', label: 'Bloqueadas' }, { value: 'todas', label: 'Todas' },
   ] as { value: 'saldo' | 'vencidas' | 'bloqueadas' | 'todas'; label: string }[],
   SCOPE: 'Mostrar',
-  SEARCH: 'Buscar por proveedor o documento',
+  SEARCH: 'Proveedor o documento',
   CLEAR_SUPPLIER: (name: string) => `Quitar el filtro de ${name}`,
   FIELDS: {
     REFERENCE: 'Factura', SUPPLIER: 'Proveedor', DOCUMENT: 'Documento', ISSUED: 'Emisión', DUE: 'Vence', TOTAL: 'Total',
