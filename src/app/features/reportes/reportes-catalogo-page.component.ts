@@ -10,12 +10,13 @@ import {
 } from '@core/constants';
 import { ReporteDefinicion } from '@core/models';
 import { ReporteService, SessionService } from '@core/services';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UiError, loadErrorMessage } from './reportes-utils';
 
 @Component({
   selector: 'app-reportes-catalogo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TagModule],
+  imports: [RouterLink, RequiereDirective, ButtonModule, MessageModule, ProgressSpinnerModule, TagModule],
   template: `
     <div class="page-header">
       <div>
@@ -50,8 +51,8 @@ import { UiError, loadErrorMessage } from './reportes-utils';
                 <p class="muted">{{ ui.FORMATS }}: {{ report.formats }}</p>
                 <div class="card-actions">
                   @if (report.permitido) {
-                    <p-button [label]="ui.OPEN" icon="pi pi-arrow-right" iconPos="right" [ariaLabel]="report.openLabel"
-                      [routerLink]="['/reportes/catalogo', report.codigo]" />
+                    <p-button *appRequiere="'reportes.trabajo.crear'" [label]="ui.OPEN" icon="pi pi-arrow-right"
+                      iconPos="right" [ariaLabel]="report.openLabel" [routerLink]="['/reportes/catalogo', report.codigo]" />
                   } @else {
                     <p-message severity="warn" [text]="report.modulesMessage" />
                   }
@@ -109,7 +110,7 @@ export class ReportesCatalogoPageComponent {
           formats: r.formatos.map(f => REPORTE_FORMATO_LABELS[f]).join(', '),
           openLabel: this.ui.OPEN_ARIA(r.nombre),
           modulesMessage: this.common.MODULES_REQUIRED(r.modulos),
-          customizable: this.session.isAdmin() && r.personalizable,
+          customizable: this.session.can('reportes.plantilla.gestionar') && r.personalizable,
           customizeLabel: this.ui.CUSTOMIZE_ARIA(r.nombre),
         })),
     }))

@@ -396,6 +396,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-chart-bar',
         featureKey: 'reports.catalog',
         module: 'reportes',
+        requires: 'reportes.reporte.consultar',
         keywords: ['reporte', 'informe', 'f-983', 'f983', 'registro de control', '142-a', 'existencias', 'kardex', 'fiscal'],
       },
       {
@@ -406,6 +407,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-download',
         featureKey: 'reports.jobs',
         module: 'reportes',
+        requires: 'reportes.trabajo.consultar',
         keywords: ['reporte', 'descargar', 'trabajos', 'pendientes', 'archivo'],
       },
       {
@@ -416,7 +418,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-sliders-h',
         featureKey: 'reports.templates',
         module: 'reportes',
-        adminOnly: true,
+        requires: 'reportes.plantilla.gestionar',
         keywords: ['reporte', 'plantilla', 'encabezado', 'pie', 'logo', 'columnas', 'firmas', 'personalizar'],
       },
     ],

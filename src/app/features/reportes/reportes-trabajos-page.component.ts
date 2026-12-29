@@ -16,18 +16,20 @@ import {
 import { TrabajoReporte } from '@core/models';
 import { ProductoCacheService, ReporteService, ScopeOptionsService, SessionService, WarehouseCacheService } from '@core/services';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { UiError, loadErrorMessage } from './reportes-utils';
 
 const PAGE_SIZE = 10;
 export const POLL_MS = 3000;
-const MAX_POLL_FAILURES = 3;
+// About a minute: a restart of the service must not stop the refresh, asking again is what resumes the job.
+const MAX_POLL_FAILURES = 20;
 
 @Component({
   selector: 'app-reportes-trabajos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, DatePipe, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TagModule,
+    RouterLink, DatePipe, RequiereDirective, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TagModule,
   ],
   template: `
     <div class="page-header">
@@ -39,7 +41,7 @@ const MAX_POLL_FAILURES = 3;
       <div class="actions">
         <p-button [label]="ui.REFRESH" icon="pi pi-refresh" severity="secondary" [outlined]="true" [loading]="loading()"
           (onClick)="load()" />
-        <p-button [label]="ui.NEW" icon="pi pi-plus" routerLink="/reportes/catalogo" />
+        <p-button *appRequiere="'reportes.trabajo.crear'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/reportes/catalogo" />
       </div>
     </div>
 
@@ -92,16 +94,18 @@ const MAX_POLL_FAILURES = 3;
               </div>
             }
 
+            @if (row.job.estado === 'EN_COLA' && row.job.mensaje) { <p class="muted">{{ row.job.mensaje }}</p> }
+
             @if (row.job.estado === 'FALLIDO') {
               <p-message severity="error" [text]="row.job.mensaje ?? ui.FAILED" />
-              <p-button [label]="common.RETRY" icon="pi pi-replay" [ariaLabel]="ui.RETRY_ARIA(row.title)"
+              <p-button *appRequiere="'reportes.trabajo.crear'" [label]="common.RETRY" icon="pi pi-replay" [ariaLabel]="ui.RETRY_ARIA(row.title)"
                 [loading]="busy() === row.job.id" (onClick)="retry(row.job)" />
             } @else if (row.job.disponible) {
               <p-button [label]="ui.DOWNLOAD" icon="pi pi-download" [ariaLabel]="ui.DOWNLOAD_ARIA(row.title)"
                 [loading]="busy() === row.job.id" (onClick)="download(row.job)" />
             } @else if (row.job.estado === 'LISTO') {
               <p class="muted">{{ ui.EXPIRED }}</p>
-              <p-button [label]="ui.GENERATE_AGAIN" icon="pi pi-replay" severity="secondary" [ariaLabel]="ui.RETRY_ARIA(row.title)"
+              <p-button *appRequiere="'reportes.trabajo.crear'" [label]="ui.GENERATE_AGAIN" icon="pi pi-replay" severity="secondary" [ariaLabel]="ui.RETRY_ARIA(row.title)"
                 [loading]="busy() === row.job.id" (onClick)="retry(row.job)" />
             }
           </li>
