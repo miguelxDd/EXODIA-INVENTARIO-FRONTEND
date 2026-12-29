@@ -11,10 +11,10 @@ const AJUSTE = {
 } as AjusteResponse;
 
 describe('AjusteDetailComponent', () => {
-  async function create(userId: number) {
+  async function create(userId: number, approves = true) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: SessionService, useValue: { userId: () => userId, canAny: () => true, can: () => false, companyName: () => 'Demo' } },
+        { provide: SessionService, useValue: { userId: () => userId, canAny: () => approves, can: () => false, companyName: () => 'Demo' } },
         { provide: ContenedorCacheService, useValue: { ensure: () => undefined, state: () => ({ status: 'ready', value: { productoId: 2 } }) } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined, state: () => ({ status: 'ready', value: { sku: 'CLAV-2', nombre: 'Clavos' } }) } },
         { provide: UsuarioNombreService, useValue: { ensure: () => undefined, nameOf: () => 'Ana' } },
@@ -34,6 +34,13 @@ describe('AjusteDetailComponent', () => {
 
     expect(element.textContent).toContain('CLAV-2 · Clavos');
     expect(buttons().some(b => b.hasAttribute('aria-disabled'))).toBeFalse();
+  });
+
+  it('should hide approve and reject without the permission', async () => {
+    const { element, buttons } = await create(8, false);
+
+    expect(buttons().length).toBe(0);
+    expect(element.textContent).toContain(UI.WAITING);
   });
 
   it('should block whoever asked for it and say why', async () => {

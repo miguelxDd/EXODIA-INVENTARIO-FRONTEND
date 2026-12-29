@@ -9,6 +9,13 @@ export interface SucursalBodega {
   asignada: boolean;
 }
 
+export interface BodegaPendiente {
+  id: number;
+  codigo: string;
+  nombre: string;
+  activa: boolean;
+}
+
 export interface BodegaResponse {
   id: number;
   codigo: string;

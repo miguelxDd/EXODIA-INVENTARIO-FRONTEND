@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { API } from '@core/constants';
-import { BodegaOpcion, BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest } from '@core/models';
+import { BodegaOpcion, BodegaPendiente, BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +42,15 @@ export class BodegaService extends BaseApiService {
 
   actualizar(id: number, request: ActualizarBodegaRequest): Observable<BodegaResponse> {
     return this.patch<BodegaResponse>(`${API.BODEGAS}/${id}`, request);
+  }
+
+  /** Warehouses still without a branch, inactive ones included. */
+  sucursalPendiente(): Observable<BodegaPendiente[]> {
+    return this.get<BodegaPendiente[]>(`${API.BODEGAS}/sucursal-pendiente`);
+  }
+
+  asignarSucursal(id: number, sucursalId: number): Observable<BodegaResponse> {
+    return this.post<BodegaResponse>(`${API.BODEGAS}/${id}/sucursal`, { sucursalId });
   }
 
   desactivar(id: number): Observable<void> {

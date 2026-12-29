@@ -8,7 +8,7 @@ import { ContenedorCacheService, ProductoCacheService, SessionService } from '@c
 import { formatAmount } from '@core/utils/format-money';
 import { injectSeesCosts } from '@core/utils/inject-sees-costs';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
-import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 import type { AjusteResolution } from './ajuste-resolution-dialog.component';
 
@@ -17,7 +17,7 @@ const UI = INVENTARIO_UI.AJUSTES;
 @Component({
   selector: 'app-ajuste-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, DatePipe, DayTimePipe, SkeletonModule, UsuarioNombreComponent, RequiereDeshabilitarDirective],
+  imports: [ButtonModule, DatePipe, DayTimePipe, SkeletonModule, UsuarioNombreComponent, RequiereDeshabilitarDirective, RequiereDirective],
   template: `
     <dl class="people">
       <div>
@@ -90,13 +90,14 @@ const UI = INVENTARIO_UI.AJUSTES;
 
     @if (pending()) {
       <p class="note">{{ approval.PENDING_NOTE }}</p>
-      <div class="action-buttons">
+      <div class="action-buttons" *appRequiere="'inventario.ajuste.aprobar'; else waiting">
         <p-button type="button" [label]="approval.APPROVE" icon="pi pi-check" size="small"
           appRequiereDeshabilitar="inventario.ajuste.aprobar" [requiereBloqueo]="ownReason()" (onClick)="resolve.emit({ ajuste: ajuste(), action: 'approve' })" />
         <p-button type="button" [label]="approval.REJECT" icon="pi pi-times" size="small" severity="danger" [outlined]="true"
           appRequiereDeshabilitar="inventario.ajuste.aprobar" [requiereBloqueo]="ownReason()" (onClick)="resolve.emit({ ajuste: ajuste(), action: 'reject' })" />
         @if (ownReason(); as reason) { <span class="field-hint">{{ reason }}</span> }
       </div>
+      <ng-template #waiting><p class="field-hint">{{ approval.WAITING }}</p></ng-template>
     }
   `,
   styles: `

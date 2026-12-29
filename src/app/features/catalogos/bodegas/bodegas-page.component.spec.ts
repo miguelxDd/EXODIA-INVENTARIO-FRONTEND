@@ -1,8 +1,9 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, ActivatedRouteSnapshot, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { BodegaService, EstructuraEmpresaService, EtiquetaService, WarehouseCacheService } from '@core/services';
-import { BodegaResponse, Sucursal } from '@core/models';
+import { BodegaService, EstructuraEmpresaService, EtiquetaService, SessionService, WarehouseCacheService } from '@core/services';
+import { Alcance, BodegaResponse, Sucursal } from '@core/models';
 import { BodegasPageComponent } from './bodegas-page.component';
 
 describe('BodegasPageComponent', () => {
@@ -14,8 +15,16 @@ describe('BodegasPageComponent', () => {
   const assigned: BodegaResponse = { id: 2, codigo: 'BS', nombre: 'Secundaria', sucursal: { id: 11, nombre: 'Sucursal 02', asignada: true } };
   let bodegas: jasmine.SpyObj<BodegaService>;
   let page: BodegasPageComponent;
+  const scope = signal<Alcance | null>(null);
+  const activeBranch = signal<number | null>(null);
+
+  const onlySecond: Alcance = {
+    sucursales: { modo: 'LISTA', ids: [11] }, bodegas: { modo: 'SUCURSALES', ids: [] }, puntosVenta: { modo: 'SUCURSALES', ids: [] },
+  };
 
   beforeEach(() => {
+    scope.set(null);
+    activeBranch.set(null);
     bodegas = jasmine.createSpyObj('BodegaService', ['listar', 'crear', 'actualizar']);
     bodegas.listar.and.returnValue(of([unassigned, assigned]));
     bodegas.crear.and.returnValue(of(assigned));
@@ -27,6 +36,7 @@ describe('BodegasPageComponent', () => {
         { provide: BodegaService, useValue: bodegas },
         { provide: EstructuraEmpresaService, useValue: { list: () => of(branches) } },
         { provide: EtiquetaService, useValue: {} },
+        { provide: SessionService, useValue: { scope, branchId: activeBranch } },
         { provide: WarehouseCacheService, useValue: { loadBodegas: () => undefined } },
       ],
     });
@@ -51,6 +61,30 @@ describe('BodegasPageComponent', () => {
     page.guardar();
 
     expect(bodegas.crear.calls.mostRecent().args[0].sucursalId).toBe(10);
+  });
+
+  it('should preselect the only branch within the scope instead of the head office', () => {
+    scope.set(onlySecond);
+    page.abrirDialogo();
+
+    expect(page.form.controls.sucursalId.value).toBe(11);
+    expect(page.dialogBranchOptions().map(o => o.id)).toEqual([11]);
+  });
+
+  it('should offer only the active branch when there is one', () => {
+    activeBranch.set(11);
+    page.abrirDialogo();
+
+    expect(page.form.controls.sucursalId.value).toBe(11);
+    expect(page.dialogBranchOptions().map(o => o.id)).toEqual([11]);
+  });
+
+  it('should not create a warehouse without a branch', () => {
+    page.abrirDialogo();
+    page.form.patchValue({ codigo: 'N', nombre: 'Nueva', sucursalId: null });
+    page.guardar();
+
+    expect(bodegas.crear).not.toHaveBeenCalled();
   });
 
   it('should not assign a branch when an unrelated field of an unassigned warehouse changes', () => {

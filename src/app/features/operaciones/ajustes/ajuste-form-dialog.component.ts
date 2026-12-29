@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -10,6 +10,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { INVENTARIO_UI, RESPALDO_UI, FORM_UI, } from '@core/constants';
 import { AjusteResponse, CrearAjusteRequest, MotivoAjuste } from '@core/models';
 import { AjusteService, WarehouseCacheService } from '@core/services';
+import { AdjustmentApproval, InventorySettingsService } from '@core/services/inventory-settings.service';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/contenedor-picker.component';
@@ -38,7 +39,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule, ContenedorPickerComponent, DocumentoRespaldoComponent],
   template: `
-    <p-dialog [header]="ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
+    <p-dialog [header]="approval() === 'SIEMPRE' ? ui.REQUEST.TITLE : ui.NEW_TITLE" [(visible)]="visible" [modal]="true" [closable]="!saving()" [draggable]="false"
       styleClass="dialog-lg">
       @if (warehouses.bodegasFailed()) {
         <p-message severity="error" [text]="form_.LOAD_OPTIONS_ERROR" />
@@ -46,6 +47,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" id="ajuste-form" class="form" novalidate>
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
+          @if (approvalNote(); as note) { <p-message class="form-alert" severity="info" [text]="note" /> }
           <app-form-section heading="Datos del ajuste">
             <div class="form-grid">
               <app-form-field [label]="form_.BODEGA" for="aj-bodega" [error]="errors.of('bodegaId')" [control]="form.controls.bodegaId">
@@ -104,7 +106,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
       }
       <ng-template #footer>
         <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
-        <p-button type="button" (onClick)="submit()" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="warehouses.bodegasFailed()" />
+        <p-button type="button" (onClick)="submit()" [label]="approval() === 'SIEMPRE' ? ui.REQUEST.SUBMIT : common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="warehouses.bodegasFailed()" />
       </ng-template>
     </p-dialog>
   `,
@@ -117,6 +119,14 @@ export class AjusteFormDialogComponent {
   private readonly ajustes = inject(AjusteService);
   private readonly submission = new IdempotentSubmission();
   readonly warehouses = inject(WarehouseCacheService);
+  private readonly settings = inject(InventorySettingsService);
+  // Unknown without the permission to read the settings: the server decides either way.
+  readonly approval = signal<AdjustmentApproval | null>(null);
+  readonly approvalNote = computed(() => {
+    const mode = this.approval();
+    if (mode === 'SIEMPRE') return UI.REQUEST.ALWAYS;
+    return mode === 'SOBRE_UMBRAL' ? UI.REQUEST.OVER_THRESHOLD : null;
+  });
 
   readonly visible = model(false);
   readonly created = output<AjusteResponse>();
@@ -233,6 +243,15 @@ export class AjusteFormDialogComponent {
     this.submitError.set(null);
     this.warehouses.loadBodegas();
     this.loadReasons();
+    this.loadApproval();
+  }
+
+  private loadApproval(): void {
+    this.approval.set(null);
+    this.settings.settings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: settings => this.approval.set(settings.ajusteAprobacion ?? null),
+      error: () => this.approval.set(null),
+    });
   }
 
   private loadReasons(): void {

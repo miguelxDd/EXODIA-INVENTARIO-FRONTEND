@@ -383,7 +383,13 @@ export const INVENTARIO_UI = {
     REASONS_EMPTY: 'No hay motivos activos. Créalos en Almacenes › Motivos de ajuste.',
     STATE_LABELS: { PENDIENTE: 'Pendiente', APLICADO: 'Aplicado', RECHAZADO: 'Rechazado' } as Readonly<Record<string, string>>,
     CREATED_PENDING: (numero: string) =>
-      `El ajuste ${numero} quedó pendiente de aprobación: no mueve stock ni cambia precios hasta que otra persona lo apruebe.`,
+      `Solicitud enviada para aprobación: el ajuste ${numero} no mueve stock ni cambia precios hasta que otra persona lo apruebe.`,
+    REQUEST: {
+      TITLE: 'Solicitar ajuste de inventario',
+      SUBMIT: 'Solicitar ajuste',
+      ALWAYS: 'La solicitud queda pendiente hasta que otra persona con permiso la apruebe.',
+      OVER_THRESHOLD: 'Si supera el umbral de la empresa, quedará pendiente hasta que otra persona con permiso lo apruebe.',
+    },
     APPROVAL: {
       REQUESTED_BY: 'Pedido por',
       APPROVED_BY: 'Aprobado por',
@@ -395,6 +401,7 @@ export const INVENTARIO_UI = {
       APPROVE: 'Aprobar',
       REJECT: 'Rechazar',
       OWN: 'No puedes aprobar lo que pediste',
+      WAITING: 'Lo aprueba o rechaza quien tenga el permiso de aprobar ajustes.',
       APPROVE_TITLE: (numero: string) => `Aprobar el ajuste ${numero}`,
       APPROVE_CONFIRM: 'La diferencia pedida se aplicará al stock y el precio pedido, si lo hay, se cambiará. No se puede deshacer.',
       REJECT_TITLE: (numero: string) => `Rechazar el ajuste ${numero}`,
