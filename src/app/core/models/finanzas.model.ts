@@ -36,6 +36,7 @@ export interface Cuenta extends Omit<CuentaResumen, 'bloqueo'> {
   motivoAnulacion?: string | null;
   version: number;
   cuotas: { numero: number; vencimiento: string; importe: number }[];
+  pagos: { pagoId: number; numero: string; fecha: string; importe: number; estado: EstadoPago }[];
 }
 
 export interface SaldoCuentas {
@@ -58,4 +59,57 @@ export interface FiltroCuentas {
   conSaldo?: boolean;
   vencidos?: boolean;
   texto?: string;
+}
+
+export type FormaPago = 'TRANSFERENCIA' | 'CHEQUE' | 'EFECTIVO' | 'TARJETA' | 'OTRO';
+export type EstadoPago = 'APLICADO' | 'REVERTIDO';
+
+export interface PagoResumen {
+  id: number;
+  numero: string;
+  fecha: string;
+  proveedorId: number;
+  proveedorCodigo: string;
+  proveedorNombre: string;
+  formaPago: FormaPago;
+  referenciaBancaria?: string | null;
+  importe: number;
+  estado: EstadoPago;
+  creadoPor?: number | null;
+}
+
+export interface Pago extends PagoResumen {
+  comentario?: string | null;
+  motivoReverso?: string | null;
+  revertidoPor?: number | null;
+  version: number;
+  aplicaciones: { documentoId: number; referencia: string; numeroDocumento: string; importe: number }[];
+}
+
+export interface PagoRequest {
+  fecha: string;
+  formaPago: FormaPago;
+  referenciaBancaria: string | null;
+  comentario: string | null;
+  aplicaciones: { documentoId: number; importe: number }[];
+}
+
+export interface EstadoCuentaProveedor {
+  proveedorId: number;
+  proveedorCodigo: string;
+  proveedorNombre: string;
+  saldo: number;
+  movimientos: {
+    fecha: string;
+    tipo: 'DOCUMENTO' | 'PAGO';
+    id: number;
+    numero: string;
+    cargo?: number | null;
+    abono?: number | null;
+    saldo: number;
+  }[];
+}
+
+export interface PoliticaPago {
+  separarRegistroYPago: boolean;
 }

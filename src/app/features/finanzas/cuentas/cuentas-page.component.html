@@ -72,7 +72,10 @@
     </ng-template>
     <ng-template #body let-row>
       <tr>
-        <td><p-button [label]="row.codigo + ' · ' + row.nombre" [link]="true" [style]="{ textAlign: 'left', padding: '0' }" (onClick)="onlySupplier(row)" /></td>
+        <td>
+          <p-button [label]="row.codigo + ' · ' + row.nombre" [link]="true" [style]="{ textAlign: 'left', padding: '0' }" (onClick)="onlySupplier(row)" />
+          <a class="reason" [routerLink]="['/finanzas/proveedores', row.proveedorId]">{{ ui.STATEMENT }}</a>
+        </td>
         <td class="num">{{ row.saldo.documentos }}</td>
         <td>{{ row.proximoVencimiento | isoDate }}</td>
         <td class="num">{{ row.saldo.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>

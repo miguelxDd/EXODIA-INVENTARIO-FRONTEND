@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Factura } from '@core/models';
 import { FacturaProveedorService, SessionService } from '@core/services';
 import { FacturaDetailPageComponent } from './factura-detail-page.component';
@@ -33,6 +34,15 @@ describe('FacturaDetailPageComponent', () => {
     expect(component.total('facturado')).toBe(25.3);
     expect(component.total('variacion')).toBe(0);
     expect(component.own()).toBeFalse();
+  });
+
+  it('says why an invoice with payments cannot be voided', () => {
+    const anular = jasmine.createSpy('anular').and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 409, error: { codigoError: 'COM-FAC-008', mensaje: 'La factura FP-000003 tiene pagos en Finanzas' },
+    })));
+    const component = create(9, { anular });
+    component.voidInvoice('Duplicada');
+    expect(component.error()).toContain('tiene pagos');
   });
 
   it('sends the version when the differences are accepted', () => {

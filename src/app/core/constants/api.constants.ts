@@ -65,6 +65,7 @@ export const API = {
   FACTURAS_PROVEEDOR: '/api/v1/facturas-proveedor',
 
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
+  PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
 
   VENTAS: '/api/v1/ventas',
 

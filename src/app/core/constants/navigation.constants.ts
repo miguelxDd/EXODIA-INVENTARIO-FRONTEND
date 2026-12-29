@@ -397,6 +397,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         requires: 'finanzas.documento.consultar',
         keywords: ['cuentas por pagar', 'vencimiento', 'saldo', 'proveedor', 'deuda', 'antigüedad'],
       },
+      {
+        id: 'finance-payments',
+        label: 'Pagos',
+        description: 'Pagos a proveedores, abonos y reversos.',
+        path: '/finanzas/pagos',
+        icon: 'pi pi-money-bill',
+        featureKey: 'finance.payments',
+        module: 'finanzas',
+        requires: 'finanzas.documento.consultar',
+        keywords: ['pagos', 'abono', 'reverso', 'cheque', 'transferencia', 'proveedor'],
+      },
     ],
   },
   {

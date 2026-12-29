@@ -19,6 +19,7 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from '../ordenes/iso-date.pipe';
+import { readApiError } from '@core/utils/api-error';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
 
 @Component({
@@ -128,7 +129,8 @@ export class FacturaDetailPageComponent {
       error: (err: UiError) => {
         this.acting.set(false);
         this.closeDialogs();
-        const conflict = err.status === 409;
+        // con pagos aplicados no es un cambio ajeno: hay que decir por qué
+        const conflict = err.status === 409 && readApiError(err).codigo !== 'COM-FAC-008';
         this.error.set(conflict ? this.ui.DETAIL.CONFLICT : serverDetail(err) || this.ui.DETAIL.ERROR);
         if (conflict) this.load();
       },

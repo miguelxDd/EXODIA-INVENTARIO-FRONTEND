@@ -1,0 +1,138 @@
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { DatePickerModule } from 'primeng/datepicker';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { FORM_UI, PAGOS_UI } from '@core/constants';
+import { CuentaResumen, FormaPago, PagoRequest } from '@core/models';
+import { CuentaPorPagarService } from '@core/services';
+import { IdempotentSubmission } from '@core/utils/idempotent-submission';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
+import { UiError, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
+
+@Component({
+  selector: 'app-pago-form-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule,
+    InputTextModule, MessageModule, SelectModule, TableModule, FormFieldComponent],
+  templateUrl: './pago-form-page.component.html',
+  styles: `
+    .num { text-align: right; white-space: nowrap; }
+    .reason { color: var(--p-text-muted-color); display: block; font-size: 0.85rem; }
+    .pay-cell { display: flex; gap: 0.25rem; justify-content: flex-end; align-items: center; }
+    .total { text-align: right; font-size: 1.1rem; margin: 0.75rem 0; }
+  `,
+})
+export class PagoFormPageComponent {
+  private readonly api = inject(CuentaPorPagarService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly submission = new IdempotentSubmission();
+
+  readonly ui = PAGOS_UI;
+  readonly required = FORM_UI.REASON.REQUIRED;
+  readonly today = new Date();
+  readonly form = new FormGroup({
+    proveedorId: new FormControl<number | null>(null, Validators.required),
+    fecha: new FormControl<Date | null>(new Date(), Validators.required),
+    formaPago: new FormControl<FormaPago>('TRANSFERENCIA', { nonNullable: true, validators: Validators.required }),
+    referenciaBancaria: new FormControl('', { nonNullable: true }),
+    comentario: new FormControl('', { nonNullable: true }),
+  });
+  readonly amounts = new FormRecord<FormControl<number | null>>({});
+  readonly suppliers = signal<{ id: number; label: string }[] | null>(null);
+  readonly documents = signal<CuentaResumen[] | null>(null);
+  readonly sum = signal(0);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly hasSuppliers = computed(() => (this.suppliers()?.length ?? 0) > 0);
+
+  constructor() {
+    this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.sum.set(this.total()));
+    this.form.controls.proveedorId.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => this.loadDocuments(id));
+    this.loadSuppliers();
+  }
+
+  loadSuppliers(): void {
+    this.error.set(null);
+    this.api.saldos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: balances => {
+        this.suppliers.set(balances.proveedores.map(p => ({ id: p.proveedorId, label: `${p.codigo} · ${p.nombre}` })));
+        const wanted = Number(this.params.get('proveedorId'));
+        if (balances.proveedores.some(p => p.proveedorId === wanted)) this.form.controls.proveedorId.setValue(wanted);
+      },
+      error: () => this.error.set(this.ui.LOAD_ERROR),
+    });
+  }
+
+  payable(row: CuentaResumen): boolean { return row.estado === 'PENDIENTE' || row.estado === 'PARCIAL'; }
+
+  payAll(row: CuentaResumen): void { this.amounts.controls[row.id].setValue(row.saldo); }
+
+  request(): PagoRequest {
+    const value = this.form.getRawValue();
+    return {
+      fecha: toIsoDate(value.fecha!),
+      formaPago: value.formaPago,
+      referenciaBancaria: value.referenciaBancaria.trim() || null,
+      comentario: value.comentario.trim() || null,
+      aplicaciones: Object.entries(this.amounts.getRawValue())
+        .filter(([, amount]) => (amount ?? 0) > 0)
+        .map(([id, amount]) => ({ documentoId: Number(id), importe: amount! })),
+    };
+  }
+
+  save(): void {
+    if (this.saving()) return;
+    this.error.set(null);
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const request = this.request();
+    if (!request.aplicaciones.length) {
+      this.error.set(this.ui.NOTHING);
+      return;
+    }
+    this.saving.set(true);
+    this.api.pagar(request, this.submission.keyFor(request)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: payment => void this.router.navigate(['/finanzas/pagos', payment.id]),
+      error: (err: UiError) => {
+        this.saving.set(false);
+        this.error.set(serverDetail(err) || this.ui.SAVE_ERROR);
+      },
+    });
+  }
+
+  private total(): number {
+    const cents = Object.values(this.amounts.getRawValue()).reduce<number>((sum, v) => sum + Math.round((v ?? 0) * 100), 0);
+    return cents / 100;
+  }
+
+  private loadDocuments(supplierId: number | null): void {
+    this.documents.set(null);
+    for (const key of Object.keys(this.amounts.controls)) this.amounts.removeControl(key);
+    if (!supplierId) return;
+    this.api.listar({ proveedorId: supplierId, conSaldo: true }, 0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: page => {
+        const wanted = Number(this.params.get('documentoId'));
+        for (const row of page.contenido) {
+          if (!this.payable(row)) continue;
+          this.amounts.addControl(String(row.id), new FormControl<number | null>(row.id === wanted ? row.saldo : null));
+        }
+        this.sum.set(this.total());
+        this.documents.set(page.contenido);
+      },
+      error: () => this.error.set(this.ui.LOAD_ERROR),
+    });
+  }
+}

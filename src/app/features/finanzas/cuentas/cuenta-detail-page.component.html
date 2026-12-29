@@ -20,6 +20,10 @@
   <div class="stack">
     @if (c.estado !== 'ANULADO' && c.estado !== 'PAGADO') {
       <div class="buttons">
+        @if (c.estado === 'PENDIENTE' || c.estado === 'PARCIAL') {
+          <p-button *appRequiere="'finanzas.pago.registrar'" [label]="ui.PAY" icon="pi pi-money-bill"
+            routerLink="/finanzas/pagos/nuevo" [queryParams]="{ proveedorId: c.proveedorId, documentoId: c.id }" />
+        }
         @if (c.retenidoMotivo) {
           <p-button appRequiereDeshabilitar="finanzas.documento.bloquear" [label]="ui.RELEASE" icon="pi pi-lock-open"
             severity="secondary" [loading]="acting()" (onClick)="release()" />
@@ -33,7 +37,10 @@
     @if (c.retenidoMotivo && c.estado !== 'ANULADO') { <p-message severity="warn" [text]="ui.HELD(c.retenidoMotivo)" /> }
 
     <dl class="facts">
-      <div><dt>{{ ui.FIELDS.SUPPLIER }}</dt><dd>{{ c.proveedorCodigo }} · {{ c.proveedorNombre }}</dd></div>
+      <div><dt>{{ ui.FIELDS.SUPPLIER }}</dt><dd>
+        {{ c.proveedorCodigo }} · {{ c.proveedorNombre }} ·
+        <a [routerLink]="['/finanzas/proveedores', c.proveedorId]">{{ ui.STATEMENT }}</a>
+      </dd></div>
       <div><dt>{{ ui.FIELDS.REFERENCE }}</dt><dd>
         {{ c.referencia }}
         <ng-container *appRequiere="'compras.factura.consultar'">
@@ -74,6 +81,25 @@
         </ng-template>
       </p-table>
     </section>
+
+    @if (c.pagos.length) {
+      <section aria-labelledby="cxp-paid">
+        <h2 id="cxp-paid">{{ ui.PAYMENTS }}</h2>
+        <p-table [value]="c.pagos" styleClass="p-datatable-sm">
+          <ng-template #header>
+            <tr><th>{{ pay.NUMBER }}</th><th>{{ pay.DATE }}</th><th class="num">{{ pay.AMOUNT }}</th><th>{{ pay.STATE }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="['/finanzas/pagos', row.pagoId]">{{ row.numero }}</a></td>
+              <td>{{ row.fecha | isoDate }}</td>
+              <td class="num">{{ row.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td><p-tag [value]="pay.STATES[paymentState(row.estado)]" [severity]="pay.SEVERITY[paymentState(row.estado)]" /></td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+    }
   </div>
 
   <app-motivo-dialog [(visible)]="holdVisible" [heading]="ui.HOLD_TITLE(c.referencia)" [help]="ui.HOLD_MESSAGE"

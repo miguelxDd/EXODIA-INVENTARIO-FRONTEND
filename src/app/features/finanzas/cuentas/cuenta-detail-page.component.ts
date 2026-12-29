@@ -10,8 +10,8 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { CUENTAS_UI } from '@core/constants';
-import { Cuenta } from '@core/models';
+import { CUENTAS_UI, PAGOS_UI } from '@core/constants';
+import { Cuenta, EstadoPago } from '@core/models';
 import { CuentaPorPagarService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
@@ -41,6 +41,7 @@ export class CuentaDetailPageComponent {
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   readonly ui = CUENTAS_UI;
+  readonly pay = PAGOS_UI;
   readonly account = signal<Cuenta | null>(null);
   readonly loading = signal(true);
   readonly acting = signal(false);
@@ -62,6 +63,8 @@ export class CuentaDetailPageComponent {
       },
     });
   }
+
+  paymentState(value: unknown): EstadoPago { return value as EstadoPago; }
 
   hold(motivo: string): void {
     this.run(this.api.retener(this.id, this.account()!.version, motivo), this.ui.HELD_OK);

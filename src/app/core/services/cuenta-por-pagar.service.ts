@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { Cuenta, ComprasPagina, CuentaResumen, FiltroCuentas, SaldosPorProveedor } from '@core/models';
+import { Cuenta, ComprasPagina, CuentaResumen, EstadoCuentaProveedor, FiltroCuentas, Pago, PagoRequest, PagoResumen, PoliticaPago, SaldosPorProveedor } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -24,5 +24,33 @@ export class CuentaPorPagarService extends BaseApiService {
 
   liberar(id: number, version: number): Observable<Cuenta> {
     return this.post<Cuenta>(`${API.CUENTAS_POR_PAGAR}/${id}/liberar`, { version });
+  }
+
+  estadoCuenta(proveedorId: number): Observable<EstadoCuentaProveedor> {
+    return this.get<EstadoCuentaProveedor>(`${API.CUENTAS_POR_PAGAR}/proveedores/${proveedorId}/estado-cuenta`);
+  }
+
+  pagos(pagina: number, tamano: number): Observable<ComprasPagina<PagoResumen>> {
+    return this.get<ComprasPagina<PagoResumen>>(API.PAGOS_PROVEEDOR, { pagina, tamano });
+  }
+
+  pago(id: number): Observable<Pago> {
+    return this.get<Pago>(`${API.PAGOS_PROVEEDOR}/${id}`);
+  }
+
+  pagar(request: PagoRequest, idempotencyKey: string): Observable<Pago> {
+    return this.postCommand<Pago>(API.PAGOS_PROVEEDOR, request, idempotencyKey);
+  }
+
+  revertir(id: number, version: number, motivo: string): Observable<Pago> {
+    return this.post<Pago>(`${API.PAGOS_PROVEEDOR}/${id}/revertir`, { version, motivo });
+  }
+
+  politica(): Observable<PoliticaPago> {
+    return this.get<PoliticaPago>(`${API.CUENTAS_POR_PAGAR}/politica`);
+  }
+
+  guardarPolitica(separarRegistroYPago: boolean): Observable<PoliticaPago> {
+    return this.put<PoliticaPago>(`${API.CUENTAS_POR_PAGAR}/politica`, { separarRegistroYPago });
   }
 }
