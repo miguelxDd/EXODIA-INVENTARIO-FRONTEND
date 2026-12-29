@@ -302,6 +302,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-file-edit',
         featureKey: 'purchasing.orders',
         module: 'compras',
+        requires: 'compras.orden.consultar',
         keywords: ['orden', 'compra', 'proveedor', 'pedido'],
       },
     ],

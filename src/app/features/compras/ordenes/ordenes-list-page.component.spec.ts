@@ -14,7 +14,7 @@ describe('OrdenesListPageComponent', () => {
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ numero: 'OC-000003' }) } } },
         { provide: OrdenCompraService, useValue: { listar: () => of(page) } },
-        { provide: SessionService, useValue: { can: () => true, branchId: () => null } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, branchId: () => null } },
         { provide: ScopeOptionsService, useValue: { branches: () => of([]) } },
       ],
     });

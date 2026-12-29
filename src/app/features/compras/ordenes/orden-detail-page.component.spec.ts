@@ -18,7 +18,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => of(order) } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { isAdmin: () => true, can: () => true } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {
@@ -45,7 +45,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => throwError(() => ({ status: 404, error: { codigo: 'ACC-105' } })) } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { isAdmin: () => false, can: () => true } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {

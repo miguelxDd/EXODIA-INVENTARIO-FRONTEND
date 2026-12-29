@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from '@core/guards/auth.guard';
 import { moduleGuard } from '@core/guards/module.guard';
+import { permissionGuard } from '@core/guards/permission.guard';
 
 export const routes: Routes = [
   {
@@ -52,7 +53,7 @@ export const routes: Routes = [
       },
       {
         path: 'compras',
-        canMatch: [moduleGuard('compras')],
+        canMatch: [permissionGuard('compras.orden.consultar')],
         loadChildren: () => import('./features/compras/compras.routes'),
       },
       {

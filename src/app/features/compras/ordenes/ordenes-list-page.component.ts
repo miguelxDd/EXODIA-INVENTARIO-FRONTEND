@@ -15,6 +15,7 @@ import { COMPRAS_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
 import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen, Sucursal } from '@core/models';
 import { EquivalenciaCacheService, OrdenCompraService, ScopeOptionsService, SessionService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
@@ -30,7 +31,7 @@ const SCAN_MAX_PAGES = 10;
   selector: 'app-ordenes-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [OrdenSaldoCacheService, EquivalenciaCacheService],
-  imports: [TerceroLabelComponent, 
+  imports: [TerceroLabelComponent, RequiereDirective,
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule,
     CurrencyPipe, SkeletonModule, IsoDatePipe, OrdenDestinoComponent, OrdenEstadoTagComponent, TerceroPickerComponent,
   ],
@@ -40,10 +41,10 @@ const SCAN_MAX_PAGES = 10;
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
+      <p-button *appRequiere="'compras.orden.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
     </div>
 
-    @if (!canUse()) {
+    @if (!canCreate()) {
       <div class="note"><p-message severity="info" [text]="ui.READ_ONLY_NOTE" /></div>
     }
 
@@ -178,7 +179,7 @@ export class OrdenesListPageComponent {
   // With one branch the column says nothing; if the branches failed, the names of the orders still do.
   readonly showBranchColumn = computed(() => this.showBranch() || this.branchesFailed());
 
-  readonly canUse = computed(() => this.session.can('compras'));
+  readonly canCreate = computed(() => this.session.can('compras.orden.crear'));
   readonly items = signal<OrdenCompraResumen[]>([]);
   readonly total = signal(0);
   readonly first = signal(0);
