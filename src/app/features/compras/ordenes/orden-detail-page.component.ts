@@ -23,6 +23,8 @@ import { OrdenCerrarDialogComponent } from './orden-cerrar-dialog.component';
 import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { OrdenRepartoComponent } from './orden-reparto.component';
+import { OrdenFirmasComponent } from './orden-firmas.component';
+import { OrdenRechazarDialogComponent } from './orden-rechazar-dialog.component';
 import { UiError, isInactiveBranch, isInactiveWarehouse, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 
@@ -32,7 +34,7 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, TerceroLabelComponent,
+  imports: [OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective,
@@ -75,8 +77,16 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
           @if (canEdit()) {
             <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
           }
+          @if (canSend()) {
+            <p-button [label]="approval.SEND" icon="pi pi-send" [severity]="order()!.requiereEnvio ? undefined : 'secondary'"
+              [loading]="acting()" (onClick)="confirmSend()" />
+          }
           @if (canApprove()) {
             <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()"
+              appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
+          }
+          @if (canReject()) {
+            <p-button [label]="approval.REJECT" icon="pi pi-undo" severity="danger" [outlined]="true" (onClick)="rejectVisible.set(true)"
               appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
           }
           @if (canReceive()) {
@@ -113,6 +123,13 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
           }
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ o.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
+
+        @if (o.aprobaciones?.length) {
+          <section aria-labelledby="oc-det-firmas">
+            <h2 id="oc-det-firmas">{{ approval.SECTION }}</h2>
+            <app-orden-firmas [firmas]="o.aprobaciones!" />
+          </section>
+        }
 
         <section aria-labelledby="oc-det-lines">
           <h2 id="oc-det-lines">{{ ui.LINES }}</h2>
@@ -170,6 +187,10 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
         <app-orden-cerrar-dialog [order]="o" [(visible)]="closeVisible" (closed)="onClosed($event)" />
       }
 
+      @if (rejectVisible()) {
+        <app-orden-rechazar-dialog [order]="o" [(visible)]="rejectVisible" (rejected)="onRejected($event)" />
+      }
+
       @if (receiptVisible()) {
         <app-recepcion-form-dialog [(visible)]="receiptVisible" [orderId]="orderId" (created)="onReceived($event)" />
       }
@@ -204,6 +225,7 @@ export class OrdenDetailPageComponent {
   readonly receipt = COMPRAS_UI.RECEIPT;
   readonly common = COMPRAS_UI.COMMON;
   readonly splitUi = COMPRAS_UI.SPLIT;
+  readonly approval = COMPRAS_UI.APPROVAL;
 
   readonly orderId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly order = signal<OrdenCompra | null>(null);
@@ -214,6 +236,7 @@ export class OrdenDetailPageComponent {
 
   readonly receiptVisible = signal(false);
   readonly closeVisible = signal(false);
+  readonly rejectVisible = signal(false);
   readonly pendingReceipts = signal(0);
   readonly checking = signal(false);
 
@@ -254,10 +277,18 @@ export class OrdenDetailPageComponent {
   });
   readonly hasReceipts = computed(() => (this.order()?.lineas ?? []).some(line => line.cantidadRecibida > 0));
   readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.editar'));
-  readonly canApprove = computed(() => this.order()?.estado === 'BORRADOR');
+  readonly canSend = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.crear'));
+  // With several signatures a draft has to be sent first.
+  readonly canApprove = computed(() => {
+    const order = this.order();
+    return order?.estado === 'PENDIENTE_APROBACION' || (order?.estado === 'BORRADOR' && !order.requiereEnvio);
+  });
+  readonly canReject = computed(() => this.order()?.estado === 'PENDIENTE_APROBACION');
   readonly ownApprovalBlock = computed(() => {
     const order = this.order();
     const userId = this.session.userId();
+    // The server knows the levels; older responses only allow to tell authorship.
+    if (order?.impedimentoFirma !== undefined) return order.impedimentoFirma;
     return order && userId !== null && (order.creadoPor === userId || order.modificadoPor === userId)
       ? this.ui.OWN_APPROVAL : null;
   });
@@ -268,7 +299,7 @@ export class OrdenDetailPageComponent {
   readonly canReceive = computed(() => this.receivable() && this.session.can('inventario.recepcion.crear'));
   readonly canCancel = computed(() => {
     const state = this.order()?.estado;
-    return (state === 'BORRADOR' || state === 'APROBADA') && !this.hasReceipts();
+    return (state === 'BORRADOR' || state === 'PENDIENTE_APROBACION' || state === 'APROBADA') && !this.hasReceipts();
   });
   readonly canClose = computed(() => {
     const state = this.order()?.estado;
@@ -320,6 +351,28 @@ export class OrdenDetailPageComponent {
       rejectLabel: this.common.CANCEL,
       accept: () => this.run(this.ordenes.aprobar(this.orderId), this.ui.APPROVED),
     });
+  }
+
+  confirmSend(): void {
+    this.confirm.confirm({
+      header: this.order()!.numero,
+      message: this.approval.CONFIRM_SEND,
+      icon: 'pi pi-question-circle',
+      acceptLabel: this.approval.SEND,
+      rejectLabel: this.common.CANCEL,
+      accept: () => this.run(this.ordenes.enviar(this.orderId), this.approval.SENT),
+    });
+  }
+
+  onRejected(order: OrdenCompra | null): void {
+    this.actionError.set(null);
+    if (!order) {
+      this.actionError.set(this.ui.ACTION_CONFLICT);
+      this.refresh();
+      return;
+    }
+    this.order.set(order);
+    this.toast.add({ severity: 'success', summary: this.approval.REJECTED });
   }
 
   confirmCancel(): void {
@@ -389,7 +442,8 @@ export class OrdenDetailPageComponent {
       next: order => {
         this.acting.set(false);
         this.order.set(order);
-        this.toast.add({ severity: 'success', summary: successMessage });
+        const partial = successMessage === this.ui.APPROVED && order.estado === 'PENDIENTE_APROBACION';
+        this.toast.add({ severity: 'success', summary: partial ? this.approval.SIGNED : successMessage });
       },
       error: (err: UiError) => {
         this.acting.set(false);

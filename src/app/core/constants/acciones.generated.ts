@@ -37,6 +37,7 @@ export const ACCIONES = {
   'compras.orden.consultar': { nombre: 'Consultar órdenes de compra' },
   'compras.orden.crear': { nombre: 'Crear órdenes de compra' },
   'compras.orden.editar': { nombre: 'Editar órdenes de compra' },
+  'compras.politica.gestionar': { nombre: 'Configurar los niveles de aprobación' },
   'configuracion.apariencia.editar': { nombre: 'Personalizar la apariencia' },
   'configuracion.empresa.consultar': { nombre: 'Consultar los datos de la empresa' },
   'configuracion.empresa.crear': { nombre: 'Dar de alta empresas' },

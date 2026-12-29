@@ -30,5 +30,19 @@ export default [
       },
     ],
   },
+  {
+    path: 'por-aprobar',
+    title: 'Por aprobar | Exodia',
+    data: { navId: 'purchasing-approvals' },
+    canMatch: [permissionGuard('compras.orden.aprobar')],
+    loadComponent: () => import('./aprobaciones/por-aprobar-page.component').then(m => m.PorAprobarPageComponent),
+  },
+  {
+    path: 'niveles',
+    title: 'Niveles de aprobación | Exodia',
+    data: { navId: 'purchasing-levels' },
+    canMatch: [permissionGuard('compras.politica.gestionar')],
+    loadComponent: () => import('./aprobaciones/niveles-page.component').then(m => m.NivelesPageComponent),
+  },
   { path: '', redirectTo: 'ordenes', pathMatch: 'full' as const },
 ] satisfies Routes;

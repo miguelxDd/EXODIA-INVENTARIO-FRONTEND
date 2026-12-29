@@ -1,6 +1,6 @@
 import type { CatalogoPagina } from './catalogo.model';
 
-export type EstadoOrdenCompra = 'BORRADOR' | 'APROBADA' | 'PARCIAL' | 'RECIBIDA' | 'CANCELADA' | 'CERRADA';
+export type EstadoOrdenCompra = 'BORRADOR' | 'PENDIENTE_APROBACION' | 'APROBADA' | 'PARCIAL' | 'RECIBIDA' | 'CANCELADA' | 'CERRADA';
 
 export type ComprasPagina<T> = CatalogoPagina<T>;
 
@@ -110,6 +110,9 @@ export interface OrdenCompra extends OrdenCompraResumen {
   preciosIncluyenIva?: boolean;
   ivaAcreditable?: boolean;
   cargos?: CargoOrden[];
+  aprobaciones?: AprobacionOrden[];
+  requiereEnvio?: boolean;
+  impedimentoFirma?: string | null;
   subtotal?: number;
   descuentos?: number;
   cargosProveedor?: number;
@@ -167,4 +170,42 @@ export interface OrdenesCompraFiltros {
   sucursalId?: number | null;
   pagina?: number;
   tamano?: number;
+}
+
+export interface AprobacionOrden {
+  nivel: number;
+  nombre: string;
+  montoDesde: number;
+  responsables: number[];
+  decision: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+  usuarioId: number | null;
+  comentario: string | null;
+  decididaEn: string | null;
+  vigente: boolean;
+}
+
+export interface NivelAprobacion {
+  nivel?: number;
+  nombre: string;
+  montoDesde: number;
+  sucursalId?: number | null;
+  responsables: number[];
+}
+
+export interface Aprobador {
+  usuarioId: number;
+  nombre: string;
+}
+
+export interface OrdenPorAprobar {
+  id: number;
+  numero: string;
+  proveedorId: number;
+  fechaEmision: string;
+  total: number;
+  creadoPor: number;
+  nivel: number;
+  nivelNombre: string;
+  niveles: number;
+  sucursal?: SucursalOrden | null;
 }

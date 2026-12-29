@@ -13,6 +13,7 @@
   "/api/v1/terceros": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/validaciones": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/ordenes-compra": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
+  "/api/v1/politica-compras": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "^/api/v1/ventas(?:[/?]|$)": { "target": "http://localhost:8086", "secure": false, "changeOrigin": true },
   "/api/v1/dte": { "target": "http://localhost:8081", "secure": false, "changeOrigin": true },
   "/api/v1/emisores": { "target": "http://localhost:8081", "secure": false, "changeOrigin": true },

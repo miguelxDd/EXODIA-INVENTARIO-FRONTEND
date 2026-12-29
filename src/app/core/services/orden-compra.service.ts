@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  CalculoOrden, ComprasPagina, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
+  Aprobador, CalculoOrden, ComprasPagina, NivelAprobacion, OrdenPorAprobar, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
   RecepcionOrden,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -38,6 +38,30 @@ export class OrdenCompraService extends BaseApiService {
 
   aprobar(id: number): Observable<OrdenCompra> {
     return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/aprobar`, {});
+  }
+
+  enviar(id: number): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/enviar`, {});
+  }
+
+  rechazar(id: number, motivo: string): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/rechazar`, { motivo });
+  }
+
+  porAprobar(): Observable<OrdenPorAprobar[]> {
+    return this.get<OrdenPorAprobar[]>(`${API.ORDENES_COMPRA}/por-aprobar`);
+  }
+
+  niveles(): Observable<NivelAprobacion[]> {
+    return this.get<NivelAprobacion[]>(`${API.POLITICA_COMPRAS}/niveles`);
+  }
+
+  guardarNiveles(niveles: NivelAprobacion[]): Observable<NivelAprobacion[]> {
+    return this.put<NivelAprobacion[]>(`${API.POLITICA_COMPRAS}/niveles`, { niveles });
+  }
+
+  aprobadores(): Observable<Aprobador[]> {
+    return this.get<Aprobador[]>(`${API.POLITICA_COMPRAS}/aprobadores`);
   }
 
   cancelar(id: number): Observable<OrdenCompra> {

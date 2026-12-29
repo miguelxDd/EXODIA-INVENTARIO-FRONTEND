@@ -69,6 +69,40 @@ describe('OrdenDetailPageComponent', () => {
     }
   });
 
+  it('offers to send, not to approve, a draft that needs several signatures and says why one cannot sign', () => {
+    const order = signal<Record<string, unknown>>({ id: 1, estado: 'BORRADOR', requiereEnvio: true, lineas: [] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order()) } },
+        { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
+      ],
+    });
+    TestBed.overrideComponent(OrdenDetailPageComponent, {
+      set: {
+        template: '', imports: [],
+        providers: [
+          { provide: ConfirmationService, useValue: {} },
+          { provide: MessageService, useValue: {} },
+          { provide: EquivalenciaCacheService, useValue: { ensure: () => undefined, baseName: () => null } },
+        ],
+      },
+    });
+    const component = TestBed.createComponent(OrdenDetailPageComponent).componentInstance;
+
+    expect(component.canSend()).toBeTrue();
+    expect(component.canApprove()).toBeFalse();
+
+    component.order.set({ ...component.order()!, estado: 'PENDIENTE_APROBACION', requiereEnvio: false,
+      impedimentoFirma: 'Ya firmaste esta orden' });
+    expect(component.canSend()).toBeFalse();
+    expect(component.canApprove()).toBeTrue();
+    expect(component.canReject()).toBeTrue();
+    expect(component.ownApprovalBlock()).toBe('Ya firmaste esta orden');
+  });
+
   it('goes back to the list when the order is out of the reach of the user', () => {
     TestBed.configureTestingModule({
       providers: [
