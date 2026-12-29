@@ -22,6 +22,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/acceso/restablecer-page.component').then(m => m.RestablecerPageComponent),
   },
   {
+    path: 'activar',
+    title: 'Activar acceso | Exodia',
+    loadComponent: () => import('./features/acceso/activar-page.component').then(m => m.ActivarPageComponent),
+  },
+  {
     path: 'verificacion-obligatoria',
     canActivate: [restrictedGuard],
     title: 'Verificación en dos pasos | Exodia',

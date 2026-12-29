@@ -8,6 +8,7 @@ export interface AccionDefinicion {
 
 export const ACCIONES = {
   'accesos.auditoria.consultar': { nombre: 'Consultar la auditoría de accesos y permisos', modulos: [], administrador: true },
+  'accesos.plataforma.activar': { nombre: 'Entregar el enlace de activación del administrador de una empresa nueva', modulos: ['alta_empresas'], administrador: false },
   'accesos.politica.gestionar': { nombre: 'Configurar la seguridad de la empresa', modulos: [], administrador: true },
   'accesos.rol.consultar': { nombre: 'Consultar roles', modulos: [], administrador: true },
   'accesos.rol.gestionar': { nombre: 'Crear y editar roles', modulos: [], administrador: true },
@@ -48,6 +49,7 @@ export const ACCIONES = {
   'configuracion.identidad.editar': { nombre: 'Editar la identidad GS1', modulos: ['configuracion'], administrador: false },
   'configuracion.marca.consultar': { nombre: 'Consultar la marca', modulos: ['configuracion'], administrador: false },
   'configuracion.marca.editar': { nombre: 'Editar la marca y los logos', modulos: ['configuracion'], administrador: false },
+  'configuracion.plataforma.aprovisionar': { nombre: 'Reintentar u omitir pasos del alta de una empresa', modulos: ['alta_empresas'], administrador: false },
   'configuracion.plataforma.consultar': { nombre: 'Ver todas las empresas', modulos: ['alta_empresas'], administrador: false },
   'configuracion.plataforma.reactivar': { nombre: 'Reactivar empresas', modulos: ['alta_empresas'], administrador: false },
   'configuracion.regional.editar': { nombre: 'Editar la configuración regional', modulos: ['configuracion'], administrador: true },

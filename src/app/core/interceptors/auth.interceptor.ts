@@ -12,6 +12,8 @@ const PUBLIC_ACCESS_PATHS: readonly string[] = [
   '/api/v1/accesos/registro',
   '/api/v1/accesos/recuperacion',
   '/api/v1/accesos/recuperacion/confirmacion',
+  '/api/v1/accesos/activaciones/consulta',
+  '/api/v1/accesos/activaciones/aceptar',
 ];
 // A wrong or stale second factor answers 401 without the session being over.
 const FACTOR_CODES: readonly (string | null)[] = ['ACC-053', 'ACC-054'];

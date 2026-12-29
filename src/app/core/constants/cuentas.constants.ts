@@ -38,6 +38,22 @@ export const RECOVERY_UI = {
   BUSY: 'Vuelve a intentarlo en unos segundos.',
 } as const;
 
+export const ACTIVATION_UI = {
+  TITLE: 'Activa tu acceso',
+  CHECKING: 'Comprobando el enlace…',
+  NEW_HELP: (company: string) => `Elige la contraseña con la que administrarás ${company}. Usa al menos 15 caracteres.`,
+  EXISTING_HELP: (company: string) => `Ya tienes una cuenta. Escribe tu contraseña actual para sumar ${company} a tus empresas.`,
+  USER: 'Tu usuario',
+  CURRENT_PASSWORD: 'Contraseña actual',
+  SUBMIT_NEW: 'Activar mi cuenta',
+  SUBMIT_EXISTING: 'Aceptar el acceso',
+  DONE: (user: string) => `Listo. Inicia sesión con el usuario «${user}».`,
+  GO_TO_LOGIN: 'Iniciar sesión',
+  LINK_INVALID: 'El enlace no es válido o venció. Sirve una sola vez: pide otro a quien administra la plataforma.',
+  WRONG_PASSWORD: 'La contraseña no es la de tu cuenta.',
+  RETRY: 'Reintentar',
+} as const;
+
 export const ACCOUNT_UI = {
   MENU: 'Mi cuenta',
   NAV_ARIA: 'Secciones de mi cuenta',

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import type { CuentaResponse, EnrolamientoMfaResponse, SesionAbiertaResponse } from '@core/models/cuenta.model';
+import type { ApiResponse } from '@core/models';
+import type { ActivacionPendiente, CuentaResponse, EnrolamientoMfaResponse, SesionAbiertaResponse } from '@core/models/cuenta.model';
 import { BaseApiService } from './base-api.service';
 
 const ACCESS_PATH = '/api/v1/accesos';
@@ -57,6 +58,15 @@ export class CuentaService extends BaseApiService {
 
   requestRecovery(identificador: string): Observable<void> {
     return this.http.post<void>(this.url(`${ACCESS_PATH}/recuperacion`), { identificador });
+  }
+
+  lookupActivation(token: string): Observable<ActivacionPendiente> {
+    return this.http.post<ApiResponse<ActivacionPendiente>>(this.url(`${ACCESS_PATH}/activaciones/consulta`), { token })
+      .pipe(map(response => response.datos));
+  }
+
+  activate(token: string, clave: string): Observable<void> {
+    return this.http.post<void>(this.url(`${ACCESS_PATH}/activaciones/aceptar`), { token, clave });
   }
 
   confirmRecovery(token: string, nueva: string, codigoMfa?: string): Observable<void> {

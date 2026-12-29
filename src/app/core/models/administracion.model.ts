@@ -300,7 +300,53 @@ export interface OpcionesRegionales {
   formatos: string[];
 }
 
+export type EstadoAprovisionamiento = 'EN_CURSO' | 'COMPLETO' | 'CON_ERRORES';
+export type CodigoPaso = 'ESTRUCTURA' | 'PREFERENCIAS' | 'ADMINISTRADOR' | 'BODEGA' | 'EMISOR';
+export type EstadoPaso = 'PENDIENTE' | 'EN_CURSO' | 'COMPLETO' | 'FALLIDO' | 'MANUAL' | 'OMITIDO';
+
+export interface PasoAprovisionamiento {
+  paso: CodigoPaso;
+  estado: EstadoPaso;
+  intentos: number;
+  resultado?: string;
+  error?: string;
+  motivo?: string;
+  proximoIntento?: string;
+  actualizadoEn: string;
+}
+
+export interface Aprovisionamiento {
+  empresaId: number;
+  codigo: string;
+  razonSocial: string;
+  estado: EstadoAprovisionamiento;
+  administrador?: string;
+  pasos: PasoAprovisionamiento[];
+}
+
+export interface AltaEmpresaRequest {
+  codigo: string;
+  razonSocial: string;
+  nombreComercial?: string;
+  nit?: string;
+  nrc?: string;
+  correo?: string;
+  telefono?: string;
+  aprovisionamiento: {
+    administrador?: { usuario: string; correo?: string };
+    bodegaPrincipal: { codigo: string; nombre: string };
+    regional?: Omit<ConfiguracionRegional, 'version'>;
+  };
+}
+
+export interface EnlaceActivacion {
+  usuario: string;
+  enlace: string;
+  venceEn: string;
+}
+
 export interface EmpresaPlataforma {
+  aprovisionamiento?: EstadoAprovisionamiento;
   id: number;
   codigo: string;
   razonSocial: string;

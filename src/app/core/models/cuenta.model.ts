@@ -51,3 +51,10 @@ export interface PoliticaResponse extends PoliticaRequest {
 
 /** Second factor of a sign-in: exactly one of the two. */
 export type FactorMfa = { codigo: string } | { codigoRecuperacion: string };
+
+export interface ActivacionPendiente {
+  usuario: string;
+  empresa: string;
+  cuentaNueva: boolean;
+  venceEn: string;
+}

@@ -4,6 +4,7 @@
     <h1>{{ ui.TITLE }}</h1>
     <p>{{ ui.SUBTITLE }}</p>
   </div>
+  <p-button appRequiereDeshabilitar="configuracion.empresa.crear" [label]="ui.CREATE" icon="pi pi-plus" (onClick)="creating.set(true)" />
 </div>
 
 <div class="page-toolbar" role="search">
@@ -27,6 +28,7 @@
         <th>{{ ui.CODE }}</th>
         <th>{{ ui.NAME }}</th>
         <th>{{ ui.STATE }}</th>
+        <th>{{ ui.SETUP }}</th>
         <th class="actions">{{ ui.ACTIONS }}</th>
       </tr>
     </ng-template>
@@ -39,6 +41,13 @@
           @if (company.nombreComercial) { <span class="muted">{{ company.nombreComercial }}</span> }
         </td>
         <td><p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" /></td>
+        <td>
+          @if (company.aprovisionamiento) {
+            <button type="button" class="setup" [attr.aria-label]="ui.SETUP_NAMED(company.razonSocial)" (click)="showProvisioning(company)">
+              <p-tag [value]="setupLabel(company.aprovisionamiento)" [severity]="setupSeverity(company.aprovisionamiento)" />
+            </button>
+          }
+        </td>
         <td class="actions">
           @if (!company.activa) {
             <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
@@ -56,6 +65,12 @@
           <p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" />
         </div>
         <p class="muted"><code>{{ company.codigo }}</code> @if (company.plataforma) { · {{ ui.OWNER }} }</p>
+        @if (company.aprovisionamiento) {
+          <button type="button" class="setup" [attr.aria-label]="ui.SETUP_NAMED(company.razonSocial)" (click)="showProvisioning(company)">
+            <span class="muted">{{ ui.SETUP }}</span>
+            <p-tag [value]="setupLabel(company.aprovisionamiento)" [severity]="setupSeverity(company.aprovisionamiento)" />
+          </button>
+        }
         @if (!company.activa) {
           <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
         }
@@ -66,6 +81,13 @@
   @if (total() > pageSize) {
     <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
   }
+}
+
+@if (creating()) {
+  <app-company-create-dialog (created)="onCreated($event)" (closed)="creating.set(false)" />
+}
+@if (provisioning(); as company) {
+  <app-company-provisioning-dialog [companyId]="company.id" [companyName]="company.name" (closed)="closeProvisioning()" />
 }
 
 <p-dialog [header]="ui.DIALOG_TITLE" [visible]="!!selected()" (visibleChange)="close()" [modal]="true" styleClass="dialog-sm"

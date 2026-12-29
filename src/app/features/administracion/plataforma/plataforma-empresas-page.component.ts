@@ -20,6 +20,8 @@ import { readApiError } from '@core/utils/api-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { notBlank } from '@shared/forms/form-validators';
 import { adminErrorMessage } from '../admin-errors';
+import { CompanyCreateDialogComponent } from './company-create-dialog.component';
+import { CompanyProvisioningDialogComponent } from './company-provisioning-dialog.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const PAGE_SIZE = 20;
@@ -32,6 +34,7 @@ const UI = ADMINISTRACION_UI.PLATFORM;
   imports: [
     ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, PaginatorModule,
     ProgressSpinnerModule, TableModule, TagModule, TextareaModule, ToastModule, FormFieldComponent, RequiereDeshabilitarDirective,
+    CompanyCreateDialogComponent, CompanyProvisioningDialogComponent,
   ],
   templateUrl: './plataforma-empresas-page.component.html',
   styleUrl: './plataforma-empresas-page.component.scss',
@@ -58,6 +61,9 @@ export class PlataformaEmpresasPageComponent implements OnInit {
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(200)] }),
   });
   readonly dialogText = computed(() => UI.DIALOG_TEXT(this.selected()?.razonSocial ?? ''));
+
+  readonly creating = signal(false);
+  readonly provisioning = signal<{ id: number; name: string } | null>(null);
 
   private readonly requests = new Subject<void>();
 
@@ -96,6 +102,29 @@ export class PlataformaEmpresasPageComponent implements OnInit {
   onPage(event: PaginatorState): void {
     this.first.set(event.first ?? 0);
     this.load();
+  }
+
+  showProvisioning(company: EmpresaPlataforma): void {
+    this.provisioning.set({ id: company.id, name: company.razonSocial });
+  }
+
+  onCreated(company: { id: number; name: string }): void {
+    this.creating.set(false);
+    this.provisioning.set(company);
+    this.load();
+  }
+
+  closeProvisioning(): void {
+    this.provisioning.set(null);
+    this.load();
+  }
+
+  setupLabel(state: NonNullable<EmpresaPlataforma['aprovisionamiento']>): string {
+    return UI.SETUP_STATES[state];
+  }
+
+  setupSeverity(state: EmpresaPlataforma['aprovisionamiento']): 'success' | 'info' | 'danger' {
+    return state === 'COMPLETO' ? 'success' : state === 'CON_ERRORES' ? 'danger' : 'info';
   }
 
   open(company: EmpresaPlataforma): void {
