@@ -33,6 +33,7 @@ export const REPORTE_PARAMETRO_LABELS: Readonly<Record<string, string>> = {
   fechaCorte: 'Fecha de corte',
   productoId: 'Producto',
   bodegaId: 'Bodega',
+  sucursalId: 'Sucursal',
 };
 
 export const REPORTE_MODULO_LABELS: Readonly<Record<string, string>> = {
@@ -147,6 +148,8 @@ export const REPORTES_UI = {
     SUBMIT: 'Generar reporte',
     NOT_FOUND: 'Ese reporte no existe. Vuelve al catálogo y elige otro.',
     SELECT_WAREHOUSE: 'Todas las bodegas',
+    SELECT_BRANCH: 'Todas mis sucursales',
+    BRANCHES_ERROR: 'No se pudieron cargar las sucursales. Sin elegir, el reporte incluye todas las tuyas.',
     SELECT_PRODUCT: 'Buscar por SKU o nombre',
     WAREHOUSES_ERROR: 'No se pudieron cargar las bodegas.',
     DATE_PLACEHOLDER: 'dd/mm/aaaa',
@@ -161,6 +164,8 @@ export const REPORTES_UI = {
     EMPTY: 'Todavía no hay reportes.',
     EMPTY_HINT: 'Elige uno en el catálogo para generarlo.',
     LOAD_ERROR: 'No se pudieron cargar los trabajos.',
+    BRANCH_UNAVAILABLE: 'Sucursal no disponible',
+    SCOPE_NOTE: 'Tu alcance es limitado: solo ves tus propios reportes generados con el alcance que tienes ahora. Si cambió, pídelos de nuevo.',
     AUTO_REFRESH: 'Hay reportes en curso: el estado se actualiza solo.',
     AUTO_STOPPED: 'Se detuvo la actualización automática porque el servicio no responde. Pulsa «Actualizar».',
     REQUESTED: 'Solicitado',

@@ -2,7 +2,9 @@ import { fakeAsync, TestBed, tick, discardPeriodicTasks } from '@angular/core/te
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { TrabajoReporte, TrabajoReportePagina } from '@core/models';
-import { ProductoCacheService, ReporteService, WarehouseCacheService } from '@core/services';
+import {
+  ProductoCacheService, ReporteService, ScopeOptionsService, SessionService, WarehouseCacheService,
+} from '@core/services';
 import { POLL_MS, ReportesTrabajosPageComponent } from './reportes-trabajos-page.component';
 
 const job = (estado: TrabajoReporte['estado']): TrabajoReporte => ({
@@ -14,14 +16,24 @@ const page = (estado: TrabajoReporte['estado']): TrabajoReportePagina => ({ cont
 
 describe('ReportesTrabajosPageComponent', () => {
   let service: jasmine.SpyObj<ReporteService>;
+  let restricted: boolean;
 
   beforeEach(() => {
+    restricted = false;
     service = jasmine.createSpyObj<ReporteService>('ReporteService', ['catalogo', 'trabajos', 'solicitar', 'archivo']);
     service.catalogo.and.returnValue(of([]));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: ReporteService, useValue: service },
+        { provide: ScopeOptionsService, useValue: { branches: () => of([{ id: 2, nombre: 'Norte' }]) } },
+        {
+          provide: SessionService,
+          useValue: {
+            scope: () => restricted
+              ? { sucursales: { modo: 'LISTA', ids: [2] }, bodegas: { modo: 'SUCURSALES', ids: [] } } : null,
+          },
+        },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined, entries: () => new Map() } },
         { provide: WarehouseCacheService, useValue: { loadBodegas: () => undefined, bodegaById: () => new Map(), bodegasLoading: () => false } },
       ],
@@ -38,6 +50,18 @@ describe('ReportesTrabajosPageComponent', () => {
     expect(service.trabajos).toHaveBeenCalledTimes(2);
     discardPeriodicTasks();
   }));
+
+  it('names the branch of a job and warns a limited user about what the list shows', () => {
+    restricted = true;
+    const listed = page('LISTO');
+    listed.contenido[0].parametros = { sucursalId: '2' };
+    service.trabajos.and.returnValue(of(listed));
+    const fixture = TestBed.createComponent(ReportesTrabajosPageComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.rows()[0].parameters).toEqual([{ label: 'Sucursal', value: 'Norte' }]);
+    expect(fixture.nativeElement.textContent).toContain('Tu alcance es limitado');
+  });
 
   it('should retry a failed job with a new idempotency key', () => {
     service.trabajos.and.returnValue(of(page('FALLIDO')));

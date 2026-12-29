@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,12 +8,12 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, catchError, of, switchMap, tap } from 'rxjs';
 import {
   REPORTES_UI, REPORTE_AYUDA_FISCAL, REPORTE_FORMATO_LABELS, REPORTE_PARAMETRO_LABELS,
 } from '@core/constants';
-import { ReporteDefinicion, ReporteFormato, ReporteParametro } from '@core/models';
-import { ReporteService, WarehouseCacheService } from '@core/services';
+import { BodegaResponse, ReporteDefinicion, ReporteFormato, ReporteParametro, Sucursal } from '@core/models';
+import { ReporteService, ScopeOptionsService } from '@core/services';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
@@ -23,8 +23,9 @@ import {
   ParametrosForm, UiError, buildParameterForm, loadErrorMessage, periodError, toParameters,
 } from './reportes-utils';
 import { forbiddenText } from '@core/utils/api-error';
+import { warehouseOptions } from '@core/utils/warehouse-branch';
 
-type FieldKind = 'date' | 'product' | 'warehouse' | 'number';
+type FieldKind = 'date' | 'product' | 'branch' | 'warehouse' | 'number';
 
 interface Field {
   name: string;
@@ -38,7 +39,7 @@ function toField(parameter: ReporteParametro): Field {
   const label = REPORTE_PARAMETRO_LABELS[nombre] ?? nombre;
   const kind: FieldKind = tipo === 'FECHA' ? 'date'
     : nombre === 'productoId' ? 'product'
-      : nombre === 'bodegaId' ? 'warehouse' : 'number';
+      : nombre === 'bodegaId' ? 'warehouse' : nombre === 'sucursalId' ? 'branch' : 'number';
   return { name: nombre, kind, label, hint: descripcion && descripcion !== label ? descripcion : null };
 }
 
@@ -89,10 +90,15 @@ function toField(parameter: ReporteParametro): Field {
                       <app-producto-picker [inputId]="'param-' + field.name" [formControlName]="field.name"
                         [placeholder]="ui.SELECT_PRODUCT" />
                     }
+                    @case ('branch') {
+                      <p-select [inputId]="'param-' + field.name" [formControlName]="field.name"
+                        [options]="branchOptions()" optionLabel="label" optionValue="id" [filter]="branchOptions().length > 8"
+                        filterBy="label" [showClear]="true" [placeholder]="ui.SELECT_BRANCH" appendTo="body" fluid />
+                    }
                     @case ('warehouse') {
                       <p-select [inputId]="'param-' + field.name" [formControlName]="field.name"
-                        [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id" [filter]="true"
-                        filterBy="label" [loading]="warehouses.bodegasLoading()" [showClear]="true"
+                        [options]="warehouseOptions()" optionLabel="label" optionValue="id" [filter]="true"
+                        filterBy="label" [loading]="warehousesLoading()" [showClear]="true"
                         [placeholder]="ui.SELECT_WAREHOUSE" appendTo="body" fluid />
                     }
                     @default {
@@ -107,10 +113,16 @@ function toField(parameter: ReporteParametro): Field {
                   optionValue="value" appendTo="body" fluid />
               </app-form-field>
             </div>
-            @if (hasWarehouseField() && warehouses.bodegasFailed()) {
+            @if (branchesFailed()) {
+              <div class="note" role="alert">
+                <p-message severity="warn" [text]="ui.BRANCHES_ERROR" />
+                <p-button [label]="common.RETRY" severity="secondary" [text]="true" (onClick)="loadBranches()" />
+              </div>
+            }
+            @if (warehousesFailed()) {
               <div class="note" role="alert">
                 <p-message severity="warn" [text]="ui.WAREHOUSES_ERROR" />
-                <p-button [label]="common.RETRY" severity="secondary" [text]="true" (onClick)="warehouses.loadBodegas(true)" />
+                <p-button [label]="common.RETRY" severity="secondary" [text]="true" (onClick)="loadWarehouses()" />
               </div>
             }
           </app-form-section>
@@ -139,7 +151,15 @@ export class ReporteFormPageComponent {
   private code: string | null = null;
   private request?: Subscription;
   private readonly submission = new IdempotentSubmission();
-  readonly warehouses = inject(WarehouseCacheService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
+  private readonly branches = signal<readonly Sucursal[]>([]);
+  private readonly warehouses = signal<BodegaResponse[]>([]);
+  private readonly warehouseQuery = new Subject<number | null>();
+  readonly branchesFailed = signal(false);
+  readonly warehousesLoading = signal(false);
+  readonly warehousesFailed = signal(false);
+  readonly branchOptions = computed(() => this.branches().map(branch => ({ id: branch.id, label: branch.nombre })));
+  readonly warehouseOptions = computed(() => warehouseOptions(this.warehouses()));
 
   readonly ui = REPORTES_UI.FORM;
   readonly common = REPORTES_UI.COMMON;
@@ -148,7 +168,6 @@ export class ReporteFormPageComponent {
   readonly fields = signal<Field[]>([]);
   readonly formatOptions = signal<{ value: ReporteFormato; label: string }[]>([]);
   readonly help = signal<string | null>(null);
-  readonly hasWarehouseField = signal(false);
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly submitting = signal(false);
@@ -159,6 +178,21 @@ export class ReporteFormPageComponent {
   readonly format = new FormControl<ReporteFormato | null>(null);
 
   constructor() {
+    this.warehouseQuery.pipe(
+      tap(() => {
+        this.warehousesLoading.set(true);
+        this.warehousesFailed.set(false);
+      }),
+      switchMap(branchId => this.scopeOptions.warehouses(branchId).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(),
+    ).subscribe(list => {
+      this.warehousesLoading.set(false);
+      this.warehousesFailed.set(list === null);
+      this.warehouses.set(list ?? []);
+      // The chosen warehouse may not be of the chosen branch.
+      const control = this.form.controls['bodegaId'];
+      if (list && control && control.value !== null && !list.some(w => w.id === control.value)) control.setValue(null);
+    });
     // The router reuses the component when only the report code changes.
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
       this.code = params.get('codigo');
@@ -221,9 +255,29 @@ export class ReporteFormPageComponent {
     this.formatOptions.set(report.formatos.map(value => ({ value, label: REPORTE_FORMATO_LABELS[value] })));
     this.format.setValue(report.formatos[0] ?? null);
     this.help.set(REPORTE_AYUDA_FISCAL[report.codigo] ?? null);
-    const usesWarehouses = report.permitido && fields.some(f => f.kind === 'warehouse');
-    this.hasWarehouseField.set(usesWarehouses);
-    if (usesWarehouses) this.warehouses.loadBodegas();
+    this.branchesFailed.set(false);
+    this.warehousesFailed.set(false);
+    if (!report.permitido) return;
+    if (fields.some(f => f.kind === 'branch')) this.loadBranches();
+    if (fields.some(f => f.kind === 'warehouse')) {
+      this.form.controls['sucursalId']?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.loadWarehouses());
+      this.loadWarehouses();
+    }
+  }
+
+  loadBranches(): void {
+    this.branchesFailed.set(false);
+    this.scopeOptions.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: branches => this.branches.set(branches),
+      error: () => this.branchesFailed.set(true),
+    });
+  }
+
+  // Empty branch means every permitted one, not the active one.
+  loadWarehouses(): void {
+    const branch = this.form.controls['sucursalId']?.value;
+    this.warehouseQuery.next(typeof branch === 'number' ? branch : null);
   }
 
   private checkPeriod(): void {

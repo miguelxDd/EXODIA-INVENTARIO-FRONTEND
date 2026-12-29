@@ -1,6 +1,6 @@
 import { DatePipe, formatDate, isPlatformBrowser } from '@angular/common';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal, untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -14,7 +14,7 @@ import {
   REFERENCE_UI, REPORTES_UI, REPORTE_FORMATO_LABELS, REPORTE_PARAMETRO_LABELS, TRABAJO_ESTADO_LABELS, TRABAJO_ESTADO_SEVERITY,
 } from '@core/constants';
 import { TrabajoReporte } from '@core/models';
-import { ProductoCacheService, ReporteService, WarehouseCacheService } from '@core/services';
+import { ProductoCacheService, ReporteService, ScopeOptionsService, SessionService, WarehouseCacheService } from '@core/services';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { UiError, loadErrorMessage } from './reportes-utils';
@@ -34,6 +34,7 @@ const MAX_POLL_FAILURES = 3;
       <div>
         <h1>{{ common.JOBS }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
+        @if (restricted()) { <p class="muted">{{ ui.SCOPE_NOTE }}</p> }
       </div>
       <div class="actions">
         <p-button [label]="ui.REFRESH" icon="pi pi-refresh" severity="secondary" [outlined]="true" [loading]="loading()"
@@ -141,6 +142,11 @@ export class ReportesTrabajosPageComponent {
   private readonly reportes = inject(ReporteService);
   private readonly products = inject(ProductoCacheService);
   private readonly warehouses = inject(WarehouseCacheService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
+  private readonly session = inject(SessionService);
+  // null while unread or unreadable.
+  private readonly branchNames = signal<ReadonlyMap<number, string> | null>(null);
+  private readonly branchesLoading = signal(false);
   private readonly submissions = new Map<number, IdempotentSubmission>();
 
   readonly ui = REPORTES_UI.JOBS;
@@ -157,6 +163,10 @@ export class ReportesTrabajosPageComponent {
   readonly busy = signal<number | null>(null);
   readonly notice = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
+  readonly restricted = computed(() => {
+    const scope = this.session.scope();
+    return scope?.sucursales.modo === 'LISTA' || scope?.bodegas.modo === 'LISTA';
+  });
   readonly inProgress = computed(() => this.jobs().some(j => j.estado === 'EN_COLA' || j.estado === 'GENERANDO'));
   readonly rows = computed(() => this.jobs().map(job => ({
     job,
@@ -185,6 +195,7 @@ export class ReportesTrabajosPageComponent {
       const ids = this.jobs().map(j => Number(j.parametros['productoId'])).filter(id => id > 0);
       if (ids.length > 0) this.products.ensure(ids);
       if (this.jobs().some(j => j.parametros['bodegaId'])) this.warehouses.loadBodegas();
+      if (this.jobs().some(j => j.parametros['sucursalId'])) untracked(() => this.loadBranchNames());
     });
     this.load();
   }
@@ -279,7 +290,23 @@ export class ReportesTrabajosPageComponent {
     this.poll = timer(POLL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.fetch(true));
   }
 
+  private loadBranchNames(): void {
+    if (this.branchNames() || this.branchesLoading()) return;
+    this.branchesLoading.set(true);
+    this.scopeOptions.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.branchNames.set(new Map(list.map(b => [b.id, b.nombre])));
+        this.branchesLoading.set(false);
+      },
+      error: () => this.branchesLoading.set(false),
+    });
+  }
+
   private parameterValue(name: string, value: string): string {
+    if (name === 'sucursalId') {
+      return this.branchNames()?.get(Number(value))
+        ?? (this.branchesLoading() ? REFERENCE_UI.LOADING : this.ui.BRANCH_UNAVAILABLE);
+    }
     if (name === 'productoId') {
       const product = this.products.entries().get(Number(value));
       if (product) return `${product.sku} · ${product.nombre}`;
