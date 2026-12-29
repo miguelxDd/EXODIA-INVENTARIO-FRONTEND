@@ -275,6 +275,7 @@ export interface FacturaResumen {
   total: number;
   estado: EstadoFactura;
   sincronizacion?: EstadoSincronizacion | null;
+  cuentaPorPagar?: EstadoSincronizacion | null;
 }
 
 export interface Tolerancias {
@@ -299,7 +300,7 @@ export interface AjusteCostoFactura {
   }[];
 }
 
-export interface Factura extends FacturaResumen {
+export interface Factura extends Omit<FacturaResumen, 'cuentaPorPagar'> {
   codigoGeneracion: string | null;
   diasCredito: number;
   subtotal: number;
@@ -311,6 +312,7 @@ export interface Factura extends FacturaResumen {
   motivoResolucion: string | null;
   resueltoPor: number | null;
   ajusteCosto: AjusteCostoFactura | null;
+  cuentaPorPagar?: { estado: EstadoSincronizacion; error?: string | null } | null;
   creadoPor: number;
   version: number;
   reglas: {

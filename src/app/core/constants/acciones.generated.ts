@@ -70,6 +70,8 @@ export const ACCIONES = {
   'facturacion.plantilla.gestionar': { nombre: 'Personalizar documentos e impresión' },
   'facturacion.receptor.consultar': { nombre: 'Consultar receptores' },
   'facturacion.receptor.gestionar': { nombre: 'Administrar receptores' },
+  'finanzas.documento.bloquear': { nombre: 'Retener y liberar documentos por pagar' },
+  'finanzas.documento.consultar': { nombre: 'Consultar cuentas por pagar' },
   'importacion.importacion.cancelar': { nombre: 'Cancelar importaciones' },
   'importacion.importacion.consultar': { nombre: 'Consultar importaciones' },
   'importacion.importacion.crear': { nombre: 'Cargar y validar archivos' },

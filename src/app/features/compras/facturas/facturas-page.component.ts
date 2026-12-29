@@ -64,6 +64,9 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
               @if (row.sincronizacion === 'PENDIENTE' || row.sincronizacion === 'FALLIDA') {
                 <p-tag [value]="ui.SYNC[asSync(row.sincronizacion)]" [severity]="row.sincronizacion === 'FALLIDA' ? 'danger' : 'warn'" />
               }
+              @if (row.cuentaPorPagar === 'PENDIENTE' || row.cuentaPorPagar === 'FALLIDA') {
+                <p-tag [value]="ui.PAYABLE_SYNC[asSync(row.cuentaPorPagar)]" [severity]="row.cuentaPorPagar === 'FALLIDA' ? 'danger' : 'warn'" />
+              }
             </td>
           </tr>
         </ng-template>

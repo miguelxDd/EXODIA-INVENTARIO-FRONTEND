@@ -79,6 +79,10 @@ export class FacturaDetailPageComponent {
     this.run(this.invoices.reintentarAjuste(this.id), this.ui.COST.RETRIED);
   }
 
+  resendPayable(): void {
+    this.run(this.invoices.reenviarCuentaPorPagar(this.id), this.ui.PAYABLE.RETRIED);
+  }
+
   load(): void {
     this.loading.set(true);
     this.invoices.obtener(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

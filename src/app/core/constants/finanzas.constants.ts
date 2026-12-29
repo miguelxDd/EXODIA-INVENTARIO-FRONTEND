@@ -1,0 +1,52 @@
+import type { EstadoCuenta, TramoAntiguedad } from '@core/models';
+
+export const CUENTAS_UI = {
+  TITLE: 'Cuentas por pagar',
+  SUBTITLE: 'Lo que se debe a los proveedores, por vencimiento. Las facturas llegan desde Compras.',
+  VIEWS: [{ value: 'documentos', label: 'Documentos' }, { value: 'proveedores', label: 'Por proveedor' }] as
+    { value: 'documentos' | 'proveedores'; label: string }[],
+  VIEW: 'Vista',
+  SCOPES: [
+    { value: 'saldo', label: 'Con saldo' }, { value: 'vencidas', label: 'Vencidas' },
+    { value: 'bloqueadas', label: 'Bloqueadas' }, { value: 'todas', label: 'Todas' },
+  ] as { value: 'saldo' | 'vencidas' | 'bloqueadas' | 'todas'; label: string }[],
+  SCOPE: 'Mostrar',
+  SEARCH: 'Buscar por proveedor o documento',
+  CLEAR_SUPPLIER: (name: string) => `Quitar el filtro de ${name}`,
+  FIELDS: {
+    REFERENCE: 'Factura', SUPPLIER: 'Proveedor', DOCUMENT: 'Documento', ISSUED: 'Emisión', DUE: 'Vence', TOTAL: 'Total',
+    BALANCE: 'Saldo', STATE: 'Estado', BLOCKED: 'Bloqueado', OVERDUE: 'Vencido', NEXT_DUE: 'Próximo vencimiento',
+    DOCUMENTS: 'Documentos', CREDIT: 'Días de crédito', ORDER: 'Orden de compra', BRANCH: 'Sucursal',
+    CODE: 'Código de generación', PERCEPTION: 'Percepción', VAT_WITHHELD: 'Retención de IVA',
+    INCOME_WITHHELD: 'Retención de renta', APPLIED: 'Pagado', HELD_BY: 'Retenido por', VOID_REASON: 'Motivo de la anulación',
+    INSTALLMENT: 'Cuota', AMOUNT: 'Importe',
+  },
+  STATES: { BLOQUEADO: 'Bloqueado', PENDIENTE: 'Por pagar', PARCIAL: 'Pago parcial', PAGADO: 'Pagado', ANULADO: 'Anulado' } as
+    Readonly<Record<EstadoCuenta, string>>,
+  SEVERITY: { BLOQUEADO: 'warn', PENDIENTE: 'info', PARCIAL: 'info', PAGADO: 'success', ANULADO: 'contrast' } as const,
+  AGING: {
+    POR_VENCER: 'Por vencer', DE_1_A_30: '1 a 30 días', DE_31_A_60: '31 a 60 días', DE_61_A_90: '61 a 90 días',
+    MAS_DE_90: 'Más de 90 días',
+  } as Readonly<Record<TramoAntiguedad, string>>,
+  AGING_TITLE: 'Antigüedad de saldos',
+  TOTAL_BALANCE: 'Saldo total',
+  DAYS_LATE: (days: number) => (days === 1 ? '1 día vencido' : `${days} días vencido`),
+  EMPTY: 'No hay documentos con ese filtro.',
+  EMPTY_SUPPLIERS: 'No hay saldos pendientes.',
+  LOAD_ERROR: 'No se pudieron cargar las cuentas por pagar.',
+  RETRY: 'Reintentar',
+  BACK: 'Volver',
+  DETAIL_TITLE: (reference: string) => `Cuenta por pagar ${reference}`,
+  BLOCKED_BY_ORIGIN: (reason: string) => `No se puede pagar: ${reason}`,
+  HELD: (reason: string) => `Retenido en Finanzas: ${reason}`,
+  INSTALLMENTS: 'Vencimientos',
+  SEE_INVOICE: 'Ver la factura',
+  HOLD: 'Retener',
+  HOLD_TITLE: (reference: string) => `Retener ${reference}`,
+  HOLD_MESSAGE: 'Mientras esté retenido no se podrá pagar, aunque la factura esté conciliada.',
+  HELD_OK: 'Documento retenido.',
+  RELEASE: 'Quitar la retención',
+  RELEASED_OK: 'Retención quitada.',
+  ACTION_ERROR: 'No se pudo completar la acción.',
+  CONFLICT: 'El documento cambió: se volvió a cargar.',
+} as const;

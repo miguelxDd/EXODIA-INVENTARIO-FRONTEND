@@ -35,6 +35,17 @@
       <p-message *appRequiere="'compras.factura.aprobar_diferencia'" severity="info" [text]="ui.DETAIL.OWN" />
     }
 
+    @if (f.cuentaPorPagar; as sent) {
+      @if (sent.estado === 'FALLIDA' || sent.estado === 'PENDIENTE') {
+        <div class="buttons">
+          <p-message [severity]="sent.estado === 'FALLIDA' ? 'error' : 'warn'"
+            [text]="sent.estado === 'FALLIDA' ? ui.PAYABLE.FAILED(sent.error ?? '') : ui.PAYABLE.WAITING" />
+          <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.PAYABLE.RETRY" icon="pi pi-send"
+            severity="secondary" [loading]="acting()" (onClick)="resendPayable()" />
+        </div>
+      }
+    }
+
     <dl class="facts">
       <div><dt>{{ ui.FIELDS.SUPPLIER }}</dt><dd><app-tercero-label [id]="f.proveedorId" /></dd></div>
       <div><dt>{{ ui.FIELDS.ORDER }}</dt><dd><a [routerLink]="['/compras/ordenes', f.ordenId]">{{ f.ordenNumero }}</a></dd></div>

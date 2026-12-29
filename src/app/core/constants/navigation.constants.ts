@@ -1,6 +1,6 @@
 import type { AccionCodigo } from './acciones.generated';
 
-export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas';
+export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -377,6 +377,25 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'compras',
         requires: 'compras.politica.gestionar',
         keywords: ['tolerancia', 'diferencia', 'factura', 'precio'],
+      },
+    ],
+  },
+  {
+    id: 'finanzas',
+    label: 'Finanzas',
+    description: 'Lo que se debe y cuándo vence.',
+    icon: 'pi pi-wallet',
+    items: [
+      {
+        id: 'finance-payables',
+        label: 'Cuentas por pagar',
+        description: 'Saldos con proveedores, vencimientos y antigüedad.',
+        path: '/finanzas/cuentas-por-pagar',
+        icon: 'pi pi-calendar-clock',
+        featureKey: 'finance.payables',
+        module: 'finanzas',
+        requires: 'finanzas.documento.consultar',
+        keywords: ['cuentas por pagar', 'vencimiento', 'saldo', 'proveedor', 'deuda', 'antigüedad'],
       },
     ],
   },

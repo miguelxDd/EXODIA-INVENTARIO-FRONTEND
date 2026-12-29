@@ -42,6 +42,7 @@ export { ReservaResponse, ReservaFiltros } from './reserva.model';
 export * from './catalogo.model';
 export * from './cambio-unidad.model';
 export * from './compras.model';
+export * from './finanzas.model';
 export * from './ventas.model';
 export * from './importacion.model';
 export * from './facturacion.model';

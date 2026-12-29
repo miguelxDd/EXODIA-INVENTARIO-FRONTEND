@@ -79,6 +79,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/compras/compras.routes'),
       },
       {
+        path: 'finanzas',
+        canMatch: [permissionGuard('finanzas.documento.consultar')],
+        loadChildren: () => import('./features/finanzas/finanzas.routes'),
+      },
+      {
         path: 'ventas',
         canMatch: [permissionGuard('ventas.venta.consultar', 'ventas.precio.consultar', 'ventas.promocion.consultar')],
         loadChildren: () => import('./features/ventas/ventas.routes'),

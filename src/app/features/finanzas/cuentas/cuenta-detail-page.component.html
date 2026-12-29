@@ -1,0 +1,81 @@
+<p-toast />
+<div class="page-header">
+  <div>
+    <h1>{{ ui.DETAIL_TITLE(account()?.referencia ?? '') }}
+      @if (account(); as c) { <p-tag [value]="ui.STATES[c.estado]" [severity]="ui.SEVERITY[c.estado]" /> }
+    </h1>
+  </div>
+  <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/finanzas/cuentas-por-pagar" />
+</div>
+
+@if (error()) {
+  <div role="alert"><p-message severity="error" [text]="error()!" />
+    <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+  </div>
+}
+
+@if (loading() && !account()) {
+  <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+} @else if (account(); as c) {
+  <div class="stack">
+    @if (c.estado !== 'ANULADO' && c.estado !== 'PAGADO') {
+      <div class="buttons">
+        @if (c.retenidoMotivo) {
+          <p-button appRequiereDeshabilitar="finanzas.documento.bloquear" [label]="ui.RELEASE" icon="pi pi-lock-open"
+            severity="secondary" [loading]="acting()" (onClick)="release()" />
+        } @else {
+          <p-button appRequiereDeshabilitar="finanzas.documento.bloquear" [label]="ui.HOLD" icon="pi pi-lock"
+            severity="secondary" (onClick)="holdVisible.set(true)" />
+        }
+      </div>
+    }
+    @if (c.bloqueoOrigen && c.estado !== 'ANULADO') { <p-message severity="warn" [text]="ui.BLOCKED_BY_ORIGIN(c.bloqueoOrigen)" /> }
+    @if (c.retenidoMotivo && c.estado !== 'ANULADO') { <p-message severity="warn" [text]="ui.HELD(c.retenidoMotivo)" /> }
+
+    <dl class="facts">
+      <div><dt>{{ ui.FIELDS.SUPPLIER }}</dt><dd>{{ c.proveedorCodigo }} · {{ c.proveedorNombre }}</dd></div>
+      <div><dt>{{ ui.FIELDS.REFERENCE }}</dt><dd>
+        {{ c.referencia }}
+        <ng-container *appRequiere="'compras.factura.consultar'">
+          @if (c.origenId) { · <a [routerLink]="['/compras/facturas', c.origenId]">{{ ui.SEE_INVOICE }}</a> }
+        </ng-container>
+      </dd></div>
+      <div><dt>{{ ui.FIELDS.DOCUMENT }}</dt><dd>{{ c.numeroDocumento }}</dd></div>
+      @if (c.codigoGeneracion) { <div><dt>{{ ui.FIELDS.CODE }}</dt><dd>{{ c.codigoGeneracion }}</dd></div> }
+      @if (c.ordenNumero) { <div><dt>{{ ui.FIELDS.ORDER }}</dt><dd>{{ c.ordenNumero }}</dd></div> }
+      @if (c.sucursalNombre) { <div><dt>{{ ui.FIELDS.BRANCH }}</dt><dd>{{ c.sucursalNombre }}</dd></div> }
+      <div><dt>{{ ui.FIELDS.ISSUED }}</dt><dd>{{ c.fechaEmision | isoDate }}</dd></div>
+      <div><dt>{{ ui.FIELDS.CREDIT }}</dt><dd>{{ c.diasCredito }}</dd></div>
+      <div><dt>{{ ui.FIELDS.DUE }}</dt><dd>
+        {{ c.vencimiento | isoDate }}
+        @if (c.diasVencido > 0) { · {{ ui.DAYS_LATE(c.diasVencido) }} }
+      </dd></div>
+      <div><dt>{{ ui.FIELDS.TOTAL }}</dt><dd>{{ c.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+      @if (c.percepcion) { <div><dt>{{ ui.FIELDS.PERCEPTION }}</dt><dd>{{ c.percepcion | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+      @if (c.retencionIva) { <div><dt>{{ ui.FIELDS.VAT_WITHHELD }}</dt><dd>{{ c.retencionIva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+      @if (c.retencionRenta) { <div><dt>{{ ui.FIELDS.INCOME_WITHHELD }}</dt><dd>{{ c.retencionRenta | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+      @if (c.aplicado) { <div><dt>{{ ui.FIELDS.APPLIED }}</dt><dd>{{ c.aplicado | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+      <div><dt>{{ ui.FIELDS.BALANCE }}</dt><dd><strong>{{ c.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+      @if (c.retenidoPor) { <div><dt>{{ ui.FIELDS.HELD_BY }}</dt><dd><app-usuario-nombre [id]="c.retenidoPor" /></dd></div> }
+      @if (c.motivoAnulacion) { <div><dt>{{ ui.FIELDS.VOID_REASON }}</dt><dd>{{ c.motivoAnulacion }}</dd></div> }
+    </dl>
+
+    <section aria-labelledby="cxp-due">
+      <h2 id="cxp-due">{{ ui.INSTALLMENTS }}</h2>
+      <p-table [value]="c.cuotas" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr><th>{{ ui.FIELDS.INSTALLMENT }}</th><th>{{ ui.FIELDS.DUE }}</th><th class="num">{{ ui.FIELDS.AMOUNT }}</th></tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>{{ row.numero }}</td><td>{{ row.vencimiento | isoDate }}</td>
+            <td class="num">{{ row.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+  </div>
+
+  <app-motivo-dialog [(visible)]="holdVisible" [heading]="ui.HOLD_TITLE(c.referencia)" [help]="ui.HOLD_MESSAGE"
+    [confirmLabel]="ui.HOLD" [busy]="acting()" (confirmed)="hold($event)" />
+}

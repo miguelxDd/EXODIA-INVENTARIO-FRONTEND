@@ -39,6 +39,7 @@ export { ReceptorService } from './receptor.service';
 export { ProductoCacheService, type ProductoRef } from './producto-cache.service';
 export { OrdenCompraService } from './orden-compra.service';
 export { FacturaProveedorService } from './factura-proveedor.service';
+export { CuentaPorPagarService } from './cuenta-por-pagar.service';
 export { ImportacionService, IMPORTACION_LOTE } from './importacion.service';
 export { VentaService, type AccionVenta } from './venta.service';
 export { ProductStockService } from './product-stock.service';

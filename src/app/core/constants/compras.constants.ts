@@ -377,7 +377,14 @@ export const FACTURA_UI = {
     RETRIED: 'Ajuste enviado.',
   },
   SYNC: { PENDIENTE: 'Costo por aplicar', APLICADA: '', FALLIDA: 'Costo sin aplicar', CANCELADA: '' },
-  ONLY_PENDING: 'Solo con costo por aplicar',
+  PAYABLE_SYNC: { PENDIENTE: 'Deuda por enviar', APLICADA: '', FALLIDA: 'Deuda sin enviar', CANCELADA: '' },
+  PAYABLE: {
+    FAILED: (error: string) => `Finanzas no recibió esta factura: ${error}`,
+    WAITING: 'La cuenta por pagar está pendiente de enviarse a Finanzas y se reintenta sola.',
+    RETRY: 'Enviar a Finanzas',
+    RETRIED: 'Factura enviada a Finanzas.',
+  },
+  ONLY_PENDING: 'Solo pendientes de sincronizar',
   RULE_NAMES: {
     PROVEEDOR: 'El emisor del documento no es el proveedor de la orden',
     CANTIDAD_ORDEN: 'Cantidad mayor que la pedida', RECIBIDO: 'Cantidad recibida', PRECIO: 'Precio',

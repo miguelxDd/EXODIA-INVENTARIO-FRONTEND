@@ -24,6 +24,10 @@ export class FacturaProveedorService extends BaseApiService {
     return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/ajuste-costo/reintentar`, {});
   }
 
+  reenviarCuentaPorPagar(id: number): Observable<Factura> {
+    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/cuenta-por-pagar/reintentar`, {});
+  }
+
   tolerancias(): Observable<Tolerancias> {
     return this.get<Tolerancias>(`${API.POLITICA_COMPRAS}/tolerancias`);
   }
