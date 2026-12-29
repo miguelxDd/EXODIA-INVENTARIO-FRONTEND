@@ -2,19 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { NOTIFICACIONES_UI } from '@core/constants';
-import type { Envio, Plantilla, Regla, Remitente, TipoEvento } from '@core/models';
-import { NotificacionService, SessionService } from '@core/services';
+import type { Envio, Plantilla, Regla, Remitente, ServicioAcciones, TipoEvento } from '@core/models';
+import { NotificacionService, RolService, SessionService } from '@core/services';
 import { EnviosPageComponent } from './envios/envios-page.component';
 import { PreferenciasPageComponent } from './preferencias/preferencias-page.component';
 import { PlantillaDialogComponent } from './plantillas/plantilla-dialog.component';
-import { ReglasPageComponent } from './reglas/reglas-page.component';
+import { ReglasPageComponent, actionGroups } from './reglas/reglas-page.component';
 import { RemitentePageComponent } from './remitente/remitente-page.component';
 
 const conflict = () => throwError(() => ({ status: 409 }));
 
 const tipo: TipoEvento = {
   codigo: 'compras.orden.aprobada', nombre: 'Orden aprobada', sensible: false, privado: false, variables: [],
-  reglaBase: { alReceptor: false, correoAUsuarios: true, canales: ['bandeja'], modulos: [], correos: [], reenviarInciertos: false },
+  reglaBase: { alReceptor: false, correoAUsuarios: true, canales: ['bandeja'], modulos: [], correos: [], reenviarInciertos: false, acciones: [] },
   textosBase: { correo: { asunto: 'Base', cuerpo: 'Texto base' } },
 };
 const plantilla: Plantilla = {
@@ -24,10 +24,18 @@ const regla: Regla = { ...tipo.reglaBase, tipoEvento: tipo.codigo, sensible: fal
 const invitacion: TipoEvento = {
   codigo: 'accesos.invitacion.creada', nombre: 'Invitación', sensible: true, privado: true,
   variables: [{ nombre: 'codigo', descripcion: 'Código de invitación', ejemplo: 'X', obligatoria: false, secreta: true }],
-  reglaBase: { alReceptor: true, correoAUsuarios: false, canales: ['correo'], modulos: [], correos: [], reenviarInciertos: false },
+  reglaBase: { alReceptor: true, correoAUsuarios: false, canales: ['correo'], modulos: [], correos: [], reenviarInciertos: false, acciones: [] },
   textosBase: { correo: { asunto: 'Invitación', cuerpo: '{{codigo}}' } },
 };
 const reglaSensible: Regla = { ...invitacion.reglaBase, tipoEvento: invitacion.codigo, sensible: true, privado: true, personalizada: false, version: null };
+const catalogo: ServicioAcciones[] = [{
+  servicio: 'inventario', nombre: 'Inventario', porAccion: true, recursos: [{
+    codigo: 'ajuste', nombre: 'Ajustes', acciones: [
+      { codigo: 'inventario.ajuste.aprobar', nombre: 'Aprobar ajustes de inventario', tipo: 'PROCESO', riesgo: 'ALTO', alcance: 'BODEGA', dependeDe: [] },
+      { codigo: 'inventario.ajuste.crear', nombre: 'Crear ajustes', tipo: 'ESCRITURA', riesgo: 'MEDIO', alcance: 'BODEGA', dependeDe: [] },
+    ],
+  }],
+}, { servicio: 'tesoreria', porAccion: false, recursos: [] }];
 const remitente: Remitente = {
   nombre: 'Ferretería', correoRespuesta: null, idioma: 'es', smtp: null, marcaSincronizadaEn: null, version: 5,
 };
@@ -35,6 +43,7 @@ const remitente: Remitente = {
 describe('Notificaciones forms', () => {
   let api: jasmine.SpyObj<NotificacionService>;
   let admin: boolean;
+  let roles: jasmine.SpyObj<RolService>;
 
   beforeEach(() => {
     admin = true;
@@ -45,10 +54,13 @@ describe('Notificaciones forms', () => {
     api.tipos.and.returnValue(of([tipo]));
     api.reglas.and.returnValue(of([regla]));
     api.remitente.and.returnValue(of(remitente));
+    roles = jasmine.createSpyObj<RolService>('RolService', ['catalog']);
+    roles.catalog.and.returnValue(of(catalogo));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: NotificacionService, useValue: api },
+        { provide: RolService, useValue: roles },
         { provide: SessionService, useValue: { isAdmin: () => admin, can: (permission: string) => admin || !permission.endsWith('.gestionar') } },
       ],
     });
@@ -123,6 +135,48 @@ describe('Notificaciones forms', () => {
 
     expect(page.conflict()).toBeFalse();
     expect(page.editing()?.version).toBe(3);
+  });
+
+  it('should choose the audience by action and show it by name', () => {
+    api.guardarRegla.and.callFake((_tipo, _version, body) => of({ ...regla, ...body, version: 3 }));
+    const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
+    page.edit(regla);
+    expect(page.actionGroups()).toEqual([{ label: 'Inventario', items: [
+      { label: 'Aprobar ajustes de inventario', value: 'inventario.ajuste.aprobar' },
+      { label: 'Crear ajustes', value: 'inventario.ajuste.crear' },
+    ] }]);
+    page.form.controls.acciones.setValue(['inventario.ajuste.aprobar']);
+
+    page.save();
+
+    expect(api.guardarRegla).toHaveBeenCalledOnceWith(tipo.codigo, 2, jasmine.objectContaining({ acciones: ['inventario.ajuste.aprobar'] }));
+    expect(page.rows()[0].recipients).toBe(NOTIFICACIONES_UI.RULES.ACTIONS_SUMMARY('Aprobar ajustes de inventario'));
+    expect(page.rows()[0].recipients).not.toContain('inventario.ajuste.aprobar');
+  });
+
+  it('should keep the actions of a rule when the catalog cannot be read', () => {
+    roles.catalog.and.returnValue(throwError(() => ({ status: 503 })));
+    api.guardarRegla.and.returnValue(of(regla));
+    const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
+    const conAccion = { ...regla, acciones: ['compras.orden.aprobar', 'otro.no.publicado'] };
+    page.edit(conAccion);
+
+    expect(page.catalogFailed()).toBeTrue();
+    expect(page.form.controls.acciones.disabled).toBeTrue();
+    expect(page.actionGroups()[0].items.map(item => item.label))
+      .toEqual(['Aprobar órdenes de compra', NOTIFICACIONES_UI.RULES.UNKNOWN_ACTION]);
+    page.save();
+    expect(api.guardarRegla).toHaveBeenCalledOnceWith(tipo.codigo, 2,
+      jasmine.objectContaining({ acciones: ['compras.orden.aprobar', 'otro.no.publicado'] }));
+  });
+
+  it('should not offer more than ten actions', () => {
+    const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
+    page.edit(regla);
+    page.form.controls.acciones.setValue(Array.from({ length: 11 }, (_, i) => `inventario.ajuste.a${i}`));
+    page.save();
+    expect(api.guardarRegla).not.toHaveBeenCalled();
+    expect(actionGroups(catalogo, ['inventario.ajuste.aprobar'])).toHaveSize(1);
   });
 
   it('should replace the row with the included rule when it is restored', () => {

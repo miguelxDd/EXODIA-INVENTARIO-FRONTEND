@@ -57,6 +57,8 @@ export interface ReglaDestinatarios {
   modulos: string[];
   correos: string[];
   reenviarInciertos: boolean;
+  /** Reaches whoever holds any of these Accesos actions through their roles. */
+  acciones: string[];
 }
 
 export interface TipoEvento {
