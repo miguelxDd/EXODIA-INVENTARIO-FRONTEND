@@ -16,7 +16,7 @@ describe('EquivalenciasPageComponent import', () => {
       imports: [EquivalenciasPageComponent],
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
-        { provide: SessionService, useValue: { isAdmin: () => true } },
+        { provide: SessionService, useValue: { can: () => true } },
       ],
     });
     http = TestBed.inject(HttpTestingController);

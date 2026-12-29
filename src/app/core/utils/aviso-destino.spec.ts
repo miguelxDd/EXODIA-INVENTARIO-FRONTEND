@@ -16,7 +16,7 @@ describe('avisoDestino', () => {
     expect(avisoDestino(ref('RECEPCION'), all)).toEqual({ commands: ['/operaciones', 'recepciones'], queryParams: { id: '7' } });
     expect(avisoDestino(ref('AJUSTE'), all)).toEqual({ commands: ['/operaciones', 'ajustes'], queryParams: { id: '7' } });
     expect(avisoDestino(ref('PRODUCTO'), all)).toEqual({ commands: ['/inventario', 'stock'], queryParams: { productoId: '7' } });
-    expect(avisoDestino(ref('PRODUCTO'), m => m === 'catalogo'))
+    expect(avisoDestino(ref('PRODUCTO'), m => m === 'catalogo.producto.editar'))
       .toEqual({ commands: ['/catalogo', 'productos'], queryParams: { texto: 'COD' } });
     expect(avisoDestino(ref('LOTE'), all)).toEqual(jasmine.objectContaining({ commands: ['/inventario', 'lotes', '7'] }));
     expect(avisoDestino(ref('REPORTE'), all)).toEqual(jasmine.objectContaining({ commands: ['/reportes', 'trabajos'] }));

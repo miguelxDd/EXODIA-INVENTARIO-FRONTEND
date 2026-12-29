@@ -15,7 +15,7 @@ export class TerceroCacheService extends RefCache<number, TerceroRef> {
   private readonly access = inject(SessionService);
 
   protected override canFetch(): boolean {
-    return this.access.canReadCatalog();
+    return this.access.can('catalogo.tercero.consultar');
   }
 
   protected fetch(id: number): Observable<TerceroRef> {

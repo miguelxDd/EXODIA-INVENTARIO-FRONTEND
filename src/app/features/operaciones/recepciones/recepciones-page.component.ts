@@ -217,7 +217,7 @@ export class RecepcionesPageComponent implements OnInit {
     ),
     { initialValue: new Map<string, string>() });
   private readonly units = toSignal(
-    inject(SessionService).canReadCatalog()
+    inject(SessionService).can('catalogo.producto.consultar')
       ? inject(UnidadService).listar().pipe(
         map(units => new Map(units.map(u => [u.id, u.codigo]))),
         catchError(() => of(new Map<number, string>())))

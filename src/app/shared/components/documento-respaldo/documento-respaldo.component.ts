@@ -41,7 +41,7 @@ import type { RespaldoForm } from './respaldo-form';
   `,
 })
 export class DocumentoRespaldoComponent {
-  private readonly canReadCatalog = inject(SessionService).canReadCatalog();
+  private readonly canReadCatalog = inject(SessionService).can('catalogo.tercero.consultar');
   private readonly revision = signal(0);
 
   readonly form = input.required<RespaldoForm>();

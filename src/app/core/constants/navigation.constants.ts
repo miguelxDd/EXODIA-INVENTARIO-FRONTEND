@@ -2,6 +2,13 @@ import type { AccionCodigo } from './acciones.generated';
 
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas';
 
+// Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
+export const CATALOGO_PANTALLAS = {
+  productos: ['catalogo.producto.crear', 'catalogo.producto.editar', 'catalogo.producto.cambiar_estado', 'catalogo.cambio_unidad.consultar'],
+  terceros: ['catalogo.tercero.crear', 'catalogo.tercero.editar', 'catalogo.tercero.cambiar_estado', 'catalogo.cambio_unidad.consultar'],
+  unidades: ['catalogo.unidad.gestionar', 'catalogo.cambio_unidad.consultar'],
+} as const satisfies Record<string, readonly AccionCodigo[]>;
+
 export interface AppNavigationItem {
   readonly id: string;
   readonly label: string;
@@ -273,6 +280,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-tag',
         featureKey: 'catalog.products',
         module: 'catalogo',
+        requires: CATALOGO_PANTALLAS.productos,
         keywords: ['sku', 'articulo', 'producto', 'iva'],
       },
       {
@@ -283,6 +291,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-id-card',
         featureKey: 'catalog.parties',
         module: 'catalogo',
+        requires: CATALOGO_PANTALLAS.terceros,
         keywords: ['cliente', 'proveedor', 'nit', 'documento', 'tercero'],
       },
       {
@@ -293,6 +302,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-hashtag',
         featureKey: 'catalog.units',
         module: 'catalogo',
+        requires: CATALOGO_PANTALLAS.unidades,
         keywords: ['medida', 'unidad', 'conversion', 'libra', 'kilo'],
       },
       {
@@ -303,6 +313,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-arrows-h',
         featureKey: 'catalog.equivalences',
         module: 'catalogo',
+        requires: CATALOGO_PANTALLAS.unidades,
         keywords: ['equivalencia', 'conversion', 'unidad', 'factor', 'caja'],
       },
     ],

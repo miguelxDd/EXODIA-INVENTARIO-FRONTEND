@@ -81,7 +81,7 @@ export class EquivalenciasPageComponent {
 
   readonly ui = CATALOGO_UI.EQUIVALENCES;
   readonly common = CATALOGO_UI.COMMON;
-  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canWrite = computed(() => this.session.can('catalogo.unidad.gestionar'));
   readonly importing = signal(false);
   readonly summary = signal<string | null>(null);
   readonly importError = signal<string | null>(null);

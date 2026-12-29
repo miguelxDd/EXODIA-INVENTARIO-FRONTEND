@@ -34,7 +34,7 @@ describe('ProductoCambiosUnidadComponent', () => {
         provideRouter([]),
         providePrimeNG({ theme: { preset: ExodiaPreset } }),
         { provide: CambioUnidadService, useValue: changes },
-        { provide: SessionService, useValue: { isAdmin: () => true, can: () => true } },
+        { provide: SessionService, useValue: { can: () => true } },
       ],
     });
   });

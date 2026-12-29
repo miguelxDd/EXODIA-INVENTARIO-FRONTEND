@@ -89,7 +89,7 @@ describe('CambioUnidadPageComponent', () => {
         { provide: ProductoService, useValue: { obtenerPorId: () => of({ id: 2, sku: 'CLAV-2', nombre: 'Clavos', unidadBaseId: 3, version, tipo: 'SIMPLE' }) } },
         { provide: UnidadService, useValue: { listar: () => of(UNITS) } },
         { provide: VentaService, useValue: { precios: () => of({ contenido: [{ unidadId: 3, precio: 2.1, incluyeIva: false, vigenteDesde: '2020-01-01', vigenteHasta: null }] }) } },
-        { provide: SessionService, useValue: { isAdmin: () => true, can: (m: string) => modules.includes(m), companyId: () => 1 } },
+        { provide: SessionService, useValue: { can: (m: string) => modules.includes(m.split('.')[0]), companyId: () => 1 } },
       ],
     });
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);

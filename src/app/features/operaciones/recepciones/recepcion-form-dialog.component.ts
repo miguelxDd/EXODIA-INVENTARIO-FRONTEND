@@ -253,7 +253,7 @@ export class RecepcionFormDialogComponent {
   readonly countriesError = signal(false);
   readonly common = INVENTARIO_UI.COMMON;
   readonly types = [...UI.TYPES];
-  readonly catalogoAvailable = inject(SessionService).canReadCatalog();
+  readonly catalogoAvailable = inject(SessionService).can('catalogo.producto.consultar');
 
   readonly bodegas = signal<(BodegaResponse & { label: string })[]>([]);
   readonly unidades = signal<(UnidadResponse & { label: string })[]>([]);

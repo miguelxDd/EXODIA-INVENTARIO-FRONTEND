@@ -15,7 +15,7 @@ export class ProductoCacheService extends RefCache<number, ProductoRef> {
   private readonly access = inject(SessionService);
 
   get available(): boolean {
-    return this.access.canReadCatalog();
+    return this.access.can('catalogo.producto.consultar');
   }
 
   protected override canFetch(): boolean {

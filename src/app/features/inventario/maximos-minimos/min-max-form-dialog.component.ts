@@ -97,7 +97,7 @@ export class MinMaxFormDialogComponent implements OnInit {
   readonly closed = output<void>();
 
   protected readonly ui = MINMAX_UI;
-  readonly catalogReadable = inject(SessionService).canReadCatalog();
+  readonly catalogReadable = inject(SessionService).can('catalogo.producto.consultar');
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly unitError = signal(false);

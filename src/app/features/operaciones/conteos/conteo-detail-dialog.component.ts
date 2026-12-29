@@ -202,7 +202,7 @@ export class ConteoDetailDialogComponent {
   readonly chosen = signal<{ id: number; code: string } | null>(null);
   readonly scopeName = signal<string | null>(null);
   readonly unitCodes = toSignal(
-    inject(SessionService).canReadCatalog()
+    inject(SessionService).can('catalogo.producto.consultar')
       ? inject(UnidadService).listar().pipe(
         map(units => new Map(units.map(u => [u.id, u.codigo]))),
         catchError(() => of(new Map<number, string>())))

@@ -163,7 +163,7 @@ export class StockPageComponent implements OnInit {
   readonly currentPage = signal(0);
 
   private readonly session = inject(SessionService);
-  readonly catalogReadable = this.session.canReadCatalog();
+  readonly catalogReadable = this.session.can('catalogo.producto.consultar');
   private readonly requests = new Subject<number>();
   readonly productoControl = new FormControl<number | null>(null);
   readonly bodegaControl = new FormControl<number[]>([], { nonNullable: true });

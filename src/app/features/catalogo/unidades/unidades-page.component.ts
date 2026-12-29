@@ -246,7 +246,7 @@ export class UnidadesPageComponent {
     { value: 'own' as Origin, label: CATALOGO_UI.UNITS.ORIGIN_OWN },
   ];
 
-  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canWrite = computed(() => this.session.can('catalogo.unidad.gestionar'));
   readonly items = signal<UnidadResponse[]>([]);
   readonly activeUnits = signal<UnidadResponse[]>([]);
   readonly loading = signal(true);

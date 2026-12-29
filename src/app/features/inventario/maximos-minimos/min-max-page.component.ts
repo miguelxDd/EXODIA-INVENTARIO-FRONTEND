@@ -43,7 +43,7 @@ export class MinMaxPageComponent {
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly ui = MINMAX_UI;
-  readonly catalogReadable = inject(SessionService).canReadCatalog();
+  readonly catalogReadable = inject(SessionService).can('catalogo.producto.consultar');
   readonly stateOptions = Object.entries(STOCK_LEVEL_UI).map(([value, level]) => ({ value: value as StockLevel, label: level.label }));
 
   readonly bodegaControl = new FormControl<number | null>(null);

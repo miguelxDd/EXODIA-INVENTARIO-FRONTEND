@@ -74,19 +74,19 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
     <p-confirmDialog />
     <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body" />
-    <app-producto-relaciones-dialog [(producto)]="related" [units]="units()" [canWrite]="canWrite()" (changed)="load()" />
+    <app-producto-relaciones-dialog [(producto)]="related" [units]="units()" [canWrite]="canEdit()" (changed)="load()" />
 
     <div class="page-header">
       <div>
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      @if (canWrite()) {
+      @if (canCreate()) {
         <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openCreate()" />
       }
     </div>
 
-    @if (!canWrite()) {
+    @if (!canCreate() && !canEdit()) {
       <div class="note"><p-message severity="info" [text]="common.READ_ONLY_NOTE" /></div>
     }
 
@@ -134,7 +134,7 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
           <td>{{ ivaLabel(p.tratamientoIva) }}</td>
           <td><p-tag [value]="p.activo ? common.ACTIVE : common.INACTIVE" [severity]="p.activo ? 'success' : 'secondary'" /></td>
           <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
-            @if (canWrite()) {
+            @if (canEdit()) {
               <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
                 [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT + ' ' + p.sku" (onClick)="openEdit(p)" />
             }
@@ -264,7 +264,9 @@ export class ProductosPageComponent {
     { label: CATALOGO_UI.COMMON.STATUS_INACTIVE, value: false },
   ];
 
-  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canCreate = computed(() => this.session.can('catalogo.producto.crear'));
+  readonly canEdit = computed(() => this.session.can('catalogo.producto.editar'));
+  readonly canToggle = computed(() => this.session.can('catalogo.producto.cambiar_estado'));
   readonly canChangeUnit = computed(() => canChangeBaseUnit(this.session));
   readonly unitChange = CATALOGO_UI.UNIT_CHANGE;
   readonly items = signal<ProductoResponse[]>([]);
@@ -375,15 +377,16 @@ export class ProductosPageComponent {
       { label: this.ui.RELATIONS.ACTION, icon: 'pi pi-box', command: () => this.related.set(p) },
       { label: this.ui.LABEL.ACTION, icon: 'pi pi-tag', command: () => this.openLabel(p) },
     ];
-    if (!this.canWrite()) return items;
     if (this.canChangeUnit() && p.tipo !== 'KIT' && p.activo) {
       items.push({ label: this.unitChange.ACTION, icon: 'pi pi-arrow-right-arrow-left', command: () => this.openUnitChange(p) });
     }
-    items.push({
-      label: p.activo ? this.common.DEACTIVATE : this.common.REACTIVATE,
-      icon: p.activo ? 'pi pi-ban' : 'pi pi-replay',
-      command: () => this.confirmToggle(p),
-    });
+    if (this.canToggle()) {
+      items.push({
+        label: p.activo ? this.common.DEACTIVATE : this.common.REACTIVATE,
+        icon: p.activo ? 'pi pi-ban' : 'pi pi-replay',
+        command: () => this.confirmToggle(p),
+      });
+    }
     return items;
   }
 
