@@ -108,7 +108,6 @@ export const ACCIONES = {
   'inventario.recepcion.crear': { nombre: 'Registrar recepciones', modulos: ['inventario'], administrador: false },
   'inventario.registro_control.adjuntar': { nombre: 'Adjuntar el documento de un movimiento', modulos: ['inventario'], administrador: false },
   'inventario.reporte.consultar': { nombre: 'Consultar reportes de inventario', modulos: ['inventario'], administrador: false },
-  'inventario.reserva_venta.gestionar': { nombre: 'Reservar y liberar el stock de una venta', modulos: ['inventario'], administrador: false },
   'inventario.reserva.consultar': { nombre: 'Consultar reservas', modulos: ['inventario'], administrador: false },
   'inventario.reserva.crear_manual': { nombre: 'Reservar existencias a mano', modulos: ['inventario'], administrador: true },
   'inventario.reserva.gestionar': { nombre: 'Cancelar reservas', modulos: ['inventario'], administrador: false },
