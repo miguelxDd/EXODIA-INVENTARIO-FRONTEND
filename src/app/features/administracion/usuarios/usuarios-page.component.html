@@ -75,6 +75,9 @@
               appRequiereDeshabilitar="accesos.usuario.cambiar_estado" [requiereAyuda]="u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE"
               [ariaLabel]="(u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE) + ': ' + u.usuario"
               [disabled]="u.self || busyId() === u.usuarioId" [loading]="busyId() === u.usuarioId" (onClick)="confirmToggle(u)" />
+            <p-button icon="pi pi-shield" [text]="true" [rounded]="true" severity="secondary"
+              appRequiereDeshabilitar="accesos.usuario.consultar" [requiereAyuda]="securityUi.ACTION" [ariaLabel]="securityUi.ACTION + ': ' + u.usuario"
+              (onClick)="securityTarget.set(u)" />
             <p-button icon="pi pi-sign-out" [text]="true" [rounded]="true" severity="danger"
               appRequiereDeshabilitar="accesos.usuario.cerrar_sesiones" [requiereAyuda]="ui.ACTIONS.SESSIONS" [ariaLabel]="ui.ACTIONS.SESSIONS + ': ' + u.usuario"
               [disabled]="u.self || busyId() === u.usuarioId" (onClick)="confirmCloseSessions(u)" />
@@ -187,7 +190,7 @@
         <code class="invite-link">{{ inviteLink() }}</code>
       </div>
     } @else {
-      <form class="form" (ngSubmit)="invite()" novalidate>
+      <form class="form" (submit)="$event.preventDefault(); invite()" novalidate>
         <p class="field-hint">{{ ui.INVITE_DIALOG.HELP }}</p>
         @if (inviteError()) { <p-message class="form-alert" severity="error" [text]="inviteError()" /> }
         <app-form-field [label]="ui.INVITE_DIALOG.USERNAME" for="invite-user" [control]="inviteUser" [hint]="ui.INVITE_DIALOG.USERNAME_HELP" [messages]="{ pattern: ui.CREATE.USERNAME_INVALID }">
@@ -218,6 +221,8 @@
     }
   </ng-template>
 </p-dialog>
+
+<app-user-security-dialog [user]="securityTarget()" (closed)="securityTarget.set(null)" />
 
 <app-scope-dialog [user]="scopeTarget()" [structure]="structure()" [failed]="structureFailed()"
   (retry)="loadStructure()" (saved)="onScopeSaved($event)" (closed)="scopeTarget.set(null)" />

@@ -37,7 +37,7 @@ describe('AppearanceService', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: SessionService, useValue: { companyId } },
+        { provide: SessionService, useValue: { companyId, restricted: () => false } },
       ],
     });
     service = TestBed.inject(AppearanceService);

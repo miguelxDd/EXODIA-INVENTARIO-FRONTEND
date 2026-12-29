@@ -50,13 +50,13 @@ describe('Inventory sessions', () => {
     expect(loginRequest.request.headers.has('Authorization')).toBeFalse();
     expect(loginRequest.request.body).toEqual({ usuario: 'usuario', clave: 'prueba' });
     loginRequest.flush({ exito: true, datos: { token } });
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve));
     const session = requests.expectOne(API.ACCESS + '/sesion');
     expect(session.request.headers.get('Authorization')).toBe('Bearer ' + token);
     session.flush({ exito: true, datos: {
       usuarioId: '15', empresaId: 7, modulos: modules, expiraEn: new Date(Date.now() + 60000).toISOString(),
     } });
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve));
     if (modules.length === 0) requests.expectOne(API.ACCESS + '/logout').flush(null);
     return result;
   }
@@ -126,11 +126,11 @@ describe('Inventory sessions', () => {
   it('never enables the guard for an expired session returned at login', async () => {
     const result = auth.login('usuario', 'prueba');
     requests.expectOne(API.ACCESS + '/login').flush({ exito: true, datos: { token } });
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve));
     requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: {
       usuarioId: '15', empresaId: 7, modulos: ['inventario'], expiraEn: '2000-01-01T00:00:00Z',
     } });
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve));
     requests.expectOne(API.ACCESS + '/logout').flush(null);
     expect(await result).toBeFalse();
     expect(guard() instanceof UrlTree).toBeTrue();

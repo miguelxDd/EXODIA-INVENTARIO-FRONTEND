@@ -1150,6 +1150,37 @@ html.app-dark .drawer-theme-toggle:hover {
   span { font-weight: 500; font-size: .92rem; color: var(--p-text-muted-color); border-left: 1px solid var(--panel-border); padding-left: .65rem; }
 }
 
+.auth-title { margin: 2rem 0 .4rem; font: 700 1.7rem var(--font-display); }
+.auth-text { margin: 0 0 .75rem; line-height: 1.5; font-size: .92rem; color: var(--p-text-muted-color); }
+.auth-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; margin-top: 1rem;
+  input { width: 100%; min-height: 2.8rem; }
+}
+.auth-link { display: inline-block; margin-top: 1rem; font-size: .9rem; font-weight: 600; color: var(--p-primary-color); }
+
+// ── My account ──────────────────────────────────────────────
+.account-nav {
+  display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: var(--space-md); border-bottom: 1px solid var(--panel-border);
+  a { padding: .6rem .9rem; font-weight: 600; text-decoration: none; color: var(--p-text-muted-color); border-bottom: 2px solid transparent; }
+  a.active { color: var(--p-primary-color); border-bottom-color: var(--p-primary-color); }
+}
+.account-panel {
+  max-width: 40rem; margin-bottom: var(--space-md); padding: clamp(1rem, 3vw, 1.5rem);
+  background: var(--panel-background); border: 1px solid var(--panel-border); border-radius: var(--radius-lg);
+  h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
+}
+.grace-banner { display: block; margin-bottom: var(--space-md); }
+.grace-link { margin-left: .5rem; font-weight: 700; color: inherit; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.device-list { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.device-card {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem;
+  padding: .9rem 1rem; border: 1px solid var(--panel-border); border-radius: var(--radius-sm);
+  dl { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .4rem 0 0; font-size: .85rem; }
+  dl div { display: flex; gap: .35rem; }
+  dt { color: var(--p-text-muted-color); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+
 // appRequiereDeshabilitar: the button stays focusable so its tooltip can explain the missing permission.
 button.requiere-bloqueado,
 .requiere-bloqueado button {

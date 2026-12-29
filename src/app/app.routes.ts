@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from '@core/guards/auth.guard';
+import { authGuard, guestGuard, restrictedGuard } from '@core/guards/auth.guard';
 import { moduleGuard } from '@core/guards/module.guard';
 import { permissionGuard } from '@core/guards/permission.guard';
 import { CATALOGO_PANTALLAS } from '@core/constants/navigation.constants';
@@ -10,6 +10,22 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     title: 'Iniciar sesión | Exodia',
     loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent),
+  },
+  {
+    path: 'recuperar',
+    title: 'Recuperar contraseña | Exodia',
+    loadComponent: () => import('./features/acceso/recuperar-page.component').then(m => m.RecuperarPageComponent),
+  },
+  {
+    path: 'restablecer',
+    title: 'Restablecer contraseña | Exodia',
+    loadComponent: () => import('./features/acceso/restablecer-page.component').then(m => m.RestablecerPageComponent),
+  },
+  {
+    path: 'verificacion-obligatoria',
+    canActivate: [restrictedGuard],
+    title: 'Verificación en dos pasos | Exodia',
+    loadComponent: () => import('./features/cuenta/restricted-page.component').then(m => m.RestrictedPageComponent),
   },
   {
     path: 'invitacion',
@@ -80,6 +96,10 @@ export const routes: Routes = [
       {
         path: 'notificaciones',
         loadChildren: () => import('./features/notificaciones/notificaciones.routes'),
+      },
+      {
+        path: 'cuenta',
+        loadChildren: () => import('./features/cuenta/cuenta.routes'),
       },
       {
         path: 'administracion',

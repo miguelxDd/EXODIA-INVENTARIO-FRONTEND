@@ -152,12 +152,14 @@ export interface InvitacionResponse {
 }
 
 export type TipoAuditoria =
-  'INICIO_SESION' | 'CIERRE_SESION' | 'CAMBIO_CLAVE' | 'BLOQUEO' | 'DESBLOQUEO' | 'SESIONES_CERRADAS';
+  'INICIO_SESION' | 'CIERRE_SESION' | 'CAMBIO_CLAVE' | 'BLOQUEO' | 'DESBLOQUEO' | 'SESIONES_CERRADAS'
+  | 'RECUPERACION_SOLICITADA' | 'RECUPERACION' | 'RESTABLECIMIENTO_ASISTIDO'
+  | 'MFA_ACTIVADO' | 'MFA_DESACTIVADO' | 'MFA_FALLO';
 
 export type ResultadoAuditoria = 'EXITO' | 'FALLO';
 
 export type MotivoAuditoria =
-  'CLAVE' | 'CUENTA_BLOQUEADA' | 'CUENTA_INACTIVA' | 'CLAVE_REPETIDA' | 'EMPRESA' | 'MEMBRESIA';
+  'CLAVE' | 'CUENTA_BLOQUEADA' | 'CUENTA_INACTIVA' | 'CLAVE_REPETIDA' | 'EMPRESA' | 'MEMBRESIA' | 'CODIGO_MFA';
 
 export interface AuditoriaAccesoResponse {
   id: number;

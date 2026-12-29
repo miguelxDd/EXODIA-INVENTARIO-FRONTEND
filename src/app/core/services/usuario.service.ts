@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import type {
   Alcance, CambiarAlcanceRequest, CrearUsuarioRequest, InvitacionResponse, PermisosRequest, UsuarioResponse,
 } from '@core/models';
+import type { EnlaceRestablecimientoResponse, SesionAbiertaResponse } from '@core/models/cuenta.model';
 import { BaseApiService } from './base-api.service';
 
 const ACCESS_PATH = '/api/v1/accesos';
@@ -35,6 +36,14 @@ export class UsuarioService extends BaseApiService {
 
   closeSessions(id: number): Observable<void> {
     return this.delete(`${ACCESS_PATH}/usuarios/${id}/sesiones`);
+  }
+
+  sessions(id: number): Observable<SesionAbiertaResponse[]> {
+    return this.get<SesionAbiertaResponse[]>(`${ACCESS_PATH}/usuarios/${id}/sesiones`);
+  }
+
+  resetLink(id: number): Observable<EnlaceRestablecimientoResponse> {
+    return this.post<EnlaceRestablecimientoResponse>(`${ACCESS_PATH}/usuarios/${id}/restablecimiento`, {});
   }
 
   invite(username: string, email?: string, scope?: Alcance): Observable<InvitacionResponse> {

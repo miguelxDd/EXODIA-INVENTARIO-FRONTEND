@@ -14,7 +14,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES } from '@core/constants';
+import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES, USER_SECURITY_UI } from '@core/constants';
 import type { InvitacionResponse, UsuarioResponse } from '@core/models';
 import { BodegaService, EstructuraEmpresaService, SessionService, UsuarioService } from '@core/services';
 import { ScopeDialogComponent } from '../alcance/scope-dialog.component';
@@ -23,6 +23,7 @@ import { buildScopeForm, isOpenScope, scopeFromForm, type ScopeForm } from '../a
 import { loadScopeStructure, type ScopeStructure } from '../alcance/scope-structure';
 import { scopeSummary } from '../alcance/scope-summary';
 import { adminErrorMessage } from '../admin-errors';
+import { UserSecurityDialogComponent } from './user-security-dialog.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -65,7 +66,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   providers: [ConfirmationService, MessageService],
   imports: [FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
     ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
-    InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule,
+    InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, UserSecurityDialogComponent,
   ],
   templateUrl: './usuarios-page.component.html',
   styleUrl: './usuarios-page.component.scss',
@@ -86,6 +87,9 @@ export class UsuariosPageComponent implements OnInit {
   readonly passwordRules = PASSWORD_RULES;
   readonly emailError = FORM_UI.ERRORS.EMAIL;
   readonly scopeUi = ADMINISTRACION_UI.USERS.SCOPE;
+
+  readonly securityUi = USER_SECURITY_UI;
+  readonly securityTarget = signal<UsuarioResponse | null>(null);
 
   readonly structure = signal<ScopeStructure | null>(null);
   readonly structureFailed = signal(false);

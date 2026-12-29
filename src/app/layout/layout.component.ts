@@ -20,6 +20,7 @@ import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import {
+  ACCOUNT_UI,
   APP_CONSTANTS,
   APP_NAVIGATION_ITEMS,
   APP_NAVIGATION_SECTIONS,
@@ -37,7 +38,7 @@ import { SidebarNavComponent } from './navigation/sidebar-nav.component';
 import { NotificacionesBellComponent } from './notificaciones/notificaciones-bell.component';
 import { TopNavComponent } from './navigation/top-nav.component';
 import { isActiveRoute, toSectionViews } from './navigation/navigation.models';
-import { ChangePasswordDialogComponent, SwitchCompanyDialogComponent } from './account-dialogs.component';
+import { SwitchCompanyDialogComponent } from './account-dialogs.component';
 
 // ── View models ──
 
@@ -54,6 +55,9 @@ interface SearchableRecord {
 }
 
 const OFF_MENU_PAGES: Readonly<Record<string, string>> = {
+  '/cuenta': ACCOUNT_UI.PROFILE_TITLE,
+  '/cuenta/seguridad': ACCOUNT_UI.SECURITY_TITLE,
+  '/cuenta/sesiones': ACCOUNT_UI.SESSIONS_TITLE,
   '/notificaciones': NOTIFICACIONES_UI.INBOX.TITLE,
   '/notificaciones/preferencias': NOTIFICACIONES_UI.PREFERENCES.TITLE,
 };
@@ -84,7 +88,6 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
     InputTextModule,
     MessageModule,
     PopoverModule,
-    ChangePasswordDialogComponent,
     SwitchCompanyDialogComponent,
     ToggleSwitchModule,
     ToastModule,
@@ -366,10 +369,10 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
               <i class="pi pi-bell" aria-hidden="true"></i>
               <span>{{ shellUi.ACCOUNT_NOTICES }}</span>
             </a>
-            <button class="user-panel-item" type="button" (click)="userPopover.hide(); passwordVisible.set(true)">
-              <i class="pi pi-key" aria-hidden="true"></i>
-              <span>{{ shellUi.ACCOUNT_PASSWORD }}</span>
-            </button>
+            <a class="user-panel-item" routerLink="/cuenta" (click)="userPopover.hide()">
+              <i class="pi pi-user" aria-hidden="true"></i>
+              <span>{{ shellUi.ACCOUNT_PROFILE }}</span>
+            </a>
             @if (companyCount() > 1) {
               <button class="user-panel-item" type="button" (click)="userPopover.hide(); switchVisible.set(true)">
                 <i class="pi pi-sync" aria-hidden="true"></i>
@@ -392,7 +395,6 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
       <app-barcode-camera-dialog [id]="cameraDialogId" [(visible)]="cameraVisible" (detected)="scanHandler.handle($event)" />
       <p-toast key="scan" position="bottom-right" />
 
-      <app-change-password-dialog [(visible)]="passwordVisible" />
       <app-switch-company-dialog [id]="switchDialogId" [(visible)]="switchVisible" />
 
       <!-- ═══ DRAWER / SIDEBAR ═══ -->
@@ -515,6 +517,11 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
 
           <!-- ═══ MAIN CONTENT ═══ -->
           <main class="shell-main">
+            @if (graceNotice(); as grace) {
+              <p-message severity="warn" role="status" styleClass="grace-banner">
+                {{ grace }} <a class="grace-link" routerLink="/cuenta/seguridad">{{ accountUi.GRACE_LINK }}</a>
+              </p-message>
+            }
             @if (pageAlive()) {
             <router-outlet />
           }
@@ -644,9 +651,14 @@ export class LayoutComponent {
 
   readonly quickLinks = computed(() => this.allowedItems().slice(0, 6));
   readonly companyLabel = computed(() => this.auth.companyName() || this.shellUi.COMPANY_FALLBACK);
-  readonly passwordVisible = signal(false);
   readonly switchVisible = signal(false);
   readonly companyCount = signal(0);
+  readonly accountUi = ACCOUNT_UI;
+  readonly graceNotice = computed(() => {
+    const until = this.auth.mfaRequirement()?.graciaHasta;
+    if (!until) return '';
+    return ACCOUNT_UI.GRACE_BANNER(new Date(until).toLocaleDateString('es-SV', { day: 'numeric', month: 'long' }));
+  });
 
   // ── Active navigation ──
   private readonly allowedSections = computed(() =>

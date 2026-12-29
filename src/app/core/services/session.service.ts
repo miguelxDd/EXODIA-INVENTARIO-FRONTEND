@@ -4,15 +4,20 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ACCIONES, type AccionCodigo, type AccionDefinicion } from '@core/constants/acciones.generated';
 import { API } from '@core/constants/api.constants';
-import { AUTH_MESSAGES } from '@core/constants/ui.constants';
+import { AUTH_MESSAGES, SIGN_IN_UI } from '@core/constants/ui.constants';
 import { type AppModule, type AppNavigationItem } from '@core/constants/navigation.constants';
 import type { Alcance } from '@core/models/alcance.model';
+import type { FactorMfa } from '@core/models/cuenta.model';
 import type { ApiResponse } from '@core/models';
 import { readApiError } from '@core/utils/api-error';
 
 const DEFAULT_RETRY_SECONDS = 60;
 // Password verification is saturated: nothing to do with the caller's attempts.
 const BUSY_CODE = 'ACC-011';
+const WRONG_CODE = 'ACC-053';
+const CHALLENGE_GONE = 'ACC-054';
+const MFA_PENDING = 'MFA_PENDIENTE';
+export const RESTRICTED_PATH = '/verificacion-obligatoria';
 // Several responses carry the new version at once; one reading of the session serves them all.
 const PERMISSIONS_GROUPING_MS = 1000;
 
@@ -32,6 +37,21 @@ interface SessionInfo {
   nombreEmpresa: string | null;
   sucursalId?: number;
   alcance?: Alcance;
+  restriccion?: string;
+  mfa?: MfaRequirement;
+}
+
+/** Present while the company requires two-step verification and the account lacks it. */
+export interface MfaRequirement {
+  exigido: boolean;
+  graciaHasta: string | null;
+}
+
+type LoginData = { token?: string; mfaRequerido?: boolean; desafio?: string };
+
+interface MfaChallenge {
+  token: string;
+  username: string;
 }
 
 export interface CompanyMembership {
@@ -53,6 +73,8 @@ interface ActiveSession {
   expiresAt: number;
   branchId: number | null;
   scope: Alcance | null;
+  restricted: boolean;
+  mfa: MfaRequirement | null;
 }
 
 type LoginError = { status?: number; headers?: HttpHeaders };
@@ -67,6 +89,12 @@ export class SessionService {
   private refreshTimer?: ReturnType<typeof setTimeout>;
   private announcedVersion = 0;
   private readonly permissionsChanges = signal(0);
+  private readonly challenge = signal<MfaChallenge | null>(null);
+  /** The password was accepted and the second factor is still missing. */
+  readonly mfaPending = computed(() => this.challenge() !== null);
+  /** Only two-step verification and signing out are allowed. */
+  readonly restricted = computed(() => this.current()?.restricted ?? false);
+  readonly mfaRequirement = computed(() => this.current()?.mfa ?? null);
   readonly username = computed(() => this.current()?.username ?? '');
   readonly initials = computed(() => this.username().slice(0, 2).toUpperCase());
   readonly companyId = computed(() => this.current()?.companyId);
@@ -93,51 +121,111 @@ export class SessionService {
     return session && session.expiresAt > Date.now() ? session : null;
   }
 
+  /** false with `mfaPending` means the second factor comes next. */
   async login(username: string, password: string, companyId?: number): Promise<boolean> {
     this.notice.set('');
     this.deniedNotice.set('');
-    const previous = this.current()?.token;
+    this.challenge.set(null);
     let token: string | undefined;
     try {
-      const result = await firstValueFrom(this.http.post<ApiResponse<{ token: string }>>(
-        `${API.ACCESS}/login`,
-        { usuario: username.trim(), clave: password, ...(companyId === undefined ? {} : { empresaId: companyId }) },
-        { timeout: 15000, redirect: 'error' },
-      ));
-      if (!result.exito || !/^[\w-]{43}$/.test(result.datos?.token ?? '')) {
-        throw new Error();
-      }
-      token = result.datos.token;
-      const response = await firstValueFrom(this.http.get<ApiResponse<SessionInfo>>(
-        `${API.ACCESS}/sesion`, this.options(token),
-      ));
-      const info = response.datos;
-      const expiresAt = Date.parse(info?.expiraEn);
-      if (!response.exito || !info?.usuarioId || !Number.isSafeInteger(info.empresaId) || info.empresaId <= 0
-        || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || !Array.isArray(info.modulos)) {
-        throw new Error();
-      }
-      if (!info.administrador && info.modulos.length === 0 && !info.acciones?.length) {
-        this.notice.set(AUTH_MESSAGES.DENIED);
-        await this.revoke(token);
+      const data = await this.requestToken(`${API.ACCESS}/login`, {
+        usuario: username.trim(), clave: password, ...(companyId === undefined ? {} : { empresaId: companyId }),
+      });
+      if (data.mfaRequerido && data.desafio) {
+        this.challenge.set({ token: data.desafio, username: username.trim() });
         return false;
       }
-      this.clear();
-      this.current.set({
-        username: username.trim(), token, companyId: info.empresaId, expiresAt,
-        companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
-        admin: info.administrador === true, modules: [...info.modulos],
-        actions: [...info.acciones ?? []], permissionsVersion: info.permisosVersion ?? 0,
-        branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
-      });
-      this.timer = setTimeout(() => this.expire(result.datos.token), expiresAt - Date.now());
-      if (previous && previous !== token) void this.revoke(previous);
-      return true;
+      token = validToken(data);
+      return await this.open(token, username.trim());
     } catch (error) {
       if (token) await this.revoke(token);
       this.notice.set(this.loginFailure(error as LoginError, !token));
       return false;
     }
+  }
+
+  async completeMfa(factor: FactorMfa): Promise<boolean> {
+    const challenge = this.challenge();
+    if (!challenge) return false;
+    this.notice.set('');
+    let token: string | undefined;
+    try {
+      token = validToken(await this.requestToken(`${API.ACCESS}/login/mfa`, { desafio: challenge.token, ...factor }));
+      // The person may have gone back while the code was being checked.
+      if (this.challenge() !== challenge) {
+        await this.revoke(token);
+        return false;
+      }
+      this.challenge.set(null);
+      return await this.open(token, challenge.username);
+    } catch (error) {
+      if (token) await this.revoke(token);
+      this.notice.set(this.mfaFailure(error as LoginError));
+      return false;
+    }
+  }
+
+  cancelMfa(): void {
+    this.challenge.set(null);
+    this.notice.set('');
+  }
+
+  private async requestToken(url: string, body: unknown): Promise<LoginData> {
+    const result = await firstValueFrom(this.http.post<ApiResponse<LoginData>>(
+      url, body, { timeout: 15000, redirect: 'error' },
+    ));
+    if (!result.exito || !result.datos) throw new Error();
+    return result.datos;
+  }
+
+  private async open(token: string, username: string): Promise<boolean> {
+    const previous = this.current()?.token;
+    const response = await firstValueFrom(this.http.get<ApiResponse<SessionInfo>>(
+      `${API.ACCESS}/sesion`, this.options(token),
+    ));
+    const info = response.datos;
+    const expiresAt = Date.parse(info?.expiraEn);
+    if (!response.exito || !info?.usuarioId || !Number.isSafeInteger(info.empresaId) || info.empresaId <= 0
+      || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || !Array.isArray(info.modulos)) {
+      throw new Error();
+    }
+    const restricted = info.restriccion === MFA_PENDING;
+    if (!restricted && !info.administrador && info.modulos.length === 0 && !info.acciones?.length) {
+      this.notice.set(AUTH_MESSAGES.DENIED);
+      await this.revoke(token);
+      return false;
+    }
+    this.clear();
+    this.current.set({
+      username, token, companyId: info.empresaId, expiresAt,
+      companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
+      admin: info.administrador === true, modules: [...info.modulos],
+      actions: [...info.acciones ?? []], permissionsVersion: info.permisosVersion ?? 0,
+      branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
+      restricted, mfa: info.mfa ?? null,
+    });
+    this.timer = setTimeout(() => this.expire(token), expiresAt - Date.now());
+    if (previous && previous !== token) void this.revoke(previous);
+    return true;
+  }
+
+  private mfaFailure(error: LoginError | undefined): string {
+    const code = readApiError(error).codigo;
+    if (code === WRONG_CODE) return SIGN_IN_UI.MFA_WRONG;
+    if (code === CHALLENGE_GONE) {
+      this.challenge.set(null);
+      return SIGN_IN_UI.MFA_EXPIRED;
+    }
+    if (error?.status === 503) return SIGN_IN_UI.MFA_UNAVAILABLE;
+    return this.loginFailure(error, false);
+  }
+
+  /** An API answered that the session only admits two-step verification. */
+  restrict(token: string): void {
+    const session = this.current();
+    if (!session || session.token !== token || session.restricted) return;
+    this.current.set({ ...session, restricted: true, admin: false, modules: [], actions: [] });
+    void this.router.navigateByUrl(RESTRICTED_PATH, { replaceUrl: true });
   }
 
   private loginFailure(error: LoginError | undefined, credentialsStep: boolean): string {
@@ -200,6 +288,8 @@ export class SessionService {
       permissionsVersion: info.permisosVersion ?? session.permissionsVersion,
       branchId: info.sucursalId ?? null,
       scope: info.alcance ?? null,
+      restricted: info.restriccion === MFA_PENDING,
+      mfa: info.mfa ?? null,
     };
     this.current.set(next);
     if (permissionKey(next) !== permissionKey(session)) this.permissionsChanges.update(n => n + 1);
@@ -282,6 +372,7 @@ export class SessionService {
     this.refreshTimer = undefined;
     this.announcedVersion = 0;
     this.permissionsChanges.set(0);
+    this.challenge.set(null);
     this.deniedNotice.set('');
     this.current.set(null);
   }
@@ -301,6 +392,11 @@ export class SessionService {
       timeout: 6000, redirect: 'error' as const, transferCache: false,
     };
   }
+}
+
+function validToken(data: LoginData): string {
+  if (!/^[\w-]{43}$/.test(data.token ?? '')) throw new Error();
+  return data.token!;
 }
 
 function permissionKey(session: ActiveSession): string {

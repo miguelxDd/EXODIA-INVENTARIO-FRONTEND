@@ -31,7 +31,9 @@ export class AppearanceService extends BaseApiService {
     super();
     effect(() => {
       const companyId = this.session.companyId();
-      untracked(() => (companyId === undefined ? this.reset() : this.load()));
+      // A restricted session may not read the company settings.
+      const restricted = this.session.restricted();
+      untracked(() => (companyId === undefined || restricted ? this.reset() : this.load()));
     });
   }
 

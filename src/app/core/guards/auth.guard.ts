@@ -1,14 +1,21 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { SessionService } from '@core/services/session.service';
+import { RESTRICTED_PATH, SessionService } from '@core/services/session.service';
 
 export const authGuard: CanActivateFn = (_route, state) => {
-  if (inject(SessionService).active()) return true;
+  const session = inject(SessionService);
   const router = inject(Router);
+  if (session.active()) return session.restricted() ? router.createUrlTree([RESTRICTED_PATH]) : true;
   // A scanned link must survive the sign-in.
   return state.url.startsWith('/e/')
     ? router.createUrlTree(['/login'], { queryParams: { volver: state.url } })
     : router.createUrlTree(['/login']);
+};
+
+export const restrictedGuard: CanActivateFn = () => {
+  const session = inject(SessionService);
+  if (session.active() && session.restricted()) return true;
+  return inject(Router).createUrlTree([session.active() ? '/inicio' : '/login']);
 };
 
 export const guestGuard: CanActivateFn = () =>

@@ -6,7 +6,7 @@ import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {
   it('should count down and keep the button disabled until the wait ends', fakeAsync(() => {
-    const auth = { retryAt: signal(0), notice: signal(''), closing: signal(false) };
+    const auth = { retryAt: signal(0), notice: signal(''), closing: signal(false), mfaPending: signal(false) };
     TestBed.configureTestingModule({
       providers: [
         { provide: SessionService, useValue: auth },
@@ -42,7 +42,7 @@ describe('LoginComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: SessionService, useValue: {
-          retryAt: signal(0), notice: signal(''), closing: signal(false), login: () => Promise.resolve(true),
+          retryAt: signal(0), notice: signal(''), closing: signal(false), mfaPending: signal(false), login: () => Promise.resolve(true),
         } },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(query); } } } },

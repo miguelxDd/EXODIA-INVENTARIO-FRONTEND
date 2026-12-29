@@ -8,8 +8,14 @@ import { readApiError } from '@core/utils/api-error';
 
 const PUBLIC_ACCESS_PATHS: readonly string[] = [
   '/api/v1/accesos/login',
+  '/api/v1/accesos/login/mfa',
   '/api/v1/accesos/registro',
+  '/api/v1/accesos/recuperacion',
+  '/api/v1/accesos/recuperacion/confirmacion',
 ];
+// A wrong or stale second factor answers 401 without the session being over.
+const FACTOR_CODES: readonly (string | null)[] = ['ACC-053', 'ACC-054'];
+const RESTRICTED_SESSION = 'ACC-110';
 const BRANCH_MISMATCH = 'ACC-109';
 const PERMISSIONS_HEADER = 'X-Permisos-Version';
 
@@ -39,8 +45,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           auth.notePermissionsVersion(current.token, event.headers.get(PERMISSIONS_HEADER));
         }
       },
-      error: (error: { status?: number; headers?: HttpHeaders }) => {
-        if (error.status === 401) auth.expire(current.token);
+      error: (error: { status?: number; headers?: HttpHeaders; error?: unknown }) => {
+        const code = readApiError(error).codigo;
+        if (code === RESTRICTED_SESSION) auth.restrict(current.token);
+        else if (error.status === 401 && !FACTOR_CODES.includes(code)) auth.expire(current.token);
         else auth.notePermissionsVersion(current.token, error.headers?.get(PERMISSIONS_HEADER) ?? null);
       },
     }));

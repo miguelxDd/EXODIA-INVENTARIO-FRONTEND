@@ -8,6 +8,8 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SHELL_UI } from '@core/constants';
 import { SessionService } from '@core/services';
+import type { FactorMfa } from '@core/models/cuenta.model';
+import { MfaStepComponent } from '@shared/components/mfa-step/mfa-step.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 @Component({
@@ -83,10 +85,14 @@ export class ChangePasswordDialogComponent {
 @Component({
   selector: 'app-switch-company-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, SelectModule],
+  imports: [FormFieldComponent, MfaStepComponent, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, SelectModule],
   template: `
     <p-dialog [header]="ui.ACCOUNT_SWITCH" [visible]="visible()" (visibleChange)="close()" (onShow)="load()"
       [modal]="true" [draggable]="false" styleClass="dialog-sm">
+      @if (session.mfaPending()) {
+        <app-mfa-step idPrefix="switch" [loading]="saving()" [error]="session.notice()"
+          (verify)="verify($event)" (cancelled)="session.cancelMfa()" />
+      } @else {
       <form [formGroup]="form" (ngSubmit)="submit()" class="form">
         <p class="field-hint">{{ ui.SWITCH_HINT }}</p>
         <app-form-field [label]="ui.SWITCH_COMPANY" for="switch-company" [control]="form.controls.company">
@@ -105,11 +111,12 @@ export class ChangePasswordDialogComponent {
           <p-button type="submit" [label]="ui.SWITCH_SUBMIT" [loading]="saving()" [disabled]="form.invalid" />
         </div>
       </form>
+      }
     </p-dialog>
   `,
 })
 export class SwitchCompanyDialogComponent {
-  private readonly session = inject(SessionService);
+  readonly session = inject(SessionService);
   private readonly router = inject(Router);
   readonly ui = SHELL_UI;
   readonly visible = model(false);
@@ -148,6 +155,23 @@ export class SwitchCompanyDialogComponent {
     this.saving.set(true);
     const success = await this.session.login(this.session.username(), password, company);
     this.saving.set(false);
+    this.form.controls.password.reset();
+    await this.finish(success);
+  }
+
+  async verify(factor: FactorMfa): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    const success = await this.session.completeMfa(factor);
+    this.saving.set(false);
+    await this.finish(success);
+  }
+
+  private async finish(success: boolean): Promise<void> {
+    if (this.session.mfaPending()) {
+      this.error.set('');
+      return;
+    }
     if (!success) {
       this.error.set(this.session.notice());
       return;
@@ -157,6 +181,7 @@ export class SwitchCompanyDialogComponent {
   }
 
   close(): void {
+    this.session.cancelMfa();
     this.form.reset();
     this.error.set('');
     this.visible.set(false);

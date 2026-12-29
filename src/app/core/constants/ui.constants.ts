@@ -81,3 +81,10 @@ export const AUTH_MESSAGES = {
   MODULE_DENIED: 'Tu cuenta no tiene permiso para esa sección. Pide acceso al módulo a un administrador de la empresa.',
   PASSWORD_CHANGED: 'Contraseña actualizada. Cerramos tus sesiones abiertas: inicia sesión con la nueva contraseña.',
 } as const;
+
+export const SIGN_IN_UI = {
+  FORGOT: '¿Olvidaste tu contraseña?',
+  MFA_WRONG: 'El código no es correcto. Espera el siguiente en tu app o usa un código de recuperación.',
+  MFA_EXPIRED: 'La verificación venció o se agotaron los intentos. Inicia sesión de nuevo.',
+  MFA_UNAVAILABLE: 'La verificación en dos pasos no está disponible. Inténtalo de nuevo en unos minutos.',
+} as const;

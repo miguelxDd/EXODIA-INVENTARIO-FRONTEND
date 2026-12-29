@@ -17,7 +17,7 @@ describe('EnlaceCodigoComponent', () => {
       provideRouter([]),
       { provide: ScanResolutionService, useValue: { resolve } },
       { provide: SessionService, useValue: {
-        companyId: signal(7), companyName: signal('Demo'),
+        companyId: signal(7), companyName: signal('Demo'), mfaPending: signal(false),
         isForeignCompany: (code: string | null) => !!code && code !== 'DEMO',
         companies: () => Promise.resolve(memberships),
       } },

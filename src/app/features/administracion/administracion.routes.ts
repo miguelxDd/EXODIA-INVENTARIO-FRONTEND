@@ -46,6 +46,13 @@ export default [
     loadComponent: () => import('./auditoria/auditoria-page.component').then(m => m.AuditoriaPageComponent),
   },
   {
+    path: 'seguridad',
+    title: 'Seguridad | Exodia',
+    canMatch: [permissionGuard('accesos.politica.gestionar')],
+    data: { navId: 'admin-security' },
+    loadComponent: () => import('./seguridad/seguridad-page.component').then(m => m.SeguridadPageComponent),
+  },
+  {
     path: 'plataforma/empresas',
     title: 'Empresas de la plataforma | Exodia',
     canMatch: [moduleGuard('configuracion'), moduleGuard('alta_empresas')],
