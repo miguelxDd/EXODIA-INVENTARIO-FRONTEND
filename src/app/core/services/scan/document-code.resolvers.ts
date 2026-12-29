@@ -54,7 +54,7 @@ export class SaleCodeResolver implements ScanResolver {
 export class DteCodeResolver implements ScanResolver {
   private readonly session = inject(SessionService);
 
-  isAvailable(): boolean { return this.session.can('facturacion'); }
+  isAvailable(): boolean { return this.session.can('facturacion.dte.listar'); }
 
   resolve(code: string): Observable<ScanDestination | null> {
     const generationCode = extractGenerationCode(code);

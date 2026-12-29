@@ -147,7 +147,7 @@
         }
       </dl>
 
-      <app-dte-representation [document]="d" />
+      <app-dte-representation *appRequiere="'facturacion.dte.imprimir'" [document]="d" />
 
       <h2 class="lines-title">{{ ui.LINES }}</h2>
       <p-table [value]="d.lineas ?? []" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '36rem' }">
@@ -178,10 +178,11 @@
     @if (detail(); as d) {
       <div class="detail-actions">
         @if (d.canReconcile) {
-          <p-button [label]="ui.RECONCILE" icon="pi pi-sync" severity="secondary" [loading]="reconciling()" (onClick)="reconcile()" />
+          <p-button *appRequiere="'facturacion.dte.conciliar'" [label]="ui.RECONCILE" icon="pi pi-sync" severity="secondary" [loading]="reconciling()" (onClick)="reconcile()" />
         }
         @if (d.canInvalidate) {
-          <p-button [label]="ui.INVALIDATE" icon="pi pi-ban" severity="danger" [outlined]="true" (onClick)="invalidateVisible.set(true)" />
+          <p-button [label]="ui.INVALIDATE" icon="pi pi-ban" severity="danger" [outlined]="true" (onClick)="invalidateVisible.set(true)"
+            appRequiereDeshabilitar="facturacion.dte.invalidar" />
         }
         <p-button [label]="ui.CLOSE" severity="secondary" [text]="true" (onClick)="closeDetail()" />
       </div>

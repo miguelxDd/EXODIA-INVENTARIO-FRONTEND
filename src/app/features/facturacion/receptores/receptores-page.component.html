@@ -6,7 +6,7 @@
     <h1>{{ ui.TITLE }}</h1>
     <p>{{ ui.SUBTITLE }}</p>
   </div>
-  <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openNew()" />
+  <p-button *appRequiere="'facturacion.receptor.gestionar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openNew()" />
 </div>
 
 <form class="page-toolbar" role="search" (submit)="$event.preventDefault(); runSearch()">
@@ -43,7 +43,7 @@
         <td>{{ r.correo || '-' }}</td>
         <td>{{ r.telefono || '-' }}</td>
         <td>
-          <div class="actions">
+          <div class="actions" *appRequiere="'facturacion.receptor.gestionar'">
             <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="ui.EDIT" (onClick)="openEdit(r)" />
             <p-button icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [ariaLabel]="ui.DELETE" (onClick)="confirmDelete(r)" />
           </div>

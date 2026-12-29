@@ -24,6 +24,7 @@ import { establishmentOf } from './dte-establishment';
 import { OUT_OF_SCOPE_CODE, readApiError } from '@core/utils/api-error';
 import { DteRepresentationComponent } from './dte-representation.component';
 import { InvalidarDialogComponent } from './invalidar-dialog.component';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 
 const PAGE_SIZE = 20;
 
@@ -67,7 +68,7 @@ function dayKey(date: Date): string {
   imports: [
     FormsModule, CurrencyPipe, DatePipe, TableModule, ButtonModule, SelectModule, DatePickerModule, DialogModule,
     TagModule, MessageModule, ProgressSpinnerModule, SkeletonModule, ToastModule, ConfirmDialogModule, InvalidarDialogComponent,
-    DteRepresentationComponent, CredentialsNoticeComponent,
+    DteRepresentationComponent, CredentialsNoticeComponent, RequiereDirective, RequiereDeshabilitarDirective,
   ],
   templateUrl: './documentos-page.component.html',
   styleUrl: './documentos-page.component.scss',

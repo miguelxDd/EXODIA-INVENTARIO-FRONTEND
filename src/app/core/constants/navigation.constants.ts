@@ -389,6 +389,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-file',
         featureKey: 'billing.documents',
         module: 'facturacion',
+        requires: 'facturacion.dte.listar',
         keywords: ['dte', 'factura', 'ccf', 'hacienda', 'sello'],
       },
       {
@@ -399,6 +400,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-users',
         featureKey: 'billing.receivers',
         module: 'facturacion',
+        requires: 'facturacion.receptor.consultar',
         keywords: ['receptor', 'cliente', 'nit', 'nrc'],
       },
       {
@@ -409,6 +411,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-building',
         featureKey: 'billing.issuer',
         module: 'facturacion',
+        requires: 'facturacion.emisor.consultar',
         keywords: ['emisor', 'credenciales', 'hacienda', 'certificado'],
       },
     ],
@@ -589,6 +592,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-print',
         featureKey: 'admin.documents',
         module: 'facturacion',
+        requires: 'facturacion.plantilla.consultar',
         keywords: ['ticket', 'impresion', 'factura', 'plantilla', 'papel'],
       },
       {

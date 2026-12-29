@@ -16,7 +16,8 @@ import {
   DOCUMENTS_UI, DTE_TYPE_LABELS, FONT_OPTIONS, PRINT_FORMAT_OPTIONS,
 } from '@core/constants';
 import type { AjustesImpresion, PlantillaDocumento, PlantillasDocumento, PrintFormat } from '@core/models';
-import { ImpresionService } from '@core/services';
+import { ImpresionService, SessionService } from '@core/services';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { DocumentPreviewComponent, PreviewSource } from '@shared/components/document-preview/document-preview.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
@@ -34,7 +35,7 @@ const PREVIEW_DELAY_MS = 700;
   imports: [
     FormsModule, ReactiveFormsModule, ButtonModule, CheckboxModule, InputTextModule, MessageModule,
     ProgressSpinnerModule, SelectModule, SelectButtonModule, TextareaModule, ToastModule, DocumentPreviewComponent,
-    FormFieldComponent, FormSectionComponent,
+    FormFieldComponent, FormSectionComponent, RequiereDeshabilitarDirective,
   ],
   templateUrl: './documentos-impresion-page.component.html',
   styleUrl: './documentos-impresion-page.component.scss',
@@ -44,8 +45,10 @@ export class DocumentosImpresionPageComponent {
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly session = inject(SessionService);
 
   protected readonly ui = DOCUMENTS_UI;
+  protected readonly canManage = computed(() => this.session.can('facturacion.plantilla.gestionar'));
   protected readonly formatOptions = PRINT_FORMAT_OPTIONS;
   protected readonly fontOptions = [...FONT_OPTIONS];
   protected readonly types = PRINTABLE_TYPES.map(code => ({ code, label: DTE_TYPE_LABELS[code] }));
@@ -193,6 +196,7 @@ export class DocumentosImpresionPageComponent {
   }
 
   protected save(): void {
+    if (!this.canManage()) return;
     const design = this.tab() === 'design';
     const form = design ? this.design : this.print;
     if (form.invalid) {
@@ -207,6 +211,7 @@ export class DocumentosImpresionPageComponent {
   }
 
   protected remove(): void {
+    if (!this.canManage()) return;
     const request = this.tab() === 'design'
       ? this.service.eliminarPlantilla(this.templateType() || null, this.savedTemplate()!.version!)
       : this.service.eliminarAjuste(this.savedSettings()!);

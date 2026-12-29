@@ -11,7 +11,8 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { FACTURACION_UI } from '@core/constants';
 import { FaltanteSucursal, OrigenEstablecimiento, OrigenEstablecimientoResponse } from '@core/models';
-import { EmisorService } from '@core/services';
+import { EmisorService, SessionService } from '@core/services';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 
 interface OriginError {
@@ -25,7 +26,7 @@ interface OriginError {
   providers: [ConfirmationService],
   imports: [
     ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule,
-    ToggleSwitchModule, FormSectionComponent,
+    ToggleSwitchModule, FormSectionComponent, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-confirmDialog key="establishment-origin" />
@@ -40,7 +41,7 @@ interface OriginError {
       } @else if (state()) {
         <div class="stack">
           @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()" /> }
-          <div class="switch-row">
+          <div class="switch-row" appRequiereDeshabilitar="facturacion.emisor.gestionar">
             <p-toggleswitch inputId="origin-switch" [formControl]="control" (onChange)="ask($event.checked)" />
             <label for="origin-switch">{{ ui.SWITCH }}</label>
           </div>
@@ -77,6 +78,8 @@ export class EstablishmentOriginComponent {
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly session = inject(SessionService);
+  private readonly canManage = computed(() => this.session.can('facturacion.emisor.gestionar'));
 
   readonly issuerId = input.required<number>();
 
@@ -160,7 +163,7 @@ export class EstablishmentOriginComponent {
     this.state.set(state);
     this.setSwitch(state?.origen === 'SUCURSAL');
     // Turning it off is always possible; turning it on needs complete branches.
-    if (state && (state.origen === 'SUCURSAL' || state.puedeUsarSucursales)) {
+    if (state && this.canManage() && (state.origen === 'SUCURSAL' || state.puedeUsarSucursales)) {
       this.control.enable({ emitEvent: false });
     } else {
       this.control.disable({ emitEvent: false });

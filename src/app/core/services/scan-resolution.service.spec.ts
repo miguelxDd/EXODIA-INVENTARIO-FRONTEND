@@ -99,8 +99,8 @@ describe('extractGenerationCode', () => {
 });
 
 describe('DteCodeResolver', () => {
-  it('opens the document detail only when Facturación is in the session', done => {
-    const session = { can: (module: string) => module === 'facturacion' };
+  it('opens the document detail only when the session can search documents', done => {
+    const session = { can: (permission: string) => permission === 'facturacion.dte.listar' };
     TestBed.configureTestingModule({ providers: [{ provide: SessionService, useValue: session }] });
     const dte = TestBed.inject(DteCodeResolver);
     expect(dte.isAvailable()).toBeTrue();

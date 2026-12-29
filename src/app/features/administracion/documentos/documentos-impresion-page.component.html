@@ -155,9 +155,10 @@
       <div class="form-actions form-actions--sticky">
         @if (canRemove()) {
           <p-button type="button" [label]="ui.REMOVE" severity="secondary" [outlined]="true" [disabled]="saving()"
-            (onClick)="remove()" />
+            (onClick)="remove()" appRequiereDeshabilitar="facturacion.plantilla.gestionar" />
         }
-        <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+        <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" (onClick)="save()"
+          appRequiereDeshabilitar="facturacion.plantilla.gestionar" />
       </div>
     </div>
 

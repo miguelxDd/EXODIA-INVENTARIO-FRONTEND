@@ -10,15 +10,15 @@ type Can = (permission: AppModule | AccionCodigo) => boolean;
 type Internal = Extract<AvisoDestino, { commands: string[] }>;
 
 interface Screen {
-  module: AppModule;
+  module: AppModule | AccionCodigo;
   commands: string[];
 }
 
-const screen = (module: AppModule, commands: string[], can: Can, queryParams?: Record<string, string>): Internal | null =>
+const screen = (module: AppModule | AccionCodigo, commands: string[], can: Can, queryParams?: Record<string, string>): Internal | null =>
   can(module) ? { commands, queryParams } : null;
 
 const RECORDS: Readonly<Record<TipoReferencia, (id: string, codigo: string, can: Can) => Internal | null>> = {
-  DTE: (id, _, can) => screen('facturacion', ['/facturacion', 'documentos'], can, { codigo: id }),
+  DTE: (id, _, can) => screen('facturacion.dte.listar', ['/facturacion', 'documentos'], can, { codigo: id }),
   ORDEN_COMPRA: (id, _, can) => screen('compras', ['/compras', 'ordenes', id], can),
   VENTA: (id, _, can) => screen('ventas', ['/ventas', 'ventas', id], can),
   RECEPCION: (id, _, can) => screen('inventario', ['/operaciones', 'recepciones'], can, { id }),
@@ -38,8 +38,8 @@ const SCREENS: Readonly<Record<string, Screen>> = {
   'inventario.stock.bajo-minimo': { module: 'inventario', commands: ['/inventario', 'maximos-minimos'] },
   'inventario.lote.por-vencer': { module: 'inventario', commands: ['/inventario', 'lotes'] },
   'inventario.conciliacion.diferencia': { module: 'inventario', commands: ['/inventario', 'conciliacion'] },
-  'facturacion.dte.emitido': { module: 'facturacion', commands: ['/facturacion', 'documentos'] },
-  'facturacion.dte.rechazado': { module: 'facturacion', commands: ['/facturacion', 'documentos'] },
+  'facturacion.dte.emitido': { module: 'facturacion.dte.listar', commands: ['/facturacion', 'documentos'] },
+  'facturacion.dte.rechazado': { module: 'facturacion.dte.listar', commands: ['/facturacion', 'documentos'] },
   'reportes.reporte.listo': { module: 'reportes', commands: ['/reportes', 'trabajos'] },
   'importacion.importacion.terminada': { module: 'importacion', commands: ['/importacion', 'historial'] },
 };

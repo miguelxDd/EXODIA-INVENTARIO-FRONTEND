@@ -5,7 +5,8 @@
     <h1>{{ ui.TITLE }}</h1>
     <p>{{ ui.SUBTITLE }}</p>
   </div>
-  <p-button [label]="ui.CREDENTIALS" icon="pi pi-key" severity="secondary" [outlined]="true" [disabled]="!issuerId()" (onClick)="openCredentials()" />
+  <p-button [label]="ui.CREDENTIALS" icon="pi pi-key" severity="secondary" [outlined]="true" [disabled]="!issuerId()" (onClick)="openCredentials()"
+    appRequiereDeshabilitar="facturacion.emisor.credenciales" />
 </div>
 
 @if (credentialsMissing()) {
@@ -105,7 +106,8 @@
       </div>
     </app-form-section>
     <div class="form-actions form-actions--sticky">
-      <p-button type="submit" [label]="issuerId() ? ui.SAVE : ui.CREATE" icon="pi pi-check" [loading]="saving()" />
+      <p-button type="submit" [label]="issuerId() ? ui.SAVE : ui.CREATE" icon="pi pi-check" [loading]="saving()"
+        appRequiereDeshabilitar="facturacion.emisor.gestionar" />
     </div>
   </form>
 }
