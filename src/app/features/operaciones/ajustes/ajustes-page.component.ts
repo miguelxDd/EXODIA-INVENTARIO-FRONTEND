@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -19,14 +18,20 @@ import { DocumentFiltersComponent } from '../document-filters/document-filters.c
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
-import { formatAmount } from '@core/utils/format-money';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
-import { injectSeesCosts } from '@core/utils/inject-sees-costs';
+import { ActivatedRoute } from '@angular/router';
+import { AjusteDetailComponent } from './ajuste-detail.component';
+import { AjusteResolution, AjusteResolutionDialogComponent, ResolutionOutcome } from './ajuste-resolution-dialog.component';
 
 type AjusteRow = AjusteResponse & {
   lineCount: number;
   motivoLabel: string;
   estadoLabel: string;
+  estadoSeverity: 'success' | 'warn' | 'danger' | 'info';
+};
+
+const STATE_SEVERITY: Readonly<Record<string, AjusteRow['estadoSeverity']>> = {
+  PENDIENTE: 'warn', APLICADO: 'success', RECHAZADO: 'danger',
 };
 
 const PAGE_SIZE = 20;
@@ -34,7 +39,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ajustes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RequiereDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
+  imports: [AjusteDetailComponent, AjusteResolutionDialogComponent, RequiereDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
@@ -50,9 +55,11 @@ const PAGE_SIZE = 20;
     @if (warehouses.bodegasFailed()) {
       <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
     }
-    @if (feedback()) {
-      <p-message severity="success" [text]="feedback()!" />
-    }
+    <div aria-live="polite">
+      @if (feedback(); as message) {
+        <p-message [severity]="message.severity" [text]="message.text" />
+      }
+    </div>
 
     @if (focus.error()) {
       <p-message severity="error" [text]="focus.error()!" />
@@ -62,7 +69,7 @@ const PAGE_SIZE = 20;
       <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
     }
 
-    <app-document-filters (changed)="applyFilters($event)" />
+    <app-document-filters [states]="ui.STATE_LABELS" [initialStates]="initialStates" (changed)="applyFilters($event)" />
 
     @if (!error() || focus.document()) {
     <p-table
@@ -105,13 +112,15 @@ const PAGE_SIZE = 20;
             <td>{{ a.tipoAjusteNombre }}</td>
             <td><app-bodega-label [id]="a.bodegaId" /></td>
             <td>{{ a.motivoLabel }}</td>
-            <td><p-tag [value]="a.estadoLabel" severity="info" /></td>
+            <td><p-tag [value]="a.estadoLabel" [severity]="a.estadoSeverity" /></td>
             <td>{{ a.lineCount }}</td>
             <td>{{ a.creadoEn | appDayTime }}</td>
             <td><app-usuario-nombre [id]="a.creadoPor" /></td>
             <td>
-              <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
-                [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(a)" />
+              @if (a.estado === 'APLICADO') {
+                <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                  [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(a)" />
+              }
             </td>
           </tr>
         </ng-template>
@@ -119,42 +128,7 @@ const PAGE_SIZE = 20;
           <tr>
             <td></td>
             <td colspan="9">
-              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="a.creadoPor" [detail]="true" /></p>
-              <table class="lines-table">
-                <thead>
-                  <tr>
-                    <th>{{ ui.LINE_COLUMNS.BARCODE }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.BEFORE }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.AFTER }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.DIFF }}</th>
-                    @if (seesCosts()) { <th class="num">{{ ui.PREVIOUS_PRICE }}</th> }
-                    @if (seesCosts()) { <th class="num">{{ ui.LINE_COLUMNS.PRICE }}</th> }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (l of a.lineas; track l.id) {
-                    <tr>
-                      <td><code>{{ l.codigoBarras }}</code></td>
-                      <td class="num">{{ l.cantidadAnterior ?? emptyValue }} {{ unitName(l.unidadId) }}</td>
-                      <td class="num">{{ l.cantidadNueva ?? emptyValue }}</td>
-                      <td class="num">{{ l.cantidadAjuste ?? emptyValue }}</td>
-                      @if (seesCosts()) { <td class="num">{{ priceLabel(l.precioAnterior) }}</td> }
-                      @if (seesCosts()) { <td class="num">{{ priceLabel(l.precioNuevo) }}</td> }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-              @if (a.asignaciones?.length) {
-                <h4>{{ ui.TAKEN_TITLE }}</h4>
-                <ul>
-                  @for (x of a.asignaciones; track $index) {
-                    <li><code>{{ x.codigoContenedor }}</code> · {{ x.cantidad }} {{ unitName(x.unidadId) }}
-                      @if (x.numeroLote) { · {{ containerUi.LOT }} {{ x.numeroLote }} }
-                      @if (x.fechaVencimiento) { · {{ x.fechaVencimiento | date: 'dd/MM/yyyy' }} }
-                    </li>
-                  }
-                </ul>
-              }
+              <app-ajuste-detail [ajuste]="a" [units]="units()" (resolve)="resolution.set($event)" />
             </td>
           </tr>
         </ng-template>
@@ -164,28 +138,23 @@ const PAGE_SIZE = 20;
       </p-table>
     }
 
-      <app-ajuste-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
+      <app-ajuste-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
+      <app-ajuste-resolution-dialog [(request)]="resolution" (finished)="onResolved($event)" />
       <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
   `,
   styles: [`
-    .note { margin: 0.25rem 0.75rem; overflow-wrap: anywhere; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
-    .lines-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    .lines-table th, .lines-table td { text-align: left; padding: 0.25rem 0.75rem; }
-    .lines-table .num { text-align: right; }
   `]
 })
 export class AjustesPageComponent implements OnInit {
-  readonly seesCosts = injectSeesCosts();
   readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly ajusteService = inject(AjusteService);
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly ui = INVENTARIO_UI.AJUSTES;
-  readonly containerUi = INVENTARIO_UI.CONTENEDOR_PICKER;
-  private readonly units = toSignal(
+  readonly units = toSignal(
     inject(SessionService).can('catalogo.producto.consultar')
       ? inject(UnidadService).listar().pipe(
         map(units => new Map(units.map(u => [u.id, u.codigo]))),
@@ -195,10 +164,12 @@ export class AjustesPageComponent implements OnInit {
   readonly common = INVENTARIO_UI.COMMON;
   readonly warehouseUi = INVENTARIO_UI.WAREHOUSE;
   readonly pageSize = PAGE_SIZE;
+  readonly initialStates = inject(ActivatedRoute).snapshot.queryParamMap.getAll('estado');
+  readonly resolution = signal<AjusteResolution | null>(null);
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   private readonly requests = new Subject<number>();
   readonly formVisible = signal(false);
-  readonly feedback = signal<string | null>(null);
+  readonly feedback = signal<{ severity: 'success' | 'warn' | 'error'; text: string } | null>(null);
   readonly datos = signal<PaginaResponse<AjusteResponse>>({
     contenido: [], pagina: 0, tamanio: PAGE_SIZE, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
@@ -221,13 +192,10 @@ export class AjustesPageComponent implements OnInit {
       lineCount: item.lineas?.length ?? 0,
       motivoLabel: [item.motivoAjusteNombre, item.motivo].filter(Boolean).join(' · ') || this.emptyValue,
       estadoLabel: this.ui.STATE_LABELS[item.estado] ?? item.estado,
+      estadoSeverity: STATE_SEVERITY[item.estado] ?? 'info',
     }))
   );
-  readonly filters = signal<DocumentFilters>({});
-  priceLabel(price: number | null | undefined): string {
-    return price == null ? this.emptyValue : formatAmount(price);
-  }
-
+  readonly filters = signal<DocumentFilters>(this.initialStates.length ? { estado: this.initialStates } : {});
   readonly emptyText = computed(() =>
     Object.values(this.filters()).some(v => v !== undefined) ? DOCUMENT_FILTERS_UI.EMPTY : this.ui.EMPTY);
   readonly cargando = signal(false);
@@ -263,17 +231,26 @@ export class AjustesPageComponent implements OnInit {
     this.cargar(0);
   }
 
-  unitName(id: number | null | undefined): string {
-    return id == null ? '' : this.units().get(id) ?? '';
-  }
-
   cargar(pagina = 0): void {
     this.requests.next(pagina);
   }
 
-  onCreated(): void {
-    this.feedback.set(this.ui.CREATED);
+  onCreated(created: AjusteResponse): void {
+    this.feedback.set(created.estado === 'PENDIENTE'
+      ? { severity: 'warn', text: this.ui.CREATED_PENDING(created.numeroAjuste) }
+      : { severity: 'success', text: this.ui.CREATED });
     this.cargar(0);
+  }
+
+  onResolved(outcome: ResolutionOutcome): void {
+    this.feedback.set({ severity: outcome.ajuste ? 'success' : 'error', text: outcome.text });
+    const focused = this.focus.document();
+    if (focused) {
+      if (outcome.ajuste) this.focus.replace(outcome.ajuste);
+      else this.ajusteService.obtenerPorId(focused.id).pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: fresh => this.focus.replace(fresh), error: () => this.focus.clear() });
+    }
+    this.cargar(this.currentPage());
   }
 
   askAttach(item: AjusteResponse): void {
@@ -282,7 +259,7 @@ export class AjustesPageComponent implements OnInit {
   }
 
   onAttached(movement: MovimientoSinDocumento): void {
-    this.feedback.set(this.respaldoUi.ATTACH_SUCCESS(movement.numero));
+    this.feedback.set({ severity: 'success', text: this.respaldoUi.ATTACH_SUCCESS(movement.numero) });
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

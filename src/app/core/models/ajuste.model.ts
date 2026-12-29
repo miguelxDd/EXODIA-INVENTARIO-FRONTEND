@@ -14,6 +14,11 @@ export interface AjusteResponse {
   motivoAjusteId?: number | null;
   motivoAjusteNombre?: string | null;
   creadoPor?: number | null;
+  version?: number | null;
+  solicitadoPor?: number | null;
+  resueltoPor?: number | null;
+  resueltoEn?: string | null;
+  motivoRechazo?: string | null;
 }
 
 export interface AjusteLineaResponse {

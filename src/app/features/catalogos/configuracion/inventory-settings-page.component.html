@@ -26,6 +26,7 @@
         <p-tab value="exits">{{ ui.TABS.EXITS }}</p-tab>
         <p-tab value="expiry">{{ ui.TABS.EXPIRY }}</p-tab>
         <p-tab value="codes">{{ ui.TABS.CODES }}</p-tab>
+        <p-tab value="approval">{{ ui.TABS.APPROVAL }}</p-tab>
         <p-tab value="types">{{ warehouseUi.TABS.TYPES }}</p-tab>
         <p-tab value="defaults">{{ warehouseUi.TABS.DEFAULTS }}</p-tab>
       </p-tablist>
@@ -102,6 +103,33 @@
           <p class="field-hint" role="status">{{ ui.PREVIEW(preview()) }}</p>
           <p class="field-hint">{{ ui.LABEL_SETTINGS }} <a routerLink="/catalogos/codigos">{{ ui.LABEL_SETTINGS_LINK }}</a>.</p>
         </p-tabpanel>
+        <p-tabpanel value="approval">
+          <app-form-section [level]="2" [heading]="ui.APPROVAL.HEADING" [description]="ui.APPROVAL.HELP">
+            @for (option of ui.APPROVAL.OPTIONS; track option.value) {
+              <div class="radio-row">
+                <p-radiobutton [inputId]="'approval-' + option.value" formControlName="ajusteAprobacion" [value]="option.value" />
+                <div>
+                  <label [for]="'approval-' + option.value">{{ option.label }}</label>
+                  <small class="field-hint">{{ option.help }}</small>
+                </div>
+              </div>
+            }
+          </app-form-section>
+          @if (overThreshold()) {
+            <div class="form-grid">
+              <app-form-field [label]="ui.APPROVAL.UNITS.LABEL" for="approval-units" [control]="form.controls.ajusteUmbralUnidades"
+                [hint]="ui.APPROVAL.UNITS.HELP">
+                <p-inputNumber inputId="approval-units" formControlName="ajusteUmbralUnidades" [min]="0" [maxFractionDigits]="6" />
+              </app-form-field>
+              <app-form-field [label]="ui.APPROVAL.VALUE.LABEL" for="approval-value" [control]="form.controls.ajusteUmbralValor"
+                [hint]="ui.APPROVAL.VALUE.HELP">
+                <p-inputNumber inputId="approval-value" formControlName="ajusteUmbralValor" [min]="0" [maxFractionDigits]="6" />
+              </app-form-field>
+            </div>
+            @if (thresholdMissing()) { <p class="field-error" role="alert">{{ ui.APPROVAL.REQUIRED }}</p> }
+          }
+        </p-tabpanel>
+
         <p-tabpanel value="types">
           @if (opened().has('types')) { <app-warehouse-types /> }
         </p-tabpanel>

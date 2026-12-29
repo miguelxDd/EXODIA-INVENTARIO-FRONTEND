@@ -3,11 +3,13 @@ import { RouterLink } from '@angular/router';
 import { MessageModule } from 'primeng/message';
 import { APP_NAVIGATION_SECTIONS, SHELL_UI } from '@core/constants';
 import { SessionService } from '@core/services';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { PendingAdjustmentsNoticeComponent } from '../operaciones/ajustes/pending-adjustments-notice.component';
 
 @Component({
   selector: 'app-inicio-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MessageModule],
+  imports: [RouterLink, MessageModule, RequiereDirective, PendingAdjustmentsNoticeComponent],
   template: `
     <div class="page-header">
       <div>
@@ -19,6 +21,8 @@ import { SessionService } from '@core/services';
     @if (session.deniedNotice()) {
       <div class="home-notice"><p-message severity="warn" [text]="session.deniedNotice()" /></div>
     }
+
+    <app-pending-adjustments-notice *appRequiere="'inventario.ajuste.aprobar'" />
 
     @if (sections().length === 0) {
       <p-message severity="warn" [text]="ui.HOME_EMPTY" />

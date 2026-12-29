@@ -22,7 +22,7 @@ import { WarehouseTypesComponent } from './warehouse-types.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
-const TABS = ['exits', 'expiry', 'codes', 'types', 'defaults'] as const;
+const TABS = ['exits', 'expiry', 'codes', 'approval', 'types', 'defaults'] as const;
 type Tab = typeof TABS[number];
 
 @Component({
@@ -72,6 +72,11 @@ export class InventorySettingsPageComponent {
     const { barcodePrefijo, barcodeLongitudPadding } = this.value();
     const digits = Math.min(Math.max(barcodeLongitudPadding ?? 1, 1), 18);
     return `${barcodePrefijo ?? ''}${'1'.padStart(digits, '0')}`;
+  });
+  readonly overThreshold = computed(() => this.value().ajusteAprobacion === 'SOBRE_UMBRAL');
+  readonly thresholdMissing = computed(() => {
+    this.value();
+    return this.form.hasError('thresholdRequired');
   });
   readonly criticalOver = computed(() => {
     this.value();
@@ -127,14 +132,21 @@ export class InventorySettingsPageComponent {
   }
 
   private apply(settings: InventorySettings): void {
-    this.saved.set(settings);
-    this.form.reset(settings);
+    const complete: InventorySettings = {
+      ...settings,
+      ajusteAprobacion: settings.ajusteAprobacion ?? 'NUNCA',
+      ajusteUmbralUnidades: settings.ajusteUmbralUnidades ?? null,
+      ajusteUmbralValor: settings.ajusteUmbralValor ?? null,
+    };
+    this.saved.set(complete);
+    this.form.reset(complete);
   }
 
   private showFirstInvalidTab(): void {
     const controls = this.form.controls;
     if (controls.expiracionReservaHoras.invalid) this.tab.set('exits');
     else if (controls.diasAlertaVencimiento.invalid || controls.diasAlertaCritica.invalid || this.criticalOver()) this.tab.set('expiry');
+    else if (controls.ajusteUmbralUnidades.invalid || controls.ajusteUmbralValor.invalid || this.thresholdMissing()) this.tab.set('approval');
     else this.tab.set('codes');
   }
 }

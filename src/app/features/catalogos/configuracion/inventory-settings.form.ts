@@ -1,5 +1,5 @@
 import { AbstractControl, FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
-import { ExitPolicy, InventorySettings, InventorySettingsChange } from '@core/services/inventory-settings.service';
+import { AdjustmentApproval, ExitPolicy, InventorySettings, InventorySettingsChange } from '@core/services/inventory-settings.service';
 
 const whole: ValidatorFn = (control: AbstractControl) =>
   control.value == null || Number.isInteger(control.value) ? null : { pattern: true };
@@ -10,6 +10,13 @@ const number = (max: number) =>
 const criticalWithinAlert: ValidatorFn = (group: AbstractControl) => {
   const { diasAlertaCritica: critical, diasAlertaVencimiento: alert } = group.value;
   return critical != null && alert != null && critical > alert ? { criticalOverAlert: true } : null;
+};
+
+const threshold = () => new FormControl<number | null>(null, [Validators.min(0), Validators.max(999_999_999_999)]);
+
+const thresholdRequired: ValidatorFn = (group: AbstractControl) => {
+  const { ajusteAprobacion: mode, ajusteUmbralUnidades: units, ajusteUmbralValor: value } = group.value;
+  return mode === 'SOBRE_UMBRAL' && units == null && value == null ? { thresholdRequired: true } : null;
 };
 
 export function inventorySettingsForm() {
@@ -26,14 +33,29 @@ export function inventorySettingsForm() {
       validators: [Validators.required, Validators.maxLength(20), Validators.pattern(/^[A-Za-z0-9-]+$/)],
     }),
     barcodeLongitudPadding: number(18),
-  }, { validators: criticalWithinAlert });
+    ajusteAprobacion: new FormControl<AdjustmentApproval>('NUNCA', { nonNullable: true }),
+    ajusteUmbralUnidades: threshold(),
+    ajusteUmbralValor: threshold(),
+  }, { validators: [criticalWithinAlert, thresholdRequired] });
 }
 
 export type InventorySettingsForm = ReturnType<typeof inventorySettingsForm>;
 
 /** The PATCH only carries what differs from what is saved. */
 export function changedSettings(form: InventorySettingsForm, saved: InventorySettings): InventorySettingsChange {
-  return Object.fromEntries(
-    Object.entries(form.getRawValue()).filter(([key, value]) => value !== saved[key as keyof InventorySettings]),
+  const { ajusteAprobacion, ajusteUmbralUnidades, ajusteUmbralValor, ...rest } = form.getRawValue();
+  const change = Object.fromEntries(
+    Object.entries(rest).filter(([key, value]) => value !== saved[key as keyof InventorySettings]),
   ) as InventorySettingsChange;
+  const overThreshold = ajusteAprobacion === 'SOBRE_UMBRAL';
+  const approvalChanged = ajusteAprobacion !== saved.ajusteAprobacion
+    || (overThreshold && (ajusteUmbralUnidades !== saved.ajusteUmbralUnidades || ajusteUmbralValor !== saved.ajusteUmbralValor));
+  if (!approvalChanged) return change;
+  // The server replaces both thresholds with the ones sent, so the whole rule travels together.
+  return {
+    ...change,
+    ajusteAprobacion,
+    ...(overThreshold && ajusteUmbralUnidades != null && { ajusteUmbralUnidades }),
+    ...(overThreshold && ajusteUmbralValor != null && { ajusteUmbralValor }),
+  };
 }

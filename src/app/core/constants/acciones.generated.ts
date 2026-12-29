@@ -71,6 +71,7 @@ export const ACCIONES = {
   'importacion.importacion.consultar': { nombre: 'Consultar importaciones', modulos: ['importacion'], administrador: false },
   'importacion.importacion.crear': { nombre: 'Cargar y validar archivos', modulos: ['importacion'], administrador: false },
   'importacion.importacion.procesar': { nombre: 'Procesar y reintentar importaciones', modulos: ['importacion'], administrador: false },
+  'inventario.ajuste.aprobar': { nombre: 'Aprobar ajustes de inventario', modulos: ['inventario'], administrador: false },
   'inventario.ajuste.consultar': { nombre: 'Consultar ajustes', modulos: ['inventario'], administrador: false },
   'inventario.ajuste.crear': { nombre: 'Solicitar ajustes de inventario', modulos: ['inventario'], administrador: false },
   'inventario.bodega.consultar': { nombre: 'Consultar bodegas', modulos: ['inventario', 'ventas', 'compras'], administrador: false },
