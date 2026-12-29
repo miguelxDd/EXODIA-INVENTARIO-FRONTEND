@@ -18,17 +18,19 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { distinctUntilChanged, Subscription } from 'rxjs';
-import { BodegaService, EstructuraEmpresaService, EtiquetaService, WarehouseCacheService } from '@core/services';
+import { BodegaService, EstructuraEmpresaService, EtiquetaService, SessionService, WarehouseCacheService } from '@core/services';
 import { COUNTRY_SUGGESTIONS, UI_MESSAGES, ALMACENES_UI } from '@core/constants';
 import { MAP_UI } from '@core/constants/map.constants';
 import {
   ActualizarBodegaRequest, BodegaResponse, CLEARABLE_BODEGA_FIELDS, ClearableBodegaField, CrearBodegaRequest, LabelSource, Sucursal,
 } from '@core/models';
 import { readApiError } from '@core/utils/api-error';
+import { allowedBranches, hasCompanyScope, proposedBranch } from '@core/utils/scope-options';
 import { warehouseBranchName } from '@core/utils/warehouse-branch';
 import { GeoPoint, osmDirectionsUrl, osmViewUrl, toGeoPoint } from '@core/utils/geo';
 import { LocationMapComponent } from '@shared/components/location-map/location-map.component';
 import { WarehouseLocationComponent } from './warehouse-location.component';
+import { PendingBranchComponent } from './pending-branch.component';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -80,6 +82,8 @@ type BodegaRow = BodegaResponse & {
   mapLinkLabel: string;
 };
 
+const toBranchOption = (s: Sucursal) => ({ id: s.id, label: s.codEstable ? `${s.nombre} · ${s.codEstable}` : s.nombre });
+
 type MapPreview = { name: string; address: string | null; point: GeoPoint; viewUrl: string; directionsUrl: string };
 
 const pairedWith = (other: 'latitud' | 'longitud'): ValidatorFn =>
@@ -101,7 +105,7 @@ const BODEGA_LIMITS = {
   selector: 'app-bodegas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [RequiereDirective, RequiereDeshabilitarDirective, DestinationLocationComponent, FormFieldComponent, FormSectionComponent, LabelPreviewDialogComponent,
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, PendingBranchComponent, DestinationLocationComponent, FormFieldComponent, FormSectionComponent, LabelPreviewDialogComponent,
     ReactiveFormsModule, TableModule, ButtonModule, ConfirmDialogModule, DialogModule,
     InputTextModule, InputNumberModule, SelectModule, CheckboxModule,
     ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
@@ -118,6 +122,10 @@ const BODEGA_LIMITS = {
       </div>
       <p-button appRequiereDeshabilitar="inventario.bodega.gestionar" [label]="ui.NEW" icon="pi pi-plus" (onClick)="abrirDialogo()" />
     </div>
+
+    <app-pending-branch *appRequiere="'inventario.bodega.asignar_sucursal'" [branches]="branches()"
+      [branchesLoading]="branchesLoading()" [branchesFailed]="branchesFailed()" [revision]="pendingRevision()"
+      (retryBranches)="cargarSucursales()" (assigned)="onBranchAssigned()" />
 
     <div class="page-toolbar">
       <p-select class="branch-filter" [ariaLabel]="branch.FILTER_LABEL" [formControl]="branchFilter" [options]="branchOptions()"
@@ -418,6 +426,7 @@ export class BodegasPageComponent implements OnInit {
   private readonly bodegaService = inject(BodegaService);
   private readonly structure = inject(EstructuraEmpresaService);
   private readonly labels = inject(EtiquetaService);
+  private readonly session = inject(SessionService);
   private readonly warehouseCache = inject(WarehouseCacheService);
   private listRequest?: Subscription;
   private readonly confirmationService = inject(ConfirmationService);
@@ -429,6 +438,8 @@ export class BodegasPageComponent implements OnInit {
   // Establishment code of the branch a new warehouse was asked for, from `?nuevaEn=`.
   private requestedBranch: string | null = null;
 
+  // Moves when an edit may have changed which warehouses are still without a branch.
+  readonly pendingRevision = signal(0);
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly codeHelp = UI_MESSAGES.BODEGA_CODE_HELP;
   readonly countryHelp = UI_MESSAGES.BODEGA_COUNTRY_HELP;
@@ -438,28 +449,38 @@ export class BodegasPageComponent implements OnInit {
   readonly branches = signal<Sucursal[]>([]);
   readonly branchesLoading = signal(false);
   readonly branchesFailed = signal(false);
-  readonly branchOptions = computed(() => this.branches().map(s => ({
-    id: s.id, label: s.codEstable ? `${s.nombre} · ${s.codEstable}` : s.nombre,
-  })));
+  readonly branchOptions = computed(() => this.branches().map(toBranchOption));
+  // The server only accepts a branch within the scope and, with an active branch, that one.
+  private readonly reachable = computed(() => {
+    const active = this.session.branchId();
+    return allowedBranches(this.branches(), this.session.scope()).filter(s => active === null || s.id === active);
+  });
+  // Without the list of branches only a member of the whole company may leave the choice to the server.
+  private readonly mayOmitBranch = computed(() => hasCompanyScope(this.session.scope()) && this.session.branchId() === null);
   private readonly editing = signal<BodegaResponse | null>(null);
   // An assigned branch that is no longer active must still be shown as the current one.
   readonly dialogBranchOptions = computed(() => {
     const current = this.editing()?.sucursal;
-    const options = this.branchOptions();
+    const options = this.reachable().map(toBranchOption);
     if (!current?.asignada || current.id == null || options.some(o => o.id === current.id)) return options;
     return [{ id: current.id, label: warehouseBranchName(current) }, ...options];
   });
   readonly branchHint = computed(() => {
     const bodega = this.editing();
-    if (!bodega) return this.branch.CREATE_HINT;
+    if (!bodega) {
+      if (this.session.scope()?.bodegas.modo === 'LISTA') return this.branch.WAREHOUSE_SCOPE_HINT;
+      return this.session.branchId() === null ? this.branch.CREATE_HINT : this.branch.ACTIVE_HINT;
+    }
     return bodega.sucursal?.asignada ? this.branch.CHANGE_HINT : this.branch.FIRST_HINT;
   });
   readonly branchPlaceholder = computed(() => {
     const bodega = this.editing();
     return bodega && !bodega.sucursal?.asignada ? this.branch.UNASSIGNED : this.branch.PLACEHOLDER;
   });
-  readonly branchFallback = computed(() =>
-    `${this.branch.LOAD_ERROR} ${this.editing() ? this.branch.EDIT_FALLBACK : this.branch.CREATE_FALLBACK}`);
+  readonly branchFallback = computed(() => {
+    const creating = this.mayOmitBranch() ? this.branch.CREATE_FALLBACK : this.branch.CREATE_BLOCKED;
+    return `${this.branch.LOAD_ERROR} ${this.editing() ? this.branch.EDIT_FALLBACK : creating}`;
+  });
   readonly branchError = signal<string | null>(null);
   readonly filteredBranch = signal<number | null>(null);
   readonly emptyText = computed(() => this.filteredBranch() == null ? this.ui.EMPTY : this.branch.EMPTY_FILTERED);
@@ -560,16 +581,18 @@ export class BodegasPageComponent implements OnInit {
   cargarSucursales(): void {
     this.branchesLoading.set(true);
     this.branchesFailed.set(false);
+    this.requireBranch();
     this.structure.list(false).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         this.branches.set(list);
         this.branchesLoading.set(false);
-        this.selectHeadOffice();
+        this.selectDefaultBranch();
         this.openRequested();
       },
       error: () => {
         this.branchesFailed.set(true);
         this.branchesLoading.set(false);
+        this.requireBranch();
       },
     });
   }
@@ -610,7 +633,8 @@ export class BodegasPageComponent implements OnInit {
 
   abrirDialogo(): void {
     this.resetDialog();
-    this.selectHeadOffice();
+    this.requireBranch();
+    this.selectDefaultBranch();
     this.filteredCountrySuggestions.set(this.countrySuggestions);
     this.dialogoVisible = true;
     this.formOpen.set(true);
@@ -620,6 +644,7 @@ export class BodegasPageComponent implements OnInit {
     this.resetDialog();
     this.editingId.set(bodega.id);
     this.editing.set(bodega);
+    this.requireBranch();
     this.form.patchValue({
       // Left empty when unassigned, so an unrelated edit does not assign a branch.
       sucursalId: bodega.sucursal?.asignada ? bodega.sucursal.id ?? null : null,
@@ -671,6 +696,7 @@ export class BodegasPageComponent implements OnInit {
           this.guardando.set(false);
           this.messageService.add({ severity: 'success', summary: this.ui.UPDATED, detail: UI_MESSAGES.UPDATE_BODEGA_SUCCESS });
           this.resetDialog();
+          this.pendingRevision.update(n => n + 1);
           this.warehouseCache.loadBodegas(true);
           this.cargar();
         },
@@ -758,6 +784,11 @@ export class BodegasPageComponent implements OnInit {
     });
   }
 
+  onBranchAssigned(): void {
+    this.warehouseCache.loadBodegas(true);
+    this.cargar();
+  }
+
   private openRequested(): void {
     const code = this.requestedBranch;
     if (!code) return;
@@ -767,15 +798,23 @@ export class BodegasPageComponent implements OnInit {
       relativeTo: this.route, queryParams: { nuevaEn: null }, queryParamsHandling: 'merge', replaceUrl: true,
     });
     this.abrirDialogo();
-    const asked = this.branches().find(s => s.codEstable === code);
+    const asked = this.reachable().find(s => s.codEstable === code);
     this.form.controls.sucursalId.setValue(asked?.id ?? null);
     if (!asked) this.branchError.set(this.branch.REQUESTED_NOT_FOUND);
   }
 
-  private selectHeadOffice(): void {
+  private selectDefaultBranch(): void {
     const control = this.form.controls.sucursalId;
     if (this.editingId() || control.value != null) return;
-    control.setValue(this.branches().find(s => s.esCasaMatriz)?.id ?? null);
+    const reachable = this.reachable();
+    control.setValue(proposedBranch(reachable, this.session.branchId()) ?? (reachable.length === 1 ? reachable[0].id : null));
+  }
+
+  private requireBranch(): void {
+    const control = this.form.controls.sucursalId;
+    const required = !this.editingId() && !(this.branchesFailed() && this.mayOmitBranch());
+    control.setValidators(required ? Validators.required : null);
+    control.updateValueAndValidity();
   }
 
   // INV-SUC-001 and 002 are about the chosen branch, so they show on its field.
