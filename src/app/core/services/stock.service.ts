@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, map } from 'rxjs';
 import { API } from '@core/constants';
-import { ContenedorStockResponse, ProductoBodegaStockResponse, PaginaResponse, TotalStockResponse } from '@core/models';
+import { ContenedorStockResponse, DisponibleProducto, ProductoBodegaStockResponse, PaginaResponse, TotalStockResponse } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 export interface StockConsolidadoFiltros {
@@ -39,6 +39,13 @@ export class StockService extends BaseApiService {
   // Expired containers come too; the window is the company's expiry alert.
   proximosAVencer(bodegaId?: number): Observable<ContenedorStockResponse[]> {
     return this.get<ContenedorStockResponse[]>(`${API.STOCK}/proximos-a-vencer`, { bodegaId });
+  }
+
+  /** Hasta 100 productos por llamada; los que no tienen existencias no aparecen. */
+  disponiblePorProducto(bodegaId: number, productoIds: readonly number[]): Observable<DisponibleProducto[]> {
+    const tramos = Array.from({ length: Math.ceil(productoIds.length / 100) }, (_, i) => productoIds.slice(i * 100, (i + 1) * 100));
+    return forkJoin(tramos.map(productoId => this.get<DisponibleProducto[]>(`${API.STOCK}/disponible-por-producto`, { bodegaId, productoId })))
+      .pipe(map(filas => filas.flat()));
   }
 
   disponiblesFEFO(productoId: number, bodegaId: number, unidadId?: number): Observable<ContenedorStockResponse[]> {

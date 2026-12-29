@@ -10,7 +10,7 @@ export {
 export * from './unidad.model';
 export * from './equivalencia-unidad.model';
 export * from './presentacion.model';
-export { ContenedorStockResponse, ProductoBodegaStockResponse, TotalStockResponse } from './stock.model';
+export { ContenedorStockResponse, DisponibleProducto, ProductoBodegaStockResponse, TotalStockResponse } from './stock.model';
 export { OperacionResponse } from './operacion.model';
 export {
   RecepcionResponse, RecepcionLineaResponse,

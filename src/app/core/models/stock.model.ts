@@ -30,5 +30,12 @@ export interface ProductoBodegaStockResponse {
 
 export interface TotalStockResponse {
   contenedores: number;
-  valorTotal: number;
+  /** Ausente sin la acción de ver costos. */
+  valorTotal?: number;
+}
+
+export interface DisponibleProducto {
+  productoId: number;
+  unidadId: number;
+  disponible: number;
 }

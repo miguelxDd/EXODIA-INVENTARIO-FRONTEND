@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { ContenedorStockResponse, ExistenciaProducto, ProductStock } from '@core/models';
+import { ExistenciaProducto, ProductStock } from '@core/models';
 import { ProductStockService } from './product-stock.service';
 import { StockService } from './stock.service';
 import { UnidadService } from './unidad.service';
@@ -13,7 +13,7 @@ describe('ProductStockService', () => {
 
   beforeEach(() => {
     ventas = jasmine.createSpyObj<VentaService>('VentaService', ['existencias']);
-    stock = jasmine.createSpyObj<StockService>('StockService', ['disponiblesFEFO']);
+    stock = jasmine.createSpyObj<StockService>('StockService', ['disponiblePorProducto']);
     TestBed.configureTestingModule({
       providers: [
         { provide: VentaService, useValue: ventas },
@@ -56,12 +56,14 @@ describe('ProductStockService', () => {
     expect(ventas.existencias).not.toHaveBeenCalled();
   });
 
-  it('adds up the free containers of Inventory by unit', () => {
-    const box = (unidadId: number, cantidadDisponible: number) => ({ unidadId, cantidadDisponible }) as ContenedorStockResponse;
-    stock.disponiblesFEFO.and.callFake(id => of(id === 1 ? [box(2, 3), box(2, 2), box(5, 1)] : []));
+  it('asks Inventory once for every product and lists what each unit holds', () => {
+    stock.disponiblePorProducto.and.returnValue(of([
+      { productoId: 1, unidadId: 2, disponible: 5 }, { productoId: 1, unidadId: 5, disponible: 1 },
+    ]));
 
     const found = read(service.forInventory(3, 'BC'), [1, 2]);
 
+    expect(stock.disponiblePorProducto).toHaveBeenCalledOnceWith(3, [1, 2]);
     expect(found.get(1)).toEqual({ available: true, text: 'Disponible: 5 Unidad · 1 Caja' });
     expect(found.get(2)!.available).toBeFalse();
   });
