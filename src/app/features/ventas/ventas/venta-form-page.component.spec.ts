@@ -3,7 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { isObservable, of, throwError } from 'rxjs';
 import { PreparacionLinea, ProductStock, ProductoResponse, Sucursal, UnidadSeleccion } from '@core/models';
 import {
-  ProductStockService, ProductoService, PromocionService, ScopeOptionsService, SessionService, VentaService,
+  ProductStockService, ProductoService, PromocionService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
 } from '@core/services';
 import { branch } from './registers.spec';
 import { VentaFormPageComponent } from './venta-form-page.component';
@@ -77,6 +77,25 @@ describe('VentaFormPageComponent', () => {
     stock.set(2, { available: true, text: '' });
     scan(component);
     expect(component.lines.at(0).controls.cantidad.value).toBe(2);
+  });
+
+  it('does not save a draft with a line the warehouse cannot serve', () => {
+    const component = create({ ...data, existencias: 0 });
+    add(component, 1);
+    component.save();
+    expect(component.outOfStock()).toBeTrue();
+    expect(ventas.crear).not.toHaveBeenCalled();
+  });
+
+  it('forgets the reader notice when another product is added', () => {
+    const component = create();
+    const scopes = TestBed.inject(ScanScopeService);
+    scopes.notify('warn', 'no se añadió');
+    add(component, 1);
+    expect(scopes.feedback()).toBeNull();
+    scopes.notify('warn', 'no se añadió');
+    component.form.controls.bodegaId.setValue(3);
+    expect(scopes.feedback()).toBeNull();
   });
 
   it('asks for the warehouse before reading products', () => {

@@ -549,6 +549,12 @@ export const CATALOGO_UI = {
       BUILDABLE: (amount: string) => `Se pueden armar: ${amount}`,
       NONE: (warehouse: string) => `Sin existencias en ${warehouse || 'la bodega'}`,
       UNKNOWN: 'Existencias sin confirmar',
+      CHECKING: 'Consultando existencias…',
+      KIT: 'Un kit no se mueve como existencia',
+      KIT_REJECTED: (product: string) => `${product} es un kit y no se mueve como existencia: elige sus componentes.`,
+      FIELD: (warehouse: string) => `Sin existencias en ${warehouse || 'la bodega'}. Cambia el producto o quítalo.`,
+      REMOVE_LINE: 'Quitar línea',
+      REMOVE_PRODUCT: 'Quitar producto',
       PICK_WAREHOUSE: 'Elige primero la bodega',
       REJECTED: (product: string, warehouse: string) =>
         `${product} no tiene existencias en ${warehouse || 'la bodega'}: no se añadió. Elige otro, cambia de bodega o registra la entrada en Inventario.`,

@@ -37,7 +37,7 @@ export class AvailableStockComponent {
   readonly message = computed(() => {
     const available = this.available();
     if (available === null) return '';
-    if (available <= 0) return this.ui.NONE_AVAILABLE(this.unitLabel());
+    if (available <= 0) return this.ui.NONE_AVAILABLE;
     return this.short() ? this.ui.OVER_AVAILABLE(available, this.unitLabel()) : this.ui.AVAILABLE(available, this.unitLabel());
   });
   private readonly queries = new Subject<Query | null>();

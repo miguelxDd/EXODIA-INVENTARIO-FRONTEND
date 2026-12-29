@@ -145,7 +145,7 @@ export const PROMOCIONES_UI = {
     CALCULATING: 'Calculando promociones…',
     NEEDS_AUTHORIZATION: 'Un descuento manual supera el límite de la empresa: solo un administrador puede guardar esta venta.',
     OVER_LIMIT: (limit: number): string => `Supera el ${limit} % permitido sin autorización: solo un administrador puede guardar esta venta.`,
-    KIT: 'Kit: las existencias son los que se pueden armar',
+    KIT: 'Kit: se muestra cuántos se pueden armar',
     COMPONENTS: 'Sale de bodega:',
     BACKUP_PENDING: 'El documento aún no está anotado en el registro de control de Inventario.',
     BACKUP_DONE: 'Anotado en el registro de control de Inventario.',
