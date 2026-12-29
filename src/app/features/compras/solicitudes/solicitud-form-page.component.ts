@@ -1,0 +1,256 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { DatePickerModule } from 'primeng/datepicker';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
+import { Subject, catchError, of, switchMap } from 'rxjs';
+import { COMPRAS_UI, SOLICITUD_UI } from '@core/constants';
+import { BodegaResponse, OpcionUnidad, SolicitudCompra, SolicitudCompraRequest, Sucursal, UnidadSeleccion } from '@core/models';
+import { ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
+import { proposedBranch } from '@core/utils/scope-options';
+import { optionBody } from '@core/utils/unidad-opcion';
+import { warehouseOptions } from '@core/utils/warehouse-branch';
+import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
+import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ordenes/orden-utils';
+
+type LineForm = FormGroup<{
+  productoId: FormControl<number | null>;
+  unidadId: FormControl<number | null>;
+  presentacionId: FormControl<number | null>;
+  cantidad: FormControl<number | null>;
+  proveedorSugeridoId: FormControl<number | null>;
+}>;
+
+const newLine = (): LineForm => new FormGroup({
+  productoId: new FormControl<number | null>(null, Validators.required),
+  unidadId: new FormControl<number | null>(null),
+  presentacionId: new FormControl<number | null>(null),
+  cantidad: new FormControl<number | null>(null, [Validators.required, Validators.min(0.000001)]),
+  proveedorSugeridoId: new FormControl<number | null>(null),
+});
+
+@Component({
+  selector: 'app-solicitud-form-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, MessageModule,
+    ProgressSpinnerModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
+    UnidadPickerComponent],
+  template: `
+    <div class="page-header">
+      <div><h1>{{ requestId === null ? ui.NEW_TITLE : ui.EDIT_TITLE }}</h1></div>
+      <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/solicitudes" />
+    </div>
+
+    @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
+
+    @if (loading()) {
+      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+    } @else {
+      <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="grid">
+          @if (branches().length > 1) {
+            <label class="field" for="sc-sucursal">{{ ui.FIELDS.BRANCH }}
+              <p-select inputId="sc-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
+                optionValue="id" appendTo="body" />
+            </label>
+          }
+          <label class="field" for="sc-bodega">{{ ui.FIELDS.WAREHOUSE }}
+            <p-select inputId="sc-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
+              optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
+          </label>
+          <label class="field" for="sc-fecha">{{ ui.FIELDS.NEEDED }}
+            <p-datepicker inputId="sc-fecha" formControlName="fechaRequerida" dateFormat="dd/mm/yy" [showIcon]="true"
+              [showClear]="true" appendTo="body" />
+          </label>
+        </div>
+        <label class="field" for="sc-motivo">{{ ui.FIELDS.REASON }}
+          <textarea pTextarea id="sc-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
+        </label>
+
+        <h2>{{ ui.LINES }}</h2>
+        <div formArrayName="lineas" class="stack">
+          @for (line of lines.controls; track line; let i = $index) {
+            <div class="line" [formGroupName]="i">
+              <div class="field product"><label [for]="'sc-prod-' + i">{{ ui.FIELDS.PRODUCT }}</label>
+                <app-producto-picker formControlName="productoId" [inputId]="'sc-prod-' + i" />
+              </div>
+              <div class="field"><label [for]="'sc-uni-' + i">{{ ui.FIELDS.UNIT }}</label>
+                @if (line.controls.productoId.value !== null) {
+                  <app-unidad-picker [inputId]="'sc-uni-' + i" [productoId]="line.controls.productoId.value" uso="compra"
+                    [cantidad]="line.controls.cantidad.value" [initial]="initial(line)" (selectionChange)="onUnit(line, $event)" />
+                }
+              </div>
+              <div class="field"><label [for]="'sc-cant-' + i">{{ ui.FIELDS.QUANTITY }}</label>
+                <p-inputNumber [inputId]="'sc-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0" [maxFractionDigits]="4"
+                  [useGrouping]="false" />
+              </div>
+              <div class="field product"><label [for]="'sc-prov-' + i">{{ ui.FIELDS.SUGGESTED }}</label>
+                <app-tercero-picker formControlName="proveedorSugeridoId" partyRole="PROVEEDOR" [inputId]="'sc-prov-' + i" />
+              </div>
+              <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                [ariaLabel]="ui.REMOVE_LINE(i + 1)" [disabled]="lines.length === 1" (onClick)="lines.removeAt(i)" />
+            </div>
+          }
+        </div>
+        <div><p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true"
+          size="small" (onClick)="addLine()" /></div>
+
+        @if (invalid()) { <p-message severity="error" role="alert" [text]="invalid()!" /> }
+        <div><p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" /></div>
+      </form>
+    }
+  `,
+  styles: `
+    .stack { display: flex; flex-direction: column; gap: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+    .field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+    .line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; }
+    .line .field { flex: 1 1 9rem; }
+    .line .product { flex: 2 1 16rem; }
+    h2 { margin: 0; font-size: 1.1rem; }
+  `,
+})
+export class SolicitudFormPageComponent {
+  private readonly api = inject(SolicitudCompraService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
+  private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly initialOptions = new WeakMap<LineForm, OpcionUnidad>();
+  private readonly warehouseQuery = new Subject<number | null>();
+  private idempotencyKey = crypto.randomUUID();
+  private version = 0;
+
+  readonly ui = SOLICITUD_UI;
+  readonly common = COMPRAS_UI.COMMON;
+  readonly requestId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
+  readonly branches = signal<Sucursal[]>([]);
+  readonly warehouses = signal<{ id: number; label: string }[]>([]);
+  readonly loading = signal(this.requestId !== null);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly invalid = signal<string | null>(null);
+
+  readonly form = new FormGroup({
+    sucursalId: new FormControl<number | null>(null),
+    bodegaId: new FormControl<number | null>(null),
+    fechaRequerida: new FormControl<Date | null>(null),
+    motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(500)] }),
+    lineas: new FormArray<LineForm>([]),
+  });
+
+  get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
+
+  constructor() {
+    this.warehouseQuery.pipe(
+      switchMap(branch => this.scopeOptions.warehouses(branch).pipe(catchError(() => of<BodegaResponse[]>([])))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(list => this.warehouses.set(warehouseOptions(list)));
+    this.form.controls.sucursalId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(branch => {
+      this.form.controls.bodegaId.setValue(null);
+      this.warehouseQuery.next(branch);
+    });
+    // Sin sucursales el servidor usa la activa o la casa matriz.
+    this.scopeOptions.branches().pipe(catchError(() => of<Sucursal[]>([])), takeUntilDestroyed(this.destroyRef))
+      .subscribe(list => {
+        this.branches.set(list.filter(b => b.activa));
+        const control = this.form.controls.sucursalId;
+        if (this.requestId === null) control.setValue(proposedBranch(this.branches(), this.session.branchId()));
+      });
+    if (this.requestId === null) {
+      this.addLine();
+    } else {
+      this.api.obtener(this.requestId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: request => this.fill(request),
+        error: (err: UiError) => {
+          this.error.set(serverDetail(err) || this.ui.LOAD_ERROR);
+          this.loading.set(false);
+        },
+      });
+    }
+  }
+
+  addLine(): void { this.lines.push(this.watched(newLine())); }
+
+  initial(line: LineForm): OpcionUnidad | null { return this.initialOptions.get(line) ?? null; }
+
+  onUnit(line: LineForm, selection: UnidadSeleccion | null): void {
+    if (!selection) return;
+    line.controls.unidadId.setValue(selection.unidadId ?? null);
+    line.controls.presentacionId.setValue(selection.presentacionId ?? null);
+  }
+
+  save(): void {
+    if (this.saving()) return;
+    const ids = this.lines.controls.map(l => l.controls.productoId.value);
+    const problem = this.form.invalid || !this.form.controls.motivo.value.trim() ? this.ui.REQUIRED
+      : new Set(ids).size !== ids.length ? this.ui.DUPLICATED : null;
+    this.invalid.set(problem);
+    if (problem) return;
+    this.saving.set(true);
+    this.error.set(null);
+    const command = this.requestId === null ? this.api.crear(this.toRequest(), this.idempotencyKey)
+      : this.api.actualizar(this.requestId, this.version, this.toRequest());
+    command.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => void this.router.navigate(['/compras/solicitudes', saved.id], { state: { notice: this.ui.SAVED } }),
+      error: (err: UiError) => {
+        if (err.status && err.status < 500) this.idempotencyKey = crypto.randomUUID();
+        this.error.set(serverDetail(err) || this.ui.ACTION_ERROR);
+        this.saving.set(false);
+      },
+    });
+  }
+
+  private watched(line: LineForm): LineForm {
+    line.controls.productoId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.initialOptions.delete(line);
+      line.patchValue({ unidadId: null, presentacionId: null });
+    });
+    return line;
+  }
+
+  private toRequest(): SolicitudCompraRequest {
+    const v = this.form.getRawValue();
+    return {
+      ...(v.sucursalId === null ? {} : { sucursalId: v.sucursalId }),
+      bodegaId: v.bodegaId,
+      fechaRequerida: v.fechaRequerida ? toIsoDate(v.fechaRequerida) : null,
+      motivo: v.motivo.trim(),
+      lineas: v.lineas.map(l => ({
+        productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad!,
+        ...(l.proveedorSugeridoId === null ? {} : { proveedorSugeridoId: l.proveedorSugeridoId }),
+      })),
+    };
+  }
+
+  private fill(request: SolicitudCompra): void {
+    this.version = request.version;
+    for (const line of request.lineas) {
+      const group = this.watched(newLine());
+      group.patchValue({
+        productoId: line.productoId, cantidad: line.cantidad, proveedorSugeridoId: line.proveedorSugeridoId,
+        unidadId: line.unidadId, presentacionId: line.presentacionId,
+      });
+      const option = line.presentacionId != null ? { presentacionId: line.presentacionId }
+        : line.unidadId != null ? { unidadId: line.unidadId } : null;
+      if (option) this.initialOptions.set(group, option);
+      this.lines.push(group);
+    }
+    this.form.controls.sucursalId.setValue(request.sucursalId, { emitEvent: false });
+    this.form.patchValue({
+      bodegaId: request.bodegaId,
+      fechaRequerida: request.fechaRequerida ? fromIsoDate(request.fechaRequerida) : null,
+      motivo: request.motivo,
+    }, { emitEvent: false });
+    this.warehouseQuery.next(request.sucursalId);
+    this.loading.set(false);
+  }
+}

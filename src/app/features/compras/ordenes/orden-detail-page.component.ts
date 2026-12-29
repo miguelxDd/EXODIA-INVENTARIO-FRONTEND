@@ -2,7 +2,7 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -11,13 +11,13 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI } from '@core/constants';
+import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI } from '@core/constants';
 import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse } from '@core/models';
 import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
-import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenCerrarDialogComponent } from './orden-cerrar-dialog.component';
 import { OrdenDestinoComponent } from './orden-destino.component';
@@ -37,7 +37,7 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
   imports: [OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
-    ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective,
+    ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
   ],
   template: `
     <p-toast />
@@ -128,6 +128,13 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
             <div><dt>{{ ui.CLOSED_ON }}</dt><dd>{{ o.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
             <div class="wide"><dt>{{ ui.CLOSE_REASON }}</dt><dd>{{ o.motivoCierre || common.NO_VALUE }}</dd></div>
           }
+          @if (o.solicitudes?.length) {
+            <div class="wide"><dt>{{ originLabel }}</dt><dd>
+              @for (s of o.solicitudes; track s.id) {
+                <a class="origin" *appRequiere="'compras.solicitud.consultar'" [routerLink]="['/compras/solicitudes', s.id]">{{ s.numero }}</a>
+              }
+            </dd></div>
+          }
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ o.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
 
@@ -215,6 +222,7 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
     .num { text-align: right; white-space: nowrap; }
     .base { display: block; }
     .charge-list { margin: 0 0 0.75rem; padding-left: 1.25rem; }
+    .origin { margin-right: 0.75rem; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
   `,
 })
@@ -231,6 +239,7 @@ export class OrdenDetailPageComponent {
   readonly ui = COMPRAS_UI.DETAIL;
   readonly receipt = COMPRAS_UI.RECEIPT;
   readonly common = COMPRAS_UI.COMMON;
+  readonly originLabel = SOLICITUD_UI.ORIGIN;
   readonly splitUi = COMPRAS_UI.SPLIT;
   readonly approval = COMPRAS_UI.APPROVAL;
   readonly invoiceLabel = FACTURA_UI.NEW;

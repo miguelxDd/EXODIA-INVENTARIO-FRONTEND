@@ -15,6 +15,7 @@
   "/api/v1/ordenes-compra": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/facturas-proveedor": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/devoluciones-proveedor": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
+  "/api/v1/solicitudes-compra": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/politica-compras": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/cuentas-por-pagar": { "target": "http://localhost:8090", "secure": false, "changeOrigin": true },
   "/api/v1/pagos-proveedor": { "target": "http://localhost:8090", "secure": false, "changeOrigin": true },

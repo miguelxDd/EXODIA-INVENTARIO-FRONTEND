@@ -61,6 +61,7 @@ export const API = {
   UNIDADES_MH: '/api/v1/unidades-mh',
 
   ORDENES_COMPRA: '/api/v1/ordenes-compra',
+  SOLICITUDES_COMPRA: '/api/v1/solicitudes-compra',
   POLITICA_COMPRAS: '/api/v1/politica-compras',
   FACTURAS_PROVEEDOR: '/api/v1/facturas-proveedor',
   DEVOLUCIONES_PROVEEDOR: '/api/v1/devoluciones-proveedor',

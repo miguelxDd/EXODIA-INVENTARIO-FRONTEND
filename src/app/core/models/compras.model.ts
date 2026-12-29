@@ -113,6 +113,7 @@ export interface OrdenCompra extends OrdenCompraResumen {
   aprobaciones?: AprobacionOrden[];
   requiereEnvio?: boolean;
   impedimentoFirma?: string | null;
+  solicitudes?: { id: number; numero: string }[];
   subtotal?: number;
   descuentos?: number;
   cargosProveedor?: number;
@@ -419,4 +420,57 @@ export interface DevolucionPorDespachar {
     unidad: string;
     disponible: number;
   }[];
+}
+
+export type EstadoSolicitud = 'BORRADOR' | 'ENVIADA' | 'APROBADA' | 'RECHAZADA' | 'PARCIAL' | 'ORDENADA' | 'CANCELADA';
+
+export interface SolicitudCompraResumen {
+  id: number;
+  numero: string;
+  sucursalId: number | null;
+  sucursalNombre: string | null;
+  bodegaId: number | null;
+  fechaRequerida: string | null;
+  motivo: string;
+  estado: EstadoSolicitud;
+  creadoPor: number | null;
+  creadoEn: string;
+}
+
+export interface SolicitudCompraLinea {
+  id: number;
+  productoId: number;
+  unidadId: number | null;
+  presentacionId: number | null;
+  unidadNombre: string | null;
+  cantidad: number;
+  pendiente: number;
+  proveedorSugeridoId: number | null;
+}
+
+export interface SolicitudCompra extends SolicitudCompraResumen {
+  resueltaPor: number | null;
+  resueltaEn: string | null;
+  motivoResolucion: string | null;
+  version: number;
+  propia: boolean;
+  lineas: SolicitudCompraLinea[];
+  ordenes: { id: number; numero: string; proveedorId: number; estado: EstadoOrdenCompra }[];
+}
+
+export interface SolicitudCompraRequest {
+  sucursalId?: number;
+  bodegaId: number | null;
+  fechaRequerida: string | null;
+  motivo: string;
+  lineas: {
+    productoId: number; unidadId?: number; presentacionId?: number; cantidad: number; proveedorSugeridoId?: number;
+  }[];
+}
+
+export interface OrdenarSolicitudRequest {
+  proveedorId: number;
+  bodegaDestinoId: number;
+  fechaEmision: string;
+  lineas: { lineaId: number; cantidad: number; precioUnitario: number }[];
 }

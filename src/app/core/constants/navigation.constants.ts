@@ -346,6 +346,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['orden', 'compra', 'proveedor', 'pedido'],
       },
       {
+        id: 'purchasing-requests',
+        label: 'Solicitudes',
+        description: 'Lo que cada sucursal pide que le compren.',
+        path: '/compras/solicitudes',
+        icon: 'pi pi-shopping-cart',
+        featureKey: 'purchasing.requests',
+        module: 'compras',
+        requires: 'compras.solicitud.consultar',
+        keywords: ['solicitud', 'pedido', 'requisicion', 'compra'],
+      },
+      {
         id: 'purchasing-invoices',
         label: 'Facturas de proveedor',
         description: 'Facturas recibidas, conciliadas con la orden y la recepción.',

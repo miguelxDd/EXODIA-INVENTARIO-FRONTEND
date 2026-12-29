@@ -21,6 +21,7 @@ const RECORDS: Readonly<Record<TipoReferencia, (id: string, codigo: string, can:
   DTE: (id, _, can) => screen('facturacion.dte.listar', ['/facturacion', 'documentos'], can, { codigo: id }),
   ORDEN_COMPRA: (id, _, can) => screen('compras.orden.consultar', ['/compras', 'ordenes', id], can),
   FACTURA_COMPRA: (id, _, can) => screen('compras.factura.consultar', ['/compras', 'facturas', id], can),
+  SOLICITUD_COMPRA: (id, _, can) => screen('compras.solicitud.consultar', ['/compras', 'solicitudes', id], can),
   // Quien recibe el aviso es Bodega, que trabaja desde Operaciones.
   DEVOLUCION_PROVEEDOR: (id, _, can) => screen('inventario.devolucion_proveedor.despachar', ['/operaciones', 'devoluciones'], can)
     ?? screen('compras.devolucion.consultar', ['/compras', 'devoluciones', id], can),
