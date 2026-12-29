@@ -5,11 +5,8 @@ import { formatQuantity } from '@core/utils/format-quantity';
 import { BloqueoCambio, CambioUnidadResponse, ParticipanteCambio, UnidadResponse } from '@core/models';
 import { SessionService } from '@core/services';
 
-const REQUIRED_MODULES = ['catalogo', 'inventario', 'ventas', 'compras'] as const;
-
-// The API delegates the caller's session to the other services, so all their modules are needed.
 export function canChangeBaseUnit(session: Pick<SessionService, 'isAdmin' | 'can'> & { scope?: () => Alcance | null }): boolean {
-  return session.isAdmin() && REQUIRED_MODULES.every(module => session.can(module))
+  return session.isAdmin() && session.can('catalogo')
     && hasCompanyScope(session.scope?.());
 }
 

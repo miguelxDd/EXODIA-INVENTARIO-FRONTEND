@@ -72,7 +72,7 @@ describe('CambioUnidadPageComponent', () => {
 
   beforeEach(() => {
     version = 4;
-    modules = ['catalogo', 'inventario', 'ventas', 'compras'];
+    modules = ['catalogo', 'inventario'];
     changes = jasmine.createSpyObj<CambioUnidadService>('CambioUnidadService',
       ['simular', 'crear', 'delProducto', 'obtener', 'reanudar', 'cancelar', 'numeroInventario']);
     changes.delProducto.and.returnValue(of([]));
@@ -96,7 +96,7 @@ describe('CambioUnidadPageComponent', () => {
   });
 
   it('should explain the missing permission', fakeAsync(() => {
-    modules = ['catalogo', 'inventario'];
+    modules = ['inventario'];
     create();
     expect(text()).toContain('No tienes permiso');
   }));

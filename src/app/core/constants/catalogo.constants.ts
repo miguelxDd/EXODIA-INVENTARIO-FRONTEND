@@ -397,7 +397,7 @@ export const CATALOGO_UI = {
     STALE_PREVIEW: (error: string) =>
       `${error} La vista previa quedó desactualizada: pulsa «Volver a revisar» antes de continuar.`,
     FORBIDDEN_TITLE: 'No tienes permiso para cambiar la unidad base',
-    FORBIDDEN_BODY: 'Se necesita un administrador de la empresa con alcance a todas las bodegas y los módulos de Catálogo, Inventario, Ventas y Compras.',
+    FORBIDDEN_BODY: 'Se necesita un administrador de la empresa con alcance a todas las bodegas y el módulo de Catálogo.',
     LOAD_ERROR: 'No se pudo cargar el producto. Revisa tu conexión e inténtalo de nuevo.',
     KIT_PRODUCT: 'Un kit no cambia de unidad base. Cambia la de sus componentes.',
     CURRENT_UNIT: 'Unidad actual',

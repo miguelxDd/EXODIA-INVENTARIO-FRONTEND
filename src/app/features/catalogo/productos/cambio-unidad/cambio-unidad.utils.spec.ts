@@ -9,14 +9,14 @@ const blocker = (servicio: string, codigo: string, referencia: string | null) =>
   ({ servicio, codigo, referencia, mensaje: '' }) as BloqueoCambio;
 
 describe('unit change utils', () => {
-  it('should require an administrator with the four modules', () => {
+  it('should require a company-wide administrator of Catalog', () => {
     const session = (isAdmin: boolean, modules: string[]) => ({ isAdmin: () => isAdmin, can: (m: string) => modules.includes(m) });
-    const all = ['catalogo', 'inventario', 'ventas', 'compras'];
+    const all = ['catalogo'];
     expect(canChangeBaseUnit(session(true, all) as never)).toBeTrue();
     const oneBranch = { sucursales: { modo: 'LISTA', ids: [1] }, bodegas: { modo: 'SUCURSALES', ids: [] } };
     expect(canChangeBaseUnit({ ...session(true, all), scope: () => oneBranch } as never)).toBeFalse();
     expect(canChangeBaseUnit(session(false, all) as never)).toBeFalse();
-    expect(canChangeBaseUnit(session(true, ['catalogo', 'inventario', 'ventas']) as never)).toBeFalse();
+    expect(canChangeBaseUnit(session(true, ['inventario', 'ventas', 'compras']) as never)).toBeFalse();
   });
 
   it('should compute the factor only within the same magnitude', () => {
