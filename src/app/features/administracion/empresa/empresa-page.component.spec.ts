@@ -7,7 +7,7 @@ describe('EmpresaPageComponent', () => {
   const create = (modules: string[], admin: boolean, asked: Record<string, string> = {}) => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: SessionService, useValue: { can: (m: string) => modules.includes(m === 'configuracion.historial.consultar' && admin ? 'configuracion' : m) } },
+        { provide: SessionService, useValue: { can: (m: string) => modules.includes(m.split('.')[0]) && (m !== 'configuracion.historial.consultar' || admin) } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(asked) } } },
       ],
     });

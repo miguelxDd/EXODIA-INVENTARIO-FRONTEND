@@ -1,3 +1,4 @@
+import { SessionService } from '@core/services/session.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ConfirmationService, type Confirmation } from 'primeng/api';
@@ -30,6 +31,7 @@ describe('MarcaPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: BrandingService, useValue: service },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Exodia' } },
         { provide: AppearanceService, useValue: jasmine.createSpyObj('AppearanceService', ['previewBrandColors', 'restore']) },
       ],
     });

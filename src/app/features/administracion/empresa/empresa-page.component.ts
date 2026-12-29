@@ -62,7 +62,7 @@ export class EmpresaPageComponent {
 
   private allowedTabs(): { value: CompanyTab; label: string }[] {
     const labels = ADMINISTRACION_UI.TABS;
-    const configures = this.session.can('configuracion');
+    const configures = this.session.can('configuracion.empresa.consultar');
     return [
       ...(configures ? [{ value: 'identidad' as const, label: labels.IDENTITY }] : []),
       { value: 'sucursales' as const, label: labels.BRANCHES },

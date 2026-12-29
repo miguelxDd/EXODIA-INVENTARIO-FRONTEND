@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, Injector } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -15,6 +15,7 @@ import { EmpresaService, SessionService } from '@core/services';
 import { adminErrorMessage } from '../admin-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type CompanyForm = FormGroup<{
@@ -36,7 +37,7 @@ const nonNull = { nonNullable: true } as const;
 @Component({
   selector: 'app-identidad-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule, RequiereDeshabilitarDirective],
   template: `
     @if (company(); as c) {
       <p class="state"><p-tag [value]="c.activo ? ui.ACTIVE : ui.INACTIVE" [severity]="c.activo ? 'success' : 'secondary'" /></p>
@@ -93,6 +94,7 @@ const nonNull = { nonNullable: true } as const;
           </div>
         </app-form-section>
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.GS1">
+          @if (!canEditIdentity()) { <p class="field-hint">{{ ui.GS1_READONLY }}</p> }
           <div class="form-grid">
             <app-form-field [label]="labels.prefijoGs1" for="emp-gs1" [control]="form.controls.prefijoGs1" [hint]="ui.GS1_PREFIX_HELP" [messages]="{ pattern: ui.GS1_PREFIX_ERROR }">
               <input id="emp-gs1" pInputText formControlName="prefijoGs1" maxlength="11" autocomplete="off" inputmode="numeric" />
@@ -105,7 +107,7 @@ const nonNull = { nonNullable: true } as const;
         <div class="form-actions form-actions--sticky">
           <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
             [disabled]="form.pristine || saving()" (onClick)="reset()" />
-          <p-button type="submit" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />
+          <p-button type="submit" appRequiereDeshabilitar="configuracion.empresa.editar" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="canEdit() && form.pristine" />
         </div>
       </form>
     }
@@ -143,6 +145,19 @@ export class IdentidadTabComponent implements OnInit {
     prefijoGs1: new FormControl('', { ...nonNull, validators: [Validators.pattern(/^\s*(\d{7,11})?\s*$/)] }),
     digitoExtensionSscc: new FormControl<number | null>(0, [Validators.min(0), Validators.max(9)]),
   });
+
+  readonly canEdit = computed(() => this.session.can('configuracion.empresa.editar'));
+  readonly canEditIdentity = computed(() => this.session.can('configuracion.identidad.editar'));
+
+  constructor() {
+    effect(() => {
+      const enabled = this.canEditIdentity();
+      for (const control of [this.form.controls.prefijoGs1, this.form.controls.digitoExtensionSscc]) {
+        if (enabled) control.enable({ emitEvent: false });
+        else control.disable({ emitEvent: false });
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.load();
@@ -186,7 +201,7 @@ export class IdentidadTabComponent implements OnInit {
   save(): void {
     const company = this.company();
     this.submitted.set(true);
-    if (!company || this.saving()) return;
+    if (!company || this.saving() || !this.canEdit()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       focusFirstError(this.injector);

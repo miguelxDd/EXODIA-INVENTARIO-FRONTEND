@@ -1,3 +1,4 @@
+import { SessionService } from '@core/services/session.service';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { PlataformaService } from '@core/services';
@@ -12,7 +13,10 @@ describe('PlataformaEmpresasPageComponent', () => {
     service = jasmine.createSpyObj<PlataformaService>('PlataformaService', ['companies', 'reactivate']);
     service.companies.and.returnValue(of(page));
     service.reactivate.and.returnValue(of({ ...company, activa: true, version: 5 }));
-    TestBed.configureTestingModule({ providers: [{ provide: PlataformaService, useValue: service }] });
+    TestBed.configureTestingModule({ providers: [
+      { provide: PlataformaService, useValue: service },
+      { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Exodia' } },
+    ] });
     const fixture = TestBed.createComponent(PlataformaEmpresasPageComponent);
     fixture.detectChanges();
     return { fixture, component: fixture.componentInstance };

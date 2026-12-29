@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { moduleGuard } from '@core/guards/module.guard';
 import { permissionGuard } from '@core/guards/permission.guard';
 
 export default [
@@ -13,14 +12,14 @@ export default [
   {
     path: 'marca',
     title: 'Marca | Exodia',
-    canMatch: [moduleGuard('configuracion')],
+    canMatch: [permissionGuard('configuracion.marca.consultar')],
     data: { navId: 'admin-brand' },
     loadComponent: () => import('./marca/marca-page.component').then(m => m.MarcaPageComponent),
   },
   {
     path: 'apariencia',
     title: 'Apariencia | Exodia',
-    canMatch: [moduleGuard('configuracion')],
+    canMatch: [permissionGuard('configuracion.apariencia.editar')],
     data: { navId: 'admin-appearance' },
     loadComponent: () => import('./apariencia/apariencia-page.component').then(m => m.AparienciaPageComponent),
   },
@@ -55,7 +54,7 @@ export default [
   {
     path: 'plataforma/empresas',
     title: 'Empresas de la plataforma | Exodia',
-    canMatch: [moduleGuard('configuracion'), moduleGuard('alta_empresas')],
+    canMatch: [permissionGuard('configuracion.empresa.consultar'), permissionGuard('configuracion.plataforma.consultar')],
     data: { navId: 'admin-platform' },
     loadComponent: () => import('./plataforma/plataforma-empresas-page.component').then(m => m.PlataformaEmpresasPageComponent),
   },

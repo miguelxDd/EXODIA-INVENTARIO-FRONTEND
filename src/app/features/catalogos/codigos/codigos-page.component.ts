@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -47,7 +47,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
         <app-form-section [panel]="true" [level]="2" [heading]="ui.GS1_SECTION">
           <strong>{{ ui.PREFIX }}</strong>
           @if (settings()!.prefijoGs1) { <code>{{ settings()!.prefijoGs1 }}</code> } @else { <span>{{ ui.NO_PREFIX }}</span> }
-          @if (canEditCompany) {
+          @if (canEditCompany()) {
             <small class="field-hint">{{ ui.PREFIX_HELP }}</small>
             <a routerLink="/administracion/empresa">{{ ui.PREFIX_LINK }}</a>
           } @else {
@@ -69,7 +69,8 @@ export class CodigosPageComponent {
   private readonly service = inject(InventorySettingsService);
 
   readonly ui = CODE_SETTINGS_UI;
-  readonly canEditCompany = inject(SessionService).can('configuracion');
+  private readonly session = inject(SessionService);
+  readonly canEditCompany = computed(() => this.session.can('configuracion.identidad.editar'));
   readonly settings = signal<InventoryCodeSettings | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly notice = signal<{ severity: 'success' | 'error'; text: string } | null>(null);

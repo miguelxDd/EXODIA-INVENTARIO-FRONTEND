@@ -50,7 +50,7 @@ export class SucursalesTabComponent {
 
   readonly ui = UI;
   readonly common = ADMINISTRACION_UI.COMMON;
-  readonly canManage = this.session.can('configuracion') || this.session.isAdmin();
+  readonly canManage = computed(() => this.session.canAny('configuracion.sucursal.gestionar', 'configuracion.sucursal.supervisar'));
   readonly canSeeWarehouses = this.session.can('inventario');
   readonly companyName = computed(() => this.session.companyName() || UI.COMPANY_FALLBACK);
   readonly branches = signal<Sucursal[]>([]);
@@ -104,7 +104,7 @@ export class SucursalesTabComponent {
 
   constructor() {
     this.requests.pipe(
-      switchMap(() => this.service.list(this.canManage).pipe(
+      switchMap(() => this.service.list(this.canManage()).pipe(
         tap(branches => this.apply(branches)),
         catchError(error => {
           this.loadError.set(adminErrorMessage(error, UI.LOAD_ERROR));

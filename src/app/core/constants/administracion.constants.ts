@@ -60,6 +60,7 @@ export const ADMINISTRACION_UI = {
     },
     SECTIONS: { GS1: 'GS1', IDENTITY: 'Identificación', FISCAL: 'Datos fiscales', CONTACT: 'Dirección y contacto' },
     TRADE_NAME_HELP: 'Es el nombre que aparece en los documentos; si está vacío se usa la razón social.',
+    GS1_READONLY: 'No tienes permiso para cambiar la identidad GS1.',
     GS1_PREFIX_HELP: 'Prefijo de empresa GS1 El Salvador; sin él no se generan SSCC.',
     GS1_PREFIX_ERROR: 'Escribe de 7 a 11 dígitos o deja el campo vacío.',
     SSCC_DIGIT_HELP: 'Del 0 al 9. Primer dígito de los SSCC que se generen.',

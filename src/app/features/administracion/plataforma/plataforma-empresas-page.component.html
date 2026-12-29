@@ -41,7 +41,7 @@
         <td><p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" /></td>
         <td class="actions">
           @if (!company.activa) {
-            <p-button [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
+            <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
           }
         </td>
       </tr>
@@ -57,7 +57,7 @@
         </div>
         <p class="muted"><code>{{ company.codigo }}</code> @if (company.plataforma) { · {{ ui.OWNER }} }</p>
         @if (!company.activa) {
-          <p-button [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
+          <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
         }
       </li>
     }

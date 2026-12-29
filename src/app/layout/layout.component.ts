@@ -365,7 +365,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
 
           <div class="user-panel-menu">
             @if (!accountOnly()) {
-              @if (auth.can('configuracion')) {
+              @if (auth.can('configuracion.empresa.consultar')) {
                 <a class="user-panel-item" routerLink="/administracion/empresa" (click)="userPopover.hide()">
                   <i class="pi pi-building" aria-hidden="true"></i>
                   <span>{{ shellUi.ACCOUNT_COMPANY }}</span>

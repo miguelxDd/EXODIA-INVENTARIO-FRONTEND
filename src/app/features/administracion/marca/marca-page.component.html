@@ -72,7 +72,7 @@
       <div class="form-actions form-actions--sticky">
         <p-button type="button" [label]="common.DISCARD" severity="secondary" [outlined]="true"
           [disabled]="form.pristine || saving()" (onClick)="reset()" />
-        <p-button type="submit" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />
+        <p-button type="submit" appRequiereDeshabilitar="configuracion.marca.editar" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="canEdit() && form.pristine" />
       </div>
     </form>
 
@@ -98,7 +98,7 @@
             @if (card.pending; as pending) {
               <div class="logo-pending">
                 <p-message severity="warn" [text]="pending.mensaje" />
-                <p-button type="button" [label]="ui.LOGO_PENDING_REPLACE" icon="pi pi-upload" severity="secondary" size="small"
+                <p-button type="button" appRequiereDeshabilitar="configuracion.marca.editar" [label]="ui.LOGO_PENDING_REPLACE" icon="pi pi-upload" severity="secondary" size="small"
                   [ariaLabel]="card.label + ': ' + ui.LOGO_PENDING_REPLACE" [disabled]="busy()" (onClick)="picker.click()" />
               </div>
             }
@@ -113,14 +113,14 @@
               }
             }
             <div class="logo-actions">
-              <label class="upload-button" [class.disabled]="busy()">
+              <label class="upload-button" [class.disabled]="busy() || !canEdit()">
                 <i class="pi pi-upload" aria-hidden="true"></i>
                 {{ card.state.url ? ui.LOGO_REPLACE : ui.LOGO_CHOOSE }}
-                <input #picker type="file" class="sr-only" [accept]="rules.ACCEPT" [disabled]="busy()"
+                <input #picker type="file" class="sr-only" [accept]="rules.ACCEPT" [disabled]="busy() || !canEdit()"
                   [attr.aria-label]="card.label + ': ' + ui.LOGO_CHOOSE" (change)="onFileSelected(card.type, $event)" />
               </label>
               @if (card.present) {
-                <p-button type="button" [label]="ui.LOGO_REMOVE" icon="pi pi-trash" severity="danger" [outlined]="true"
+                <p-button type="button" appRequiereDeshabilitar="configuracion.marca.editar" [label]="ui.LOGO_REMOVE" icon="pi pi-trash" severity="danger" [outlined]="true"
                   [ariaLabel]="card.label + ': ' + ui.LOGO_REMOVE" [loading]="removing() === card.type" [disabled]="busy()"
                   (onClick)="confirmRemove(card.type, card.label)" />
               }

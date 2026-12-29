@@ -20,6 +20,7 @@ import { readApiError } from '@core/utils/api-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { notBlank } from '@shared/forms/form-validators';
 import { adminErrorMessage } from '../admin-errors';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const PAGE_SIZE = 20;
 const UI = ADMINISTRACION_UI.PLATFORM;
@@ -30,7 +31,7 @@ const UI = ADMINISTRACION_UI.PLATFORM;
   providers: [MessageService],
   imports: [
     ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, PaginatorModule,
-    ProgressSpinnerModule, TableModule, TagModule, TextareaModule, ToastModule, FormFieldComponent,
+    ProgressSpinnerModule, TableModule, TagModule, TextareaModule, ToastModule, FormFieldComponent, RequiereDeshabilitarDirective,
   ],
   templateUrl: './plataforma-empresas-page.component.html',
   styleUrl: './plataforma-empresas-page.component.scss',

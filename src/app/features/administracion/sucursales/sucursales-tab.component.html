@@ -7,7 +7,7 @@
   </div>
 } @else {
   <div class="page-toolbar">
-    @if (canManage) {
+    @if (canManage()) {
       <p-button [label]="ui.NEW_BRANCH" icon="pi pi-plus" (onClick)="branchForm.set({ branch: null })" />
     } @else {
       <p-message severity="info" [text]="ui.READ_ONLY" />
@@ -42,11 +42,11 @@
             </ng-template>
 
             <p class="meta">{{ node.codes }}</p>
-            @if (!node.branch.codigosVerificados && canManage) { <p class="meta">{{ ui.UNVERIFIED_HELP }}</p> }
+            @if (!node.branch.codigosVerificados && canManage()) { <p class="meta">{{ ui.UNVERIFIED_HELP }}</p> }
             <div class="action-buttons">
               <p-button [label]="ui.VIEW" icon="pi pi-eye" severity="secondary" [text]="true" size="small"
                 [ariaLabel]="ui.ACTION_ON(ui.VIEW, node.branch.nombre)" (onClick)="detail.set({ branch: node.branch })" />
-              @if (canManage && !node.pending) {
+              @if (canManage() && !node.pending) {
                 <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" [text]="true" size="small"
                   [ariaLabel]="ui.ACTION_ON(ui.EDIT, node.branch.nombre)" (onClick)="branchForm.set({ branch: node.branch })" />
                 @if (node.branch.activa) {
@@ -83,7 +83,7 @@
                       <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true"
                         [ariaLabel]="ui.ACTION_ON(ui.VIEW, item.register.nombre)"
                         (onClick)="detail.set({ branch: node.branch, register: item.register })" />
-                      @if (canManage && !node.pending) {
+                      @if (canManage() && !node.pending) {
                         <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true"
                           [ariaLabel]="ui.ACTION_ON(ui.EDIT, item.register.nombre)"
                           (onClick)="registerForm.set({ branch: node.branch, register: item.register })" />
@@ -143,7 +143,7 @@
         </li>
       }
     </ul>
-    @if (nodes().length === 1 && canManage) { <p class="meta">{{ ui.ONLY_MAIN }}</p> }
+    @if (nodes().length === 1 && canManage()) { <p class="meta">{{ ui.ONLY_MAIN }}</p> }
   }
 }
 

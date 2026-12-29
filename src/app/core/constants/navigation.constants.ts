@@ -565,6 +565,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-briefcase',
         featureKey: 'admin.company',
         module: 'configuracion',
+        requires: 'configuracion.empresa.consultar',
         keywords: ['empresa', 'razon social', 'datos'],
       },
       {
@@ -575,6 +576,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-palette',
         featureKey: 'admin.brand',
         module: 'configuracion',
+        requires: 'configuracion.marca.consultar',
         keywords: ['logo', 'colores', 'marca', 'documentos'],
       },
       {
@@ -585,6 +587,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-sliders-h',
         featureKey: 'admin.appearance',
         module: 'configuracion',
+        requires: 'configuracion.apariencia.editar',
         keywords: ['apariencia', 'tema', 'color', 'oscuro', 'densidad', 'menu', 'navegacion'],
       },
       {
@@ -639,6 +642,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-building',
         featureKey: 'admin.platform',
         module: 'alta_empresas',
+        requires: 'configuracion.plataforma.consultar',
         keywords: ['plataforma', 'empresas', 'reactivar', 'baja'],
       },
     ],

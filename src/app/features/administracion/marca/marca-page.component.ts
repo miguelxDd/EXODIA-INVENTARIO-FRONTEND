@@ -19,6 +19,8 @@ import { brandErrorMessage, logoFileProblem, warningSeverity } from './logo-rule
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { SessionService } from '@core/services/session.service';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 type BrandForm = FormGroup<{
   eslogan: FormControl<string>;
@@ -49,7 +51,7 @@ const emptyLogo = (): LogoState => ({ url: null, loading: false, error: '', retr
   selector: 'app-marca-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, InputTextModule, MessageModule, ProgressSpinnerModule, TextareaModule, ToastModule],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, InputTextModule, MessageModule, ProgressSpinnerModule, TextareaModule, ToastModule, RequiereDeshabilitarDirective],
   templateUrl: './marca-page.component.html',
   styleUrl: './marca-page.component.scss',
 })
@@ -60,6 +62,7 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   private readonly messages = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly session = inject(SessionService);
 
   readonly ui = ADMINISTRACION_UI.BRAND;
   readonly common = ADMINISTRACION_UI.COMMON;
@@ -77,6 +80,7 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
   readonly logos = signal<Record<LogoType, LogoState>>({ principal: emptyLogo(), reducido: emptyLogo() });
   readonly uploading = signal<LogoType | null>(null);
   readonly removing = signal<LogoType | null>(null);
+  readonly canEdit = computed(() => this.session.can('configuracion.marca.editar'));
   readonly busy = computed(() => this.uploading() !== null || this.removing() !== null);
 
   readonly form: BrandForm = new FormGroup({

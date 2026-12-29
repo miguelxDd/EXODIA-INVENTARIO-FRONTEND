@@ -30,7 +30,11 @@ describe('SucursalesTabComponent', () => {
         { provide: EstructuraEmpresaService, useValue: service },
         {
           provide: SessionService,
-          useValue: { can: (module: string) => modules.includes(module), isAdmin: () => admin, companyName: () => 'Exodia' },
+          useValue: {
+            can: (module: string) => modules.includes(module),
+            canAny: (...actions: string[]) => actions.some(action => action.endsWith('.supervisar') ? admin : modules.includes(action.split('.')[0])),
+            companyName: () => 'Exodia',
+          },
         },
       ],
     });
