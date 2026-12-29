@@ -20,7 +20,7 @@ describe('permissionGuard', () => {
       providers: [
         {
           provide: SessionService,
-          useValue: { can: (permission: string) => granted.includes(permission), companyName: () => 'Demo', deniedNotice: notice, accountOnly: () => accountOnly },
+          useValue: { canAny: (...actions: string[]) => actions.some(a => granted.includes(a)), companyName: () => 'Demo', deniedNotice: notice, accountOnly: () => accountOnly },
         },
         { provide: Router, useValue: { createUrlTree: destination } },
       ],

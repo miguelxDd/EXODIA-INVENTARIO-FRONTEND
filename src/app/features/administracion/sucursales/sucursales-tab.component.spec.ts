@@ -31,7 +31,7 @@ describe('SucursalesTabComponent', () => {
         {
           provide: SessionService,
           useValue: {
-            can: (module: string) => modules.includes(module),
+            can: (action: string) => modules.includes(action.split('.')[0]),
             canAny: (...actions: string[]) => actions.some(action => action.endsWith('.supervisar') ? admin : modules.includes(action.split('.')[0])),
             companyName: () => 'Exodia',
           },

@@ -37,8 +37,8 @@ describe('ProductoImagenService', () => {
 
   it('should keep the session headers and report the error status', () => {
     (TestBed.inject(SessionService) as unknown as { current: { set(value: unknown): void } }).current.set({
-      token: 'a'.repeat(43), username: 'ana', companyId: 7, companyName: 'Demo', admin: true,
-      modules: ['catalogo'], expiresAt: Date.now() + 60_000,
+      token: 'a'.repeat(43), username: 'ana', companyId: 7, companyName: 'Demo',
+      actions: ['catalogo.producto.editar'], expiresAt: Date.now() + 60_000,
     });
     let status = 0;
     TestBed.inject(ProductoImagenService).subir(5, new Blob(['abc']), 'a.png')

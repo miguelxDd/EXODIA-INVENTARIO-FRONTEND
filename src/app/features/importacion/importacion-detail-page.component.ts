@@ -18,13 +18,17 @@ import { ToastModule } from 'primeng/toast';
 import { Observable, Subscription } from 'rxjs';
 import { FILA_ESTADO_LABELS, IMPORTACION_TIPO_LABELS, IMPORTACION_UI } from '@core/constants';
 import { EstadoFila, FilaImportacion, Importacion } from '@core/models';
+import type { AccionCodigo } from '@core/constants/acciones.generated';
 import { IMPORTACION_LOTE, ImportacionService, SessionService } from '@core/services';
 import { ImportacionEstadoTagComponent } from './importacion-estado-tag.component';
 import { UiError, downloadBlob, formatBytes, processedCount } from './importacion-utils';
 import { forbiddenText } from '@core/utils/api-error';
 
 const ROWS_PAGE_SIZE = 25;
-const NEEDS_ADMIN = ['PRODUCTOS', 'TERCEROS'];
+const CREATES: Partial<Record<Importacion['tipo'], AccionCodigo>> = {
+  PRODUCTOS: 'catalogo.producto.crear',
+  TERCEROS: 'catalogo.tercero.crear',
+};
 
 @Component({
   selector: 'app-importacion-detail-page',
@@ -59,8 +63,8 @@ const NEEDS_ADMIN = ['PRODUCTOS', 'TERCEROS'];
       </div>
 
       <div class="messages">
-        @if (needsAdmin(imp)) {
-          <p-message [severity]="session.isAdmin() ? 'info' : 'warn'" [text]="session.isAdmin() ? ui.ADMIN_NOTE : ui.ADMIN_WARN" />
+        @if (requiredAction(); as action) {
+          <p-message [severity]="session.can(action) ? 'info' : 'warn'" [text]="session.can(action) ? ui.CREATE_NOTE : ui.CREATE_WARN" />
         }
         @if (imp.repetidaDe) {
           <div class="inline">
@@ -214,6 +218,10 @@ export class ImportacionDetailPageComponent {
   readonly rowState = new FormControl<EstadoFila | null>(null);
 
   readonly data = signal<Importacion | null>(null);
+  readonly requiredAction = computed(() => {
+    const type = this.data()?.tipo;
+    return type ? CREATES[type] : undefined;
+  });
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly running = signal(false);
@@ -258,8 +266,6 @@ export class ImportacionDetailPageComponent {
     this.rowState.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.first.set(0); this.loadRows(); });
     this.loadImport();
   }
-
-  needsAdmin(imp: Importacion): boolean { return NEEDS_ADMIN.includes(imp.tipo); }
 
   summary(row: FilaImportacion): string {
     return Object.entries(row.datos).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(' · ');

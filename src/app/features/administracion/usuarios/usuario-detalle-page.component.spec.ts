@@ -6,7 +6,7 @@ import { BodegaService, EstructuraEmpresaService, RolService, SessionService, Us
 import { UsuarioDetallePageComponent } from './usuario-detalle-page.component';
 
 const USER: UsuarioResponse = {
-  usuarioId: 9, empresaId: 1, usuario: 'ana', activo: true, administrador: false, modulos: [], roles: [],
+  usuarioId: 9, empresaId: 1, usuario: 'ana', activo: true, roles: [],
 };
 const PREVIEW: SimulacionUsuario = {
   acciones: [], agregadas: [], quitadas: [], noConcedibles: [], sesionesQueSeCerraran: 0, permitido: true, motivo: null,
@@ -21,7 +21,7 @@ describe('UsuarioDetallePageComponent', () => {
     service.list.and.returnValue(of([]));
     service.userActions.and.returnValue(of([]));
     service.simulateUser.and.returnValue(of(PREVIEW));
-    service.assign.and.returnValue(of({ ...USER, roles: [{ id: 2, nombre: 'Vendedor', tipo: 'PLANTILLA' }] }));
+    service.assign.and.returnValue(of({ ...USER, roles: [{ id: 2, codigo: 'vendedor', nombre: 'Vendedor', tipo: 'PLANTILLA' }] }));
     const users = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['one']);
     users.one.and.returnValue(of(USER));
     const branches = jasmine.createSpyObj<EstructuraEmpresaService>('EstructuraEmpresaService', ['list']);

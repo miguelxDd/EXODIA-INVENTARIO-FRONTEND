@@ -44,7 +44,7 @@ describe('Inventory sessions', () => {
     expect(router.createUrlTree).toHaveBeenCalledWith(['/login'], { queryParams: { volver: '/e/UB-1?em=ACME' } });
   });
 
-  async function login(modules = ['inventario']): Promise<boolean> {
+  async function login(actions = ['inventario.stock.consultar']): Promise<boolean> {
     const result = auth.login('usuario', 'prueba');
     const loginRequest = requests.expectOne(API.ACCESS + '/login');
     expect(loginRequest.request.headers.has('Authorization')).toBeFalse();
@@ -54,7 +54,7 @@ describe('Inventory sessions', () => {
     const session = requests.expectOne(API.ACCESS + '/sesion');
     expect(session.request.headers.get('Authorization')).toBe('Bearer ' + token);
     session.flush({ exito: true, datos: {
-      usuarioId: '15', empresaId: 7, modulos: modules, expiraEn: new Date(Date.now() + 60000).toISOString(),
+      usuarioId: '15', empresaId: 7, acciones: actions, expiraEn: new Date(Date.now() + 60000).toISOString(),
     } });
     await new Promise(resolve => setTimeout(resolve));
     return result;
@@ -99,15 +99,15 @@ describe('Inventory sessions', () => {
   it('opens the ERP when the session read again brings permissions', async () => {
     await login([]);
     const read = auth.refresh();
-    requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: { modulos: ['ventas'] } });
+    requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: { acciones: ['ventas.venta.consultar'] } });
     await read;
     expect(auth.accountOnly()).toBeFalse();
     expect(guard('/inicio')).toBeTrue();
   });
 
-  it('accepts a session limited to another ERP module', async () => {
-    expect(await login(['facturacion'])).toBeTrue();
-    expect(auth.active()?.modules).toEqual(['facturacion']);
+  it('keeps the actions the session brings', async () => {
+    expect(await login(['facturacion.dte.listar'])).toBeTrue();
+    expect(auth.active()?.actions).toEqual(['facturacion.dte.listar']);
   });
 
   it('rejects invalid credentials without a session request', async () => {
@@ -141,7 +141,7 @@ describe('Inventory sessions', () => {
     requests.expectOne(API.ACCESS + '/login').flush({ exito: true, datos: { token } });
     await new Promise(resolve => setTimeout(resolve));
     requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: {
-      usuarioId: '15', empresaId: 7, modulos: ['inventario'], expiraEn: '2000-01-01T00:00:00Z',
+      usuarioId: '15', empresaId: 7, acciones: ['inventario.stock.consultar'], expiraEn: '2000-01-01T00:00:00Z',
     } });
     await new Promise(resolve => setTimeout(resolve));
     requests.expectOne(API.ACCESS + '/logout').flush(null);

@@ -8,7 +8,7 @@ import { UsuarioService } from '@core/services/usuario.service';
 import { UserSecurityDialogComponent } from './user-security-dialog.component';
 
 describe('UserSecurityDialogComponent', () => {
-  const member = { usuarioId: 4, empresaId: 1, usuario: 'luis', activo: true, administrador: false, modulos: [] };
+  const member = { usuarioId: 4, empresaId: 1, usuario: 'luis', activo: true };
   let service: jasmine.SpyObj<UsuarioService>;
 
   beforeEach(() => {

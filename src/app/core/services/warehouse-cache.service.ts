@@ -124,7 +124,7 @@ export class WarehouseCacheService {
   }
 
   private loadOthers(context: string | undefined): void {
-    if (!this.narrowed() || !this.session.can('inventario')) return;
+    if (!this.narrowed() || !this.session.can('inventario.bodega.consultar')) return;
     this.scopeOptions.transferDestinations().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => { if (this.context === context) this.others.set(list); },
       error: () => undefined,

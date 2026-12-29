@@ -2,10 +2,10 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ACCIONES, type AccionCodigo, type AccionDefinicion } from '@core/constants/acciones.generated';
+import type { AccionCodigo } from '@core/constants/acciones.generated';
 import { API } from '@core/constants/api.constants';
 import { AUTH_MESSAGES, SIGN_IN_UI } from '@core/constants/ui.constants';
-import { type AppModule, type AppNavigationItem } from '@core/constants/navigation.constants';
+import type { AppNavigationItem } from '@core/constants/navigation.constants';
 import type { Alcance } from '@core/models/alcance.model';
 import type { FactorMfa } from '@core/models/cuenta.model';
 import type { ApiResponse } from '@core/models';
@@ -22,17 +22,11 @@ export const ACCOUNT_PATH = '/cuenta';
 // Several responses carry the new version at once; one reading of the session serves them all.
 const PERMISSIONS_GROUPING_MS = 1000;
 
-/** A module, or an action of the catalog (`servicio.recurso.accion`). */
-export type Permiso = AppModule | AccionCodigo;
-
 interface SessionInfo {
   usuarioId: string;
   empresaId: number;
-  administrador: boolean;
   expiraEn: string;
-  modulos: string[];
-  /** Absent in an Accesos without permissions by action. */
-  acciones?: string[];
+  acciones: string[];
   permisosVersion?: number;
   codigoEmpresa: string | null;
   nombreEmpresa: string | null;
@@ -68,8 +62,6 @@ interface ActiveSession {
   companyId: number;
   companyName: string;
   companyCode?: string;
-  admin: boolean;
-  modules: readonly string[];
   actions: readonly string[];
   permissionsVersion: number;
   expiresAt: number;
@@ -104,13 +96,11 @@ export class SessionService {
   /** Changes on every login and logout; long-lived connections restart with it. */
   readonly sessionKey = computed(() => this.current()?.token ?? null);
   readonly companyName = computed(() => this.current()?.companyName ?? '');
-  readonly isAdmin = computed(() => this.current()?.admin ?? false);
-  readonly modules = computed(() => this.current()?.modules ?? []);
   readonly actions = computed<ReadonlySet<string>>(() => new Set(this.current()?.actions));
   /** A session without any permission in the company only reaches `ACCOUNT_PATH`. */
   readonly accountOnly = computed(() => {
     const session = this.current();
-    return !!session && !session.restricted && !session.admin && !session.modules.length && !session.actions.length;
+    return !!session && !session.restricted && !session.actions.length;
   });
   /** Grows each time the permissions of the open session change. */
   readonly permissionsRevision = this.permissionsChanges.asReadonly();
@@ -194,7 +184,7 @@ export class SessionService {
     const info = response.datos;
     const expiresAt = Date.parse(info?.expiraEn);
     if (!response.exito || !info?.usuarioId || !Number.isSafeInteger(info.empresaId) || info.empresaId <= 0
-      || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || !Array.isArray(info.modulos)) {
+      || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || !Array.isArray(info.acciones)) {
       throw new Error();
     }
     const restricted = info.restriccion === MFA_PENDING;
@@ -202,8 +192,7 @@ export class SessionService {
     this.current.set({
       username, token, userId: Number(info.usuarioId), companyId: info.empresaId, expiresAt,
       companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
-      admin: info.administrador === true, modules: [...info.modulos],
-      actions: [...info.acciones ?? []], permissionsVersion: info.permisosVersion ?? 0,
+      actions: [...info.acciones], permissionsVersion: info.permisosVersion ?? 0,
       branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
       restricted, mfa: info.mfa ?? null,
     });
@@ -227,7 +216,7 @@ export class SessionService {
   restrict(token: string): void {
     const session = this.current();
     if (!session || session.token !== token || session.restricted) return;
-    this.current.set({ ...session, restricted: true, admin: false, modules: [], actions: [] });
+    this.current.set({ ...session, restricted: true, actions: [] });
     void this.router.navigateByUrl(RESTRICTED_PATH, { replaceUrl: true });
   }
 
@@ -285,8 +274,6 @@ export class SessionService {
     if (!session || session.token !== token) return;
     const next: ActiveSession = {
       ...session,
-      admin: info.administrador ?? session.admin,
-      modules: info.modulos ?? session.modules,
       actions: info.acciones ?? session.actions,
       permissionsVersion: info.permisosVersion ?? session.permissionsVersion,
       branchId: info.sucursalId ?? null,
@@ -319,35 +306,16 @@ export class SessionService {
     void this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
-  /** An action is granted by the session or by the module rule it replaces, as the APIs do in `MIXTO` mode. */
-  can(permission: Permiso): boolean {
-    if (permission.includes('.')) {
-      return this.actions().has(permission) || this.grantedByModule(permission as AccionCodigo);
-    }
-    if (permission === 'administracion') return this.isAdmin() || this.hasActionOf('accesos');
-    return this.modules().includes(permission) || this.hasActionOf(permission);
+  can(action: AccionCodigo): boolean {
+    return this.actions().has(action);
   }
 
-  canAny(...permissions: readonly Permiso[]): boolean {
-    return permissions.some(permission => this.can(permission));
+  canAny(...actions: readonly AccionCodigo[]): boolean {
+    return actions.some(action => this.can(action));
   }
 
-  canOpen(item: Pick<AppNavigationItem, 'module' | 'adminOnly' | 'requires'>): boolean {
-    if (item.requires) return this.canAny(...[item.requires].flat());
-    return this.can(item.module) && (!item.adminOnly || this.isAdmin());
-  }
-
-  private grantedByModule(action: AccionCodigo): boolean {
-    const rule: AccionDefinicion | undefined = ACCIONES[action];
-    if (!rule || (rule.administrador && !this.isAdmin())) return false;
-    return rule.modulos.length
-      ? rule.modulos.some(module => this.modules().includes(module))
-      : rule.administrador;
-  }
-
-  private hasActionOf(service: string): boolean {
-    const prefix = `${service}.`;
-    return [...this.actions()].some(action => action.startsWith(prefix));
+  canOpen(item: Pick<AppNavigationItem, 'requires'>): boolean {
+    return this.canAny(...[item.requires].flat());
   }
 
   expire(token: string): void {
@@ -407,5 +375,5 @@ function validToken(data: LoginData): string {
 }
 
 function permissionKey(session: ActiveSession): string {
-  return JSON.stringify([session.admin, [...session.modules].sort(), [...session.actions].sort()]);
+  return JSON.stringify([...session.actions].sort());
 }

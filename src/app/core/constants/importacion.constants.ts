@@ -12,8 +12,8 @@ export const IMPORTACION_TIPO_LABELS: Record<TipoImportacion, string> = {
 };
 
 export const IMPORTACION_TIPO_REQUISITOS: Record<TipoImportacion, string> = {
-  PRODUCTOS: 'Crear productos exige ser administrador de la empresa y tener el módulo de importación.',
-  TERCEROS: 'Crear clientes y proveedores exige ser administrador de la empresa y tener el módulo de importación.',
+  PRODUCTOS: 'Crear productos exige permiso para importar y para crear productos.',
+  TERCEROS: 'Crear clientes y proveedores exige permiso para importar y para crear terceros.',
   BODEGAS: 'Exige el módulo de inventario además del de importación.',
   UBICACIONES: 'Exige el módulo de inventario además del de importación. Las bodegas deben existir antes.',
   SALDOS_INICIALES: 'Exige el módulo de inventario. Los productos, bodegas y ubicaciones deben existir antes.',
@@ -67,7 +67,7 @@ export const IMPORTACION_UI = {
     CANCEL: 'Cancelar',
     ACTIONS: 'Acciones',
     NO_VALUE: '—',
-    FORBIDDEN_HINT: 'Necesitas el módulo de importación en la empresa activa. Pídelo a un administrador.',
+    FORBIDDEN_HINT: 'Te falta el permiso de Importación en la empresa activa. Pídelo a un administrador.',
     LOAD_ERROR: 'No se pudo cargar la información. Revisa tu conexión e inténtalo de nuevo.',
     YES: 'Sí',
     NO: 'No',
@@ -150,8 +150,8 @@ export const IMPORTACION_UI = {
     BACK: 'Volver al historial',
     NOT_FOUND: 'No encontramos esta importación en la empresa activa.',
     LOAD_ERROR: 'No se pudo cargar la importación. Revisa tu conexión e inténtalo de nuevo.',
-    ADMIN_NOTE: 'Crear productos y terceros exige ser administrador de la empresa. Si no lo eres, las filas fallarán con un error de permisos.',
-    ADMIN_WARN: 'Tu cuenta no es administradora: las filas se rechazarán por permisos al procesar. Pide a un administrador que la procese.',
+    CREATE_NOTE: 'Las filas se crean con tu sesión: se aplican tus permisos.',
+    CREATE_WARN: 'No tienes permiso para crear estas fichas: las filas se rechazarán al procesar. Pide a quien sí lo tenga que las procese.',
     REPEATED: 'Este archivo ya se cargó antes. Si lo procesas, las filas ya migradas se omitirán.',
     REPEATED_OPEN: 'Abrir la anterior',
     WARNINGS_TITLE: 'Avisos de la lectura',

@@ -199,7 +199,7 @@ export class ProductoRelacionesDialogComponent {
   readonly equivalencesTab = CATALOGO_UI.EQUIVALENCES.TAB;
   readonly inventoryTab = CATALOGO_UI.PRODUCT_INVENTORY.TAB;
   readonly canManageRules = computed(() => this.session.can('catalogo.unidad.gestionar'));
-  readonly hasInventory = computed(() => this.session.can('inventario'));
+  readonly hasInventory = computed(() => this.session.can('inventario.parametro.consultar'));
   readonly tab = signal<'presentations' | 'equivalences' | 'suppliers' | 'inventory' | 'components' | 'unit-changes'>('presentations');
   readonly suppliers = signal<ProductoProveedorResponse[]>([]);
   readonly lines = signal<ReturnType<typeof componentLine>[]>([]);

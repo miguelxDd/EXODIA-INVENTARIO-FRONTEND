@@ -17,9 +17,8 @@ export interface AppNavigationItem {
   readonly icon: string;
   readonly featureKey: string;
   readonly module: AppModule;
-  readonly adminOnly?: boolean;
   /** Any of these actions opens the option; `module` still groups it. */
-  readonly requires?: AccionCodigo | readonly AccionCodigo[];
+  readonly requires: AccionCodigo | readonly AccionCodigo[];
   readonly keywords: readonly string[];
 }
 
@@ -474,6 +473,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-upload',
         featureKey: 'import.new',
         module: 'importacion',
+        requires: 'importacion.importacion.crear',
         keywords: ['importar', 'migracion', 'csv', 'excel', 'xlsx', 'json', 'carga', 'archivo', 'plantilla'],
       },
       {
@@ -484,6 +484,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-history',
         featureKey: 'import.history',
         module: 'importacion',
+        requires: 'importacion.importacion.consultar',
         keywords: ['importaciones', 'historial', 'errores', 'migracion'],
       },
     ],
@@ -662,6 +663,11 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
 
 export const APP_NAVIGATION_ITEMS: readonly AppNavigationItem[] = APP_NAVIGATION_SECTIONS.flatMap(section => section.items);
 
+/** Every action that opens some option of a menu section. */
+export const sectionActions = (id: string): readonly AccionCodigo[] => [...new Set(APP_NAVIGATION_SECTIONS
+  .filter(section => section.id === id)
+  .flatMap(section => section.items.flatMap(item => [item.requires].flat())))];
+
 export const SHELL_UI = {
   BRANCH_ALL: 'Todas mis sucursales',
   BRANCH_MENU: 'Sucursal activa',
@@ -684,7 +690,7 @@ export const SHELL_UI = {
   PENDING_BACK: 'Volver al inicio',
   HOME_TITLE: (name: string) => (name ? `Hola, ${name}` : 'Bienvenido'),
   HOME_SUBTITLE: (company: string) => (company ? `Estás trabajando en ${company}.` : 'Elige un módulo para empezar.'),
-  HOME_EMPTY: 'Tu cuenta no tiene módulos asignados en esta empresa. Solicita los permisos al administrador.',
+  HOME_EMPTY: 'Tu cuenta aún no tiene nada que abrir en esta empresa. Pide a un administrador que te asigne un rol.',
   HOME_ARIA: 'Módulos disponibles',
   ACCOUNT_ARIA: 'Mi cuenta',
   NO_PERMISSIONS: 'Tu cuenta aún no tiene permisos en esta empresa. Pide a un administrador que te asigne un rol.',

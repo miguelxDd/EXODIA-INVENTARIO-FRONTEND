@@ -9,12 +9,12 @@ import { ADMINISTRACION_UI } from '@core/constants';
 import type { Rol, RolDetalle, ServicioAcciones } from '@core/models';
 import { RolService, SessionService } from '@core/services';
 import { listNames } from '../roles/role-errors';
-import { accessGroups, effectiveRoleIds, modulesWithoutDetail } from './access-summary';
+import { accessGroups } from './access-summary';
 
 const UI = ADMINISTRACION_UI.USERS.ACCESS;
 const SHORT_LIST = 6;
 
-/** What a person will be able to do with the roles and modules being chosen, before the account exists. */
+/** What a person will be able to do with the roles being chosen, before the account exists. */
 @Component({
   selector: 'app-access-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,8 +29,6 @@ export class AccessPreviewComponent {
   readonly headingId = input.required<string>();
   readonly roles = input.required<Rol[]>();
   readonly chosen = input.required<number[]>();
-  readonly modules = input<string[]>([]);
-  readonly admin = input(false);
   readonly scopeLines = input.required<string[]>();
   readonly restricted = input(false);
 
@@ -43,11 +41,11 @@ export class AccessPreviewComponent {
   readonly failed = signal(false);
 
   readonly ids = computed(
-    () => effectiveRoleIds(this.roles(), this.chosen(), this.modules(), this.admin()),
+    () => [...this.chosen()].sort((a, b) => a - b),
     { equal: (a, b) => a.join() === b.join() },
   );
   readonly ready = computed(() => !!this.catalog() && this.ids().every(id => this.details().has(id)));
-  readonly picked = computed(() => this.roles().filter(r => r.tipo !== 'HEREDADO' && this.chosen().includes(r.id)));
+  readonly picked = computed(() => this.roles().filter(r => this.chosen().includes(r.id)));
   readonly groups = computed(() => accessGroups(
     this.ids().flatMap(id => this.details().get(id) ?? []), this.catalog() ?? []));
   readonly total = computed(() => {
@@ -65,10 +63,6 @@ export class AccessPreviewComponent {
     if (!held.size) return '';
     const names = this.groups().flatMap(g => g.actions.filter(a => !held.has(a.code)).map(a => a.name));
     return names.length ? UI.NOT_GRANTABLE(listNames(names)) : '';
-  });
-  readonly withoutDetail = computed(() => {
-    const missing = modulesWithoutDetail(this.roles(), this.modules());
-    return missing.length ? UI.WITHOUT_DETAIL(missing.length) : '';
   });
 
   constructor() {

@@ -357,7 +357,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
             <div class="user-panel-info">
               <strong>{{ auth.username() }}</strong>
               <small>{{ companyLabel() }}</small>
-              <span class="user-panel-role">{{ auth.isAdmin() ? shellUi.ROLE_ADMIN : shellUi.ROLE_USER }}</span>
+              <span class="user-panel-role">{{ auth.can('accesos.usuario.asignar_permisos') ? shellUi.ROLE_ADMIN : shellUi.ROLE_USER }}</span>
             </div>
           </div>
 

@@ -38,7 +38,7 @@ describe('LayoutComponent', () => {
         { provide: SessionService, useValue: {
           username: signal('admin'), initials: signal('AD'), companyName: signal('Empresa de prueba'), companyId: signal(undefined), branchId: signal(null), scope: signal(null),
           restricted: signal(false), mfaRequirement: signal(null), mfaPending: signal(false),
-          sessionKey: signal(null), isAdmin: signal(true), modules: signal([]), closing: signal(false),
+          sessionKey: signal(null), closing: signal(false),
           permissionsRevision, accountOnly,
           can: () => true, canOpen: () => allowed(), companies: () => Promise.resolve([{ id: 1 }, { id: 2 }].slice(0, memberships)), logout: () => undefined,
         } },

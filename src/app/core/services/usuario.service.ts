@@ -14,10 +14,6 @@ export class UsuarioService extends BaseApiService {
     return this.get<UsuarioResponse[]>(`${ACCESS_PATH}/usuarios`, { desde: after, limite: limit });
   }
 
-  grantableModules(): Observable<string[]> {
-    return this.get<string[]>(`${ACCESS_PATH}/permisos`);
-  }
-
   create(request: CrearUsuarioRequest): Observable<UsuarioResponse> {
     return this.post<UsuarioResponse>(`${ACCESS_PATH}/usuarios`, request);
   }

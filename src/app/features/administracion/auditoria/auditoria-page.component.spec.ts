@@ -12,7 +12,7 @@ describe('AuditoriaPageComponent', () => {
     audit = jasmine.createSpyObj<AuditoriaAccesoService>('AuditoriaAccesoService', ['list']);
     audit.list.and.returnValue(of({ contenido: [], pagina: 0, tamano: 20, total: 0 }));
     const users = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['list']);
-    users.list.and.returnValue(of([{ usuarioId: 4, empresaId: 1, usuario: 'ana', activo: true, administrador: false, modulos: [] }]));
+    users.list.and.returnValue(of([{ usuarioId: 4, empresaId: 1, usuario: 'ana', activo: true }]));
     TestBed.configureTestingModule({
       providers: [
         { provide: AuditoriaAccesoService, useValue: audit },
@@ -80,7 +80,9 @@ describe('AuditoriaPageComponent', () => {
     const session = TestBed.inject(SessionService);
     const current = (session as unknown as { current: { set(value: unknown): void } }).current;
     const item = APP_NAVIGATION_ITEMS.find(i => i.id === 'admin-audit')!;
-    const signIn = (admin: boolean) => current.set({ admin, modules: ['configuracion'], expiresAt: Date.now() + 60_000 });
+    const signIn = (auditor: boolean) => current.set({
+      actions: auditor ? ['accesos.auditoria.consultar'] : ['configuracion.marca.consultar'], expiresAt: Date.now() + 60_000,
+    });
 
     signIn(false);
     expect(session.canOpen(item)).toBeFalse();

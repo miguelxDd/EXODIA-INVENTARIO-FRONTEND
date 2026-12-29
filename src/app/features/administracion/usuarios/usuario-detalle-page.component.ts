@@ -22,6 +22,7 @@ import { EffectiveActionsComponent } from '../roles/effective-actions.component'
 import { indexActions } from '../roles/matrix-utils';
 import { roleErrorMessage } from '../roles/role-errors';
 import { SimulationSummaryComponent } from '../roles/simulation-summary.component';
+import { isAdministrator } from './access-summary';
 import { UserSecurityDialogComponent } from './user-security-dialog.component';
 
 const UI = ROLES_UI.USER;
@@ -80,6 +81,7 @@ export class UsuarioDetallePageComponent {
   readonly self = computed(() => this.user()?.usuario.toLowerCase() === this.session.username().toLowerCase());
   readonly canAssign = computed(() => !this.self()
     && this.session.can('accesos.rol.consultar') && this.session.can('accesos.usuario.asignar_permisos'));
+  readonly administrator = computed(() => isAdministrator(this.user() ?? {}));
   readonly names = computed(() => new Map([...indexActions(this.catalog())].map(([code, a]) => [code, a.nombre])));
   readonly roleNames = computed(() => new Map(
     [...this.roles(), ...this.user()?.roles ?? []].map(r => [r.id, r.nombre] as const)));

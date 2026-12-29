@@ -605,7 +605,7 @@ export class CambioUnidadPageComponent {
 
   private loadNumber(change: CambioUnidadResponse): void {
     this.documentNumber.set(null);
-    if (change.estado !== 'COMPLETADO' || !this.session.can('inventario')) return;
+    if (change.estado !== 'COMPLETADO' || !this.session.can('inventario.kardex.consultar')) return;
     this.changes.numeroInventario(change.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: number => this.documentNumber.set(number),
       // Only a reference: the change is complete without it.

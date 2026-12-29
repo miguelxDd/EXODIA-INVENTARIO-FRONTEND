@@ -77,7 +77,6 @@ export const AUTH_MESSAGES = {
   UNAVAILABLE: 'No se pudo verificar tu acceso. Vuelve a intentarlo en unos minutos.',
   EXPIRED: 'Tu sesión venció o se cerró. Inicia sesión de nuevo.',
   LOGOUT_OFFLINE: 'Saliste de este dispositivo. No pudimos confirmar el cierre en el servidor.',
-  MODULE_DENIED: 'Tu cuenta no tiene permiso para esa sección. Pide acceso al módulo a un administrador de la empresa.',
   PASSWORD_CHANGED: 'Contraseña actualizada. Cerramos tus sesiones abiertas: inicia sesión con la nueva contraseña.',
 } as const;
 

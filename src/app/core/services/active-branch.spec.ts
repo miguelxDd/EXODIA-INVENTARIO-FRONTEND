@@ -21,7 +21,7 @@ describe('Active branch', () => {
   let requests: HttpTestingController;
 
   const info = (sucursalId?: number) => ({ exito: true, datos: {
-    usuarioId: '15', empresaId: 7, modulos: ['inventario'], alcance: scope,
+    usuarioId: '15', empresaId: 7, acciones: ['inventario.stock.consultar'], alcance: scope,
     expiraEn: new Date(Date.now() + 60000).toISOString(), ...(sucursalId ? { sucursalId } : {}),
   } });
   const tick = () => new Promise(resolve => setTimeout(resolve));

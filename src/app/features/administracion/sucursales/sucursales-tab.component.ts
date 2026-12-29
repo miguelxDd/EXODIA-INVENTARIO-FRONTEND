@@ -51,7 +51,7 @@ export class SucursalesTabComponent {
   readonly ui = UI;
   readonly common = ADMINISTRACION_UI.COMMON;
   readonly canManage = computed(() => this.session.canAny('configuracion.sucursal.gestionar', 'configuracion.sucursal.supervisar'));
-  readonly canSeeWarehouses = this.session.can('inventario');
+  readonly canSeeWarehouses = this.session.can('inventario.bodega.consultar');
   readonly companyName = computed(() => this.session.companyName() || UI.COMPANY_FALLBACK);
   readonly branches = signal<Sucursal[]>([]);
   readonly loading = signal(true);

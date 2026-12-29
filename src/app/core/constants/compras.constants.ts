@@ -32,7 +32,7 @@ export const COMPRAS_UI = {
     INACTIVE_BRANCH: (name: string) => `${name} (inactiva)`,
     UNKNOWN_BRANCH: 'Sucursal no disponible',
     BRANCHES_ERROR: 'No se pudieron cargar las sucursales de la empresa.',
-    FORBIDDEN_HINT: 'Necesitas el módulo de compras en la empresa activa. Aprobar exige además ser administrador de la empresa.',
+    FORBIDDEN_HINT: 'Te falta el permiso de Compras para esta operación. Pide un rol que lo incluya a un administrador de la empresa.',
     SESSION_HINT: 'Tu sesión terminó o no corresponde a esta empresa. Vuelve a iniciar sesión e inténtalo de nuevo.',
   },
   LIST: {

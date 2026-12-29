@@ -282,7 +282,7 @@ export class LotesPageComponent implements OnInit {
   readonly page = signal(0);
   readonly total = signal(0);
   readonly filtered = signal(false);
-  readonly canReadCatalog = inject(SessionService).can('catalogo');
+  readonly canReadCatalog = inject(SessionService).can('catalogo.producto.consultar');
   readonly stateOptions = Object.entries(ALMACENES_UI.LOTES.STATE_LABELS).map(([value, label]) => ({ value, label }));
   readonly filterForm = new FormGroup({
     texto: new FormControl('', { nonNullable: true }),

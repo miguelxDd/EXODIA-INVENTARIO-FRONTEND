@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import type { AccionCodigo } from '@core/constants/acciones.generated';
 import { AjusteService } from './ajuste.service';
 import { ConteoFisicoService } from './conteo-fisico.service';
 import { OrdenCompraService } from './orden-compra.service';
@@ -17,7 +18,7 @@ export interface DocumentRef {
 }
 
 interface DocumentSource {
-  readonly module: 'inventario' | 'ventas' | 'compras';
+  readonly action: AccionCodigo;
   load(id: number): Observable<DocumentRef>;
 }
 
@@ -37,17 +38,17 @@ export class DocumentReferenceService extends RefCache<DocumentKey, DocumentRef>
   private readonly ordenes = inject(OrdenCompraService);
 
   private readonly sources: Readonly<Record<string, DocumentSource>> = {
-    RECEPCION: this.operation('recepciones', id => this.recepciones.obtenerPorId(id).pipe(map(d => d.numeroRecepcion))),
-    TRANSFERENCIA: this.operation('transferencias', id => this.transferencias.obtenerPorId(id).pipe(map(d => d.numeroTransferencia))),
-    PICKING: this.operation('picking', id => this.pickings.obtenerPorId(id).pipe(map(d => d.numeroOrden))),
-    AJUSTE: this.operation('ajustes', id => this.ajustes.obtenerPorId(id).pipe(map(d => d.numeroAjuste))),
-    CONTEO_FISICO: this.operation('conteos', id => this.conteos.obtenerPorId(id).pipe(map(d => d.numeroConteo))),
+    RECEPCION: this.operation('recepciones', 'inventario.recepcion.consultar', id => this.recepciones.obtenerPorId(id).pipe(map(d => d.numeroRecepcion))),
+    TRANSFERENCIA: this.operation('transferencias', 'inventario.transferencia.consultar', id => this.transferencias.obtenerPorId(id).pipe(map(d => d.numeroTransferencia))),
+    PICKING: this.operation('picking', 'inventario.picking.consultar', id => this.pickings.obtenerPorId(id).pipe(map(d => d.numeroOrden))),
+    AJUSTE: this.operation('ajustes', 'inventario.ajuste.consultar', id => this.ajustes.obtenerPorId(id).pipe(map(d => d.numeroAjuste))),
+    CONTEO_FISICO: this.operation('conteos', 'inventario.conteo.consultar', id => this.conteos.obtenerPorId(id).pipe(map(d => d.numeroConteo))),
     VENTA: {
-      module: 'ventas',
+      action: 'ventas.venta.consultar',
       load: id => this.ventas.obtener(id).pipe(map(d => ({ number: d.numero, commands: ['/ventas', 'ventas', id] }))),
     },
     ORDEN_COMPRA: {
-      module: 'compras',
+      action: 'compras.orden.consultar',
       load: id => this.ordenes.obtener(id).pipe(map(d => ({ number: d.numero, commands: ['/compras', 'ordenes', id] }))),
     },
   };
@@ -59,7 +60,7 @@ export class DocumentReferenceService extends RefCache<DocumentKey, DocumentRef>
 
   protected override canFetch(key: DocumentKey): boolean {
     const source = this.sources[key.split(':')[0]];
-    return !!source && this.access.can(source.module);
+    return !!source && this.access.can(source.action);
   }
 
   protected fetch(key: DocumentKey): Observable<DocumentRef> {
@@ -67,9 +68,9 @@ export class DocumentReferenceService extends RefCache<DocumentKey, DocumentRef>
     return this.sources[type].load(Number(id));
   }
 
-  private operation(section: string, number: (id: number) => Observable<string>): DocumentSource {
+  private operation(section: string, action: AccionCodigo, number: (id: number) => Observable<string>): DocumentSource {
     return {
-      module: 'inventario',
+      action,
       load: id => number(id).pipe(map(n => ({ number: n, commands: ['/operaciones', section], queryParams: { id } }))),
     };
   }

@@ -19,7 +19,7 @@ export class Gs1ScanResolver implements ScanResolver {
   private readonly session = inject(SessionService);
   private readonly reader = inject(ReaderPreferencesService);
 
-  isAvailable(): boolean { return this.session.can('inventario') || this.catalog.isAvailable(); }
+  isAvailable(): boolean { return this.session.can('inventario.stock.consultar') || this.catalog.isAvailable(); }
 
   resolve(code: string): Observable<ScanDestination | null> {
     const reading = this.reader.parse(code);
@@ -27,7 +27,7 @@ export class Gs1ScanResolver implements ScanResolver {
     const data = gs1Data(reading);
     const article = reading.gtin ?? reading.contentGtin;
     // Inventario knows the container of an SSCC and whether the lot of a GTIN already exists.
-    if ((reading.sscc || article) && this.session.can('inventario')) {
+    if ((reading.sscc || article) && this.session.can('inventario.stock.consultar')) {
       return this.inventory.read(reading.readable).pipe(map(found => {
         const destination = INVENTORY_DESTINATIONS[found.tipo]?.(found);
         return destination ? withData(destination, data) : null;

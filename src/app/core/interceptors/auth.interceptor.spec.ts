@@ -27,8 +27,8 @@ describe('authInterceptor', () => {
 
   function startSession(): void {
     (TestBed.inject(SessionService) as unknown as { current: { set(value: unknown): void } }).current.set({
-      token, username: 'ana', companyId: 7, companyName: 'Demo', admin: false,
-      modules: ['inventario'], expiresAt: Date.now() + 60_000,
+      token, username: 'ana', companyId: 7, companyName: 'Demo',
+      actions: ['inventario.stock.consultar'], expiresAt: Date.now() + 60_000,
     });
   }
 

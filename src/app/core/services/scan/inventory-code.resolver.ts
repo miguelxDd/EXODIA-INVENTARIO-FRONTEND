@@ -49,7 +49,7 @@ export class InventoryCodeResolver implements ScanResolver {
   private readonly lookup = inject(InventoryScanService);
   private readonly session = inject(SessionService);
 
-  isAvailable(): boolean { return this.session.can('inventario'); }
+  isAvailable(): boolean { return this.session.can('inventario.stock.consultar'); }
 
   resolve(code: string): Observable<ScanDestination | null> {
     return this.lookup.read(code).pipe(map(reading => INVENTORY_DESTINATIONS[reading.tipo]?.(reading) ?? null));

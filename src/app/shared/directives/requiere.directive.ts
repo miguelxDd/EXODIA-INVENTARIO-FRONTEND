@@ -3,11 +3,11 @@ import {
   afterRenderEffect, computed, effect, inject, input, untracked,
 } from '@angular/core';
 import { Tooltip } from 'primeng/tooltip';
-import { ACCIONES } from '@core/constants/acciones.generated';
+import { ACCIONES, type AccionCodigo } from '@core/constants/acciones.generated';
 import { HTTP_ERROR_MESSAGES } from '@core/constants/ui.constants';
-import { type Permiso, SessionService } from '@core/services/session.service';
+import { SessionService } from '@core/services/session.service';
 
-type Required = Permiso | readonly Permiso[];
+type Required = AccionCodigo | readonly AccionCodigo[];
 
 const BLOCKED_CLASS = 'requiere-bloqueado';
 
@@ -58,10 +58,7 @@ export class RequiereDeshabilitarDirective {
   private readonly reason = computed(() => {
     const required = [this.appRequiereDeshabilitar()].flat();
     if (this.session.canAny(...required)) return this.requiereBloqueo();
-    const action = required[0];
-    return action in ACCIONES
-      ? HTTP_ERROR_MESSAGES.PERMISSION(ACCIONES[action as keyof typeof ACCIONES].nombre, this.session.companyName())
-      : HTTP_ERROR_MESSAGES.NOT_ALLOWED(this.session.companyName());
+    return HTTP_ERROR_MESSAGES.PERMISSION(ACCIONES[required[0]].nombre, this.session.companyName());
   });
 
   private readonly block = (event: Event) => {

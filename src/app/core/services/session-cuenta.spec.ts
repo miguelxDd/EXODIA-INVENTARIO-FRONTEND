@@ -38,7 +38,7 @@ describe('SessionService with two-step verification', () => {
   async function answerSession(extra: object = {}): Promise<void> {
     await settle();
     requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: {
-      usuarioId: '15', empresaId: 7, administrador: false, modulos: ['inventario'],
+      usuarioId: '15', empresaId: 7, acciones: ['inventario.stock.consultar'],
       expiraEn: new Date(Date.now() + 60_000).toISOString(), ...extra,
     } });
   }
@@ -88,14 +88,14 @@ describe('SessionService with two-step verification', () => {
   async function loginRestricted(): Promise<void> {
     const result = auth.login('ana', 'clave');
     requests.expectOne(API.ACCESS + '/login').flush({ exito: true, datos: { token } });
-    await answerSession({ modulos: [], restriccion: 'MFA_PENDIENTE', mfa: { exigido: true, graciaHasta: null } });
+    await answerSession({ acciones: [], restriccion: 'MFA_PENDIENTE', mfa: { exigido: true, graciaHasta: null } });
     expect(await result).toBeTrue();
   }
 
   it('should accept a session restricted to two-step verification', async () => {
     await loginRestricted();
     expect(auth.restricted()).toBeTrue();
-    expect(auth.can('inventario')).toBeFalse();
+    expect(auth.can('inventario.stock.consultar')).toBeFalse();
   });
 
   it('should restrict the session when an API answers ACC-110', async () => {

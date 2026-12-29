@@ -52,7 +52,7 @@
         </td>
         <td class="roles-cell">
           <span class="chips">
-            @if (u.administrador) { <p-tag [value]="ui.ADMIN" severity="info" /> }
+            @if (u.administrator) { <p-tag [value]="ui.ADMIN" severity="info" /> }
             @for (role of u.roles.slice(0, 3); track role.id) {
               <p-tag [value]="role.nombre" severity="secondary" />
             } @empty {
@@ -123,49 +123,21 @@
         <input id="user-password" pInputText type="password" formControlName="clave" [maxlength]="passwordRules.MAX" autocomplete="new-password" />
       </app-form-field>
     </div>
-    <div class="form-check">
-      <p-checkbox inputId="user-admin" formControlName="administrador" [binary]="true" />
-      <label for="user-admin">{{ ui.CREATE.ADMIN }}</label>
-    </div>
     @if (canPickRoles()) {
       <app-role-picker inputId="create-roles" [control]="createForm.controls.roles" [options]="roleChoices()"
         [label]="picker.LABEL" [hint]="picker.HELP" [failed]="rolesFailed()" (retry)="loadRoles()" />
       @if (!rolesFailed()) {
-        <app-access-preview headingId="create-access" [roles]="companyRoles()" [chosen]="createRoles()" [modules]="createModules()"
-          [admin]="createAdmin()" [scopeLines]="createReach().lines" [restricted]="createReach().restricted" />
+        <app-access-preview headingId="create-access" [roles]="companyRoles()" [chosen]="createRoles()"
+          [scopeLines]="createReach().lines" [restricted]="createReach().restricted" />
       }
     } @else {
-      <ng-container [ngTemplateOutlet]="modules" />
+      <p-message severity="info" [text]="picker.NOT_ALLOWED" />
     }
-    <ng-template #modules>
-      <ng-container [formGroup]="createForm">
-        <fieldset class="form-fieldset">
-          <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
-          <div class="form-grid">
-            @for (m of moduleOptions(); track m.value) {
-              <div class="form-check">
-                <p-checkbox [inputId]="'create-' + m.value" formControlName="modulos" [value]="m.value" />
-                <label [for]="'create-' + m.value">{{ m.label }} <span class="field-hint">{{ m.description }}</span></label>
-              </div>
-            }
-          </div>
-          @if (createForm.controls.modulos.hasError('altaNeedsConfig')) {
-            <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
-          }
-        </fieldset>
-      </ng-container>
-    </ng-template>
     <fieldset class="form-fieldset">
       <legend>{{ scopeUi.SECTION }}</legend>
       <app-scope-editor idPrefix="create-scope" [creating]="true" [form]="createScope()" [structure]="structure()"
         [failed]="structureFailed()" (retry)="loadStructure()" />
     </fieldset>
-    @if (canPickRoles()) {
-      <details class="advanced" [open]="rolesFailed() || createForm.controls.modulos.hasError('altaNeedsConfig')">
-        <summary>{{ picker.ADVANCED }}</summary>
-        <ng-container [ngTemplateOutlet]="modules" />
-      </details>
-    }
     <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CREATE.SUBMIT }}</button>
   </form>
   <ng-template #footer>
@@ -206,11 +178,6 @@
           <app-role-picker inputId="invite-roles" [control]="inviteRoles" [options]="roleChoices()"
             [label]="picker.LABEL" [hint]="picker.HELP_INVITE" [failed]="rolesFailed()" (retry)="loadRoles()" />
           @if (!rolesFailed()) {
-            <details class="advanced">
-              <summary>{{ picker.ADVANCED }}</summary>
-              <app-role-picker inputId="invite-module-roles" [control]="inviteModuleRoles" [options]="moduleRoleChoices()"
-                [label]="picker.MODULE_ROLES" />
-            </details>
             <app-access-preview headingId="invite-access" [roles]="companyRoles()" [chosen]="inviteChosen()"
               [scopeLines]="inviteReach().lines" [restricted]="inviteReach().restricted" />
           }

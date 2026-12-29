@@ -1,8 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, restrictedGuard } from '@core/guards/auth.guard';
-import { moduleGuard } from '@core/guards/module.guard';
 import { permissionGuard } from '@core/guards/permission.guard';
-import { CATALOGO_PANTALLAS } from '@core/constants/navigation.constants';
+import { CATALOGO_PANTALLAS, sectionActions } from '@core/constants/navigation.constants';
 
 export const routes: Routes = [
   {
@@ -55,17 +54,18 @@ export const routes: Routes = [
       },
       {
         path: 'inventario',
-        canMatch: [moduleGuard('inventario')],
+        // The lot detail is reached from documents, so it has no menu option of its own.
+        canMatch: [permissionGuard(...sectionActions('inventario'), 'inventario.lote.consultar')],
         loadChildren: () => import('./features/inventario/inventario.routes'),
       },
       {
         path: 'operaciones',
-        canMatch: [moduleGuard('inventario')],
+        canMatch: [permissionGuard(...sectionActions('operaciones'))],
         loadChildren: () => import('./features/operaciones/operaciones.routes'),
       },
       {
         path: 'catalogos',
-        canMatch: [moduleGuard('inventario')],
+        canMatch: [permissionGuard(...sectionActions('catalogos'))],
         loadChildren: () => import('./features/catalogos/catalogos.routes'),
       },
       {
@@ -90,12 +90,12 @@ export const routes: Routes = [
       },
       {
         path: 'importacion',
-        canMatch: [moduleGuard('importacion')],
+        canMatch: [permissionGuard(...sectionActions('herramientas'))],
         loadChildren: () => import('./features/importacion/importacion.routes'),
       },
       {
         path: 'reportes',
-        canMatch: [moduleGuard('reportes')],
+        canMatch: [permissionGuard(...sectionActions('reportes'))],
         loadChildren: () => import('./features/reportes/reportes.routes'),
       },
       {

@@ -26,7 +26,7 @@ export function extractGenerationCode(text: string): string | null {
 export class PurchaseOrderCodeResolver implements ScanResolver {
   private readonly session = inject(SessionService);
 
-  isAvailable(): boolean { return this.session.can('compras'); }
+  isAvailable(): boolean { return this.session.can('compras.orden.consultar'); }
 
   resolve(code: string): Observable<ScanDestination | null> {
     const number = code.trim().toUpperCase();

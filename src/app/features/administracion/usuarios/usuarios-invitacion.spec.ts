@@ -21,17 +21,16 @@ describe('UsuariosPageComponent invitations', () => {
   });
 
   function create(users: UsuarioResponse[] = []) {
-    service = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['list', 'grantableModules', 'invite', 'create']);
+    service = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['list', 'invite', 'create']);
     service.list.and.returnValue(of(users));
-    service.grantableModules.and.returnValue(of([]));
     service.invite.and.returnValue(of({ empresaId: 7, codigo: 'secreto', expiraEn: '2026-12-27T10:00:00Z' }));
-    service.create.and.returnValue(of({ usuarioId: 3, empresaId: 7, usuario: 'beto', activo: true, administrador: false, modulos: [], roles: [] }));
+    service.create.and.returnValue(of({ usuarioId: 3, empresaId: 7, usuario: 'beto', activo: true, roles: [] }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: RolService, useValue: { list: () => of(roles), catalog: () => of([]), one: (id: number) => of({ id, permisos: [] }) } },
         { provide: UsuarioService, useValue: service },
-        { provide: SessionService, useValue: { username: () => 'admin', actions: () => new Set<string>(), canAny: () => true, can: () => permitted, isAdmin: () => true, companyName: () => 'Demo' } },
+        { provide: SessionService, useValue: { username: () => 'admin', actions: () => new Set<string>(), canAny: () => true, can: () => permitted, companyName: () => 'Demo' } },
       ],
     });
     const fixture = TestBed.createComponent(UsuariosPageComponent);
@@ -71,27 +70,35 @@ describe('UsuariosPageComponent invitations', () => {
     expect(service.invite).not.toHaveBeenCalled();
   });
 
-  it('should invite with company roles and the module ones from the advanced option', () => {
+  it('should offer the company roles and the templates, never the transition ones', () => {
     roles = [
       role(4, 'PROPIO', 'Caja'), role(2, 'PLANTILLA', 'Vendedor'), role(19, 'HEREDADO', 'heredado_ventas'),
-      role(20, 'HEREDADO', 'heredado_ventas_admin', { asignable: false }),
     ];
     const component = create();
     expect(component.roleChoices().map(o => o.value)).toEqual([4, 2]);
-    expect(component.moduleRoleChoices().map(o => o.value)).toEqual([19]);
     component.inviteRoles.setValue([4]);
-    component.inviteModuleRoles.setValue([19]);
     component.invite();
-    expect(service.invite).toHaveBeenCalledOnceWith('ana', '', undefined, [4, 19]);
+    expect(service.invite).toHaveBeenCalledOnceWith('ana', '', undefined, [4]);
   });
 
-  it('should show the module permissions as an advanced option of the roles', async () => {
+  it('should ask only for roles when creating a user', async () => {
     roles = [role(2, 'PLANTILLA', 'Vendedor')];
     const component = create();
     component.openCreate();
     await component.render();
-    expect(document.querySelector('details.advanced summary')?.textContent).toContain('Opciones avanzadas');
+    expect(document.querySelector('details.advanced')).toBeNull();
     expect(document.body.textContent).toContain('Aún no elegiste ningún rol');
+    component.createForm.patchValue({ usuario: 'beto', clave: 'una clave de prueba larga' });
+    component.create();
+    expect(Object.keys(service.create.calls.mostRecent().args[0])).toEqual(['usuario', 'clave']);
+  });
+
+  it('should say that the account will have no access when roles cannot be assigned', async () => {
+    permitted = false;
+    const component = create();
+    component.openCreate();
+    await component.render();
+    expect(document.body.textContent).toContain('la cuenta se creará sin acceso');
   });
 
   it('should create a user with the chosen roles and without the field when there are none', () => {
@@ -115,7 +122,7 @@ describe('UsuariosPageComponent invitations', () => {
   });
 
   it('should name every icon button of a user row', async () => {
-    const component = create([{ usuarioId: 2, empresaId: 7, usuario: 'ana', activo: true, administrador: false, modulos: [], roles: [] }]);
+    const component = create([{ usuarioId: 2, empresaId: 7, usuario: 'ana', activo: true, roles: [] }]);
     await component.render();
     const names = Array.from(document.querySelectorAll('.row-actions button'), b => b.getAttribute('aria-label'));
     expect(names).toEqual(['Ver actividad: ana', 'Detalle y roles: ana', 'Alcance: ana', 'Desactivar: ana', 'Sesiones y contraseña: ana', 'Cerrar sesiones: ana']);

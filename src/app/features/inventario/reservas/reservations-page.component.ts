@@ -137,7 +137,7 @@ export class ReservationsPageComponent {
 
   readonly ui = RESERVATIONS_UI;
   readonly pageSize = PAGE_SIZE;
-  readonly canReadCatalog = inject(SessionService).can('catalogo');
+  readonly canReadCatalog = inject(SessionService).can('catalogo.producto.consultar');
   readonly stateOptions = Object.entries(RESERVATIONS_UI.STATE_LABELS).map(([value, label]) => ({ value, label }));
 
   readonly data = signal<ReservationPage>({ contenido: [], totalElementos: 0 });

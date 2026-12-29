@@ -26,7 +26,7 @@ export class BodegaLabelComponent {
   protected readonly ui = REFERENCE_UI;
   protected readonly empty = INVENTARIO_UI.COMMON.EMPTY_VALUE;
   protected readonly state = computed<RefState<BodegaResponse>>(() => {
-    if (!this.session.can('inventario')) return { status: 'unavailable' };
+    if (!this.session.can('inventario.bodega.consultar')) return { status: 'unavailable' };
     const bodega = this.warehouses.bodegaById().get(this.id()!);
     if (bodega) return { status: 'ready', value: bodega };
     if (this.warehouses.bodegasFailed()) return { status: 'failed' };
@@ -39,7 +39,7 @@ export class BodegaLabelComponent {
 
   constructor() {
     effect(() => {
-      if (this.id() != null) untracked(() => this.session.can('inventario') && this.warehouses.loadBodegas());
+      if (this.id() != null) untracked(() => this.session.can('inventario.bodega.consultar') && this.warehouses.loadBodegas());
     });
   }
 

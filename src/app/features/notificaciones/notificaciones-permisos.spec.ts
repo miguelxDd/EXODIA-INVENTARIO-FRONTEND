@@ -1,34 +1,30 @@
 import { TestBed } from '@angular/core/testing';
 import { Route, Router, UrlSegment } from '@angular/router';
 import { APP_NAVIGATION_ITEMS } from '@core/constants';
-import { ACCIONES, type AccionCodigo } from '@core/constants/acciones.generated';
 import { SessionService } from '@core/services';
 import routes from './notificaciones.routes';
 
 describe('Permissions of Notificaciones', () => {
-  const session = (modules: string[], admin: boolean) => {
-    const can = (permission: string) => {
-      const rule = ACCIONES[permission as AccionCodigo];
-      if (rule) return (!rule.administrador || admin) && rule.modulos.some(module => modules.includes(module));
-      return permission === 'administracion' ? admin : modules.includes(permission);
-    };
+  const session = (actions: string[]) => {
+    const canAny = (...required: string[]) => required.some(action => actions.includes(action));
     return {
-      can,
-      canOpen: (item: { module: string; adminOnly?: boolean; requires?: string | readonly string[] }) =>
-        item.requires ? [item.requires].flat().some(can) : can(item.module) && (!item.adminOnly || admin),
+      canAny,
+      canOpen: (item: { requires: string | readonly string[] }) => canAny(...[item.requires].flat()),
       companyName: () => 'Empresa',
       deniedNotice: { set: () => undefined },
       accountOnly: () => false,
     };
   };
-  const menu = (modules: string[], admin: boolean) => {
-    const current = session(modules, admin);
+  const READS = ['plantilla', 'regla', 'remitente', 'envio'].map(r => `notificaciones.${r}.consultar`);
+  const FAILED = 'notificaciones.evento_fallido.gestionar';
+  const menu = (actions: string[]) => {
+    const current = session(actions);
     return APP_NAVIGATION_ITEMS.filter(item => item.id.startsWith('notifications-') && current.canOpen(item)).map(item => item.id);
   };
-  const opens = (path: string, modules: string[], admin: boolean) => {
+  const opens = (path: string, actions: string[]) => {
     TestBed.resetTestingModule().configureTestingModule({
       providers: [
-        { provide: SessionService, useValue: session(modules, admin) },
+        { provide: SessionService, useValue: session(actions) },
         { provide: Router, useValue: { createUrlTree: () => 'denied' } },
       ],
     });
@@ -37,23 +33,23 @@ describe('Permissions of Notificaciones', () => {
       () => (guard as (r: Route, s: UrlSegment[]) => unknown)(route, [])) === true);
   };
 
-  it('should show the menu by module and failed events only to administrators', () => {
-    expect(menu([], true)).toEqual([]);
-    expect(menu(['notificaciones'], false)).toEqual([
+  it('should show each option with its action', () => {
+    expect(menu([])).toEqual([]);
+    expect(menu(READS)).toEqual([
       'notifications-templates', 'notifications-rules', 'notifications-sender', 'notifications-sends',
     ]);
-    expect(menu(['notificaciones'], true)).toContain('notifications-failed');
+    expect(menu([FAILED])).toEqual(['notifications-failed']);
   });
 
   it('should keep the inbox and the preferences open to any session', () => {
-    expect(opens('', [], false)).toBeTrue();
-    expect(opens('preferencias', [], false)).toBeTrue();
+    expect(opens('', [])).toBeTrue();
+    expect(opens('preferencias', [])).toBeTrue();
   });
 
   it('should guard the administration screens', () => {
-    expect(opens('envios', [], true)).toBeFalse();
-    expect(opens('envios', ['notificaciones'], false)).toBeTrue();
-    expect(opens('eventos-fallidos', ['notificaciones'], false)).toBeFalse();
-    expect(opens('eventos-fallidos', ['notificaciones'], true)).toBeTrue();
+    expect(opens('envios', [])).toBeFalse();
+    expect(opens('envios', READS)).toBeTrue();
+    expect(opens('eventos-fallidos', READS)).toBeFalse();
+    expect(opens('eventos-fallidos', [FAILED])).toBeTrue();
   });
 });

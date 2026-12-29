@@ -42,7 +42,7 @@ import { expiringPage } from './expiring-stock';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { injectSeesCosts } from '@core/utils/inject-sees-costs';
-import type { Permiso } from '@core/services/session.service';
+import type { AccionCodigo } from '@core/constants/acciones.generated';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -267,7 +267,7 @@ export class StockPageComponent implements OnInit {
     const move: MenuItem = row.estadoCodigo === 'EN_STANDBY'
       ? { label: MOVEMENT_UI.FROM_STANDBY, icon: 'pi pi-play', command: () => this.moving.set({ row }) }
       : { label: MOVEMENT_UI.MOVE, icon: 'pi pi-arrow-right-arrow-left', command: () => this.moving.set({ row }) };
-    const can = (accion: Permiso) => this.session.can(accion);
+    const can = (accion: AccionCodigo) => this.session.can(accion);
     this.rowActions.set([
       ...(can('inventario.movimiento.ejecutar') ? [{ ...move, disabled: !!blocked, title: blocked }] : []),
       ...(row.estadoCodigo === 'DISPONIBLE' && can('inventario.movimiento.ejecutar')

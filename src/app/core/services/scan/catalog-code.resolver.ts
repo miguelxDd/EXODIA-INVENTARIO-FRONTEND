@@ -18,7 +18,7 @@ export class CatalogCodeResolver implements ScanResolver {
   }
 
   destination(product: Pick<ProductoResponse, 'id' | 'sku'>): ScanDestination {
-    return this.session.can('inventario')
+    return this.session.can('inventario.stock.consultar')
       ? { commands: ['/inventario', 'stock'], queryParams: { productoId: product.id }, label: SCAN_UI.DESTINATIONS.PRODUCT_STOCK }
       : { commands: ['/catalogo', 'productos'], queryParams: { texto: product.sku }, label: SCAN_UI.DESTINATIONS.PRODUCT_CARD };
   }

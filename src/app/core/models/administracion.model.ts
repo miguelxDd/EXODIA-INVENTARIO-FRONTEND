@@ -110,8 +110,6 @@ export interface UsuarioResponse {
   empresaId: number;
   usuario: string;
   activo: boolean;
-  administrador: boolean;
-  modulos: string[];
   alcance?: Alcance;
   nombre?: string | null;
   correo?: string | null;
@@ -124,6 +122,7 @@ export interface UsuarioResponse {
 
 export interface RolAsignado {
   id: number;
+  codigo: string;
   nombre: string;
   tipo: TipoRol;
 }
@@ -131,11 +130,9 @@ export interface RolAsignado {
 export interface CrearUsuarioRequest {
   usuario: string;
   clave: string;
-  administrador: boolean;
-  modulos: string[];
   /** Omitted: every branch. */
   alcance?: Alcance;
-  /** Added to what `modulos` and `administrador` grant. */
+  /** Omitted: the account can do nothing in the company. */
   roles?: number[];
 }
 

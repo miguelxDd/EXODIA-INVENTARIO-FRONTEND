@@ -24,7 +24,7 @@ describe('HistorialPanelComponent', () => {
     service.history.and.returnValue(of(page([item({ usuarioId: 4 }), item({}), item({ usuarioId: 99 })])));
     service.list.and.returnValue(of([branch(), second()]));
     users = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['list']);
-    users.list.and.returnValue(of([{ usuarioId: 4, empresaId: 1, usuario: 'ana', activo: true, administrador: true, modulos: [] }]));
+    users.list.and.returnValue(of([{ usuarioId: 4, empresaId: 1, usuario: 'ana', activo: true }]));
     TestBed.configureTestingModule({
       providers: [
         { provide: EstructuraEmpresaService, useValue: service },

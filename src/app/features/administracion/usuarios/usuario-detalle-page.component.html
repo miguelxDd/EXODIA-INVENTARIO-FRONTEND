@@ -16,7 +16,7 @@
         <h1>{{ person.usuario }}</h1>
         <div class="tags">
           <p-tag [value]="person.activo ? userUi.ACTIVE : userUi.SUSPENDED" [severity]="person.activo ? 'success' : 'warn'" />
-          @if (person.administrador) { <p-tag [value]="userUi.ADMIN" severity="info" /> }
+          @if (administrator()) { <p-tag [value]="userUi.ADMIN" severity="info" /> }
           @if (self()) { <p-tag [value]="userUi.SELF" severity="secondary" /> }
         </div>
       </div>

@@ -27,9 +27,9 @@ export const CATALOGO_UI = {
     MAX_LENGTH: 'Supera la longitud máxima permitida.',
     INVALID_FORMAT: 'El formato no es válido.',
     INVALID_EMAIL: 'Escribe un correo válido.',
-    READ_ONLY_NOTE: 'Tu rol puede consultar el catálogo, pero solo un administrador de la empresa puede crear o modificar fichas.',
+    READ_ONLY_NOTE: 'Tu rol puede consultar el catálogo, pero no crear ni modificar fichas.',
     CONFLICT_HINT: 'La ficha cambió o la clave de envío ya se usó con otros datos. Cierra el formulario, recarga la lista y vuelve a intentarlo.',
-    FORBIDDEN_HINT: 'Necesitas ser administrador de la empresa con el módulo de catálogo, o la empresa de la sesión no coincide.',
+    FORBIDDEN_HINT: 'Tu cuenta no tiene permiso para esta operación o la empresa de la sesión no coincide.',
   },
   IMAGE: {
     COLUMN: 'Imagen',
@@ -397,7 +397,7 @@ export const CATALOGO_UI = {
     STALE_PREVIEW: (error: string) =>
       `${error} La vista previa quedó desactualizada: pulsa «Volver a revisar» antes de continuar.`,
     FORBIDDEN_TITLE: 'No tienes permiso para cambiar la unidad base',
-    FORBIDDEN_BODY: 'Se necesita un administrador de la empresa con alcance a todas las bodegas y el módulo de Catálogo.',
+    FORBIDDEN_BODY: 'Se necesita permiso para cambiar la unidad base y alcance sobre todas las bodegas.',
     LOAD_ERROR: 'No se pudo cargar el producto. Revisa tu conexión e inténtalo de nuevo.',
     KIT_PRODUCT: 'Un kit no cambia de unidad base. Cambia la de sus componentes.',
     CURRENT_UNIT: 'Unidad actual',

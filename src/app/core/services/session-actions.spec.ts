@@ -28,47 +28,24 @@ describe('SessionService permissions by action', () => {
     requests.verify();
   });
 
-  function start(modules: string[], actions: string[] = [], admin = false): void {
+  function start(actions: string[]): void {
     (session as unknown as { current: { set(value: unknown): void } }).current.set({
-      token, username: 'ana', companyId: 7, companyName: 'Demo', admin, modules, actions,
+      token, username: 'ana', companyId: 7, companyName: 'Demo', actions,
       permissionsVersion: 3, expiresAt: Date.now() + 60_000, branchId: null, scope: null,
     });
   }
 
-  it('grants an action held by the session without its module', () => {
-    start([], ['accesos.usuario.consultar']);
+  it('grants only the actions the session lists', () => {
+    start(['accesos.usuario.consultar']);
     expect(session.can('accesos.usuario.consultar')).toBeTrue();
     expect(session.can('accesos.usuario.crear')).toBeFalse();
-    expect(session.can('administracion')).toBeTrue();
   });
 
-  it('falls back to the module rule for an action the session does not list', () => {
-    start(['ventas']);
-    expect(session.can('ventas.venta.consultar')).toBeTrue();
-    expect(session.can('compras.orden.consultar')).toBeFalse();
-  });
-
-  it('asks for the administrator where the legacy rule did', () => {
-    start(['configuracion']);
-    expect(session.can('configuracion.historial.consultar')).toBeFalse();
-    expect(session.can('accesos.auditoria.consultar')).toBeFalse();
-    start(['configuracion'], [], true);
-    expect(session.can('configuracion.historial.consultar')).toBeTrue();
-    expect(session.can('accesos.auditoria.consultar')).toBeTrue();
-    start([], [], true);
-    expect(session.can('configuracion.historial.consultar')).toBeFalse();
-  });
-
-  it('counts a service with any action as an open module', () => {
-    start([], ['compras.orden.consultar']);
-    expect(session.can('compras')).toBeTrue();
-    expect(session.can('ventas')).toBeFalse();
-  });
-
-  it('lets the required actions of a menu option replace its module and admin flag', () => {
-    start([], ['accesos.usuario.consultar']);
-    expect(session.canOpen({ module: 'administracion', adminOnly: true, requires: 'accesos.usuario.consultar' })).toBeTrue();
-    expect(session.canOpen({ module: 'administracion', requires: ['accesos.auditoria.consultar'] })).toBeFalse();
+  it('opens a menu option with any of its actions', () => {
+    start(['accesos.usuario.consultar']);
+    expect(session.canOpen({ requires: 'accesos.usuario.consultar' })).toBeTrue();
+    expect(session.canOpen({ requires: ['accesos.auditoria.consultar', 'accesos.usuario.consultar'] })).toBeTrue();
+    expect(session.canOpen({ requires: ['accesos.auditoria.consultar'] })).toBeFalse();
   });
 
   describe('when an API reports another version', () => {
@@ -86,22 +63,22 @@ describe('SessionService permissions by action', () => {
       await Promise.resolve();
     }
 
-    function reread(modules: string[], version: number): void {
+    function reread(actions: string[], version: number): void {
       requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: {
-        usuarioId: '15', empresaId: 7, modulos: modules, acciones: [], permisosVersion: version,
+        usuarioId: '15', empresaId: 7, acciones: actions, permisosVersion: version,
         expiraEn: new Date(Date.now() + 60_000).toISOString(),
       } });
     }
 
     it('reads the session once for several responses and announces the change', async () => {
-      start(['inventario']);
+      start(['inventario.stock.consultar']);
       answer('4');
       answer('4', 403);
       await elapse();
-      reread(['ventas'], 4);
+      reread(['ventas.venta.consultar'], 4);
       await Promise.resolve();
-      expect(session.can('ventas')).toBeTrue();
-      expect(session.can('inventario')).toBeFalse();
+      expect(session.can('ventas.venta.consultar')).toBeTrue();
+      expect(session.can('inventario.stock.consultar')).toBeFalse();
       expect(session.permissionsRevision()).toBe(1);
       answer('4');
       await elapse();
@@ -109,17 +86,17 @@ describe('SessionService permissions by action', () => {
     });
 
     it('stays quiet when the version is the known one', async () => {
-      start(['inventario']);
+      start(['inventario.stock.consultar']);
       answer('3');
       await elapse();
       requests.expectNone(API.ACCESS + '/sesion');
     });
 
     it('does not announce a new version that leaves the permissions as they were', async () => {
-      start(['inventario']);
+      start(['inventario.stock.consultar']);
       answer('5');
       await elapse();
-      reread(['inventario'], 5);
+      reread(['inventario.stock.consultar'], 5);
       await Promise.resolve();
       expect(session.permissionsRevision()).toBe(0);
     });
