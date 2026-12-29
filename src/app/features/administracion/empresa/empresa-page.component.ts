@@ -6,16 +6,17 @@ import { ToastModule } from 'primeng/toast';
 import { ADMINISTRACION_UI } from '@core/constants';
 import { SessionService } from '@core/services';
 import { HistorialPanelComponent } from '../historial/historial-panel.component';
+import { RegionalTabComponent } from '../regional/regional-tab.component';
 import { SucursalesTabComponent } from '../sucursales/sucursales-tab.component';
 import { IdentidadTabComponent } from './identidad-tab.component';
 
-type CompanyTab = 'identidad' | 'sucursales' | 'historial';
+type CompanyTab = 'identidad' | 'sucursales' | 'regional' | 'historial';
 
 @Component({
   selector: 'app-empresa-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [TabsModule, ToastModule, HistorialPanelComponent, IdentidadTabComponent, SucursalesTabComponent],
+  imports: [TabsModule, ToastModule, HistorialPanelComponent, IdentidadTabComponent, RegionalTabComponent, SucursalesTabComponent],
   template: `
     <p-toast />
     <div class="page-header">
@@ -27,14 +28,15 @@ type CompanyTab = 'identidad' | 'sucursales' | 'historial';
 
     <p-tabs [value]="tab()" (valueChange)="select($event)">
       <p-tablist>
-        @for (item of tabs; track item.value) { <p-tab [value]="item.value">{{ item.label }}</p-tab> }
+        @for (item of tabs(); track item.value) { <p-tab [value]="item.value">{{ item.label }}</p-tab> }
       </p-tablist>
       <p-tabpanels>
-        @for (item of tabs; track item.value) {
+        @for (item of tabs(); track item.value) {
           <p-tabpanel [value]="item.value">
             @switch (item.value) {
               @case ('identidad') { @if (identityOpened()) { <app-identidad-tab /> } }
               @case ('sucursales') { @if (tab() === 'sucursales') { <app-sucursales-tab /> } }
+              @case ('regional') { @if (tab() === 'regional') { <app-regional-tab /> } }
               @case ('historial') { @if (tab() === 'historial') { <app-historial-panel /> } }
             }
           </p-tabpanel>
@@ -47,7 +49,7 @@ export class EmpresaPageComponent {
   private readonly session = inject(SessionService);
 
   readonly ui = ADMINISTRACION_UI.COMPANY;
-  readonly tabs = this.allowedTabs();
+  readonly tabs = computed(() => this.allowedTabs());
   readonly tab = signal<CompanyTab>(this.initialTab());
   private readonly visited = signal(false);
   // Stays rendered once opened, so switching tabs keeps unsaved changes.
@@ -64,12 +66,14 @@ export class EmpresaPageComponent {
     return [
       ...(configures ? [{ value: 'identidad' as const, label: labels.IDENTITY }] : []),
       { value: 'sucursales' as const, label: labels.BRANCHES },
-      ...(configures && this.session.isAdmin() ? [{ value: 'historial' as const, label: labels.HISTORY }] : []),
+      { value: 'regional' as const, label: labels.REGIONAL },
+      ...(this.session.can('configuracion.historial.consultar') ? [{ value: 'historial' as const, label: labels.HISTORY }] : []),
     ];
   }
 
   private initialTab(): CompanyTab {
     const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('pestana');
-    return this.tabs.find(item => item.value === asked)?.value ?? this.tabs[0].value;
+    const tabs = this.tabs();
+    return tabs.find(item => item.value === asked)?.value ?? tabs[0].value;
   }
 }

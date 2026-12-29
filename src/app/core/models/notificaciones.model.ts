@@ -120,7 +120,7 @@ export interface RemitenteCambio {
 }
 
 export type EstadoEnvio =
-  | 'PENDIENTE' | 'ENVIANDO' | 'ENVIADO' | 'FALLIDO' | 'REBOTADO' | 'SIN_DESTINATARIOS' | 'INCIERTO' | 'CERRADO';
+  | 'PENDIENTE' | 'ENVIANDO' | 'ENVIADO' | 'FALLIDO' | 'REBOTADO' | 'SIN_DESTINATARIOS' | 'INCIERTO' | 'CERRADO' | 'CANCELADO';
 
 export interface Envio {
   id: number;

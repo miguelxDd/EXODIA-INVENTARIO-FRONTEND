@@ -45,5 +45,12 @@ export default [
     data: { navId: 'admin-audit' },
     loadComponent: () => import('./auditoria/auditoria-page.component').then(m => m.AuditoriaPageComponent),
   },
+  {
+    path: 'plataforma/empresas',
+    title: 'Empresas de la plataforma | Exodia',
+    canMatch: [moduleGuard('configuracion'), moduleGuard('alta_empresas')],
+    data: { navId: 'admin-platform' },
+    loadComponent: () => import('./plataforma/plataforma-empresas-page.component').then(m => m.PlataformaEmpresasPageComponent),
+  },
   { path: '', redirectTo: 'empresa', pathMatch: 'full' as const },
 ] satisfies Routes;

@@ -11,6 +11,7 @@ export const ENVIO_ESTADO_LABELS: Record<EstadoEnvio, string> = {
   SIN_DESTINATARIOS: 'Sin destinatarios',
   INCIERTO: 'Incierto',
   CERRADO: 'Cerrado',
+  CANCELADO: 'Cancelado',
 };
 
 export const ENVIO_ESTADO_SEVERITY: Record<EstadoEnvio, 'success' | 'info' | 'warn' | 'danger' | 'secondary'> = {
@@ -22,6 +23,7 @@ export const ENVIO_ESTADO_SEVERITY: Record<EstadoEnvio, 'success' | 'info' | 'wa
   SIN_DESTINATARIOS: 'warn',
   INCIERTO: 'warn',
   CERRADO: 'secondary',
+  CANCELADO: 'secondary',
 };
 
 export const CANAL_LABELS: Record<string, string> = { bandeja: 'Bandeja', correo: 'Correo' };

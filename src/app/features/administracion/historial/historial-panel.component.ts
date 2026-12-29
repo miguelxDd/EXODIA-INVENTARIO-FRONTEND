@@ -22,6 +22,7 @@ import { changeViews } from './historial-utils';
 
 const PAGE_SIZE = 20;
 const UI = ADMINISTRACION_UI.HISTORY;
+const SINGLE: readonly EntidadHistorial[] = ['MARCA', 'APARIENCIA', 'REGIONAL'];
 
 export interface HistorialTarget {
   entidad: EntidadHistorial;
@@ -106,7 +107,8 @@ export class HistorialPanelComponent implements OnInit {
         key: `${item.ocurridoEn}-${item.entidad}-${index}`,
         date: item.ocurridoEn,
         who,
-        what: `${UI.ENTITIES[item.entidad]}: ${item.entidadNombre}`,
+        // Brand, appearance and regional settings are one per company: their name adds nothing.
+        what: SINGLE.includes(item.entidad) ? UI.ENTITIES[item.entidad] : `${UI.ENTITIES[item.entidad]}: ${item.entidadNombre}`,
         action: UI.ACTIONS[item.accion] ?? item.accion,
         severity: item.accion === 'DESACTIVACION' ? 'danger' as const : item.accion === 'CAMBIO' ? 'info' as const : 'success' as const,
         changes: changeViews(item, context),

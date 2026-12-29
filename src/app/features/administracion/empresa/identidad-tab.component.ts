@@ -50,6 +50,9 @@ const nonNull = { nonNullable: true } as const;
     } @else {
       <form class="form form-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
+        @if (conflict()) {
+          <p-button class="reload" type="button" [label]="ui.RELOAD" icon="pi pi-refresh" severity="secondary" (onClick)="reload()" />
+        }
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.IDENTITY">
           <div class="form-grid">
             <app-form-field [label]="labels.codigo" for="emp-codigo" [control]="form.controls.codigo" [hint]="ui.CODE_HELP">
@@ -124,6 +127,7 @@ export class IdentidadTabComponent implements OnInit {
   readonly saving = signal(false);
   readonly loadError = signal('');
   readonly saveError = signal('');
+  readonly conflict = signal(false);
   readonly submitted = signal(false);
 
   readonly form: CompanyForm = new FormGroup({
@@ -170,6 +174,13 @@ export class IdentidadTabComponent implements OnInit {
     if (company) this.apply(company);
     this.submitted.set(false);
     this.saveError.set('');
+    this.conflict.set(false);
+  }
+
+  reload(): void {
+    this.conflict.set(false);
+    this.saveError.set('');
+    this.load();
   }
 
   save(): void {
@@ -195,9 +206,11 @@ export class IdentidadTabComponent implements OnInit {
       correo: blank(value.correo),
       prefijoGs1: value.prefijoGs1.trim(),
       digitoExtensionSscc: value.digitoExtensionSscc,
+      version: company.version,
     };
     this.saving.set(true);
     this.saveError.set('');
+    this.conflict.set(false);
     this.service.update(company.id, request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: updated => {
         this.apply(updated);
@@ -207,6 +220,7 @@ export class IdentidadTabComponent implements OnInit {
       },
       error: error => {
         this.saveError.set(adminErrorMessage(error, this.ui.SAVE_ERROR));
+        this.conflict.set(error?.status === 409);
         this.saving.set(false);
       },
     });

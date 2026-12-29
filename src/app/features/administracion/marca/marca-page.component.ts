@@ -175,6 +175,7 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
       correoSoporte: blank(value.correoSoporte),
       piePaginaDocumentos: blank(value.piePaginaDocumentos),
       terminosCondiciones: blank(value.terminosCondiciones),
+      version: this.brand()?.version,
     };
     this.saving.set(true);
     this.saveError.set('');

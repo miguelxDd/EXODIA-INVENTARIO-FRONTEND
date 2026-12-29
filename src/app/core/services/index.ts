@@ -27,6 +27,8 @@ export { ProductoService } from './producto.service';
 export { CambioUnidadService } from './cambio-unidad.service';
 export { TerceroService } from './tercero.service';
 export { EmpresaService } from './empresa.service';
+export { PlataformaService } from './plataforma.service';
+export { RegionalService } from './regional.service';
 export { BrandingService } from './branding.service';
 export { UsuarioService } from './usuario.service';
 export { AuditoriaAccesoService } from './auditoria-acceso.service';

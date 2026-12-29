@@ -49,6 +49,8 @@ export const API = {
   SUCURSALES: '/api/v1/configuracion/sucursales',
   PUNTOS_VENTA: '/api/v1/configuracion/puntos-venta',
   CONFIG_HISTORIAL: '/api/v1/configuracion/historial',
+  CONFIG_REGIONAL: '/api/v1/configuracion/regional',
+  PLATAFORMA_EMPRESAS: '/api/v1/configuracion/plataforma/empresas',
 
   PRODUCTOS: '/api/v1/productos',
   CAMBIOS_UNIDAD: '/api/v1/cambios-unidad',

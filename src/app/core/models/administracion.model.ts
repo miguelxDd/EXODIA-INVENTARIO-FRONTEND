@@ -14,6 +14,7 @@ export interface EmpresaResponse {
   prefijoGs1?: string | null;
   digitoExtensionSscc?: number | null;
   activo: boolean;
+  version?: number;
 }
 
 export interface EmpresaRequest {
@@ -29,6 +30,8 @@ export interface EmpresaRequest {
   // Absent keeps the value; empty or null removes it.
   prefijoGs1?: string;
   digitoExtensionSscc?: number | null;
+  // The server answers 409 when the company changed since this version.
+  version?: number;
 }
 
 export interface MarcaResponse {
@@ -47,6 +50,7 @@ export interface MarcaResponse {
   logoUrl: string | null;
   logoReducidoUrl: string | null;
   logosPendientes: LogoPendiente[];
+  version?: number;
 }
 
 export type LogoRejectionReason =
@@ -76,6 +80,7 @@ export interface MarcaRequest {
   correoSoporte: string | null;
   piePaginaDocumentos: string | null;
   terminosCondiciones: string | null;
+  version?: number;
 }
 
 export interface PerfilDocumentoResponse {
@@ -236,7 +241,7 @@ export interface CambioEstadoRequest {
   motivo?: string;
 }
 
-export type EntidadHistorial = 'SUCURSAL' | 'PUNTO_VENTA';
+export type EntidadHistorial = 'EMPRESA' | 'MARCA' | 'APARIENCIA' | 'REGIONAL' | 'SUCURSAL' | 'PUNTO_VENTA';
 export type AccionHistorial = 'CREACION' | 'CAMBIO' | 'DESACTIVACION' | 'REACTIVACION';
 
 export interface CambioCampo {
@@ -265,4 +270,29 @@ export interface HistorialFiltros {
   hasta?: string;
   pagina: number;
   tamanio: number;
+}
+
+export interface ConfiguracionRegional {
+  moneda: string;
+  zonaHoraria: string;
+  idioma: string;
+  formato: string;
+  version: number;
+}
+
+export interface OpcionesRegionales {
+  monedas: string[];
+  zonasHorarias: string[];
+  idiomas: string[];
+  formatos: string[];
+}
+
+export interface EmpresaPlataforma {
+  id: number;
+  codigo: string;
+  razonSocial: string;
+  nombreComercial?: string;
+  activa: boolean;
+  plataforma: boolean;
+  version: number;
 }

@@ -1,6 +1,6 @@
 import type { AccionCodigo } from './acciones.generated';
 
-export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones';
+export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas';
 
 export interface AppNavigationItem {
   readonly id: string;
@@ -575,6 +575,16 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'administracion',
         requires: 'accesos.auditoria.consultar',
         keywords: ['auditoria', 'actividad', 'sesion', 'acceso', 'bloqueo', 'intentos'],
+      },
+      {
+        id: 'admin-platform',
+        label: 'Plataforma',
+        description: 'Todas las empresas y la reactivación de las dadas de baja.',
+        path: '/administracion/plataforma/empresas',
+        icon: 'pi pi-building',
+        featureKey: 'admin.platform',
+        module: 'alta_empresas',
+        keywords: ['plataforma', 'empresas', 'reactivar', 'baja'],
       },
     ],
   },
