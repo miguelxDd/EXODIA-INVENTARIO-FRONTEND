@@ -29,7 +29,7 @@ import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-p
 import { optionBody } from '@core/utils/unidad-opcion';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
-import { UiError, fromIsoDate, isInactiveBranch, roundQuantity, serverDetail, toIsoDate, withHint } from './orden-utils';
+import { UiError, fromIsoDate, isInactiveBranch, isInactiveWarehouse, roundQuantity, serverDetail, toIsoDate, withHint } from './orden-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -475,6 +475,8 @@ export class OrdenFormPageComponent {
       focusFieldAfterRender(this.injector, 'oc-bodega');
     } else if (this.errors.show(err) && err.status === 400) {
       this.saveError.set(err.userMessage ?? this.ui.SAVE_ERROR);
+    } else if (isInactiveWarehouse(err)) {
+      this.saveError.set(withHint(detail, this.ui.INACTIVE_WAREHOUSE_HINT));
     } else if (isInactiveBranch(err)) {
       this.saveError.set(withHint(detail, this.ui.INACTIVE_BRANCH_HINT));
     } else if (err.status === 503) {

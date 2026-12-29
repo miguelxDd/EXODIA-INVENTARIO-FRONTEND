@@ -6,6 +6,7 @@ export const ORDEN_ESTADO_LABELS: Record<EstadoOrdenCompra, string> = {
   PARCIAL: 'Recibida parcial',
   RECIBIDA: 'Recibida',
   CANCELADA: 'Cancelada',
+  CERRADA: 'Cerrada',
 };
 
 export const ORDEN_ESTADO_SEVERITY: Record<EstadoOrdenCompra, 'secondary' | 'info' | 'warn' | 'success' | 'danger'> = {
@@ -14,6 +15,7 @@ export const ORDEN_ESTADO_SEVERITY: Record<EstadoOrdenCompra, 'secondary' | 'inf
   PARCIAL: 'warn',
   RECIBIDA: 'success',
   CANCELADA: 'danger',
+  CERRADA: 'secondary',
 };
 
 export const COMPRAS_UI = {
@@ -82,6 +84,7 @@ export const COMPRAS_UI = {
     WAREHOUSES_ERROR: 'No se pudieron cargar las bodegas. Puedes guardar sin destino, reintentar o revisar tu acceso a Inventario.',
     BRANCHES_HINT: 'La orden conservará su sucursal; si es nueva, será de la casa matriz.',
     INACTIVE_BRANCH_HINT: 'Elige otra sucursal o pide que la reactiven en Administración. No se guardó la orden.',
+    INACTIVE_WAREHOUSE_HINT: 'Elige otra bodega. No se guardó la orden.',
     UNAVAILABLE_HINT: 'No se guardó la orden: lo que escribiste sigue aquí. Espera unos minutos y vuelve a intentarlo.',
     ISSUE_DATE: 'Fecha de emisión',
     EXPECTED_DATE: 'Entrega esperada',
@@ -163,6 +166,15 @@ export const COMPRAS_UI = {
     ACTION_ERROR: 'No se pudo completar la acción.',
     INACTIVE_BRANCH_HINT: 'La orden no cambió. Edítala para pasarla a otra sucursal o pide que la reactiven en Administración.',
     UNAVAILABLE_HINT: 'La orden no cambió. Espera unos minutos y vuelve a intentarlo.',
+    CLOSE_ORDER: 'Cerrar orden',
+    CLOSE_TITLE: (number: string) => `Cerrar ${number}`,
+    CLOSE_CONFIRM: 'Lo pendiente ya no se podrá recibir y la orden no se reabre. Lo recibido se conserva.',
+    CLOSE_REASON: 'Motivo del cierre',
+    CLOSE_BLOCKED: 'Hay recepciones sin confirmar',
+    CLOSED: 'Orden cerrada.',
+    CLOSE_ERROR: 'No se pudo cerrar la orden.',
+    CLOSED_ON: 'Cerrada el',
+    INACTIVE_WAREHOUSE_HINT: 'La orden no cambió. Edítala para elegir otra bodega o pide que la reactiven.',
     ACTION_CONFLICT: 'La orden cambió de estado mientras la veías (por ejemplo, otra persona la aprobó, canceló o recibió). Se recargó el detalle: revisa el estado y repite la acción si aún aplica.',
   },
   RECEIPT: {

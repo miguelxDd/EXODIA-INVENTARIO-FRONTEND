@@ -40,6 +40,10 @@ export class OrdenCompraService extends BaseApiService {
     return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/cancelar`, {});
   }
 
+  cerrar(id: number, version: number, motivo: string): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/cerrar?version=${version}`, { motivo });
+  }
+
   pendientes(id: number): Observable<RecepcionOrden[]> {
     return this.get<RecepcionOrden[]>(`${API.ORDENES_COMPRA}/${id}/recepciones-pendientes`);
   }

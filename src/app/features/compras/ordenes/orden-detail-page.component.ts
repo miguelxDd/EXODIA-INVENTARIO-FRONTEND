@@ -1,5 +1,5 @@
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,9 +19,10 @@ import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/rece
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from './iso-date.pipe';
+import { OrdenCerrarDialogComponent } from './orden-cerrar-dialog.component';
 import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
-import { UiError, isInactiveBranch, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
+import { UiError, isInactiveBranch, isInactiveWarehouse, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 
 const OWN_APPROVAL_CODE = 'COM-APR-001';
@@ -30,9 +31,9 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenDestinoComponent, TerceroLabelComponent,
+  imports: [OrdenCerrarDialogComponent, OrdenDestinoComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
-    ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, IsoDatePipe, OrdenEstadoTagComponent,
+    ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective,
   ],
   template: `
@@ -81,6 +82,10 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
             <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
               (onClick)="receiptVisible.set(true)" />
           }
+          @if (canClose()) {
+            <p-button [label]="ui.CLOSE_ORDER" icon="pi pi-lock" severity="secondary" (onClick)="closeVisible.set(true)"
+              appRequiereDeshabilitar="compras.orden.cerrar" [requiereBloqueo]="closeBlock()" />
+          }
           @if (canCancel()) {
             <p-button [label]="ui.CANCEL_ORDER" icon="pi pi-times" severity="danger" [outlined]="true"
               [loading]="acting()" (onClick)="confirmCancel()" appRequiereDeshabilitar="compras.orden.cancelar" />
@@ -97,6 +102,10 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
           <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
           <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
           <div><dt>{{ ui.PENDING_TOTAL }}</dt><dd><strong>{{ pending() }}</strong></dd></div>
+          @if (o.estado === 'CERRADA') {
+            <div><dt>{{ ui.CLOSED_ON }}</dt><dd>{{ o.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+            <div class="wide"><dt>{{ ui.CLOSE_REASON }}</dt><dd>{{ o.motivoCierre || common.NO_VALUE }}</dd></div>
+          }
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ o.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
 
@@ -140,6 +149,10 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
         </section>
       </div>
 
+      @if (closeVisible()) {
+        <app-orden-cerrar-dialog [order]="o" [(visible)]="closeVisible" (closed)="onClosed($event)" />
+      }
+
       @if (receiptVisible()) {
         <app-recepcion-form-dialog [(visible)]="receiptVisible" [orderId]="orderId" (created)="onReceived($event)" />
       }
@@ -181,6 +194,7 @@ export class OrdenDetailPageComponent {
   readonly actionError = signal<string | null>(null);
 
   readonly receiptVisible = signal(false);
+  readonly closeVisible = signal(false);
   readonly pendingReceipts = signal(0);
   readonly checking = signal(false);
 
@@ -224,6 +238,11 @@ export class OrdenDetailPageComponent {
     const state = this.order()?.estado;
     return (state === 'BORRADOR' || state === 'APROBADA') && !this.hasReceipts();
   });
+  readonly canClose = computed(() => {
+    const state = this.order()?.estado;
+    return state === 'APROBADA' || state === 'PARCIAL';
+  });
+  readonly closeBlock = computed(() => this.pendingReceipts() ? this.ui.CLOSE_BLOCKED : null);
   readonly cancelBlocked = computed(() => {
     const state = this.order()?.estado;
     return (state === 'PARCIAL' || (state === 'APROBADA' && this.hasReceipts()));
@@ -288,6 +307,17 @@ export class OrdenDetailPageComponent {
     this.refresh();
   }
 
+  onClosed(order: OrdenCompra | null): void {
+    this.actionError.set(null);
+    if (!order) {
+      this.actionError.set(this.ui.ACTION_CONFLICT);
+      this.refresh();
+      return;
+    }
+    this.order.set(order);
+    this.toast.add({ severity: 'success', summary: this.ui.CLOSED });
+  }
+
   checkReceipts(): void {
     this.checking.set(true);
     this.actionError.set(null);
@@ -331,7 +361,9 @@ export class OrdenDetailPageComponent {
       },
       error: (err: UiError) => {
         this.acting.set(false);
-        if (isInactiveBranch(err)) {
+        if (isInactiveWarehouse(err)) {
+          this.actionError.set(withHint(serverDetail(err), this.ui.INACTIVE_WAREHOUSE_HINT));
+        } else if (isInactiveBranch(err)) {
           this.actionError.set(withHint(serverDetail(err), this.ui.INACTIVE_BRANCH_HINT));
         } else if (err.status === 503) {
           this.actionError.set(withHint(serverDetail(err), this.ui.UNAVAILABLE_HINT));

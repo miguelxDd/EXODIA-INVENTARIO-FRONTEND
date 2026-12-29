@@ -1,6 +1,6 @@
 import type { CatalogoPagina } from './catalogo.model';
 
-export type EstadoOrdenCompra = 'BORRADOR' | 'APROBADA' | 'PARCIAL' | 'RECIBIDA' | 'CANCELADA';
+export type EstadoOrdenCompra = 'BORRADOR' | 'APROBADA' | 'PARCIAL' | 'RECIBIDA' | 'CANCELADA' | 'CERRADA';
 
 export type ComprasPagina<T> = CatalogoPagina<T>;
 
@@ -58,6 +58,8 @@ export interface OrdenCompra extends OrdenCompraResumen {
   modificadoEn: string | null;
   modificadoPor: number | null;
   lineas: LineaOrdenCompra[];
+  motivoCierre?: string | null;
+  cerradaEn?: string | null;
 }
 
 export interface LineaOrdenCompraRequest {

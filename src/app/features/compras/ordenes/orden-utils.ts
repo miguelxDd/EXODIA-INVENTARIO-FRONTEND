@@ -27,6 +27,9 @@ export const serverDetail = (err: UiError): string => {
 export const isInactiveBranch = (err: UiError): boolean =>
   err.status === 409 && readApiError(err).codigo === 'COM-SUC-002';
 
+export const isInactiveWarehouse = (err: UiError): boolean =>
+  err.status === 409 && readApiError(err).codigo === 'COM-BOD-001';
+
 export const withHint = (detail: string, hint: string): string =>
   detail ? `${detail.replace(/\.$/, '')}. ${hint}` : hint;
 

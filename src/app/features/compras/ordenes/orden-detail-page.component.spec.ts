@@ -95,4 +95,35 @@ describe('OrdenDetailPageComponent', () => {
 
     expect(navigate).toHaveBeenCalledOnceWith(['/compras/ordenes'], { replaceUrl: true });
   });
+
+  it('closes only an approved or partly received order, and not with receipts to confirm', () => {
+    const order = { id: 1, estado: 'PARCIAL', version: 2, lineas: [] };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order) } },
+        { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
+      ],
+    });
+    TestBed.overrideComponent(OrdenDetailPageComponent, {
+      set: {
+        template: '', imports: [],
+        providers: [
+          { provide: ConfirmationService, useValue: {} },
+          { provide: MessageService, useValue: { add: () => undefined } },
+          { provide: EquivalenciaCacheService, useValue: { ensure: () => undefined, baseName: () => null } },
+        ],
+      },
+    });
+    const component = TestBed.createComponent(OrdenDetailPageComponent).componentInstance;
+
+    expect(component.canClose()).toBeTrue();
+    expect(component.closeBlock()).toBeNull();
+    component.pendingReceipts.set(1);
+    expect(component.closeBlock()).not.toBeNull();
+    component.onClosed({ ...order, estado: 'CERRADA' } as never);
+    expect(component.canClose()).toBeFalse();
+  });
 });

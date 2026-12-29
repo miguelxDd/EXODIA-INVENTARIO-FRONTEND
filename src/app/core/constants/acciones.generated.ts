@@ -33,6 +33,7 @@ export const ACCIONES = {
   'compras.cambio_unidad.gestionar': { nombre: 'Ajustar las órdenes a un cambio de unidad' },
   'compras.orden.aprobar': { nombre: 'Aprobar órdenes de compra' },
   'compras.orden.cancelar': { nombre: 'Cancelar órdenes de compra' },
+  'compras.orden.cerrar': { nombre: 'Cerrar órdenes con cantidades pendientes' },
   'compras.orden.consultar': { nombre: 'Consultar órdenes de compra' },
   'compras.orden.crear': { nombre: 'Crear órdenes de compra' },
   'compras.orden.editar': { nombre: 'Editar órdenes de compra' },
