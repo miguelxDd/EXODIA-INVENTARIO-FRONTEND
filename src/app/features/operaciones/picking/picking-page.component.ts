@@ -26,6 +26,7 @@ import { DocumentFiltersComponent } from '../document-filters/document-filters.c
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 type TagSeverity = 'success' | 'danger' | 'info' | 'warn' | 'secondary';
 type PickingAction = 'execute' | 'cancel' | 'close';
@@ -50,7 +51,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
 @Component({
   selector: 'app-picking-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, PickingReservationsComponent, BodegaLabelComponent, DocumentRefComponent, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, PickingReservationsComponent, BodegaLabelComponent, DocumentRefComponent, TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule, ProductoLabelComponent, PickingFormDialogComponent, PickingSurtidoDialogComponent, MotivoDialogComponent,
     PickingExecuteDialogComponent, AdjuntarDocumentoDialogComponent],
   providers: [ConfirmationService],
   template: `
@@ -59,7 +60,7 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
+      <p-button *appRequiere="'inventario.picking.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
     </div>
 
     @if (error()) {
@@ -129,19 +130,19 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
             <td><app-usuario-nombre [id]="p.creadoPor" /></td>
             <td class="actions">
               @if (p.canAttach) {
-                <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH" [ariaLabel]="respaldoUi.ATTACH"
+                <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH" [ariaLabel]="respaldoUi.ATTACH"
                   [disabled]="p.actionsDisabled" (onClick)="askAttach(p)" />
               }
               @if (p.canPick) {
-                <p-button icon="pi pi-qrcode" [text]="true" [rounded]="true" [pTooltip]="ui.PICK" [ariaLabel]="ui.PICK"
+                <p-button *appRequiere="'inventario.picking.surtir'" icon="pi pi-qrcode" [text]="true" [rounded]="true" [pTooltip]="ui.PICK" [ariaLabel]="ui.PICK"
                   [disabled]="p.actionsDisabled" (onClick)="openPick(p)" />
-                <p-button icon="pi pi-lock" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.CLOSE_ORDER" [ariaLabel]="ui.CLOSE_ORDER"
+                <p-button *appRequiere="'inventario.picking.ejecutar'" icon="pi pi-lock" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.CLOSE_ORDER" [ariaLabel]="ui.CLOSE_ORDER"
                   [disabled]="p.actionsDisabled" (onClick)="askClose(p)" />
               }
               @if (p.canAct) {
-                <p-button icon="pi pi-play" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.EXECUTE" [ariaLabel]="ui.EXECUTE"
+                <p-button *appRequiere="'inventario.picking.ejecutar'" icon="pi pi-play" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.EXECUTE" [ariaLabel]="ui.EXECUTE"
                   [loading]="p.executeLoading" [disabled]="p.actionsDisabled" (onClick)="askExecute(p)" />
-                <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                <p-button appRequiereDeshabilitar="inventario.picking.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
                   [loading]="p.cancelLoading" [disabled]="p.actionsDisabled" (onClick)="askCancel(p.id)" />
               }
             </td>

@@ -19,6 +19,7 @@ import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { routeText } from '@core/utils/location-path';
 import { replacedLabelText } from '@core/utils/replaced-label';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const UI = LOCATIONS_UI.LIST;
 const PAGE_SIZE = 20;
@@ -26,7 +27,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-location-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, 
     ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, PaginatorModule, ProgressSpinnerModule, SelectModule,
     TagModule, ScanInputDirective,
   ],

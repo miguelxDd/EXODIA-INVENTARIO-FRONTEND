@@ -180,6 +180,7 @@ interface PendingCount {
   `],
 })
 export class ConteoDetailDialogComponent {
+  private readonly session = inject(SessionService);
   readonly authorUi = AUTHOR_UI;
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -209,7 +210,7 @@ export class ConteoDetailDialogComponent {
     { initialValue: new Map<number, string>() });
   readonly message = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
-  readonly editable = computed(() => this.conteo()?.estado === 'EN_PROGRESO');
+  readonly editable = computed(() => this.conteo()?.estado === 'EN_PROGRESO' && this.session.can('inventario.conteo.registrar'));
   readonly title = computed(() => `${UI.COUNT_TITLE} ${this.conteo()?.numeroConteo ?? ''}`.trim());
   readonly stateLabel = computed(() => UI.STATE_LABELS[this.conteo()?.estado ?? ''] ?? this.conteo()?.estado ?? '');
 

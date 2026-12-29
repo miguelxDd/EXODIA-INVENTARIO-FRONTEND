@@ -24,6 +24,7 @@ import { DocumentFiltersComponent } from '../document-filters/document-filters.c
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 type TransferAction = 'confirm' | 'dispatch' | 'cancel';
@@ -54,7 +55,7 @@ const SEVERITY: Record<string, TagSeverity> = {
 @Component({
   selector: 'app-transferencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TransferenciaConfirmDialogComponent, BodegaLabelComponent,
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TransferenciaConfirmDialogComponent, BodegaLabelComponent,
     TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ProductoLabelComponent, TransferenciaFormDialogComponent, TransferenciaReceiveDialogComponent,
     TransferenciaShortageDialogComponent, DocumentRefComponent,
@@ -66,7 +67,7 @@ const SEVERITY: Record<string, TagSeverity> = {
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
+      <p-button *appRequiere="'inventario.transferencia.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
     </div>
 
     @if (error()) {
@@ -136,25 +137,25 @@ const SEVERITY: Record<string, TagSeverity> = {
             <td><app-usuario-nombre [id]="t.creadoPor" /></td>
             <td class="actions">
               @if (t.canConfirm) {
-                <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.CONFIRM" [ariaLabel]="ui.CONFIRM"
+                <p-button appRequiereDeshabilitar="inventario.transferencia.confirmar" icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [requiereAyuda]="ui.CONFIRM" [ariaLabel]="ui.CONFIRM"
                   [loading]="t.confirmLoading" [disabled]="t.actionsDisabled" (onClick)="askConfirm(t)" />
-                <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.EDIT_LINES" [ariaLabel]="ui.EDIT_LINES"
+                <p-button *appRequiere="'inventario.transferencia.crear'" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.EDIT_LINES" [ariaLabel]="ui.EDIT_LINES"
                   [disabled]="t.actionsDisabled" (onClick)="openForm(t)" />
               }
               @if (t.canDispatch) {
-                <p-button icon="pi pi-send" [text]="true" [rounded]="true" severity="info" [pTooltip]="ui.DISPATCH" [ariaLabel]="ui.DISPATCH"
+                <p-button *appRequiere="'inventario.transferencia.despachar'" icon="pi pi-send" [text]="true" [rounded]="true" severity="info" [pTooltip]="ui.DISPATCH" [ariaLabel]="ui.DISPATCH"
                   [loading]="t.dispatchLoading" [disabled]="t.actionsDisabled" (onClick)="askDispatch(t.id)" />
               }
               @if (t.canReceive) {
-                <p-button icon="pi pi-inbox" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.RECEIVE" [ariaLabel]="ui.RECEIVE"
+                <p-button *appRequiere="'inventario.transferencia.recibir'" icon="pi pi-inbox" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.RECEIVE" [ariaLabel]="ui.RECEIVE"
                   [disabled]="t.actionsDisabled" (onClick)="openReceive(t)" />
               }
               @if (t.canCloseShort) {
-                <p-button icon="pi pi-lock" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CLOSE_SHORT" [ariaLabel]="ui.CLOSE_SHORT"
+                <p-button appRequiereDeshabilitar="inventario.transferencia.cerrar_forzado" icon="pi pi-lock" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CLOSE_SHORT" [ariaLabel]="ui.CLOSE_SHORT"
                   [disabled]="t.actionsDisabled" (onClick)="openShortage(t)" />
               }
               @if (t.canCancel) {
-                <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                <p-button appRequiereDeshabilitar="inventario.transferencia.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
                   [loading]="t.cancelLoading" [disabled]="t.actionsDisabled" (onClick)="askCancel(t.id)" />
               }
             </td>

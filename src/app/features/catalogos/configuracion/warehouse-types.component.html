@@ -69,7 +69,7 @@
     <div class="form-actions form-actions--sticky">
       @if (pending()) { <span class="field-hint" role="status">{{ ui.PENDING }}</span> }
       <p-button type="button" [label]="ui.DISCARD" severity="secondary" [text]="true" [disabled]="!pending() || saving()" (onClick)="discard()" />
-      <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!pending()" (onClick)="save()" />
+      <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!pending()" (onClick)="save()" />
     </div>
   </div>
 }

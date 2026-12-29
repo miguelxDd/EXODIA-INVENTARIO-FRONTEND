@@ -6,8 +6,8 @@
     <p>{{ ui.SUBTITLE }}</p>
   </div>
   <div class="header-actions">
-    <p-button type="button" [label]="ui.BY_PRODUCT" icon="pi pi-box" severity="secondary" [outlined]="true" (onClick)="byProduct.set(true)" />
-    <p-button type="button" [label]="ui.REGISTER" icon="pi pi-plus" (onClick)="registering.set({ apartado: null })" />
+    <p-button *appRequiere="'inventario.merma.registrar'" type="button" [label]="ui.BY_PRODUCT" icon="pi pi-box" severity="secondary" [outlined]="true" (onClick)="byProduct.set(true)" />
+    <p-button *appRequiere="'inventario.merma.registrar'" type="button" [label]="ui.REGISTER" icon="pi pi-plus" (onClick)="registering.set({ apartado: null })" />
   </div>
 </div>
 
@@ -57,7 +57,7 @@
               </td>
               <td><app-usuario-nombre [id]="row.merma.creadoPor" /></td>
               <td>
-                <p-button type="button" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                <p-button *appRequiere="'inventario.registro_control.adjuntar'" type="button" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
                   [ariaLabel]="row.attachAria" (onClick)="askAttach(row.merma)" />
               </td>
             </tr>
@@ -104,7 +104,7 @@
               <td>{{ row.reason }}</td>
               <td><app-usuario-nombre [id]="row.item.creadoPor" /></td>
               <td pFrozenColumn alignFrozen="right">
-                <p-button type="button" [label]="ui.PENDING.WRITE_OFF" size="small" [outlined]="true" [ariaLabel]="row.aria"
+                <p-button *appRequiere="'inventario.merma.registrar'" type="button" [label]="ui.PENDING.WRITE_OFF" size="small" [outlined]="true" [ariaLabel]="row.aria"
                   (onClick)="registering.set({ apartado: row.item })" />
               </td>
             </tr>

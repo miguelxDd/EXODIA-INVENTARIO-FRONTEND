@@ -56,12 +56,12 @@
           @if (row.capacity) { <span class="muted">{{ row.capacity }}</span> }
         </div>
         <div class="row-actions">
-          <p-button type="button" icon="pi pi-pencil" [label]="ui.EDIT" [text]="true" size="small" [ariaLabel]="row.aria.edit" (onClick)="edit.emit(row.location)" />
-          <p-button type="button" icon="pi pi-print" [label]="ui.PRINT" [text]="true" size="small" [ariaLabel]="row.aria.print" (onClick)="label.emit(row.location)" />
-          <p-button type="button" icon="pi pi-sync" [label]="ui.REPLACE" [text]="true" size="small" [ariaLabel]="row.aria.replace" (onClick)="replace.emit(row.location)" />
+          <p-button appRequiereDeshabilitar="inventario.ubicacion.gestionar" type="button" icon="pi pi-pencil" [label]="ui.EDIT" [text]="true" size="small" [ariaLabel]="row.aria.edit" (onClick)="edit.emit(row.location)" />
+          <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" icon="pi pi-print" [label]="ui.PRINT" [text]="true" size="small" [ariaLabel]="row.aria.print" (onClick)="label.emit(row.location)" />
+          <p-button appRequiereDeshabilitar="inventario.etiqueta.reemplazar" type="button" icon="pi pi-sync" [label]="ui.REPLACE" [text]="true" size="small" [ariaLabel]="row.aria.replace" (onClick)="replace.emit(row.location)" />
           <a class="p-button p-button-text p-button-sm" routerLink="/inventario/existencias" [queryParams]="{ tipo: 'UBICACION', id: row.location.id }"
             [attr.aria-label]="row.aria.stock"><i class="pi pi-box p-button-icon p-button-icon-left" aria-hidden="true"></i><span class="p-button-label">{{ ui.STOCK }}</span></a>
-          <p-button type="button" icon="pi pi-trash" [label]="ui.DEACTIVATE" [text]="true" size="small" severity="danger" [ariaLabel]="row.aria.deactivate"
+          <p-button appRequiereDeshabilitar="inventario.ubicacion.gestionar" type="button" icon="pi pi-trash" [label]="ui.DEACTIVATE" [text]="true" size="small" severity="danger" [ariaLabel]="row.aria.deactivate"
             (onClick)="deactivate.emit(row.location)" />
         </div>
       </li>

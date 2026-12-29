@@ -40,6 +40,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-box',
         featureKey: 'inventory.stock',
         module: 'inventario',
+        requires: 'inventario.stock.consultar',
         keywords: ['existencias', 'disponible', 'contenedor', 'bodega'],
       },
       {
@@ -50,6 +51,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-map',
         featureKey: 'inventory.locations',
         module: 'inventario',
+        requires: 'inventario.stock.consultar',
         keywords: ['escanear', 'bodega', 'zona', 'pasillo', 'estante', 'nivel', 'ubicacion', 'existencias', 'qr'],
       },
       {
@@ -60,6 +62,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-tags',
         featureKey: 'inventory.lot-stock',
         module: 'inventario',
+        requires: 'inventario.stock.consultar',
         keywords: ['lote', 'vencimiento', 'vencido', 'caducidad', 'trazabilidad'],
       },
       {
@@ -70,6 +73,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-list',
         featureKey: 'inventory.kardex',
         module: 'inventario',
+        requires: 'inventario.kardex.consultar',
         keywords: ['historial', 'movimientos', 'operaciones', 'trazabilidad'],
       },
       {
@@ -80,6 +84,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-lock',
         featureKey: 'inventory.reservations',
         module: 'inventario',
+        requires: 'inventario.reserva.consultar',
         keywords: ['reserva', 'apartado', 'liberar', 'comprometido'],
       },
       {
@@ -90,6 +95,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-check-square',
         featureKey: 'inventory.reconciliation',
         module: 'inventario',
+        requires: 'inventario.conciliacion.consultar',
         keywords: ['conciliación', 'cuadrar', 'diferencia', 'descuadre'],
       },
       {
@@ -100,6 +106,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-chart-line',
         featureKey: 'inventory.min-max',
         module: 'inventario',
+        requires: 'inventario.parametro.consultar',
         keywords: ['mínimo', 'máximo', 'reorden', 'reabastecer', 'faltante', 'bajo mínimo'],
       },
     ],
@@ -118,6 +125,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-download',
         featureKey: 'operations.receiving',
         module: 'inventario',
+        requires: 'inventario.recepcion.consultar',
         keywords: ['ingreso', 'entrada', 'proveedor', 'recepcion'],
       },
       {
@@ -128,6 +136,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-arrows-h',
         featureKey: 'operations.transfers',
         module: 'inventario',
+        requires: 'inventario.transferencia.consultar',
         keywords: ['traslado', 'origen', 'destino', 'transferencia'],
       },
       {
@@ -138,6 +147,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-sliders-h',
         featureKey: 'operations.adjustments',
         module: 'inventario',
+        requires: 'inventario.ajuste.consultar',
         keywords: ['correccion', 'diferencia', 'precio', 'cantidad'],
       },
       {
@@ -148,6 +158,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-shopping-cart',
         featureKey: 'operations.picking',
         module: 'inventario',
+        requires: 'inventario.picking.consultar',
         keywords: ['despacho', 'salida', 'orden', 'alistamiento'],
       },
       {
@@ -158,6 +169,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-trash',
         featureKey: 'operations.shrinkage',
         module: 'inventario',
+        requires: 'inventario.merma.consultar',
         keywords: ['merma', 'daño', 'rotura', 'vencido', 'baja', 'perdida'],
       },
       {
@@ -168,6 +180,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-calculator',
         featureKey: 'operations.cycle-counts',
         module: 'inventario',
+        requires: 'inventario.conteo.consultar',
         keywords: ['inventario fisico', 'conteo', 'auditoria', 'revision'],
       },
     ],
@@ -186,6 +199,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-warehouse',
         featureKey: 'catalogs.warehouses',
         module: 'inventario',
+        requires: ['inventario.bodega.gestionar', 'inventario.stock.consultar'],
         keywords: ['almacen', 'centro', 'bodega', 'ubicacion general'],
       },
       {
@@ -196,6 +210,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-sitemap',
         featureKey: 'catalogs.structure',
         module: 'inventario',
+        requires: ['inventario.estructura.consultar', 'inventario.ubicacion.consultar'],
         keywords: ['ubicacion', 'zona', 'pasillo', 'estante', 'nivel', 'rack', 'etiqueta', 'qr', 'layout'],
       },
       {
@@ -206,6 +221,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-barcode',
         featureKey: 'catalogs.lots',
         module: 'inventario',
+        requires: 'inventario.lote.consultar',
         keywords: ['lote', 'vencimiento', 'caducidad', 'produccion', 'proveedor'],
       },
       {
@@ -216,6 +232,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-list-check',
         featureKey: 'catalogs.adjustment-reasons',
         module: 'inventario',
+        requires: 'inventario.parametro.consultar',
         keywords: ['motivo', 'ajuste', 'merma', 'daño', 'vencido'],
       },
       {
@@ -226,6 +243,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-qrcode',
         featureKey: 'catalogs.codes',
         module: 'inventario',
+        requires: 'inventario.etiqueta.imprimir',
         keywords: ['qr', 'gs1', 'sscc', 'etiqueta', 'enlace'],
       },
       {
@@ -236,6 +254,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-cog',
         featureKey: 'catalogs.settings',
         module: 'inventario',
+        requires: 'inventario.parametro.consultar',
         keywords: ['configuración', 'ajustes', 'fefo', 'fifo', 'vencidos', 'reserva', 'alerta', 'prefijo'],
       },
     ],

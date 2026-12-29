@@ -28,6 +28,7 @@ import { BulkLot, BulkMoveDialogComponent } from '../movimientos/bulk-move-dialo
 import { daysText, lotStateTag } from './lot-view';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const CONTAINER_PAGE_SIZE = 20;
 const MOVEMENT_PAGE_SIZE = 20;
@@ -35,7 +36,7 @@ const MOVEMENT_PAGE_SIZE = 20;
 @Component({
   selector: 'app-lot-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe,
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, DayTimePipe,
     UsuarioNombreComponent,
     DatePipe, DecimalPipe, RouterLink, ButtonModule, MessageModule, PaginatorModule, ProgressSpinnerModule, TableModule,
     TagModule, DocumentRefComponent, FormSectionComponent, LocationPathComponent, ProductoLabelComponent, TerceroLabelComponent,

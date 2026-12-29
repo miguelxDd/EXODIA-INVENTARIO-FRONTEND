@@ -20,6 +20,8 @@ import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuari
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 import { formatAmount } from '@core/utils/format-money';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { injectSeesCosts } from '@core/utils/inject-sees-costs';
 
 type AjusteRow = AjusteResponse & {
   lineCount: number;
@@ -32,14 +34,14 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-ajustes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
+  imports: [RequiereDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, AjusteFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
+      <p-button *appRequiere="'inventario.ajuste.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
     </div>
 
     @if (error()) {
@@ -108,7 +110,7 @@ const PAGE_SIZE = 20;
             <td>{{ a.creadoEn | appDayTime }}</td>
             <td><app-usuario-nombre [id]="a.creadoPor" /></td>
             <td>
-              <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+              <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
                 [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(a)" />
             </td>
           </tr>
@@ -125,8 +127,8 @@ const PAGE_SIZE = 20;
                     <th class="num">{{ ui.LINE_COLUMNS.BEFORE }}</th>
                     <th class="num">{{ ui.LINE_COLUMNS.AFTER }}</th>
                     <th class="num">{{ ui.LINE_COLUMNS.DIFF }}</th>
-                    <th class="num">{{ ui.PREVIOUS_PRICE }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.PRICE }}</th>
+                    @if (seesCosts()) { <th class="num">{{ ui.PREVIOUS_PRICE }}</th> }
+                    @if (seesCosts()) { <th class="num">{{ ui.LINE_COLUMNS.PRICE }}</th> }
                   </tr>
                 </thead>
                 <tbody>
@@ -136,8 +138,8 @@ const PAGE_SIZE = 20;
                       <td class="num">{{ l.cantidadAnterior ?? emptyValue }} {{ unitName(l.unidadId) }}</td>
                       <td class="num">{{ l.cantidadNueva ?? emptyValue }}</td>
                       <td class="num">{{ l.cantidadAjuste ?? emptyValue }}</td>
-                      <td class="num">{{ priceLabel(l.precioAnterior) }}</td>
-                      <td class="num">{{ priceLabel(l.precioNuevo) }}</td>
+                      @if (seesCosts()) { <td class="num">{{ priceLabel(l.precioAnterior) }}</td> }
+                      @if (seesCosts()) { <td class="num">{{ priceLabel(l.precioNuevo) }}</td> }
                     </tr>
                   }
                 </tbody>
@@ -175,6 +177,7 @@ const PAGE_SIZE = 20;
   `]
 })
 export class AjustesPageComponent implements OnInit {
+  readonly seesCosts = injectSeesCosts();
   readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly ajusteService = inject(AjusteService);

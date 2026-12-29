@@ -19,6 +19,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const UI = MERMA_UI.LIMITS;
 const OPTIONAL = ['porcentajeMerma', 'cantidadFijaMerma', 'frecuenciaDias'] as const;
@@ -27,7 +28,7 @@ const OPTIONAL = ['porcentajeMerma', 'cantidadFijaMerma', 'frecuenciaDias'] as c
   selector: 'app-merma-limits',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [
+  imports: [RequiereDeshabilitarDirective, 
     ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TableModule,
     BodegaLabelComponent, FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
   ],

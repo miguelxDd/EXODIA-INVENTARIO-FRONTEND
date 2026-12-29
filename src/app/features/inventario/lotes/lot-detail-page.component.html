@@ -18,11 +18,11 @@
   </div>
   <div class="page-toolbar">
     @if (trace(); as data) {
-      <p-button type="button" [label]="moveUi.MOVE_LOT" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true"
+      <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="moveUi.MOVE_LOT" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true"
         (onClick)="moving.set({ loteId: data.lote.id, numeroLote: data.lote.numeroLote })" />
-      <p-button type="button" [label]="ui.DETAIL.CHANGE_STATE" icon="pi pi-flag" severity="secondary" [outlined]="true"
+      <p-button appRequiereDeshabilitar="inventario.lote.cambiar_estado" type="button" [label]="ui.DETAIL.CHANGE_STATE" icon="pi pi-flag" severity="secondary" [outlined]="true"
         (onClick)="openState(data.lote.estado)" />
-      <p-button type="button" [label]="labelUi.ACTION" icon="pi pi-tag" severity="secondary" [outlined]="true" (onClick)="openLabel(data.lote)" />
+      <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="labelUi.ACTION" icon="pi pi-tag" severity="secondary" [outlined]="true" (onClick)="openLabel(data.lote)" />
     }
     <a pButton class="p-button-text" routerLink="/inventario/lotes">
       <i class="pi pi-arrow-left" aria-hidden="true"></i><span pButtonLabel>{{ ui.DETAIL.BACK }}</span>

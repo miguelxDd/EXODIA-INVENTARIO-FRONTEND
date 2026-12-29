@@ -37,6 +37,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 type BodegaForm = FormGroup<{
   codigo: FormControl<string>;
@@ -100,7 +101,7 @@ const BODEGA_LIMITS = {
   selector: 'app-bodegas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [DestinationLocationComponent, FormFieldComponent, FormSectionComponent, LabelPreviewDialogComponent,
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, DestinationLocationComponent, FormFieldComponent, FormSectionComponent, LabelPreviewDialogComponent,
     ReactiveFormsModule, TableModule, ButtonModule, ConfirmDialogModule, DialogModule,
     InputTextModule, InputNumberModule, SelectModule, CheckboxModule,
     ProgressSpinnerModule, MessageModule, ToastModule, TooltipModule,
@@ -115,7 +116,7 @@ const BODEGA_LIMITS = {
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="abrirDialogo()" />
+      <p-button appRequiereDeshabilitar="inventario.bodega.gestionar" [label]="ui.NEW" icon="pi pi-plus" (onClick)="abrirDialogo()" />
     </div>
 
     <div class="page-toolbar">
@@ -190,7 +191,7 @@ const BODEGA_LIMITS = {
                       (onClick)="openPreview(b)"
                     />
                   }
-                  <p-button
+                  <p-button *appRequiere="'inventario.etiqueta.imprimir'"
                     icon="pi pi-qrcode"
                     [text]="true"
                     [rounded]="true"
@@ -200,24 +201,24 @@ const BODEGA_LIMITS = {
                     tooltipPosition="top"
                     (onClick)="abrirEtiqueta(b)"
                   />
-                  <p-button
+                  <p-button appRequiereDeshabilitar="inventario.bodega.gestionar"
                     icon="pi pi-pencil"
                     [ariaLabel]="b.editLabel"
                     [text]="true"
                     [rounded]="true"
                     severity="secondary"
-                    [pTooltip]="common.EDIT"
-                    tooltipPosition="top"
+                    [requiereAyuda]="common.EDIT"
+                   
                     (onClick)="abrirEdicion(b)"
                   />
-                  <p-button
+                  <p-button appRequiereDeshabilitar="inventario.bodega.gestionar"
                     icon="pi pi-trash"
                     [ariaLabel]="b.deactivateLabel"
                     [text]="true"
                     [rounded]="true"
                     severity="danger"
-                    [pTooltip]="common.DEACTIVATE"
-                    tooltipPosition="top"
+                    [requiereAyuda]="common.DEACTIVATE"
+                   
                     (onClick)="confirmarDesactivar(b)"
                   />
                 </div>

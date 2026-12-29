@@ -11,9 +11,9 @@
       <p-button type="button" [label]="expiring() ? ui.SHOW_ALL : ui.EXPIRING(alertDays())" [icon]="expiring() ? 'pi pi-list' : 'pi pi-clock'"
         [severity]="expiring() ? 'secondary' : 'warn'" [outlined]="true" [attr.aria-pressed]="expiring()" (onClick)="toggleExpiring()" />
     }
-    <p-button type="button" [label]="moveUi.MOVE_TITLE" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true"
+    <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="moveUi.MOVE_TITLE" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true"
       (onClick)="moving.set({ row: null })" />
-    <p-button type="button" [label]="moveUi.BULK_ACTION" icon="pi pi-clone" severity="secondary" [outlined]="true"
+    <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="moveUi.BULK_ACTION" icon="pi pi-clone" severity="secondary" [outlined]="true"
       (onClick)="bulkRows.set(selection())" />
   </div>
 </div>
@@ -77,10 +77,10 @@
 @if (selection().length) {
   <div class="selection-bar" role="region" [attr.aria-label]="moveUi.ACTIONS">
     <strong role="status">{{ moveUi.SELECTED(selection().length) }}</strong>
-    <p-button type="button" [label]="moveUi.MOVE" icon="pi pi-arrow-right-arrow-left" size="small" (onClick)="bulkRows.set(selection())" />
+    <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="moveUi.MOVE" icon="pi pi-arrow-right-arrow-left" size="small" (onClick)="bulkRows.set(selection())" />
     <p-select [options]="symbologies" [formControl]="symbology" optionLabel="label" optionValue="value" size="small"
       [ariaLabel]="moveUi.LABELS_SYMBOLOGY" />
-    <p-button type="button" [label]="moveUi.LABELS" icon="pi pi-download" size="small" severity="secondary" [outlined]="true"
+    <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="moveUi.LABELS" icon="pi pi-download" size="small" severity="secondary" [outlined]="true"
       [loading]="labelling()" (onClick)="downloadLabels()" />
     <p-button type="button" [label]="moveUi.CLEAR_SELECTION" size="small" severity="secondary" [text]="true" (onClick)="selection.set([])" />
   </div>
@@ -118,8 +118,8 @@
       <th class="num">{{ ui.COLUMNS.RESERVED }}</th>
       <th class="num">{{ ui.COLUMNS.AVAILABLE }}</th>
       <th>{{ ui.COLUMNS.UNIT }}</th>
-      <th class="num">{{ ui.COLUMNS.PRICE }}</th>
-      <th class="num">{{ ui.COLUMNS.VALUE }}</th>
+      @if (seesCosts()) { <th class="num">{{ ui.COLUMNS.PRICE }}</th> }
+      @if (seesCosts()) { <th class="num">{{ ui.COLUMNS.VALUE }}</th> }
       <th class="check"><span class="sr-only">{{ moveUi.ACTIONS }}</span></th>
     </tr>
   </ng-template>
@@ -139,8 +139,8 @@
       <td class="num">{{ item.cantidadReservadaLabel }}</td>
       <td class="num">{{ item.cantidadDisponibleLabel }}</td>
       <td>{{ item.unitLabel }}</td>
-      <td class="num">{{ item.priceLabel }}</td>
-      <td class="num">{{ item.valueLabel }}</td>
+      @if (seesCosts()) { <td class="num">{{ item.priceLabel }}</td> }
+      @if (seesCosts()) { <td class="num">{{ item.valueLabel }}</td> }
       <td>
         <p-button type="button" icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" size="small"
           [ariaLabel]="moveUi.ACTIONS_ARIA(item.codigoBarras)" aria-haspopup="menu" (onClick)="openActions($event, actionsMenu, item)" />

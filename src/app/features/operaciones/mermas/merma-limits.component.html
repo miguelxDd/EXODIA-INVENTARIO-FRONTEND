@@ -2,7 +2,7 @@
 
 <div class="head">
   <p class="help">{{ ui.HELP }}</p>
-  <p-button type="button" [label]="ui.NEW" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="open(null)" />
+  <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" [label]="ui.NEW" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="open(null)" />
 </div>
 
 <div aria-live="polite">
@@ -35,8 +35,8 @@
         <td>{{ row.type }}</td>
         <td pFrozenColumn alignFrozen="right">
           <div class="action-buttons">
-            <p-button type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="row.editAria" (onClick)="open(row.limit)" />
-            <p-button type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [ariaLabel]="row.deactivateAria" (onClick)="deactivate(row.limit)" />
+            <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="row.editAria" (onClick)="open(row.limit)" />
+            <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [ariaLabel]="row.deactivateAria" (onClick)="deactivate(row.limit)" />
           </div>
         </td>
       </tr>

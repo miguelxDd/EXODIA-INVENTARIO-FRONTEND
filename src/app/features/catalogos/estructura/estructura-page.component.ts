@@ -29,6 +29,7 @@ import { StructureGeneratorDialogComponent } from './structure-generator-dialog.
 import { StructureNodeDetailComponent } from './structure-node-detail.component';
 import { StructureNodeDialogComponent } from './structure-node-dialog.component';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const UI = ESTRUCTURA_UI;
 
@@ -49,7 +50,7 @@ const positiveId = (value: string | null): number | null => {
   selector: 'app-estructura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, 
     ReactiveFormsModule, FormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TagModule, ToastModule, TreeTableModule, LabelPreviewDialogComponent, StructureBatchLabelsDialogComponent,
     StructureGeneratorDialogComponent, StructureNodeDetailComponent, StructureNodeDialogComponent, RouterLink, TabsModule,
@@ -65,15 +66,15 @@ const positiveId = (value: string | null): number | null => {
         <p>{{ pageUi.SUBTITLE }}</p>
       </div>
       <div class="header-actions">
-        <p-button type="button" [label]="pageUi.LABEL_WAREHOUSE" icon="pi pi-print" severity="secondary" [outlined]="true"
+        <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="pageUi.LABEL_WAREHOUSE" icon="pi pi-print" severity="secondary" [outlined]="true"
           [disabled]="!warehouse()" (onClick)="allLabelsVisible.set(true)" />
         @if (view() === 'estructura') {
-          <p-button type="button" [label]="ui.GENERATE" icon="pi pi-sitemap" severity="secondary" [outlined]="true"
+          <p-button appRequiereDeshabilitar="inventario.estructura.gestionar" type="button" [label]="ui.GENERATE" icon="pi pi-sitemap" severity="secondary" [outlined]="true"
             [disabled]="!bodegaId()" (onClick)="generatorVisible.set(true)" />
-          <p-button type="button" [label]="ui.NEW_ROOT" icon="pi pi-plus" severity="secondary" [outlined]="true"
+          <p-button appRequiereDeshabilitar="inventario.estructura.gestionar" type="button" [label]="ui.NEW_ROOT" icon="pi pi-plus" severity="secondary" [outlined]="true"
             [disabled]="!bodegaId()" (onClick)="openRootDialog()" />
         }
-        <p-button type="button" [label]="pageUi.NEW" icon="pi pi-map-marker" [disabled]="!bodegaId()" (onClick)="openNewLocation(null)" />
+        <p-button appRequiereDeshabilitar="inventario.ubicacion.gestionar" type="button" [label]="pageUi.NEW" icon="pi pi-map-marker" [disabled]="!bodegaId()" (onClick)="openNewLocation(null)" />
       </div>
     </div>
 

@@ -13,6 +13,7 @@ import { formatUnitCost } from '@core/utils/format-money';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { injectSeesCosts } from '@core/utils/inject-sees-costs';
 
 @Component({
   selector: 'app-stock-by-product',
@@ -31,7 +32,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
         <ng-template #header>
           <tr>
             <th>{{ ui.COLUMNS.PRODUCT }}</th><th>{{ ui.COLUMNS.BODEGA }}</th><th class="num">{{ ui.COLUMNS.STOCK }}</th>
-            <th>{{ ui.COLUMNS.UNIT }}</th><th class="num">{{ ui.COLUMNS.AVERAGE_COST }}</th>
+            <th>{{ ui.COLUMNS.UNIT }}</th>@if (seesCosts()) { <th class="num">{{ ui.COLUMNS.AVERAGE_COST }}</th> }
           </tr>
         </ng-template>
         <ng-template #body let-row>
@@ -40,7 +41,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
             <td><app-bodega-label [id]="row.bodegaId" /></td>
             <td class="num">{{ row.stock }}</td>
             <td>{{ row.unit }}</td>
-            <td class="num">{{ row.cost }}</td>
+            @if (seesCosts()) { <td class="num">{{ row.cost }}</td> }
           </tr>
         </ng-template>
         <ng-template #emptymessage>
@@ -55,6 +56,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
   `,
 })
 export class StockByProductComponent {
+  readonly seesCosts = injectSeesCosts();
   private readonly stock = inject(StockService);
 
   readonly bodegaIds = input<readonly number[]>([]);

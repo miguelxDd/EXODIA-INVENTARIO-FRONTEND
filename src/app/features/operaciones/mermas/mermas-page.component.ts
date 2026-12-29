@@ -25,6 +25,7 @@ import { MermaLimitsComponent } from './merma-limits.component';
 import { MermaRegisterDialogComponent } from './merma-register-dialog.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 
 const UI = MERMA_UI;
 const PAGE_SIZE = 20;
@@ -34,7 +35,7 @@ type Tab = 'records' | 'pending' | 'limits';
   selector: 'app-mermas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [DayTimePipe,
+  imports: [RequiereDirective, DayTimePipe,
     UsuarioNombreComponent,
     ReactiveFormsModule, ButtonModule, MessageModule, SelectModule, TableModule, TabsModule, ToastModule, TooltipModule,
     AdjuntarDocumentoDialogComponent,

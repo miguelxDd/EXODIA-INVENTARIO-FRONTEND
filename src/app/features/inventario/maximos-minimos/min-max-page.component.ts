@@ -20,12 +20,13 @@ import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-lab
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { MinMaxFormDialogComponent } from './min-max-form-dialog.component';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 @Component({
   selector: 'app-min-max-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [
+  imports: [RequiereDeshabilitarDirective, 
     ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, MessageModule, SelectModule, TableModule, TagModule,
     ToastModule, BodegaLabelComponent, ProductoLabelComponent, ProductoPickerComponent, MinMaxFormDialogComponent,
   ],
