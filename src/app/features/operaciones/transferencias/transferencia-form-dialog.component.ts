@@ -98,7 +98,7 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                 <div class="form-grid form-grid--3">
                   @if (byContainer()) {
                     <app-form-field [label]="form_.CONTAINER" [for]="'tr-cont-' + i" [error]="errors.of('lineas.' + i + '.contenedorId')" [control]="line.controls.contenedorId">
-                      <app-contenedor-picker [inputId]="'tr-cont-' + i" formControlName="contenedorId" [bodegaId]="originId()" (picked)="onPicked(line, $event)" />
+                      <app-contenedor-picker [inputId]="'tr-cont-' + i" formControlName="contenedorId" [bodegaId]="originId()" purpose="transfer" (picked)="onPicked(line, $event)" />
                     </app-form-field>
                   } @else {
                     <app-form-field [label]="form_.PRODUCT" [for]="'tr-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId" [messages]="stockMessages()">
@@ -244,7 +244,7 @@ export class TransferenciaFormDialogComponent {
   onPicked(line: LineGroup, container: ContenedorStockResponse | null): void {
     line.controls.productoId.setValue(container?.productoId ?? null, { emitEvent: false });
     line.controls.unidadId.setValue(container?.unidadId ?? null, { emitEvent: false });
-    line.controls.cantidadSolicitada.setValue(container?.stockCantidad ?? null);
+    line.controls.cantidadSolicitada.setValue(container?.cantidadDisponible ?? container?.stockCantidad ?? null);
   }
 
   submit(): void {

@@ -75,6 +75,7 @@ const isPending = (line: PickingLineaResponse): boolean => line.cantidadPendient
                 } @else {
                   <app-form-field [label]="ui.PICK_CONTAINER" for="ps-cont" [control]="form.controls.contenedorId">
                     <app-contenedor-picker inputId="ps-cont" formControlName="contenedorId" [bodegaId]="order.bodegaId"
+                      [purpose]="order.tipoReferencia ? 'order' : 'picking'"
                       [productoId]="current.productoId" />
                   </app-form-field>
                 }

@@ -39,7 +39,7 @@ describe('ProductStockService', () => {
     const found = read(service.forSale(3, 'BC · Central'), [1, 2, 3, 4]);
 
     expect(found.get(1)).toEqual({ available: true, text: 'Disponible: 4 Unidad' });
-    expect(found.get(2)).toEqual({ available: false, text: 'Sin existencias en BC · Central' });
+    expect(found.get(2)).toEqual({ available: false, text: 'Sin existencias disponibles en BC · Central' });
     expect(found.get(3)!.text).toBe('Se pueden armar: 6');
     expect(found.get(4)!.available).toBeNull();
   });
