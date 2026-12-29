@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { EMPTY, of, throwError } from 'rxjs';
 import { BodegaResponse, Sucursal, UnidadSeleccion } from '@core/models';
@@ -12,10 +12,12 @@ describe('OrdenFormPageComponent', () => {
   const north = { id: 2, nombre: 'Norte', codigo: 'S002', esCasaMatriz: false, activa: true } as Sucursal;
   let orders: jasmine.SpyObj<OrdenCompraService>;
   let warehouses: jasmine.Spy;
+  let fixture: ComponentFixture<OrdenFormPageComponent>;
 
   function create(branches: Sucursal[] = [head], session: { active?: number; restricted?: number[] } = {}) {
     warehouses = jasmine.createSpy('warehouses').and.returnValue(of([] as BodegaResponse[]));
-    orders = jasmine.createSpyObj<OrdenCompraService>('OrdenCompraService', ['crear']);
+    orders = jasmine.createSpyObj<OrdenCompraService>('OrdenCompraService', ['crear', 'calcular']);
+    orders.calcular.and.returnValue(EMPTY);
     orders.crear.and.returnValue(EMPTY);
     TestBed.configureTestingModule({
       providers: [
@@ -33,7 +35,8 @@ describe('OrdenFormPageComponent', () => {
       ],
     });
     TestBed.overrideComponent(OrdenFormPageComponent, { set: { template: '', imports: [] } });
-    const component = TestBed.createComponent(OrdenFormPageComponent).componentInstance;
+    fixture = TestBed.createComponent(OrdenFormPageComponent);
+    const component = fixture.componentInstance;
     component.form.patchValue({ proveedorId: 1, bodegaDestinoId: 1 });
     component.lines.at(0).patchValue({ productoId: 9, cantidad: 2, precioUnitario: 24 });
     return component;
@@ -48,6 +51,27 @@ describe('OrdenFormPageComponent', () => {
     component.save();
     expect(orders.crear.calls.mostRecent().args[0].lineas)
       .toEqual([{ productoId: 9, presentacionId: 4, cantidad: 2, precioUnitario: 24 }]);
+  });
+
+  it('sends the charges and asks the server how they split', async () => {
+    const settle = async () => { fixture.detectChanges(); await new Promise(done => setTimeout(done, 500)); };
+    const component = create();
+    component.onUnit(component.lines.at(0), box);
+    await settle();
+    expect(orders.calcular).not.toHaveBeenCalled();
+
+    component.addCharge();
+    component.chargeForms.at(0).patchValue({ monto: 5 });
+    component.lines.at(0).controls.descuento.setValue(2);
+    await settle();
+    component.save();
+
+    const request = orders.crear.calls.mostRecent().args[0];
+    expect(request.cargos).toEqual([
+      { tipo: 'FLETE', monto: 5, base: 'VALOR', capitalizable: true, delProveedor: true, gravado: true },
+    ]);
+    expect(request.lineas[0].descuento).toBe(2);
+    expect(orders.calcular).toHaveBeenCalledOnceWith(request);
   });
 
   it('starts on the head office and hides the selector when it is the only branch', () => {

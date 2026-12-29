@@ -49,6 +49,53 @@ export interface LineaOrdenCompra {
   saldo: number;
   // Pending in the base unit: what a reception declares.
   saldoBase?: number;
+  descuento?: number;
+  peso?: number | null;
+  gravado?: boolean | null;
+  neto?: number;
+  descuentoGlobal?: number;
+  cargos?: number;
+  iva?: number;
+  costoTotal?: number;
+  costoUnitario?: number;
+}
+
+export type TipoCargo = 'FLETE' | 'SEGURO' | 'ARANCEL' | 'OTRO' | 'DESCUENTO';
+
+export type BaseProrrateo = 'VALOR' | 'CANTIDAD' | 'PESO';
+
+export interface CargoOrden {
+  tipo: TipoCargo;
+  monto: number;
+  base: BaseProrrateo;
+  capitalizable: boolean;
+  delProveedor: boolean;
+  gravado: boolean;
+  descripcion?: string | null;
+}
+
+export interface TotalesOrden {
+  subtotal: number;
+  descuentos: number;
+  cargosProveedor: number;
+  cargosTerceros: number;
+  total: number;
+  iva: number;
+  totalConIva: number;
+  costoTotal: number;
+}
+
+/** How the server splits an order into the cost of each line. */
+export interface CalculoOrden extends TotalesOrden {
+  lineas: {
+    productoId: number;
+    neto?: number;
+    descuentoGlobal?: number;
+    cargos?: number;
+    iva?: number;
+    costoTotal?: number;
+    costoUnitario?: number;
+  }[];
 }
 
 export interface OrdenCompra extends OrdenCompraResumen {
@@ -60,6 +107,16 @@ export interface OrdenCompra extends OrdenCompraResumen {
   lineas: LineaOrdenCompra[];
   motivoCierre?: string | null;
   cerradaEn?: string | null;
+  preciosIncluyenIva?: boolean;
+  ivaAcreditable?: boolean;
+  cargos?: CargoOrden[];
+  subtotal?: number;
+  descuentos?: number;
+  cargosProveedor?: number;
+  cargosTerceros?: number;
+  iva?: number;
+  totalConIva?: number;
+  costoTotal?: number;
 }
 
 export interface LineaOrdenCompraRequest {
@@ -68,9 +125,14 @@ export interface LineaOrdenCompraRequest {
   presentacionId?: number;
   cantidad: number;
   precioUnitario: number;
+  descuento?: number;
+  peso?: number;
 }
 
 export interface OrdenCompraRequest {
+  preciosIncluyenIva?: boolean;
+  ivaAcreditable?: boolean;
+  cargos?: CargoOrden[];
   proveedorId: number;
   // Omitted: the order keeps its branch, or takes the head office when new.
   sucursalId?: number;

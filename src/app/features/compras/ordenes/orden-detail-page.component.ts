@@ -12,7 +12,7 @@ import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
 import { CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
-import { OrdenCompra, RecepcionResponse } from '@core/models';
+import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse } from '@core/models';
 import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
@@ -22,6 +22,7 @@ import { IsoDatePipe } from './iso-date.pipe';
 import { OrdenCerrarDialogComponent } from './orden-cerrar-dialog.component';
 import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
+import { OrdenRepartoComponent } from './orden-reparto.component';
 import { UiError, isInactiveBranch, isInactiveWarehouse, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 
@@ -31,7 +32,7 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenCerrarDialogComponent, OrdenDestinoComponent, TerceroLabelComponent,
+  imports: [OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective,
@@ -101,6 +102,10 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
           <div><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ o.fechaEmision | isoDate }}</dd></div>
           <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
           <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+          @if (o.iva) {
+            <div><dt>{{ splitUi.VAT }}</dt><dd>{{ o.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            <div><dt>{{ splitUi.TOTAL_WITH_VAT }}</dt><dd><strong>{{ o.totalConIva | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+          }
           <div><dt>{{ ui.PENDING_TOTAL }}</dt><dd><strong>{{ pending() }}</strong></dd></div>
           @if (o.estado === 'CERRADA') {
             <div><dt>{{ ui.CLOSED_ON }}</dt><dd>{{ o.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
@@ -147,6 +152,18 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
             </ng-template>
           </p-table>
         </section>
+
+        @if (split(); as calculo) {
+          <section aria-labelledby="oc-det-split">
+            <h2 id="oc-det-split">{{ splitUi.TITLE }}</h2>
+            <ul class="charge-list">
+              @for (charge of o.cargos; track $index) {
+                <li>{{ chargeText(charge) }} · <strong>{{ charge.monto | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></li>
+              }
+            </ul>
+            <app-orden-reparto [calculo]="calculo" />
+          </section>
+        }
       </div>
 
       @if (closeVisible()) {
@@ -169,6 +186,7 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
     h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
     .num { text-align: right; white-space: nowrap; }
     .base { display: block; }
+    .charge-list { margin: 0 0 0.75rem; padding-left: 1.25rem; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
   `,
 })
@@ -185,6 +203,7 @@ export class OrdenDetailPageComponent {
   readonly ui = COMPRAS_UI.DETAIL;
   readonly receipt = COMPRAS_UI.RECEIPT;
   readonly common = COMPRAS_UI.COMMON;
+  readonly splitUi = COMPRAS_UI.SPLIT;
 
   readonly orderId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly order = signal<OrdenCompra | null>(null);
@@ -215,6 +234,19 @@ export class OrdenDetailPageComponent {
       balanceBase: equivalence(line.saldoBase),
     };
   }));
+  /** Only an order with something besides quantity by price has a split worth showing. */
+  readonly split = computed<CalculoOrden | null>(() => {
+    const o = this.order();
+    const relevant = o && (o.cargos?.length || o.iva || o.lineas.some(l => l.descuento));
+    return relevant ? o as CalculoOrden : null;
+  });
+
+  chargeText(charge: CargoOrden): string {
+    const ui = COMPRAS_UI.CHARGES;
+    return [ui.TYPES[charge.tipo], charge.descripcion, `${ui.BASIS.toLowerCase()} ${ui.BASES[charge.base].toLowerCase()}`,
+      charge.delProveedor ? null : ui.THIRD_PARTY_HINT].filter(Boolean).join(' · ');
+  }
+
   private readonly pendingSummary = computed(() => summarizePending(this.order()?.lineas ?? []));
   readonly pending = computed(() => {
     const summary = this.pendingSummary();

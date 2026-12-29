@@ -1,12 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
@@ -14,10 +15,10 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { COMPRAS_UI, SCAN_UI } from '@core/constants';
 import {
-  BodegaResponse, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, Sucursal, UnidadSeleccion,
+  BodegaResponse, CalculoOrden, OrdenCompra, OrdenCompraRequest, ProductoResponse, ScanFeedback, OpcionUnidad, Sucursal, UnidadSeleccion,
 } from '@core/models';
 import {
   OrdenCompraService, ProductScanScopeFactory, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService,
@@ -28,6 +29,8 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
 import { optionBody } from '@core/utils/unidad-opcion';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
+import { CargoForm, OrdenCargosComponent, newCharge, toCharge } from './orden-cargos.component';
+import { OrdenRepartoComponent } from './orden-reparto.component';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
 import { UiError, fromIsoDate, isInactiveBranch, isInactiveWarehouse, roundQuantity, serverDetail, toIsoDate, withHint } from './orden-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -44,6 +47,8 @@ type LineForm = FormGroup<{
   presentacionId: FormControl<number | null>;
   cantidad: FormControl<number | null>;
   precioUnitario: FormControl<number | null>;
+  descuento: FormControl<number | null>;
+  peso: FormControl<number | null>;
 }>;
 
 type OrderForm = FormGroup<{
@@ -54,6 +59,9 @@ type OrderForm = FormGroup<{
   fechaEntregaEsperada: FormControl<Date | null>;
   observaciones: FormControl<string>;
   lineas: FormArray<LineForm>;
+  preciosIncluyenIva: FormControl<boolean>;
+  ivaEsCosto: FormControl<boolean>;
+  cargos: FormArray<CargoForm>;
 }>;
 
 const newLine = (): LineForm => new FormGroup({
@@ -62,6 +70,8 @@ const newLine = (): LineForm => new FormGroup({
   presentacionId: new FormControl<number | null>(null),
   cantidad: new FormControl<number | null>(null, [Validators.required, Validators.min(0.0001)]),
   precioUnitario: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+  descuento: new FormControl<number | null>(null, Validators.min(0)),
+  peso: new FormControl<number | null>(null, Validators.min(0.000001)),
 });
 
 const uniqueProducts = (array: AbstractControl): ValidationErrors | null => {
@@ -81,7 +91,8 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
-    ScanScopeBarComponent, ScanInputDirective, UnidadPickerComponent,
+    ScanScopeBarComponent, ScanInputDirective, UnidadPickerComponent, CheckboxModule, OrdenCargosComponent,
+    OrdenRepartoComponent,
   ],
   template: `
     <div class="page-header">
@@ -183,7 +194,16 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
                   <span class="label">{{ ui.SUBTOTAL }}</span>
                   <strong>{{ view.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
                 </div>
-                <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                <app-form-field class="discount" [label]="charges.LINE_DISCOUNT" [for]="'oc-desc-' + i" [control]="line.controls.descuento">
+                  <p-inputNumber [inputId]="'oc-desc-' + i" formControlName="descuento" [min]="0" mode="currency" currency="USD" locale="en-US" />
+                </app-form-field>
+                @if (needsWeight()) {
+                  <app-form-field class="weight" [label]="charges.LINE_WEIGHT" [for]="'oc-peso-' + i" [control]="line.controls.peso"
+                    [error]="submitted() && line.controls.peso.value === null ? charges.WEIGHT_NEEDED : null">
+                    <p-inputNumber [inputId]="'oc-peso-' + i" formControlName="peso" [min]="0" [maxFractionDigits]="6" [useGrouping]="false" />
+                  </app-form-field>
+                }
+                <p-button class="remove" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                   [pTooltip]="ui.REMOVE_LINE" [ariaLabel]="ui.REMOVE_LINE + ' ' + (i + 1)" (onClick)="removeLine(i)" />
               </div>
             }
@@ -193,6 +213,28 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             <span>{{ ui.TOTAL }}</span>
             <strong>{{ total() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
           </div>
+        </app-form-section>
+
+        <app-form-section [panel]="true" [level]="2" [heading]="charges.SECTION">
+          <p-button sectionActions type="button" [label]="charges.ADD" icon="pi pi-plus" severity="secondary" [outlined]="true"
+            size="small" (onClick)="addCharge()" />
+          <div class="tax-flags">
+            <label><p-checkbox formControlName="preciosIncluyenIva" [binary]="true" /> {{ charges.PRICES_WITH_VAT }}</label>
+            <label><p-checkbox formControlName="ivaEsCosto" [binary]="true" /> {{ charges.VAT_IS_COST }}</label>
+          </div>
+          <app-orden-cargos [charges]="chargeForms" />
+          @if (needsPreview()) {
+            <section aria-live="polite" aria-labelledby="oc-preview">
+              <h3 id="oc-preview">{{ charges.PREVIEW }}</h3>
+              @if (previewError()) {
+                <p-message severity="warn" [text]="previewError()!" />
+              } @else if (preview(); as calculo) {
+                <app-orden-reparto [calculo]="calculo" />
+              } @else {
+                <p class="muted">{{ charges.PREVIEW_WAIT }}</p>
+              }
+            </section>
+          }
         </app-form-section>
 
         @if (submitted() && form.invalid) { <p-message severity="warn" [text]="ui.INVALID_SUMMARY" role="alert" /> }
@@ -215,13 +257,18 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
     }
     .subtotal { justify-content: center; }
     .unit { width: 100%; background: var(--p-content-hover-background); }
+    .tax-flags { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem; }
+    .tax-flags label { display: inline-flex; align-items: center; gap: 0.4rem; }
+    h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
     .total-row {
       display: flex; justify-content: flex-end; gap: 1rem; align-items: baseline; margin-top: 1rem; font-size: 1.1rem;
     }
     @container (min-width: 60rem) {
       .line { grid-template-columns: minmax(12rem, 2.4fr) minmax(10rem, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .9fr) auto; }
       .subtotal { padding-top: 1.7rem; }
-      .line > p-button { margin-top: 1.5rem; }
+      .line > p-button { margin-top: 1.5rem; grid-column: 6; grid-row: 1; }
+      .discount { grid-column: 4; }
+      .weight { grid-column: 3; grid-row: 2; }
     }
   `,
 })
@@ -240,6 +287,7 @@ export class OrdenFormPageComponent {
   readonly scanUi = SCAN_UI.SCOPE;
   readonly ui = COMPRAS_UI.FORM;
   readonly common = COMPRAS_UI.COMMON;
+  readonly charges = COMPRAS_UI.CHARGES;
 
   readonly orderId = Number(this.route.snapshot.paramMap.get('id')) || null;
   readonly editing = signal(this.orderId !== null);
@@ -284,9 +332,13 @@ export class OrdenFormPageComponent {
     fechaEntregaEsperada: new FormControl<Date | null>(null),
     observaciones: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
     lineas: new FormArray<LineForm>([], { validators: [Validators.required, uniqueProducts] }),
+    preciosIncluyenIva: new FormControl(false, { nonNullable: true }),
+    ivaEsCosto: new FormControl(false, { nonNullable: true }),
+    cargos: new FormArray<CargoForm>([]),
   }, { validators: [datesInOrder] });
 
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
+  get chargeForms(): FormArray<CargoForm> { return this.form.controls.cargos; }
 
   private readonly value = toSignal(
     this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())),
@@ -294,7 +346,22 @@ export class OrdenFormPageComponent {
   );
   readonly subtotals = computed(() =>
     this.value().lineas.map(l => roundQuantity((l.cantidad ?? 0) * (l.precioUnitario ?? 0))));
-  readonly total = computed(() => roundQuantity(this.subtotals().reduce((sum, s) => sum + s, 0)));
+  readonly total = computed(() => (this.needsPreview() ? this.preview()?.total : null)
+    ?? roundQuantity(this.subtotals().reduce((sum, s) => sum + s, 0)));
+  readonly needsWeight = computed(() => this.value().cargos.some(c => c.base === 'PESO'));
+  readonly needsPreview = computed(() => {
+    const v = this.value();
+    return v.cargos.length > 0 || v.preciosIncluyenIva || v.ivaEsCosto || v.lineas.some(l => !!l.descuento);
+  });
+  readonly preview = signal<CalculoOrden | null>(null);
+  readonly previewError = signal<string | null>(null);
+  private readonly previewRequest = computed(() => {
+    const v = this.value();
+    const complete = this.needsPreview() && v.proveedorId != null && v.fechaEmision != null && v.lineas.length > 0
+      && v.lineas.every(l => l.productoId != null && !!l.cantidad && l.precioUnitario != null)
+      && v.cargos.every(c => !!c.monto) && this.form.controls.lineas.valid;
+    return complete ? JSON.stringify(this.toRequest()) : null;
+  });
   readonly lineViews = computed(() => {
     const subtotals = this.subtotals();
     const selections = this.selections();
@@ -339,12 +406,23 @@ export class OrdenFormPageComponent {
       this.form.controls.bodegaDestinoId.setValue(null);
       this.refreshWarehouses();
     });
+    toObservable(this.previewRequest).pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(body => body === null ? of(null) : this.ordenes.calcular(JSON.parse(body) as OrdenCompraRequest).pipe(
+        catchError((err: UiError) => of({ error: serverDetail(err) || this.charges.PREVIEW_ERROR })))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.previewError.set(result && 'error' in result ? result.error : null);
+      this.preview.set(result && 'error' in result ? null : result);
+    });
     this.loadBranches();
     this.addLine();
     if (this.orderId !== null) { this.loadOrder(); }
   }
 
   addLine(): void { this.lines.push(this.watched(newLine())); }
+  addCharge(): void { this.chargeForms.push(newCharge()); }
 
   onUnit(line: LineForm, selection: UnidadSeleccion | null): void {
     this.selections.update(current => new Map(current).set(line, selection));
@@ -438,6 +516,10 @@ export class OrdenFormPageComponent {
     this.form.markAllAsTouched();
     if (this.form.invalid) { focusFirstError(this.injector); return; }
     if (this.unitsNotReady()) { this.saveError.set(this.ui.UNIT_NOT_READY); return; }
+    if (this.needsWeight() && this.lines.controls.some(l => l.controls.peso.value === null)) {
+      this.saveError.set(this.charges.WEIGHT_NEEDED);
+      return;
+    }
     const request = this.toRequest();
     const current = this.order();
     this.saving.set(true);
@@ -505,7 +587,12 @@ export class OrdenFormPageComponent {
       observaciones: v.observaciones.trim() || null,
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad!, precioUnitario: l.precioUnitario!,
+        ...(l.descuento ? { descuento: l.descuento } : {}),
+        ...(l.peso ? { peso: l.peso } : {}),
       })),
+      preciosIncluyenIva: v.preciosIncluyenIva,
+      ivaAcreditable: !v.ivaEsCosto,
+      cargos: this.chargeForms.controls.map(toCharge),
     };
   }
 
@@ -513,11 +600,16 @@ export class OrdenFormPageComponent {
     this.lines.clear();
     for (const line of order.lineas) {
       const group = this.watched(newLine());
-      group.patchValue({ productoId: line.productoId, cantidad: line.cantidad, precioUnitario: line.precioUnitario });
+      group.patchValue({
+        productoId: line.productoId, cantidad: line.cantidad, precioUnitario: line.precioUnitario,
+        descuento: line.descuento || null, peso: line.peso ?? null,
+      });
       this.useOption(group, line.presentacionId != null ? { presentacionId: line.presentacionId }
         : line.unidadId != null ? { unidadId: line.unidadId } : null);
       this.lines.push(group);
     }
+    this.chargeForms.clear();
+    for (const charge of order.cargos ?? []) this.chargeForms.push(newCharge(charge));
     this.form.controls.sucursalId.setValue(order.sucursal?.id ?? null, { emitEvent: false });
     this.form.patchValue({
       proveedorId: order.proveedorId,
@@ -525,6 +617,8 @@ export class OrdenFormPageComponent {
       fechaEmision: fromIsoDate(order.fechaEmision),
       fechaEntregaEsperada: order.fechaEntregaEsperada ? fromIsoDate(order.fechaEntregaEsperada) : null,
       observaciones: order.observaciones ?? '',
+      preciosIncluyenIva: order.preciosIncluyenIva ?? false,
+      ivaEsCosto: order.ivaAcreditable === false,
     });
   }
 

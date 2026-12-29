@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  ComprasPagina, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
+  CalculoOrden, ComprasPagina, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
   RecepcionOrden,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -30,6 +30,10 @@ export class OrdenCompraService extends BaseApiService {
 
   actualizar(id: number, version: number, request: OrdenCompraRequest): Observable<OrdenCompra> {
     return this.put<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}`, request, { version });
+  }
+
+  calcular(request: OrdenCompraRequest): Observable<CalculoOrden> {
+    return this.post<CalculoOrden>(`${API.ORDENES_COMPRA}/calculo`, request);
   }
 
   aprobar(id: number): Observable<OrdenCompra> {
