@@ -10,6 +10,8 @@ export interface InventoryCodeSettings {
 
 export type ExitPolicy = 'FEFO' | 'FIFO' | 'MANUAL';
 
+export type AdjustmentApproval = 'NUNCA' | 'SIEMPRE' | 'SOBRE_UMBRAL';
+
 export interface InventorySettings extends InventoryCodeSettings {
   politicaSalida: ExitPolicy;
   venderVencidos: boolean;
@@ -20,6 +22,9 @@ export interface InventorySettings extends InventoryCodeSettings {
   diasAlertaCritica: number;
   barcodePrefijo: string;
   barcodeLongitudPadding: number;
+  ajusteAprobacion: AdjustmentApproval;
+  ajusteUmbralUnidades: number | null;
+  ajusteUmbralValor: number | null;
   /** Informative: only the weighted average exists. */
   metodoCosto?: string;
   modificadoEn?: string | null;

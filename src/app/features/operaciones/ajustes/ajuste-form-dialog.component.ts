@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { INVENTARIO_UI, RESPALDO_UI, FORM_UI, } from '@core/constants';
-import { CrearAjusteRequest, MotivoAjuste } from '@core/models';
+import { AjusteResponse, CrearAjusteRequest, MotivoAjuste } from '@core/models';
 import { AjusteService, WarehouseCacheService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
@@ -119,7 +119,7 @@ export class AjusteFormDialogComponent {
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly visible = model(false);
-  readonly created = output<void>();
+  readonly created = output<AjusteResponse>();
 
   readonly ui = UI;
   readonly form_ = FORM;
@@ -176,10 +176,10 @@ export class AjusteFormDialogComponent {
     this.errors.clear();
     const body = this.buildRequest();
     this.ajustes.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: ajuste => {
         this.saving.set(false);
         this.visible.set(false);
-        this.created.emit();
+        this.created.emit(ajuste);
       },
       error: err => {
         this.saving.set(false);

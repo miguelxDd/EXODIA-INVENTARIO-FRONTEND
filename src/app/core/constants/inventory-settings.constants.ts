@@ -2,7 +2,7 @@ export const INVENTORY_SETTINGS_UI = {
   TITLE: 'Configuración de Inventario',
   SUBTITLE: 'Reglas de Inventario de toda la empresa. Se aplican desde la siguiente operación.',
   TABS_ARIA: 'Grupos de ajustes',
-  TABS: { EXITS: 'Salidas y traslados', EXPIRY: 'Vencimientos', CODES: 'Recepción y códigos' },
+  TABS: { EXITS: 'Salidas y traslados', EXPIRY: 'Vencimientos', CODES: 'Recepción y códigos', APPROVAL: 'Aprobación de ajustes' },
   LOADING: 'Cargando la configuración',
   LOAD_ERROR: 'No se pudo cargar la configuración. Reintenta en unos segundos.',
   RETRY: 'Reintentar',
@@ -19,6 +19,25 @@ export const INVENTORY_SETTINGS_UI = {
   INVALID: 'Revisa los campos marcados en las pestañas antes de guardar.',
   PENDING: 'Hay cambios sin guardar.',
   LAST_CHANGE: 'Último cambio:',
+
+  APPROVAL: {
+    HEADING: 'Qué ajustes necesitan aprobación',
+    HELP: 'Un ajuste que espera aprobación no mueve stock ni cambia precios hasta que lo apruebe otra persona con permiso. Aplica a los ajustes manuales; los conteos y las salidas por venta no pasan por aquí.',
+    OPTIONS: [
+      { value: 'NUNCA', label: 'Nunca', help: 'Los ajustes se aplican en cuanto se guardan.' },
+      { value: 'SIEMPRE', label: 'Siempre', help: 'Todos los ajustes quedan pendientes.' },
+      { value: 'SOBRE_UMBRAL', label: 'Solo sobre un umbral', help: 'Quedan pendientes los que superen alguno de los límites de abajo. Igualar el límite no lo supera.' },
+    ],
+    UNITS: {
+      LABEL: 'Umbral en unidades',
+      HELP: 'Suma de las diferencias de todas las líneas, sin signo, en la unidad base de cada producto. Un cambio de solo precio no cuenta.',
+    },
+    VALUE: {
+      LABEL: 'Umbral en valor',
+      HELP: 'Esas diferencias valoradas al costo promedio, más el cambio de precio por la existencia, sin signo.',
+    },
+    REQUIRED: 'Indica al menos uno de los dos umbrales.',
+  },
 
   POLICY: {
     HEADING: 'Política de salida',

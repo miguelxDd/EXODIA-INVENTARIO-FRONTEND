@@ -51,11 +51,13 @@ export class RequiereDeshabilitarDirective {
 
   readonly appRequiereDeshabilitar = input.required<Required>();
   readonly requiereAyuda = input<string>();
+  /** A reason beyond permissions that also leaves the button inert. */
+  readonly requiereBloqueo = input<string | null>(null);
 
   /** Null while the permission is there. */
   private readonly reason = computed(() => {
     const required = [this.appRequiereDeshabilitar()].flat();
-    if (this.session.canAny(...required)) return null;
+    if (this.session.canAny(...required)) return this.requiereBloqueo();
     const action = required[0];
     return action in ACCIONES
       ? HTTP_ERROR_MESSAGES.PERMISSION(ACCIONES[action as keyof typeof ACCIONES].nombre, this.session.companyName())

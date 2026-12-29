@@ -50,6 +50,7 @@ export class DocumentFiltersComponent implements OnInit {
 
   /** Without options the state filter is hidden (documents with a single state). */
   readonly states = input<Readonly<Record<string, string>> | null>(null);
+  readonly initialStates = input<string[] | null>(null);
   /** Transfers filter by origin and destination besides either of both. */
   readonly transfer = input(false);
   readonly changed = output<DocumentFilters>();
@@ -74,6 +75,11 @@ export class DocumentFiltersComponent implements OnInit {
 
   ngOnInit(): void {
     this.warehouses.loadBodegas();
+    const initial = this.initialStates();
+    if (initial?.length) {
+      this.form.controls.estado.setValue(initial);
+      this.active.set(true);
+    }
   }
 
   apply(): void {

@@ -27,6 +27,17 @@ describe('Inventory commands', () => {
     expect(http.expectOne(r => r.url.endsWith('/api/v1/conteos')).request.headers.get('Idempotency-Key')).toBe('c1');
   });
 
+  it('approves and rejects an adjustment with its version', () => {
+    const adjustments = TestBed.inject(AjusteService);
+    adjustments.aprobar(7, 0).subscribe();
+    const approve = http.expectOne(r => r.url.endsWith('/api/v1/ajustes/7/aprobar')).request;
+    expect(approve.method).toBe('PATCH');
+    expect(approve.body).toEqual({ version: 0 });
+    adjustments.rechazar(7, 1, 'Conteo mal hecho').subscribe();
+    const reject = http.expectOne(r => r.url.endsWith('/api/v1/ajustes/7/rechazar')).request;
+    expect(reject.body).toEqual({ version: 1, motivo: 'Conteo mal hecho' });
+  });
+
   it('picks a line with its Idempotency-Key and closes an order with the reason', () => {
     const picking = TestBed.inject(PickingService);
     picking.surtir(5, 9, { contenedorId: 3, cantidad: 2 }, 'p1').subscribe();

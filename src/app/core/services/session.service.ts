@@ -64,6 +64,7 @@ export interface CompanyMembership {
 interface ActiveSession {
   token: string;
   username: string;
+  userId: number;
   companyId: number;
   companyName: string;
   companyCode?: string;
@@ -97,6 +98,7 @@ export class SessionService {
   readonly restricted = computed(() => this.current()?.restricted ?? false);
   readonly mfaRequirement = computed(() => this.current()?.mfa ?? null);
   readonly username = computed(() => this.current()?.username ?? '');
+  readonly userId = computed(() => this.current()?.userId ?? null);
   readonly initials = computed(() => this.username().slice(0, 2).toUpperCase());
   readonly companyId = computed(() => this.current()?.companyId);
   /** Changes on every login and logout; long-lived connections restart with it. */
@@ -198,7 +200,7 @@ export class SessionService {
     const restricted = info.restriccion === MFA_PENDING;
     this.clear();
     this.current.set({
-      username, token, companyId: info.empresaId, expiresAt,
+      username, token, userId: Number(info.usuarioId), companyId: info.empresaId, expiresAt,
       companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
       admin: info.administrador === true, modules: [...info.modulos],
       actions: [...info.acciones ?? []], permissionsVersion: info.permisosVersion ?? 0,
