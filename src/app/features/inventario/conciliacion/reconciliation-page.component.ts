@@ -13,11 +13,12 @@ import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { differenceRows } from './reconciliation-view';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 
 @Component({
   selector: 'app-reconciliation-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe, LoadErrorComponent, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TooltipModule],
+  imports: [RequiereDirective, DayTimePipe, LoadErrorComponent, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TooltipModule],
   template: `
     <div class="page-header">
       <div>
@@ -26,9 +27,9 @@ import { DayTimePipe } from '@shared/pipes/day-time.pipe';
       </div>
       @if (allowed) {
       <div class="actions">
-        <p-button type="button" [label]="ui.NOTIFY" icon="pi pi-bell" severity="secondary" [outlined]="true" [pTooltip]="ui.NOTIFY_HINT"
+        <p-button *appRequiere="'inventario.conciliacion.ejecutar'" type="button" [label]="ui.NOTIFY" icon="pi pi-bell" severity="secondary" [outlined]="true" [pTooltip]="ui.NOTIFY_HINT"
           [disabled]="loading()" (onClick)="run(true)" />
-        <p-button type="button" [label]="ui.RUN" icon="pi pi-refresh" [disabled]="loading()" (onClick)="run(false)" />
+        <p-button *appRequiere="'inventario.conciliacion.ejecutar'" type="button" [label]="ui.RUN" icon="pi pi-refresh" [disabled]="loading()" (onClick)="run(false)" />
       </div>
       }
     </div>

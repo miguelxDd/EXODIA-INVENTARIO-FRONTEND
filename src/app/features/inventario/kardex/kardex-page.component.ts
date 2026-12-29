@@ -28,6 +28,7 @@ import { OperacionResponse, PaginaResponse } from '@core/models';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { injectSeesCosts } from '@core/utils/inject-sees-costs';
 
 type KardexTagSeverity = 'success' | 'danger' | 'info';
 
@@ -123,9 +124,9 @@ const PAGE_SIZE = 20;
             <th>{{ ui.COLUMNS.LOCATION }}</th>
             <th style="text-align:right">{{ ui.COLUMNS.QUANTITY }}</th>
             <th>{{ ui.COLUMNS.UNIT }}</th>
-            <th style="text-align:right">{{ ui.COLUMNS.PRICE }}</th>
-            <th style="text-align:right">{{ ui.COLUMNS.COST }}</th>
-            <th style="text-align:right">{{ ui.COLUMNS.AMOUNT }}</th>
+            @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.PRICE }}</th> }
+            @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.COST }}</th> }
+            @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.AMOUNT }}</th> }
             <th>{{ ui.COLUMNS.LOT }}</th>
             <th>{{ ui.COLUMNS.EXPIRY }}</th>
             <th>{{ ui.COLUMNS.REFERENCE }}</th>
@@ -144,9 +145,9 @@ const PAGE_SIZE = 20;
               {{ op.cantidadLabel }}
             </td>
             <td>{{ op.unitLabel }}</td>
-            <td style="text-align:right">{{ op.precioUnitarioLabel }}</td>
-            <td style="text-align:right">{{ op.costLabel }}</td>
-            <td style="text-align:right">{{ op.amountLabel }}</td>
+            @if (seesCosts()) { <td style="text-align:right">{{ op.precioUnitarioLabel }}</td> }
+            @if (seesCosts()) { <td style="text-align:right">{{ op.costLabel }}</td> }
+            @if (seesCosts()) { <td style="text-align:right">{{ op.amountLabel }}</td> }
             <td>{{ op.numeroLoteLabel }}</td>
             <td>{{ op.fechaVencimiento ? (op.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
             <td><app-document-ref [type]="op.tipoReferencia" [id]="op.referenciaId" [number]="op.numeroDocumento" /></td>
@@ -172,6 +173,7 @@ const PAGE_SIZE = 20;
   `]
 })
 export class KardexPageComponent implements OnInit {
+  readonly seesCosts = injectSeesCosts();
   readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly kardexService = inject(KardexService);

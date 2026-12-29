@@ -40,6 +40,9 @@ import { formatAmount } from '@core/utils/format-money';
 import { InventorySettingsService } from '@core/services/inventory-settings.service';
 import { expiringPage } from './expiring-stock';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { injectSeesCosts } from '@core/utils/inject-sees-costs';
+import type { Permiso } from '@core/services/session.service';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -62,11 +65,12 @@ const LABEL_LIMIT = 500;
   selector: 'app-stock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [LoadErrorComponent, ConvertContainerDialogComponent, SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MultiSelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
+  imports: [RequiereDirective, LoadErrorComponent, ConvertContainerDialogComponent, SelectButtonModule, TerceroPickerComponent, TerceroLabelComponent, DestinationLocationComponent, StockByProductComponent, BulkMoveDialogComponent, MoveContainerDialogComponent, ConfirmDialogModule, MenuModule, ToastModule, ScanInputDirective, ProductoPickerComponent, ProductoLabelComponent, LocationLabelComponent, ReactiveFormsModule, TableModule, TagModule, InputTextModule, SelectModule, MultiSelectModule, MessageModule, ButtonModule, TooltipModule, LabelPreviewDialogComponent],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
 })
 export class StockPageComponent implements OnInit {
+  readonly seesCosts = injectSeesCosts();
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly stockService = inject(StockService);
@@ -129,7 +133,11 @@ export class StockPageComponent implements OnInit {
   readonly totalFailed = signal(false);
   readonly totalLabel = computed(() => {
     const total = this.total();
-    return total && this.ui.TOTAL(formatQuantity(total.contenedores), formatAmount(total.valorTotal));
+    if (!total) return total;
+    const contenedores = formatQuantity(total.contenedores);
+    return total.valorTotal == null
+      ? this.ui.TOTAL_WITHOUT_VALUE(contenedores)
+      : this.ui.TOTAL(contenedores, formatAmount(total.valorTotal));
   });
   private readonly totals = new Subject<void>();
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
@@ -154,7 +162,8 @@ export class StockPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly currentPage = signal(0);
 
-  readonly catalogReadable = inject(SessionService).canReadCatalog();
+  private readonly session = inject(SessionService);
+  readonly catalogReadable = this.session.canReadCatalog();
   private readonly requests = new Subject<number>();
   readonly productoControl = new FormControl<number | null>(null);
   readonly bodegaControl = new FormControl<number[]>([], { nonNullable: true });
@@ -258,20 +267,21 @@ export class StockPageComponent implements OnInit {
     const move: MenuItem = row.estadoCodigo === 'EN_STANDBY'
       ? { label: MOVEMENT_UI.FROM_STANDBY, icon: 'pi pi-play', command: () => this.moving.set({ row }) }
       : { label: MOVEMENT_UI.MOVE, icon: 'pi pi-arrow-right-arrow-left', command: () => this.moving.set({ row }) };
+    const can = (accion: Permiso) => this.session.can(accion);
     this.rowActions.set([
-      { ...move, disabled: !!blocked, title: blocked },
-      ...(row.estadoCodigo === 'DISPONIBLE'
+      ...(can('inventario.movimiento.ejecutar') ? [{ ...move, disabled: !!blocked, title: blocked }] : []),
+      ...(row.estadoCodigo === 'DISPONIBLE' && can('inventario.movimiento.ejecutar')
         ? [{ label: MOVEMENT_UI.TO_STANDBY, icon: 'pi pi-pause', disabled: !!blocked, title: blocked, command: () => this.sendToStandby(row) }]
         : []),
-      ...((row.cantidadReservada ?? 0) > 0
+      ...((row.cantidadReservada ?? 0) > 0 && can('inventario.reserva.consultar')
         ? [{ label: RESERVATIONS_UI.VIEW_FROM_STOCK, icon: 'pi pi-lock', command: () => this.openReservations(row) }]
         : []),
-      ...(this.catalogReadable
+      ...(this.catalogReadable && can('inventario.conversion.ejecutar')
         ? [{ label: CONVERSION_UI.ACTION, icon: 'pi pi-clone', disabled: !!blocked, title: blocked,
           command: () => this.converting.set(row) }]
         : []),
-      { label: MOVEMENT_UI.KARDEX, icon: 'pi pi-list', command: () => this.openKardex(row) },
-      { label: this.labelUi.ACTION, icon: 'pi pi-tag', command: () => this.openLabel(row) },
+      ...(can('inventario.kardex.consultar') ? [{ label: MOVEMENT_UI.KARDEX, icon: 'pi pi-list', command: () => this.openKardex(row) }] : []),
+      ...(can('inventario.etiqueta.imprimir') ? [{ label: this.labelUi.ACTION, icon: 'pi pi-tag', command: () => this.openLabel(row) }] : []),
     ]);
     menu.toggle(event);
   }

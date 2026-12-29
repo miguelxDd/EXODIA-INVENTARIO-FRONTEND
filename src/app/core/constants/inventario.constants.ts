@@ -171,6 +171,7 @@ export const INVENTARIO_UI = {
     VIEW_CONTAINERS: 'Por contenedor',
     VIEW_PRODUCTS: 'Por producto y bodega',
     TOTAL: (containers: string, value: string) => `${containers} contenedores con existencias · valor total $${value}`,
+    TOTAL_WITHOUT_VALUE: (containers: string) => `${containers} contenedores con existencias`,
     TOTAL_ERROR: 'No se pudo calcular el total de la consulta.',
     BY_PRODUCT_HINT: 'Suma por producto y bodega, con el costo promedio por unidad base. Usa los filtros de bodega y producto.',
     BY_PRODUCT_EMPTY: 'No hay existencias para esta bodega y este producto.',

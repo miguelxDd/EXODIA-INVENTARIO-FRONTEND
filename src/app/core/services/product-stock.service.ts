@@ -1,7 +1,7 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, from, map, mergeMap, of, shareReplay, toArray } from 'rxjs';
+﻿import { Injectable, inject } from '@angular/core';
+import { catchError, forkJoin, map, of, shareReplay } from 'rxjs';
 import { CATALOGO_UI } from '@core/constants';
-import { ContenedorStockResponse, ProductStock, ProductStockSource } from '@core/models';
+import { DisponibleProducto, ProductStock, ProductStockSource } from '@core/models';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { roundQuantity } from '@core/utils/unidad-opcion';
 import { StockService } from './stock.service';
@@ -9,8 +9,6 @@ import { UnidadService } from './unidad.service';
 import { VentaService } from './venta.service';
 
 const UI = CATALOGO_UI.PICKER.STOCK;
-// Inventory answers one product at a time.
-const PARALLEL_QUERIES = 4;
 const unknown: ProductStock = { available: null, text: UI.UNKNOWN };
 
 /** What each warehouse can give out of a product, net of reservations, for the screens that take goods out. */
@@ -49,27 +47,16 @@ export class ProductStockService {
       kitsAreNotStock: true,
       load: ids => warehouseId === null || !ids.length ? of(new Map()) : forkJoin([
         names$,
-        from(ids).pipe(
-          mergeMap(id => this.containers(id, warehouseId).pipe(map(containers => ({ id, containers }))), PARALLEL_QUERIES),
-          toArray(),
-        ),
-      ]).pipe(map(([names, found]) => new Map(found.map(({ id, containers }) =>
-        [id, containers === null ? unknown : this.sumByUnit(containers, names, warehouseName)])))),
+        this.stock.disponiblePorProducto(warehouseId, ids).pipe(catchError(() => of(null))),
+      ]).pipe(map(([names, rows]) => new Map(ids.map(id => [id, rows === null
+        ? unknown
+        : this.sumByUnit(rows.filter(row => row.productoId === id), names, warehouseName)])))),
     };
   }
 
-  private containers(productId: number, warehouseId: number): Observable<ContenedorStockResponse[] | null> {
-    return this.stock.disponiblesFEFO(productId, warehouseId).pipe(catchError(() => of(null)));
-  }
-
-  private sumByUnit(containers: ContenedorStockResponse[], names: ReadonlyMap<number, string>, warehouseName: string): ProductStock {
-    const totals = new Map<number, number>();
-    for (const c of containers) {
-      const free = c.cantidadDisponible ?? c.stockCantidad - (c.cantidadReservada ?? 0);
-      totals.set(c.unidadId, roundQuantity((totals.get(c.unidadId) ?? 0) + free));
-    }
-    const amounts = [...totals].filter(([, total]) => total > 0)
-      .map(([unitId, total]) => this.amount(total, names.get(unitId) ?? null));
+  private sumByUnit(rows: DisponibleProducto[], names: ReadonlyMap<number, string>, warehouseName: string): ProductStock {
+    const amounts = rows.filter(row => row.disponible > 0)
+      .map(row => this.amount(roundQuantity(row.disponible), names.get(row.unidadId) ?? null));
     return this.describe(amounts.length, warehouseName, UI.AVAILABLE(amounts.join(' · ')));
   }
 

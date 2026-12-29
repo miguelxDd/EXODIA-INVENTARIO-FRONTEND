@@ -27,6 +27,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -60,7 +61,7 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
   selector: 'app-lotes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [LoadErrorComponent, UsuarioNombreComponent, FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
+  imports: [RequiereDeshabilitarDirective, LoadErrorComponent, UsuarioNombreComponent, FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent,
     ReactiveFormsModule,
     TableModule, TagModule, ButtonModule, SelectModule, DialogModule,
     ConfirmDialogModule, InputTextModule, TextareaModule,
@@ -177,14 +178,14 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
               <td class="notes-cell">{{ l.notas || '—' }}</td>
               <td><app-usuario-nombre [id]="l.creadoPor" /></td>
               <td>
-                <p-button
+                <p-button appRequiereDeshabilitar="inventario.lote.cambiar_estado"
                   icon="pi pi-pencil"
                   [text]="true"
                   [rounded]="true"
                   severity="secondary"
-                  [pTooltip]="ui.EDIT_ACTION"
+                  [requiereAyuda]="ui.EDIT_ACTION"
                   [ariaLabel]="ui.EDIT_ACTION"
-                  tooltipPosition="top"
+                 
                   (onClick)="abrirEdicion(l)"
                 />
               </td>

@@ -20,12 +20,13 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 @Component({
   selector: 'app-adjustment-reasons-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [LoadErrorComponent,
+  imports: [RequiereDeshabilitarDirective, LoadErrorComponent,
     ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, MessageModule, TableModule,
     TagModule, TextareaModule, TooltipModule, FormFieldComponent,
   ],
@@ -35,7 +36,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button type="button" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
+      <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
 
     <div aria-live="polite">
@@ -63,12 +64,12 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
           <td><p-tag [value]="r.activo === false ? ui.INACTIVE : ui.ACTIVE" [severity]="r.activo === false ? 'secondary' : 'success'" /></td>
           <td class="action-buttons">
             @if (r.activo === false) {
-              <p-button type="button" icon="pi pi-replay" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.REACTIVATE(r.nombre)"
+              <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-replay" [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="ui.REACTIVATE(r.nombre)"
                 [ariaLabel]="ui.REACTIVATE(r.nombre)" [disabled]="busy()" (onClick)="reactivate(r)" />
             } @else {
-              <p-button type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.EDIT(r.nombre)"
+              <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="ui.EDIT(r.nombre)"
                 [ariaLabel]="ui.EDIT(r.nombre)" (onClick)="open(r)" />
-              <p-button type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.DEACTIVATE(r.nombre)"
+              <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.DEACTIVATE(r.nombre)"
                 [ariaLabel]="ui.DEACTIVATE(r.nombre)" [disabled]="busy()" (onClick)="askDeactivate(r)" />
             }
           </td>

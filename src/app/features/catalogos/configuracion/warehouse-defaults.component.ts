@@ -14,6 +14,7 @@ import { DefaultLocationKind, DefaultLocations } from '@core/models';
 import { WarehouseCacheService, WarehouseSetupService } from '@core/services';
 import { pathText } from '@core/utils/location-path';
 import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const UI = WAREHOUSE_SETUP_UI;
 const KINDS: readonly DefaultLocationKind[] = ['recibo', 'merma', 'despacho', 'cuarentena'];
@@ -29,7 +30,7 @@ const FILTERS: Record<DefaultLocationKind, readonly DestinationFilter[]> = {
 @Component({
   selector: 'app-warehouse-defaults',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, SelectModule, DestinationLocationComponent],
+  imports: [RequiereDeshabilitarDirective, ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, SelectModule, DestinationLocationComponent],
   template: `
     <div class="stack">
       <p class="field-hint">{{ ui.DEFAULTS.INTRO }}</p>
@@ -67,7 +68,7 @@ const FILTERS: Record<DefaultLocationKind, readonly DestinationFilter[]> = {
         <div class="form-actions form-actions--sticky">
           @if (pending()) { <span class="field-hint" role="status">{{ ui.PENDING }}</span> }
           <p-button type="button" [label]="ui.DISCARD" severity="secondary" [text]="true" [disabled]="!pending() || saving()" (onClick)="discard()" />
-          <p-button type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!pending()" (onClick)="save()" />
+          <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!pending()" (onClick)="save()" />
         </div>
       }
     </div>

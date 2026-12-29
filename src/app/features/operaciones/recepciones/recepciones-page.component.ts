@@ -26,6 +26,8 @@ import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuari
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { formatAmount } from '@core/utils/format-money';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { injectSeesCosts } from '@core/utils/inject-sees-costs';
 
 type RecepcionRow = RecepcionResponse & {
   lineCount: number;
@@ -38,14 +40,14 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [RequiereDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
+      <p-button *appRequiere="'inventario.recepcion.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
     </div>
 
     @if (error()) {
@@ -60,9 +62,9 @@ const PAGE_SIZE = 20;
     }
     @if (lastCreated(); as recent) {
       <div class="next-steps" role="group" [attr.aria-label]="ui.NEXT_STEPS">
-        <p-button type="button" [label]="ui.PRINT_ALL" icon="pi pi-print" severity="secondary" size="small"
+        <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="ui.PRINT_ALL" icon="pi pi-print" severity="secondary" size="small"
           [loading]="printing() === recent.id" (onClick)="printAll(recent)" />
-        <p-button type="button" [label]="ui.PUT_AWAY" icon="pi pi-arrow-right-arrow-left" severity="secondary" size="small"
+        <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="ui.PUT_AWAY" icon="pi pi-arrow-right-arrow-left" severity="secondary" size="small"
           (onClick)="askPutAway(recent)" />
       </div>
     }
@@ -148,7 +150,7 @@ const PAGE_SIZE = 20;
                     <th>{{ ui.LINE_COLUMNS.LOT }}</th>
                     <th>{{ ui.LINE_COLUMNS.BARCODE }}</th>
                     <th>{{ ui.LINE_COLUMNS.LOCATION }}</th>
-                    <th class="num">{{ ui.UNIT_PRICE_COLUMN }}</th>
+                    @if (seesCosts()) { <th class="num">{{ ui.UNIT_PRICE_COLUMN }}</th> }
                     <th>{{ ui.EXPIRY_COLUMN }}</th>
                     <th class="num">{{ ui.MERMA_COLUMN }}</th>
                   </tr>
@@ -167,7 +169,7 @@ const PAGE_SIZE = 20;
                         @if (l.proveedorId && l.proveedorId !== r.proveedorId) { <small class="extra"><app-tercero-label [id]="l.proveedorId" /></small> }
                       </td>
                       <td><app-location-label [bodegaId]="r.bodegaId" [ubicacionId]="l.ubicacionId" [compact]="true" /></td>
-                      <td class="num">{{ priceLabel(l.precioUnitario) }}</td>
+                      @if (seesCosts()) { <td class="num">{{ priceLabel(l.precioUnitario) }}</td> }
                       <td>{{ l.fechaVencimiento ? (l.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
                       <td class="num">{{ l.cantidadMerma || emptyValue }}</td>
                     </tr>
@@ -199,6 +201,7 @@ const PAGE_SIZE = 20;
   `]
 })
 export class RecepcionesPageComponent implements OnInit {
+  readonly seesCosts = injectSeesCosts();
   readonly authorUi = AUTHOR_UI;
   private readonly destroyRef = inject(DestroyRef);
   private readonly recepcionService = inject(RecepcionService);

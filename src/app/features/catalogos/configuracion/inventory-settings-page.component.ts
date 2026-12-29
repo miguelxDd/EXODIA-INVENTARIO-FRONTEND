@@ -20,6 +20,7 @@ import { changedSettings, inventorySettingsForm } from './inventory-settings.for
 import { WarehouseDefaultsComponent } from './warehouse-defaults.component';
 import { WarehouseTypesComponent } from './warehouse-types.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const TABS = ['exits', 'expiry', 'codes', 'types', 'defaults'] as const;
 type Tab = typeof TABS[number];
@@ -27,7 +28,7 @@ type Tab = typeof TABS[number];
 @Component({
   selector: 'app-inventory-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe,
+  imports: [RequiereDeshabilitarDirective, DayTimePipe,
     ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     RadioButtonModule, TabsModule, ToggleSwitchModule, FormFieldComponent, FormSectionComponent, WarehouseTypesComponent, WarehouseDefaultsComponent,
   ],

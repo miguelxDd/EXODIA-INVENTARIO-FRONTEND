@@ -7,9 +7,9 @@
     <p>{{ ui.SUBTITLE }}</p>
   </div>
   <div class="page-toolbar">
-    <p-button type="button" [label]="ui.REFRESH" icon="pi pi-sync" severity="secondary" [outlined]="true" [loading]="refreshing()"
+    <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" [label]="ui.REFRESH" icon="pi pi-sync" severity="secondary" [outlined]="true" [loading]="refreshing()"
       [title]="ui.REFRESH_HELP" (onClick)="refresh()" />
-    <p-button type="button" [label]="ui.NEW" icon="pi pi-plus" (onClick)="editing.set({ rule: null })" />
+    <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" [label]="ui.NEW" icon="pi pi-plus" (onClick)="editing.set({ rule: null })" />
   </div>
 </div>
 
@@ -71,10 +71,10 @@
         <td><p-tag [value]="row.level.label" [severity]="row.level.severity" /></td>
         <td>
           <div class="action-buttons">
-            <p-button type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" size="small"
-              [ariaLabel]="row.editAria" [title]="ui.EDIT" (onClick)="editing.set({ rule: row.rule })" />
-            <p-button type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" size="small"
-              [ariaLabel]="row.deactivateAria" [title]="ui.DEACTIVATE" (onClick)="deactivate(row.rule)" />
+            <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" size="small"
+              [ariaLabel]="row.editAria" [requiereAyuda]="ui.EDIT" (onClick)="editing.set({ rule: row.rule })" />
+            <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" size="small"
+              [ariaLabel]="row.deactivateAria" [requiereAyuda]="ui.DEACTIVATE" (onClick)="deactivate(row.rule)" />
           </div>
         </td>
       </tr>

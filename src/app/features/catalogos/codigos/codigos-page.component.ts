@@ -47,7 +47,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
         <app-form-section [panel]="true" [level]="2" [heading]="ui.GS1_SECTION">
           <strong>{{ ui.PREFIX }}</strong>
           @if (settings()!.prefijoGs1) { <code>{{ settings()!.prefijoGs1 }}</code> } @else { <span>{{ ui.NO_PREFIX }}</span> }
-          @if (isAdmin) {
+          @if (canEditCompany) {
             <small class="field-hint">{{ ui.PREFIX_HELP }}</small>
             <a routerLink="/administracion/empresa">{{ ui.PREFIX_LINK }}</a>
           } @else {
@@ -69,7 +69,7 @@ export class CodigosPageComponent {
   private readonly service = inject(InventorySettingsService);
 
   readonly ui = CODE_SETTINGS_UI;
-  readonly isAdmin = inject(SessionService).isAdmin();
+  readonly canEditCompany = inject(SessionService).can('configuracion');
   readonly settings = signal<InventoryCodeSettings | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly notice = signal<{ severity: 'success' | 'error'; text: string } | null>(null);

@@ -22,6 +22,7 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
 
 const PAGE_SIZE = 20;
 const OPEN_STATES = ['PENDIENTE', 'PARCIAL'];
@@ -38,7 +39,7 @@ interface ReservationPage {
   selector: 'app-reservations-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [DayTimePipe, LoadErrorComponent,
+  imports: [RequiereDirective, DayTimePipe, LoadErrorComponent,
     UsuarioNombreComponent,
     ReactiveFormsModule, ButtonModule, ConfirmDialogModule, MessageModule, MultiSelectModule, SelectModule,
     TableModule, TagModule, BodegaLabelComponent, DocumentRefComponent, ProductoLabelComponent, ProductoPickerComponent,
@@ -105,7 +106,7 @@ interface ReservationPage {
           <td><app-usuario-nombre [id]="r.creadoPor" /></td>
           <td>
             @if (isOpen(r.estado)) {
-              <p-button type="button" [label]="ui.RELEASE" icon="pi pi-lock-open" size="small" severity="secondary" [outlined]="true"
+              <p-button *appRequiere="'inventario.reserva.gestionar'" type="button" [label]="ui.RELEASE" icon="pi pi-lock-open" size="small" severity="secondary" [outlined]="true"
                 [ariaLabel]="ui.RELEASE_ARIA(r.codigoBarras)" [loading]="releasing() === r.id" [disabled]="releasing() !== null"
                 (onClick)="askRelease(r)" />
             }

@@ -18,6 +18,7 @@ import { LocationPathComponent } from '@shared/components/location-path/location
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { allowedChildTypes } from '@core/utils/structure-hierarchy';
 import { nodeIdentity, relativeRoute, stockByLocation } from './node-view';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const UI = ESTRUCTURA_UI.DETAIL;
 const STOCK_PAGING = { page: 0, size: 200, productPage: 0, productSize: 1 } as const;
@@ -25,7 +26,7 @@ const STOCK_PAGING = { page: 0, size: 200, productPage: 0, productSize: 1 } as c
 @Component({
   selector: 'app-structure-node-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, 
     RouterLink, FormsModule, ButtonModule, LocationPathComponent, CheckboxModule, MessageModule,
     ProgressSpinnerModule, SkeletonModule, TableModule, TagModule,
   ],

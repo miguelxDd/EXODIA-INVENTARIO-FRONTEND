@@ -25,6 +25,7 @@ import { DocumentFiltersComponent } from '../document-filters/document-filters.c
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { RequiereDirective, RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 type TagSeverity = 'success' | 'danger' | 'info';
 type ConteoAction = 'apply' | 'cancel';
@@ -49,7 +50,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
 @Component({
   selector: 'app-conteos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent,
+  imports: [RequiereDirective, RequiereDeshabilitarDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, AdjuntarDocumentoDialogComponent, BodegaLabelComponent, DocumentRefComponent,
     TableModule, ButtonModule, ConfirmDialogModule, TagModule, MessageModule, TooltipModule,
     ConteoFormDialogComponent, ConteoDetailDialogComponent,
   ],
@@ -60,7 +61,7 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
+      <p-button *appRequiere="'inventario.conteo.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
     </div>
 
     @if (error()) {
@@ -121,13 +122,13 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
               <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
                 [pTooltip]="c.inProgress ? ui.COUNT : ui.VIEW" [ariaLabel]="c.inProgress ? ui.COUNT : ui.VIEW" (onClick)="openDetail(c)" />
               @if (c.estado === 'APLICADO') {
-                <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
                 [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(c)" />
               }
               @if (c.inProgress) {
-                <p-button icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.APPLY" [ariaLabel]="ui.APPLY"
+                <p-button appRequiereDeshabilitar="inventario.conteo.aplicar" icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [requiereAyuda]="ui.APPLY" [ariaLabel]="ui.APPLY"
                   [loading]="c.applyLoading" [disabled]="c.actionsDisabled || c.countedByMe" (onClick)="askApply(c.id)" />
-                <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [pTooltip]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                <p-button appRequiereDeshabilitar="inventario.conteo.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
                   [loading]="c.cancelLoading" [disabled]="c.actionsDisabled" (onClick)="askCancel(c.id)" />
                 @if (c.countedByMe) { <small class="own-count">{{ ui.APPLY_BLOCKED }}</small> }
                 @if (c.counters.length) {

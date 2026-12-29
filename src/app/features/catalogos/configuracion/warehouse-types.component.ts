@@ -14,13 +14,14 @@ import { WarehouseSetup, WarehouseType, ZonePriority } from '@core/models';
 import { WarehouseSetupService } from '@core/services';
 import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TypeRow, setupChange, typeRows } from './warehouse-types.form';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const UI = WAREHOUSE_SETUP_UI;
 
 @Component({
   selector: 'app-warehouse-types',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [RequiereDeshabilitarDirective, 
     ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, TagModule,
     ToggleSwitchModule,
   ],
