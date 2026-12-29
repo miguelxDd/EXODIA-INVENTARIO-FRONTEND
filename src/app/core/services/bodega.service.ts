@@ -16,8 +16,9 @@ export class BodegaService extends BaseApiService {
   }
 
   /** Warehouses within the scope of the session; an Inventory without that route answers with the plain list. */
-  opciones(): Observable<BodegaOpcion[]> {
-    return this.get<BodegaOpcion[]>(API.BODEGAS_OPCIONES).pipe(catchError(error => {
+  opciones(destinoTraslado = false): Observable<BodegaOpcion[]> {
+    const params = destinoTraslado ? { destinoTraslado } : undefined;
+    return this.get<BodegaOpcion[]>(API.BODEGAS_OPCIONES, params).pipe(catchError(error => {
       const status = (error as { status?: number }).status;
       if (status !== 404 && status !== 403) return throwError(() => error);
       return this.listar().pipe(map(list => list.map(b => ({

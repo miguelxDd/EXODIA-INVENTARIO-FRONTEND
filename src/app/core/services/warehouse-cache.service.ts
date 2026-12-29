@@ -3,15 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BodegaResponse, UbicacionResponse } from '@core/models';
 import { PathSegment, locationPath, nodeChains } from '@core/utils/location-path';
 import { StructureService } from './structure.service';
-import { BodegaService } from './bodega.service';
+import { ScopeOptionsService } from './scope-options.service';
 import { SessionService } from './session.service';
 import { LocationCacheService } from './location-cache.service';
 import type { RefState } from './ref-cache';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
+import { hasCompanyScope } from '@core/utils/scope-options';
 
 @Injectable({ providedIn: 'root' })
 export class WarehouseCacheService {
-  private readonly bodegaService = inject(BodegaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly locations = inject(LocationCacheService);
   private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
@@ -23,10 +24,18 @@ export class WarehouseCacheService {
   readonly bodegas = signal<BodegaResponse[]>([]);
   readonly bodegasLoading = signal(false);
   readonly bodegasFailed = signal(false);
+  // Warehouses the user does not operate, only to name them.
+  private readonly others = signal<BodegaResponse[]>([]);
   private readonly chainsByBodega = signal<ReadonlyMap<number, ReadonlyMap<number, readonly PathSegment[]>>>(new Map());
 
-  readonly bodegaById = computed(() => new Map(this.bodegas().map(b => [b.id, b])));
+  readonly bodegaById = computed(() => new Map([...this.others(), ...this.bodegas()].map(b => [b.id, b])));
+  private readonly operableIds = computed(() => new Set(this.bodegas().map(b => b.id)));
   readonly bodegaOptions = computed(() => warehouseOptions(this.bodegas()));
+
+  /** Whether the user may act on a warehouse. When that cannot be told, the server decides. */
+  canOperate(bodegaId: number): boolean {
+    return !this.narrowed() || this.bodegasFailed() || this.operableIds().has(bodegaId);
+  }
 
   locationOf(ubicacionId: number): UbicacionResponse | undefined {
     return this.locations.entries().get(ubicacionId) ?? undefined;
@@ -57,7 +66,8 @@ export class WarehouseCacheService {
     this.bodegasLoading.set(true);
     this.bodegasFailed.set(false);
     const context = this.context;
-    this.bodegaService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.loadOthers(context);
+    this.scopeOptions.warehouses().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         if (this.context !== context) return;
         this.bodegas.set(list);
@@ -109,6 +119,18 @@ export class WarehouseCacheService {
       });
   }
 
+  private narrowed(): boolean {
+    return this.session.branchId() !== null || !hasCompanyScope(this.session.scope());
+  }
+
+  private loadOthers(context: string | undefined): void {
+    if (!this.narrowed() || !this.session.can('inventario')) return;
+    this.scopeOptions.transferDestinations().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => { if (this.context === context) this.others.set(list); },
+      error: () => undefined,
+    });
+  }
+
   private resetOnContextChange(): void {
     const context = this.session.contextKey();
     if (context === this.context) return;
@@ -117,6 +139,7 @@ export class WarehouseCacheService {
     this.chainsByBodega.set(new Map());
     this.bodegasRequested = false;
     this.bodegas.set([]);
+    this.others.set([]);
     this.bodegasFailed.set(false);
     this.bodegasLoading.set(false);
   }

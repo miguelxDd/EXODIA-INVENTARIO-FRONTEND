@@ -15,7 +15,7 @@ import { ToastModule } from 'primeng/toast';
 import { TreeTableModule, TreeTableNodeExpandEvent, TreeTableNodeCollapseEvent, TreeTableNodeSelectEvent } from 'primeng/treetable';
 import { ESTRUCTURA_UI, LOCATIONS_UI } from '@core/constants';
 import { BodegaResponse, GeneracionEstructuraResponse, LabelOwner, LabelSource, NodoArbolResponse, NodoResponse, UbicacionResponse } from '@core/models';
-import { BodegaService, EtiquetaService, StructureService, UbicacionService, WarehouseCacheService } from '@core/services';
+import { ScopeOptionsService, EtiquetaService, StructureService, UbicacionService, WarehouseCacheService } from '@core/services';
 import { LocationFormDialogComponent } from '../ubicaciones/location-form-dialog.component';
 import { LocationListComponent } from '../ubicaciones/location-list.component';
 import { ReplaceLabelDialogComponent } from '../ubicaciones/replace-label-dialog.component';
@@ -200,7 +200,7 @@ export class EstructuraPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly warehousesApi = inject(BodegaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly structure = inject(StructureService);
   private readonly labels = inject(EtiquetaService);
   private readonly confirmation = inject(ConfirmationService);
@@ -263,7 +263,7 @@ export class EstructuraPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.warehousesLoading.set(true);
-    this.warehousesApi.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.scopeOptions.warehouses().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => { this.warehouses.set(list); this.warehousesLoading.set(false); },
       error: (err: unknown) => { this.warehousesError.set(codedErrorMessage(err, UI.LOAD_WAREHOUSES_ERROR)); this.warehousesLoading.set(false); },
     });

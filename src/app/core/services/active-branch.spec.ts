@@ -88,7 +88,7 @@ describe('Active branch', () => {
 
   it('reads an out-of-scope resource like one that does not exist', () => {
     const error = readApiError({ status: 404, error: { codigo: 'ACC-105', detail: 'Bodega 9 fuera del alcance' } });
-    expect(error.mensaje).toBe('No tienes acceso a este recurso o no existe.');
+    expect(error.mensaje).toBe('No disponible con tu alcance.');
     expect(error.mensajeServidor).toBe(error.mensaje);
   });
 });

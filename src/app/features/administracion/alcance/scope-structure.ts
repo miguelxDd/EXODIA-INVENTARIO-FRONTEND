@@ -1,5 +1,5 @@
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
-import type { BodegaResponse, Sucursal } from '@core/models';
+import type { BodegaOpcion, BodegaResponse, Sucursal } from '@core/models';
 import type { BodegaService, EstructuraEmpresaService } from '@core/services';
 
 export interface ScopeItem {
@@ -43,10 +43,18 @@ export function buildStructure(sucursales: readonly Sucursal[], bodegas: readonl
   return { branches, warehousesAvailable: known !== null };
 }
 
+// The options name the effective branch; without one the warehouse counts as the head office.
+function asWarehouse({ id, codigo, nombre, sucursalId }: BodegaOpcion): BodegaResponse {
+  return {
+    id, codigo, nombre,
+    sucursal: sucursalId === null ? { asignada: false } : { id: sucursalId, asignada: true },
+  };
+}
+
 /** The one place that reads warehouses for the scope editor. */
 export function loadScopeStructure(estructura: EstructuraEmpresaService, bodegas: BodegaService): Observable<ScopeStructure> {
   return forkJoin({
     sucursales: estructura.list(true),
-    bodegas: bodegas.listar().pipe(map(list => list as BodegaResponse[] | null), catchError(() => of(null))),
+    bodegas: bodegas.opciones().pipe(map(list => list.map(asWarehouse)), catchError(() => of(null))),
   }).pipe(map(result => buildStructure(result.sucursales, result.bodegas)));
 }

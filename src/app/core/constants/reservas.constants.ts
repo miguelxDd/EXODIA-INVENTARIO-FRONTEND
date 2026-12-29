@@ -64,6 +64,7 @@ export const RECONCILIATION_UI = {
   TITLE: 'Cuadre del inventario',
   SUBTITLE: 'Comprueba que documentos, movimientos, saldos y reservas coinciden. No cambia ningún dato.',
   RUN: 'Cuadrar ahora',
+  NEEDS_COMPANY_SCOPE: 'El cuadre compara todas las bodegas: necesita un usuario con alcance a toda la empresa.',
   NOTIFY: 'Cuadrar y avisar',
   NOTIFY_HINT: 'Además de mostrar el resultado, envía un aviso si hay diferencias.',
   BALANCED: 'El inventario cuadra: ninguna regla encontró diferencias.',

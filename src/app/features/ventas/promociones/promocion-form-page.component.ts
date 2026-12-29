@@ -18,7 +18,7 @@ import {
   DIAS_SEMANA, PROMOCIONES_UI, PROMOCION_TIPO_LABELS, TIPO_DOCUMENTO_LABELS, VENTAS_UI,
 } from '@core/constants';
 import { BodegaResponse, Promocion, SimulacionPromocion, TipoDocumentoVenta, TipoPromocion } from '@core/models';
-import { BodegaService, PromocionService, SessionService, VentaService } from '@core/services';
+import { PromocionService, ScopeOptionsService, SessionService, VentaService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -310,7 +310,7 @@ export class PromocionFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly promociones = inject(PromocionService);
   private readonly ventas = inject(VentaService);
-  private readonly bodegas = inject(BodegaService);
+  private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   readonly session = inject(SessionService);
@@ -379,7 +379,7 @@ export class PromocionFormPageComponent {
   private lastSubmitted = '';
 
   constructor() {
-    this.bodegas.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.scopeOptions.warehouses(null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => this.warehouses.set(list),
       error: () => undefined,
     });

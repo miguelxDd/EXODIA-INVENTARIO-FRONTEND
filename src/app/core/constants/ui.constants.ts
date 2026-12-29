@@ -5,7 +5,7 @@ export const HTTP_ERROR_MESSAGES = {
   PERMISSION: (action: string, company?: string) =>
     `Te falta el permiso «${action}». Pídeselo a un administrador de ${company || 'la empresa'}.`,
   NOT_FOUND: 'El recurso solicitado no fue encontrado.',
-  OUT_OF_SCOPE: 'No tienes acceso a este recurso o no existe.',
+  OUT_OF_SCOPE: 'No disponible con tu alcance.',
   COMPANY_CONTEXT_REQUIRED: 'Debes definir una empresa activa para usar el sistema.',
   COMPANY_CONTEXT_NOT_FOUND: (empresaId: string) =>
     `La empresa activa (${empresaId}) no existe en este backend de inventario. Solicita al administrador que revise tu cuenta.`,

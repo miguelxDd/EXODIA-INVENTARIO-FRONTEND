@@ -26,6 +26,11 @@ export function allowedWarehouses(
   });
 }
 
+/** Whether the member reaches the whole company; the active branch does not count. */
+export function hasCompanyScope(scope: Alcance | null | undefined): boolean {
+  return !scope || scope.sucursales.modo === 'TODAS' && scope.bodegas.modo === 'SUCURSALES';
+}
+
 /** The branch a new document starts on: the active one, else the head office; null when the user must choose. */
 export function proposedBranch(allowed: readonly Sucursal[], activeId: number | null): number | null {
   return (allowed.find(branch => branch.id === activeId) ?? allowed.find(branch => branch.esCasaMatriz))?.id ?? null;

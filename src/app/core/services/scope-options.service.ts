@@ -30,6 +30,11 @@ export class ScopeOptionsService {
     );
   }
 
+  /** Any active warehouse can receive a transfer, even one the user does not operate. */
+  transferDestinations(): Observable<BodegaResponse[]> {
+    return this.bodegas.opciones(true).pipe(switchMap(list => this.withBranchNames(list)));
+  }
+
   // Names are only read when the options span several branches, the one case where a selector shows them.
   private withBranchNames(list: readonly BodegaOpcion[]): Observable<BodegaResponse[]> {
     const several = new Set(list.map(w => w.sucursalId).filter(id => id !== null)).size > 1;
