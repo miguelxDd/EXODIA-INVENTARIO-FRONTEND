@@ -14,6 +14,7 @@ describe('LayoutComponent', () => {
   const permissionsRevision = signal(0);
   const allowed = signal(true);
   const accountOnly = signal(false);
+  let memberships = 2;
 
   const root = () => fixture.nativeElement as HTMLElement;
   const button = (label: string) => root().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
@@ -26,6 +27,7 @@ describe('LayoutComponent', () => {
     permissionsRevision.set(0);
     allowed.set(true);
     accountOnly.set(false);
+    memberships = 2;
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
@@ -38,7 +40,7 @@ describe('LayoutComponent', () => {
           restricted: signal(false), mfaRequirement: signal(null), mfaPending: signal(false),
           sessionKey: signal(null), isAdmin: signal(true), modules: signal([]), closing: signal(false),
           permissionsRevision, accountOnly,
-          can: () => true, canOpen: () => allowed(), companies: () => Promise.resolve([{ id: 1 }, { id: 2 }]), logout: () => undefined,
+          can: () => true, canOpen: () => allowed(), companies: () => Promise.resolve([{ id: 1 }, { id: 2 }].slice(0, memberships)), logout: () => undefined,
         } },
       ],
     });
@@ -86,7 +88,7 @@ describe('LayoutComponent', () => {
     expect(panel?.closest('[role="dialog"]')?.getAttribute('aria-label')).toBe(SHELL_UI.ACCOUNT_ARIA);
   });
 
-  it('should offer only the account and signing out to an account without permissions', async () => {
+  it('should offer only its own account options to an account without permissions', async () => {
     accountOnly.set(true);
     allowed.set(false);
     await settle();
@@ -96,6 +98,19 @@ describe('LayoutComponent', () => {
       expect(button(label)).withContext(label).toBeNull();
     }
     expect(root().querySelector('app-sidebar-nav, app-top-nav, app-notificaciones-bell, app-branch-selector')).toBeNull();
+
+    button(SHELL_UI.ACCOUNT_ARIA).click();
+    await settle();
+    const entries = Array.from(document.querySelectorAll('.user-panel-item'), item => item.textContent!.trim());
+    expect(entries).toEqual([SHELL_UI.ACCOUNT_PROFILE, SHELL_UI.ACCOUNT_SWITCH, SHELL_UI.ACCOUNT_LOGOUT]);
+  });
+
+  it('should not offer another company to an account without permissions that has only one', async () => {
+    memberships = 1;
+    accountOnly.set(true);
+    fixture = TestBed.createComponent(LayoutComponent);
+    fixture.autoDetectChanges();
+    await settle();
 
     button(SHELL_UI.ACCOUNT_ARIA).click();
     await settle();

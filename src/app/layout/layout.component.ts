@@ -380,7 +380,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
               <i class="pi pi-user" aria-hidden="true"></i>
               <span>{{ shellUi.ACCOUNT_PROFILE }}</span>
             </a>
-            @if (companyCount() > 1 && !accountOnly()) {
+            @if (companyCount() > 1) {
               <button class="user-panel-item" type="button" (click)="userPopover.hide(); switchVisible.set(true)">
                 <i class="pi pi-sync" aria-hidden="true"></i>
                 <span>{{ shellUi.ACCOUNT_SWITCH }}</span>
