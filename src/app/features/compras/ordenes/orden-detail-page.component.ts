@@ -24,6 +24,8 @@ import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { UiError, isInactiveBranch, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 
+const OWN_APPROVAL_CODE = 'COM-APR-001';
+
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,7 +65,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
           }
           @if (canApprove()) {
             <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()"
-              appRequiereDeshabilitar="compras.orden.aprobar" />
+              appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
           }
           @if (canReceive()) {
             <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
@@ -74,7 +76,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
               [loading]="acting()" (onClick)="confirmCancel()" appRequiereDeshabilitar="compras.orden.cancelar" />
           }
         </div>
-        @if (receivable() && !session.can('inventario')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
+        @if (receivable() && !session.can('inventario.recepcion.crear')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
         @if (cancelBlocked()) { <small class="muted">{{ ui.CANCEL_BLOCKED }}</small> }
 
         <dl class="summary">
@@ -195,11 +197,17 @@ export class OrdenDetailPageComponent {
   readonly hasReceipts = computed(() => (this.order()?.lineas ?? []).some(line => line.cantidadRecibida > 0));
   readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.editar'));
   readonly canApprove = computed(() => this.order()?.estado === 'BORRADOR');
+  readonly ownApprovalBlock = computed(() => {
+    const order = this.order();
+    const userId = this.session.userId();
+    return order && userId !== null && (order.creadoPor === userId || order.modificadoPor === userId)
+      ? this.ui.OWN_APPROVAL : null;
+  });
   readonly receivable = computed(() => {
     const state = this.order()?.estado;
     return (state === 'APROBADA' || state === 'PARCIAL') && this.pendingSummary().lines > 0;
   });
-  readonly canReceive = computed(() => this.receivable() && this.session.can('inventario'));
+  readonly canReceive = computed(() => this.receivable() && this.session.can('inventario.recepcion.crear'));
   readonly canCancel = computed(() => {
     const state = this.order()?.estado;
     return (state === 'BORRADOR' || state === 'APROBADA') && !this.hasReceipts();
@@ -283,7 +291,7 @@ export class OrdenDetailPageComponent {
         } else if (err.status === 503) {
           this.actionError.set(withHint(serverDetail(err), this.ui.UNAVAILABLE_HINT));
         } else if (err.status === 409) {
-          this.actionError.set(this.ui.ACTION_CONFLICT);
+          this.actionError.set(readApiError(err).codigo === OWN_APPROVAL_CODE ? this.ui.OWN_APPROVAL_REJECTED : this.ui.ACTION_CONFLICT);
           this.refresh();
         } else if (err.status === 403) {
           this.actionError.set(forbiddenText(err, this.common.FORBIDDEN_HINT));
