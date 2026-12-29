@@ -62,6 +62,7 @@ export const API = {
 
   ORDENES_COMPRA: '/api/v1/ordenes-compra',
   POLITICA_COMPRAS: '/api/v1/politica-compras',
+  FACTURAS_PROVEEDOR: '/api/v1/facturas-proveedor',
 
   VENTAS: '/api/v1/ventas',
 

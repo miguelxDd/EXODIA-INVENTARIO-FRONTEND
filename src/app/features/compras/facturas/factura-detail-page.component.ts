@@ -1,0 +1,106 @@
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import { Observable } from 'rxjs';
+import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI } from '@core/constants';
+import { Factura } from '@core/models';
+import { FacturaProveedorService } from '@core/services';
+import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { IsoDatePipe } from '../ordenes/iso-date.pipe';
+import { UiError, serverDetail } from '../ordenes/orden-utils';
+
+@Component({
+  selector: 'app-factura-detail-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [MessageService],
+  imports: [CurrencyPipe, DecimalPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule,
+    TagModule, ToastModule, MotivoDialogComponent, ProductoLabelComponent, TerceroLabelComponent, UsuarioNombreComponent,
+    RequiereDirective],
+  templateUrl: './factura-detail-page.component.html',
+  styles: `
+    .stack { display: flex; flex-direction: column; gap: 1rem; }
+    .facts { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin: 0; }
+    .facts dt { color: var(--p-text-muted-color); font-size: 0.85rem; }
+    .facts dd { margin: 0; overflow-wrap: anywhere; }
+    .num { text-align: right; white-space: nowrap; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .rules { display: flex; flex-direction: column; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
+    .rules li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  `,
+})
+export class FacturaDetailPageComponent {
+  private readonly invoices = inject(FacturaProveedorService);
+  private readonly toast = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+
+  readonly ui = FACTURA_UI;
+  readonly common = COMPRAS_UI.COMMON;
+  readonly severity = FACTURA_SEVERITY;
+  readonly resultSeverity = { CUMPLE: 'success', ESPERA: 'warn', DIFERENCIA: 'danger' } as const;
+  readonly invoice = signal<Factura | null>(null);
+  readonly loading = signal(true);
+  readonly acting = signal(false);
+  readonly voidVisible = signal(false);
+  readonly error = signal<string | null>(null);
+
+  constructor() { this.load(); }
+
+  load(): void {
+    this.loading.set(true);
+    this.invoices.obtener(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: invoice => {
+        this.invoice.set(invoice);
+        this.loading.set(false);
+      },
+      error: (err: UiError) => {
+        this.error.set(serverDetail(err) || this.ui.LOAD_ERROR);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  productOf(lineaOrdenId: number | null): number | null {
+    return this.invoice()?.comparacion.find(c => c.lineaOrdenId === lineaOrdenId)?.productoId ?? null;
+  }
+
+  recheck(): void {
+    this.run(this.invoices.conciliar(this.id), this.ui.DETAIL.CHECKED);
+  }
+
+  voidInvoice(motivo: string): void {
+    this.run(this.invoices.anular(this.id, this.invoice()!.version, motivo), this.ui.DETAIL.VOIDED);
+  }
+
+  private run(action: Observable<Factura>, message: string): void {
+    this.acting.set(true);
+    this.error.set(null);
+    action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: invoice => {
+        this.invoice.set(invoice);
+        this.acting.set(false);
+        this.voidVisible.set(false);
+        this.toast.add({ severity: 'success', summary: message });
+      },
+      error: (err: UiError) => {
+        this.acting.set(false);
+        this.voidVisible.set(false);
+        const conflict = err.status === 409;
+        this.error.set(conflict ? this.ui.DETAIL.CONFLICT : serverDetail(err) || this.ui.DETAIL.ERROR);
+        if (conflict) this.load();
+      },
+    });
+  }
+}

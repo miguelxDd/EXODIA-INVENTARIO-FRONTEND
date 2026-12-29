@@ -1,0 +1,120 @@
+<div class="page-header">
+  <div>
+    <h1>{{ ui.FORM.TITLE }}</h1>
+    <p>{{ ui.FORM.LINES_HINT }}</p>
+  </div>
+  <p-button label="{{ ui.BACK }}" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/facturas" />
+</div>
+
+<form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  @if (error()) { <p-message severity="error" role="alert" [text]="error()!" /> }
+
+  <app-form-field [label]="ui.FIELDS.ORDER" for="fp-orden" [hint]="ui.FORM.ORDER_HINT">
+    <p-select inputId="fp-orden" [formControl]="orderControl" [options]="orderOptions()" optionLabel="label" optionValue="value"
+      [placeholder]="ui.FORM.ORDER_PLACEHOLDER" [filter]="true" filterBy="label" appendTo="body" />
+  </app-form-field>
+
+  @if (order(); as o) {
+    <div>{{ ui.FIELDS.SUPPLIER }}: <app-tercero-label [id]="o.proveedorId" /></div>
+
+    <app-form-field [label]="ui.FORM.DTE" for="fp-dte" [hint]="ui.FORM.DTE_NOTE">
+      <input id="fp-dte" type="file" accept=".json,application/json" (change)="loadFile($event)" />
+    </app-form-field>
+
+    @if (dte(); as d) {
+      <div class="stack">
+        <p-message severity="info" [text]="ui.FORM.ISSUER(d.emisorNombre ?? common.NO_VALUE, d.emisorNit ?? common.NO_VALUE)" />
+        <div class="grid">
+          <div><span class="muted">{{ ui.FIELDS.DOCUMENT }}</span><div>{{ d.numeroControl }}</div></div>
+          <div><span class="muted">{{ ui.FIELDS.DATE }}</span><div>{{ d.fechaEmision }}</div></div>
+          <div><span class="muted">{{ ui.FIELDS.VAT }}</span><div>{{ d.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</div></div>
+          <div><span class="muted">{{ ui.FIELDS.TOTAL }}</span><div>{{ d.total | currency: 'USD' : 'symbol' : '1.2-2' }}</div></div>
+        </div>
+        <div><p-button type="button" [label]="ui.FORM.DTE_REMOVE" severity="secondary" [text]="true" (onClick)="removeDte()" /></div>
+      </div>
+    } @else {
+      <div class="grid">
+        <app-form-field [label]="ui.FIELDS.TYPE" for="fp-tipo">
+          <p-select inputId="fp-tipo" formControlName="tipo" [options]="$any(ui.TYPES)" optionLabel="label" optionValue="value" appendTo="body" />
+        </app-form-field>
+        <app-form-field [label]="ui.FIELDS.DOCUMENT" for="fp-numero">
+          <input pInputText id="fp-numero" formControlName="numeroDocumento" maxlength="60" />
+        </app-form-field>
+        <app-form-field [label]="ui.FIELDS.DATE" for="fp-fecha">
+          <input pInputText id="fp-fecha" type="date" formControlName="fechaEmision" />
+        </app-form-field>
+        <app-form-field [label]="ui.FIELDS.VAT" for="fp-iva">
+          <p-inputNumber inputId="fp-iva" formControlName="iva" mode="currency" currency="USD" locale="en-US" [min]="0" />
+        </app-form-field>
+        <app-form-field [label]="ui.FIELDS.PERCEPTION" for="fp-percepcion">
+          <p-inputNumber inputId="fp-percepcion" formControlName="percepcion" mode="currency" currency="USD" locale="en-US" [min]="0" />
+        </app-form-field>
+        <app-form-field [label]="ui.FIELDS.VAT_WITHHELD" for="fp-retencion">
+          <p-inputNumber inputId="fp-retencion" formControlName="retencionIva" mode="currency" currency="USD" locale="en-US" [min]="0" />
+        </app-form-field>
+        <app-form-field [label]="ui.FIELDS.INCOME_WITHHELD" for="fp-renta">
+          <p-inputNumber inputId="fp-renta" formControlName="retencionRenta" mode="currency" currency="USD" locale="en-US" [min]="0" />
+        </app-form-field>
+        <app-form-field [label]="ui.FIELDS.TOTAL" for="fp-total">
+          <p-inputNumber inputId="fp-total" formControlName="total" mode="currency" currency="USD" locale="en-US" [min]="0" />
+        </app-form-field>
+      </div>
+    }
+
+    <app-form-field [label]="ui.FIELDS.CREDIT" for="fp-credito">
+      <p-inputNumber inputId="fp-credito" formControlName="diasCredito" [min]="0" [max]="365" />
+    </app-form-field>
+
+    <h2>{{ ui.FORM.LINES }}</h2>
+    <div class="stack" formArrayName="lineas">
+      @for (line of lines.controls; track line; let i = $index) {
+        <div class="line" [formGroupName]="i">
+          @if (dte(); as d) {
+            <div>
+              <span class="muted">{{ ui.FORM.DOC_LINE }}</span>
+              <div>{{ d.lineas[i].codigo }} {{ d.lineas[i].descripcion }}</div>
+              <app-form-field [label]="ui.FORM.ORDER_LINE" [for]="'fp-linea-' + i">
+                <p-select [inputId]="'fp-linea-' + i" formControlName="lineaOrdenId" [options]="lineOptions()" optionLabel="label"
+                  optionValue="value" appendTo="body" />
+              </app-form-field>
+            </div>
+            <div><span class="muted">{{ ui.FORM.QUANTITY }}</span><div>{{ d.lineas[i].cantidad }}</div></div>
+            <div><span class="muted">{{ ui.FORM.PRICE }}</span><div>{{ d.lineas[i].precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</div></div>
+            <div><span class="muted">{{ ui.FORM.AMOUNT }}</span><div>{{ d.lineas[i].importe | currency: 'USD' : 'symbol' : '1.2-2' }}</div></div>
+          } @else {
+            <div>
+              <p-checkbox formControlName="incluir" [binary]="true" [inputId]="'fp-incluir-' + i" />
+              <label [for]="'fp-incluir-' + i"> <app-producto-label [id]="productOf(line.controls.lineaOrdenId.value)" /></label>
+            </div>
+            <app-form-field [label]="ui.FORM.QUANTITY" [for]="'fp-cantidad-' + i">
+              <p-inputNumber [inputId]="'fp-cantidad-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" locale="en-US" />
+            </app-form-field>
+            <app-form-field [label]="ui.FORM.PRICE" [for]="'fp-precio-' + i">
+              <p-inputNumber [inputId]="'fp-precio-' + i" formControlName="precioUnitario" [min]="0" mode="currency" currency="USD"
+                locale="en-US" [maxFractionDigits]="6" />
+            </app-form-field>
+            <div><span class="muted">{{ ui.FORM.AMOUNT }}</span>
+              <div>{{ (line.controls.cantidad.value ?? 0) * (line.controls.precioUnitario.value ?? 0) | currency: 'USD' : 'symbol' : '1.2-2' }}</div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (!dte()) {
+      <div class="grid">
+        <app-form-field [label]="ui.FORM.CHARGES" for="fp-cargos">
+          <p-inputNumber inputId="fp-cargos" formControlName="cargos" mode="currency" currency="USD" locale="en-US" [min]="0" />
+        </app-form-field>
+        <app-form-field [label]="ui.FORM.DISCOUNT" for="fp-descuento">
+          <p-inputNumber inputId="fp-descuento" formControlName="descuento" mode="currency" currency="USD" locale="en-US" [min]="0" />
+        </app-form-field>
+      </div>
+    }
+
+    <div class="buttons">
+      <span>{{ ui.FORM.COMPUTED }}: <strong>{{ computedSubtotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></span>
+      <p-button type="submit" [label]="ui.FORM.SAVE" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  }
+</form>

@@ -11,7 +11,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
+import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI } from '@core/constants';
 import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse } from '@core/models';
 import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
@@ -88,6 +88,10 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
           @if (canReject()) {
             <p-button [label]="approval.REJECT" icon="pi pi-undo" severity="danger" [outlined]="true" (onClick)="rejectVisible.set(true)"
               appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
+          }
+          @if (canInvoice()) {
+            <p-button [label]="invoiceLabel" icon="pi pi-receipt" severity="secondary"
+              [outlined]="true" (onClick)="invoice()" />
           }
           @if (canReceive()) {
             <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
@@ -226,6 +230,7 @@ export class OrdenDetailPageComponent {
   readonly common = COMPRAS_UI.COMMON;
   readonly splitUi = COMPRAS_UI.SPLIT;
   readonly approval = COMPRAS_UI.APPROVAL;
+  readonly invoiceLabel = FACTURA_UI.NEW;
 
   readonly orderId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly order = signal<OrdenCompra | null>(null);
@@ -277,6 +282,8 @@ export class OrdenDetailPageComponent {
   });
   readonly hasReceipts = computed(() => (this.order()?.lineas ?? []).some(line => line.cantidadRecibida > 0));
   readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.editar'));
+  readonly canInvoice = computed(() => ['APROBADA', 'PARCIAL', 'RECIBIDA', 'CERRADA'].includes(this.order()?.estado ?? '')
+    && this.session.can('compras.factura.registrar'));
   readonly canSend = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.crear'));
   // With several signatures a draft has to be sent first.
   readonly canApprove = computed(() => {
@@ -351,6 +358,10 @@ export class OrdenDetailPageComponent {
       rejectLabel: this.common.CANCEL,
       accept: () => this.run(this.ordenes.aprobar(this.orderId), this.ui.APPROVED),
     });
+  }
+
+  invoice(): void {
+    void this.router.navigate(['/compras', 'facturas', 'nueva'], { queryParams: { ordenId: this.orderId } });
   }
 
   confirmSend(): void {

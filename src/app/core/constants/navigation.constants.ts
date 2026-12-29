@@ -335,6 +335,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['orden', 'compra', 'proveedor', 'pedido'],
       },
       {
+        id: 'purchasing-invoices',
+        label: 'Facturas de proveedor',
+        description: 'Facturas recibidas, conciliadas con la orden y la recepción.',
+        path: '/compras/facturas',
+        icon: 'pi pi-receipt',
+        featureKey: 'purchasing.invoices',
+        module: 'compras',
+        requires: 'compras.factura.consultar',
+        keywords: ['factura', 'proveedor', 'dte', 'conciliacion', 'ccf'],
+      },
+      {
         id: 'purchasing-approvals',
         label: 'Por aprobar',
         description: 'Órdenes de compra que esperan tu firma.',

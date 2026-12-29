@@ -6,7 +6,7 @@ export interface PaginaNotificaciones<T> {
 }
 
 export type TipoReferencia =
-  | 'DTE' | 'ORDEN_COMPRA' | 'VENTA' | 'RECEPCION' | 'AJUSTE' | 'PRODUCTO' | 'LOTE' | 'REPORTE' | 'IMPORTACION';
+  | 'DTE' | 'ORDEN_COMPRA' | 'VENTA' | 'RECEPCION' | 'AJUSTE' | 'PRODUCTO' | 'LOTE' | 'REPORTE' | 'IMPORTACION' | 'FACTURA_COMPRA';
 
 export interface ReferenciaAviso {
   tipo: TipoReferencia;

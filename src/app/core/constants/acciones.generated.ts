@@ -31,6 +31,8 @@ export const ACCIONES = {
   'catalogo.unidad.consultar': { nombre: 'Consultar unidades' },
   'catalogo.unidad.gestionar': { nombre: 'Administrar unidades y equivalencias' },
   'compras.cambio_unidad.gestionar': { nombre: 'Ajustar las órdenes a un cambio de unidad' },
+  'compras.factura.consultar': { nombre: 'Consultar facturas del proveedor' },
+  'compras.factura.registrar': { nombre: 'Registrar y anular facturas del proveedor' },
   'compras.orden.aprobar': { nombre: 'Aprobar órdenes de compra' },
   'compras.orden.cancelar': { nombre: 'Cancelar órdenes de compra' },
   'compras.orden.cerrar': { nombre: 'Cerrar órdenes con cantidades pendientes' },

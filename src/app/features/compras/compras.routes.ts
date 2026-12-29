@@ -44,5 +44,26 @@ export default [
     canMatch: [permissionGuard('compras.politica.gestionar')],
     loadComponent: () => import('./aprobaciones/niveles-page.component').then(m => m.NivelesPageComponent),
   },
+  {
+    path: 'facturas',
+    title: 'Facturas de proveedor | Exodia',
+    data: { navId: 'purchasing-invoices' },
+    canMatch: [permissionGuard('compras.factura.consultar')],
+    loadComponent: () => import('./facturas/facturas-page.component').then(m => m.FacturasPageComponent),
+  },
+  {
+    path: 'facturas/nueva',
+    title: 'Registrar factura | Exodia',
+    data: { navId: 'purchasing-invoices' },
+    canMatch: [permissionGuard('compras.factura.registrar')],
+    loadComponent: () => import('./facturas/factura-form-page.component').then(m => m.FacturaFormPageComponent),
+  },
+  {
+    path: 'facturas/:id',
+    title: 'Factura de proveedor | Exodia',
+    data: { navId: 'purchasing-invoices' },
+    canMatch: [permissionGuard('compras.factura.consultar')],
+    loadComponent: () => import('./facturas/factura-detail-page.component').then(m => m.FacturaDetailPageComponent),
+  },
   { path: '', redirectTo: 'ordenes', pathMatch: 'full' as const },
 ] satisfies Routes;

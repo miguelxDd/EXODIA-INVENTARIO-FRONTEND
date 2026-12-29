@@ -209,3 +209,99 @@ export interface OrdenPorAprobar {
   niveles: number;
   sucursal?: SucursalOrden | null;
 }
+
+export type EstadoFactura = 'REGISTRADA' | 'CONCILIADA' | 'EN_ESPERA_RECEPCION' | 'CON_DIFERENCIAS' | 'ANULADA';
+export type TipoLineaFactura = 'PRODUCTO' | 'CARGO' | 'DESCUENTO';
+
+export interface LineaFacturaRequest {
+  tipo: TipoLineaFactura;
+  lineaOrdenId?: number;
+  descripcion?: string;
+  codigoProveedor?: string;
+  cantidad?: number;
+  precioUnitario?: number;
+  descuento?: number;
+  importe?: number;
+}
+
+export interface FacturaRequest {
+  ordenId: number;
+  tipo?: string;
+  numeroDocumento?: string;
+  fechaEmision?: string;
+  diasCredito?: number;
+  iva?: number;
+  percepcion?: number;
+  retencionIva?: number;
+  retencionRenta?: number;
+  total?: number;
+  dte?: string;
+  lineas: LineaFacturaRequest[];
+}
+
+export interface DteLeido {
+  tipo: string;
+  numeroControl: string | null;
+  fechaEmision: string;
+  emisorNit: string | null;
+  emisorNombre: string | null;
+  iva: number;
+  percepcion: number;
+  retencionIva: number;
+  retencionRenta: number;
+  total: number;
+  lineas: {
+    tipo: TipoLineaFactura;
+    codigo: string | null;
+    descripcion: string | null;
+    cantidad: number | null;
+    precioUnitario: number | null;
+    descuento: number;
+    importe: number;
+  }[];
+}
+
+export interface FacturaResumen {
+  id: number;
+  numero: string;
+  ordenId: number;
+  ordenNumero: string;
+  proveedorId: number;
+  tipo: string;
+  numeroDocumento: string;
+  fechaEmision: string;
+  total: number;
+  estado: EstadoFactura;
+}
+
+export interface Factura extends FacturaResumen {
+  codigoGeneracion: string | null;
+  diasCredito: number;
+  subtotal: number;
+  iva: number;
+  percepcion: number;
+  retencionIva: number;
+  retencionRenta: number;
+  motivoAnulacion: string | null;
+  creadoPor: number;
+  version: number;
+  reglas: {
+    regla: string;
+    lineaOrdenId: number | null;
+    esperado: number | null;
+    facturado: number | null;
+    resultado: 'CUMPLE' | 'ESPERA' | 'DIFERENCIA';
+  }[];
+  comparacion: {
+    lineaOrdenId: number;
+    productoId: number;
+    unidadNombre: string | null;
+    pedido: number;
+    recibido: number;
+    facturadoAntes: number;
+    facturado: number;
+    precioOrden: number;
+    precioFactura: number | null;
+    importeFactura: number;
+  }[];
+}

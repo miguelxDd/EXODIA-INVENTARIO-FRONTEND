@@ -20,6 +20,7 @@ const screen = (action: AccionCodigo, commands: string[], can: Can, queryParams?
 const RECORDS: Readonly<Record<TipoReferencia, (id: string, codigo: string, can: Can) => Internal | null>> = {
   DTE: (id, _, can) => screen('facturacion.dte.listar', ['/facturacion', 'documentos'], can, { codigo: id }),
   ORDEN_COMPRA: (id, _, can) => screen('compras.orden.consultar', ['/compras', 'ordenes', id], can),
+  FACTURA_COMPRA: (id, _, can) => screen('compras.factura.consultar', ['/compras', 'facturas', id], can),
   VENTA: (id, _, can) => screen('ventas.venta.consultar', ['/ventas', 'ventas', id], can),
   RECEPCION: (id, _, can) => screen('inventario.recepcion.consultar', ['/operaciones', 'recepciones'], can, { id }),
   AJUSTE: (id, _, can) => screen('inventario.ajuste.consultar', ['/operaciones', 'ajustes'], can, { id }),
@@ -35,6 +36,8 @@ const RECORDS: Readonly<Record<TipoReferencia, (id: string, codigo: string, can:
 const SCREENS: Readonly<Record<string, Screen>> = {
   'compras.orden.pendiente-aprobacion': { action: 'compras.orden.consultar', commands: ['/compras', 'ordenes'] },
   'compras.orden.aprobada': { action: 'compras.orden.consultar', commands: ['/compras', 'ordenes'] },
+  'compras.orden.rechazada': { action: 'compras.orden.consultar', commands: ['/compras', 'ordenes'] },
+  'compras.factura.con-diferencias': { action: 'compras.factura.consultar', commands: ['/compras', 'facturas'] },
   'inventario.stock.bajo-minimo': { action: 'inventario.parametro.consultar', commands: ['/inventario', 'maximos-minimos'] },
   'inventario.lote.por-vencer': { action: 'inventario.stock.consultar', commands: ['/inventario', 'lotes'] },
   'inventario.conciliacion.diferencia': { action: 'inventario.conciliacion.consultar', commands: ['/inventario', 'conciliacion'] },
