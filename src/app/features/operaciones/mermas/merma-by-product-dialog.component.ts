@@ -17,6 +17,7 @@ import { formatQuantity } from '@core/utils/format-quantity';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { CATALOGO_UI } from '@core/constants/catalogo.constants';
 import { ProductStockService } from '@core/services/product-stock.service';
 import { AvailableStockComponent } from '@shared/components/available-stock/available-stock.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
@@ -42,10 +43,14 @@ const UI = MERMA_UI.PRODUCT_DIALOG;
             <p-select inputId="mp-warehouse" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
               [filter]="true" filterBy="label" appendTo="body" />
           </app-form-field>
-          <app-form-field class="span-full" [label]="ui.PRODUCT" for="mp-product" [error]="errors.of('productoId')" [control]="form.controls.productoId">
-            <app-producto-picker inputId="mp-product" formControlName="productoId" [stock]="stockSource()" />
+          <app-form-field class="span-full" [label]="ui.PRODUCT" for="mp-product" [error]="errors.of('productoId')" [control]="form.controls.productoId" [messages]="stockMessages()">
+            <app-producto-picker inputId="mp-product" formControlName="productoId" [stock]="stockSource()"
+              [removeLabel]="stockUi.REMOVE_PRODUCT" (remove)="form.controls.productoId.reset(null)"
+              (availabilityChange)="missingStock.set($event)" />
+            @if (!missingStock()) {
             <app-available-stock [productId]="productId()" [warehouseId]="bodegaId()" [unitId]="unitId()" [unitLabel]="unitLabel()"
               [requested]="quantity()" />
+            }
           </app-form-field>
           <app-form-field [label]="ui.LOCATION" for="mp-location" [error]="errors.of('ubicacionId')">
             <app-destination-location inputId="mp-location" [control]="form.controls.ubicacionId" [bodegaId]="bodegaId()"
@@ -88,8 +93,8 @@ const UI = MERMA_UI.PRODUCT_DIALOG;
 
       <ng-template #footer>
         <p-button type="button" [label]="mermaUi.CANCEL" severity="secondary" [text]="true" (onClick)="closed.emit()" />
-        <p-button type="button" [label]="ui.SIMULATE" severity="secondary" [outlined]="true" [loading]="simulating()" (onClick)="simulate()" />
-        <p-button type="button" [label]="ui.CONFIRM" icon="pi pi-check" [loading]="saving()" [disabled]="!rows()" (onClick)="confirm()" />
+        <p-button type="button" [label]="ui.SIMULATE" severity="secondary" [outlined]="true" [loading]="simulating()" [disabled]="missingStock()" (onClick)="simulate()" />
+        <p-button type="button" [label]="ui.CONFIRM" icon="pi pi-check" [loading]="saving()" [disabled]="!rows() || missingStock()" (onClick)="confirm()" />
       </ng-template>
     </p-dialog>
   `,
@@ -141,9 +146,12 @@ export class MermaByProductDialogComponent {
   readonly quantity = computed(() => { this.value(); return this.form.controls.cantidad.value; });
   readonly unitLabel = computed(() => this.units().find(u => u.id === this.unitId())?.nombre ?? '');
   private readonly productStock = inject(ProductStockService);
+  readonly stockUi = CATALOGO_UI.PICKER.STOCK;
+  readonly stockMessages = computed(() => ({ sinExistencias: this.stockUi.FIELD(this.stockSource().warehouseName) }));
+  readonly missingStock = signal(false);
   readonly stockSource = computed(() => {
     const id = this.bodegaId();
-    return this.productStock.forInventory(id, this.warehouses.bodegaOptions().find(o => o.id === id)?.label ?? '');
+    return this.productStock.forInventory(id, this.warehouses.bodegas().find(b => b.id === id)?.nombre ?? '');
   });
   readonly unitOptions = computed(() => this.units().map(u => ({ value: u.id, label: u.nombre })));
   readonly lotOptions = computed(() => this.lotList().map(l => ({ value: l.id, label: l.numeroLote })));

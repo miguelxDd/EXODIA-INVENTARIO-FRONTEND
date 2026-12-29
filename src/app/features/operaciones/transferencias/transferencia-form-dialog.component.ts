@@ -22,6 +22,7 @@ import { ContenedorPickerComponent } from '@shared/components/contenedor-picker/
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { CATALOGO_UI } from '@core/constants/catalogo.constants';
 import { ProductStockService } from '@core/services/product-stock.service';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -100,8 +101,10 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                       <app-contenedor-picker [inputId]="'tr-cont-' + i" formControlName="contenedorId" [bodegaId]="originId()" (picked)="onPicked(line, $event)" />
                     </app-form-field>
                   } @else {
-                    <app-form-field [label]="form_.PRODUCT" [for]="'tr-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId">
-                      <app-producto-picker [inputId]="'tr-prod-' + i" formControlName="productoId" [stock]="stockSource()" />
+                    <app-form-field [label]="form_.PRODUCT" [for]="'tr-prod-' + i" [error]="errors.of('lineas.' + i + '.productoId')" [control]="line.controls.productoId" [messages]="stockMessages()">
+                      <app-producto-picker [inputId]="'tr-prod-' + i" formControlName="productoId" [stock]="stockSource()"
+                      [removeLabel]="lines.length > 1 ? stockUi.REMOVE_LINE : stockUi.REMOVE_PRODUCT" (remove)="dropLine(i)"
+                      (availabilityChange)="checkStock()" />
                     </app-form-field>
                     <app-form-field [label]="form_.UNIT" [for]="'tr-uni-' + i" [error]="errors.of('lineas.' + i + '.unidadId')" [control]="line.controls.unidadId">
                       <p-select [inputId]="'tr-uni-' + i" formControlName="unidadId" [options]="unidades()" optionLabel="label" optionValue="id"
@@ -112,7 +115,7 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
                     <app-form-field [label]="form_.QUANTITY" [for]="'tr-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidadSolicitada')" [control]="line.controls.cantidadSolicitada" [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
                       <p-inputNumber [inputId]="'tr-qty-' + i" formControlName="cantidadSolicitada" [min]="0" [maxFractionDigits]="4" />
                     </app-form-field>
-                    @if (!byContainer()) {
+                    @if (!byContainer() && !line.controls.productoId.hasError('sinExistencias')) {
                       <app-available-stock [productId]="line.controls.productoId.value" [warehouseId]="originId()"
                         [unitId]="line.controls.unidadId.value" [unitLabel]="unitName(line.controls.unidadId.value)"
                         [requested]="line.controls.cantidadSolicitada.value" />
@@ -128,7 +131,7 @@ const differentBodegas = (group: AbstractControl): ValidationErrors | null => {
       <ng-template #footer>
         <p-button type="button" [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
         <p-button type="button" (onClick)="submit()" [label]="common.SAVE" icon="pi pi-check" [loading]="saving()"
-          [disabled]="!catalogoAvailable || !!optionsError() || warehouses.bodegasFailed()" />
+          [disabled]="!catalogoAvailable || !!optionsError() || warehouses.bodegasFailed() || missingStock()" />
       </ng-template>
     </p-dialog>
   `,
@@ -167,9 +170,12 @@ export class TransferenciaFormDialogComponent {
   readonly submitError = signal<string | null>(null);
   readonly originId = signal<number | null>(null);
   private readonly productStock = inject(ProductStockService);
+  readonly stockUi = CATALOGO_UI.PICKER.STOCK;
+  readonly stockMessages = computed(() => ({ sinExistencias: this.stockUi.FIELD(this.stockSource().warehouseName) }));
+  readonly missingStock = signal(false);
   readonly stockSource = computed(() => {
     const id = this.originId();
-    return this.productStock.forInventory(id, this.warehouses.bodegaOptions().find(o => o.id === id)?.label ?? '');
+    return this.productStock.forInventory(id, this.warehouses.bodegas().find(b => b.id === id)?.nombre ?? '');
   });
   readonly byContainer = signal(false);
   readonly sameBodega = signal(false);
@@ -200,7 +206,7 @@ export class TransferenciaFormDialogComponent {
   }
 
   unitName(id: number | null): string {
-    return this.unidades().find(u => u.id === id)?.codigo ?? '';
+    return this.unidades().find(u => u.id === id)?.nombre ?? '';
   }
 
   addLine(values?: TransferenciaLineaResponse): void {
@@ -222,6 +228,17 @@ export class TransferenciaFormDialogComponent {
     if (this.lines.length <= 1) return;
     this.release(this.lines.at(index));
     this.lines.removeAt(index);
+    this.checkStock();
+  }
+
+  dropLine(index: number): void {
+    if (this.lines.length > 1) { this.removeLine(index); return; }
+    this.lines.at(index).controls.productoId.reset(null);
+    this.checkStock();
+  }
+
+  checkStock(): void {
+    this.missingStock.set(this.lines.controls.some(line => line.controls.productoId.hasError('sinExistencias')));
   }
 
   onPicked(line: LineGroup, container: ContenedorStockResponse | null): void {
@@ -286,6 +303,7 @@ export class TransferenciaFormDialogComponent {
     this.lines.controls.forEach(g => this.release(g));
     this.lines.clear();
     this.addLine();
+    this.missingStock.set(false);
   }
 
   private release(group: LineGroup): void {

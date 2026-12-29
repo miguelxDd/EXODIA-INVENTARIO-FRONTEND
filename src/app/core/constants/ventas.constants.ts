@@ -173,6 +173,7 @@ export const VENTAS_UI = {
     NO_PRICE: 'Sin precio sugerido',
     INACTIVE: 'El producto está inactivo. Quita la línea.',
     NO_STOCK: 'Sin existencias en la bodega: no podrás confirmar.',
+    BUILDABLE: (quantity: number): string => `Se pueden armar: ${quantity}`,
     SHORT_STOCK: (available: number): string => `Solo hay ${available} disponibles: reduce la cantidad para confirmar.`,
     LOT: 'Maneja lote: en «Automático» decide la política de salida.',
     SCANNED_LOT: 'Si debe salir de ese lote, elígelo en «Lote o contenedor».',

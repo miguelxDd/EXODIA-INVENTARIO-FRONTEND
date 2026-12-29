@@ -1,9 +1,9 @@
 import { Component, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { providePrimeNG } from 'primeng/config';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import ExodiaPreset from '../../../theme/exodia-preset';
 import type { ProductStock, ProductStockSource, ProductoResponse } from '@core/models';
 import { ProductoService } from '@core/services';
@@ -67,17 +67,21 @@ describe('ProductoPickerComponent', () => {
   describe('when goods have to leave a warehouse', () => {
     const OTHER = { id: 9, sku: 'CLAV-2', nombre: 'Clavos', imagen: null } as ProductoResponse;
 
-    function picker(warehouseId: number | null, stock: [number, ProductStock][] = []) {
+    let fixtureRef: ComponentFixture<ProductoPickerComponent>;
+
+    function picker(warehouseId: number | null, stock: [number, ProductStock][] = [], kitsAreNotStock = false,
+      found: ProductoResponse[] = [PRODUCT, OTHER]) {
       TestBed.configureTestingModule({
         imports: [ProductoPickerComponent],
         providers: [
           provideNoopAnimations(),
           providePrimeNG({ theme: { preset: ExodiaPreset } }),
-          { provide: ProductoService, useValue: { listar: () => of({ contenido: [PRODUCT, OTHER] }), porCodigo: () => of(PRODUCT) } },
+          { provide: ProductoService, useValue: { listar: () => of({ contenido: found }), porCodigo: () => of(PRODUCT) } },
         ],
       });
       const fixture = TestBed.createComponent(ProductoPickerComponent);
-      const source: ProductStockSource = { warehouseId, warehouseName: 'BC · Central', load: () => of(new Map(stock)) };
+      fixtureRef = fixture;
+      const source: ProductStockSource = { warehouseId, warehouseName: 'BC · Central', kitsAreNotStock, load: () => of(new Map(stock)) };
       fixture.componentRef.setInput('stock', source);
       const chosen = jasmine.createSpy('chosen');
       fixture.componentInstance.registerOnChange(chosen);
@@ -110,6 +114,48 @@ describe('ProductoPickerComponent', () => {
       component.selectByCode('750');
 
       expect(chosen).toHaveBeenCalledWith(8);
+    });
+
+    it('should invalidate the chosen product when the new warehouse has none, without changing it', () => {
+      const { component, chosen } = picker(3, [[8, { available: true, text: 'Disponible: 4' }]]);
+      const control = new FormControl<number | null>(8);
+      const values = jasmine.createSpy('values');
+      control.valueChanges.subscribe(values);
+      control.addValidators(c => component.validate(c));
+      control.updateValueAndValidity({ emitEvent: false });
+      component.selectByCode('750');
+      TestBed.tick();
+      expect(control.valid).toBeTrue();
+
+      fixtureRef.componentRef.setInput('stock', { warehouseId: 4, warehouseName: 'Sur', load: () => of(new Map([[8, none]])) });
+      fixtureRef.detectChanges();
+
+      expect(control.hasError('sinExistencias')).toBeTrue();
+      expect(control.touched).toBeTrue();
+      expect(values).not.toHaveBeenCalled();
+      expect(chosen).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not offer a kit where goods are moved', () => {
+      const { component } = picker(3, [], true, [{ ...PRODUCT, tipo: 'KIT' } as ProductoResponse]);
+
+      component.search({ query: '' } as AutoCompleteCompleteEvent);
+
+      expect(component.options()[0].disabled).toBeTrue();
+      expect(component.options()[0].stock!.text).toBe('Un kit no se mueve como existencia');
+    });
+
+    it('should show the names while the stock is still coming', () => {
+      const pending = new Subject<ReadonlyMap<number, ProductStock>>();
+      const { component } = picker(3);
+      fixtureRef.componentRef.setInput('stock', { warehouseId: 3, warehouseName: 'BC', load: () => pending });
+      fixtureRef.detectChanges();
+
+      component.search({ query: '' } as AutoCompleteCompleteEvent);
+      expect(component.options().map(o => o.stock!.text)).toEqual(['Consultando existencias…', 'Consultando existencias…']);
+
+      pending.next(new Map([[8, none]]));
+      expect(component.options().map(o => o.disabled)).toEqual([false, true]);
     });
 
     it('should stay closed until a warehouse is chosen', () => {

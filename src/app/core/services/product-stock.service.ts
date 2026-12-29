@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of, shareReplay } from 'rxjs';
+import { Observable, catchError, forkJoin, from, map, mergeMap, of, shareReplay, toArray } from 'rxjs';
 import { CATALOGO_UI } from '@core/constants';
 import { ContenedorStockResponse, ProductStock, ProductStockSource } from '@core/models';
 import { formatQuantity } from '@core/utils/format-quantity';
@@ -9,6 +9,8 @@ import { UnidadService } from './unidad.service';
 import { VentaService } from './venta.service';
 
 const UI = CATALOGO_UI.PICKER.STOCK;
+// Inventory answers one product at a time.
+const PARALLEL_QUERIES = 4;
 const unknown: ProductStock = { available: null, text: UI.UNKNOWN };
 
 /** What each warehouse can give out of a product, net of reservations, for the screens that take goods out. */
@@ -44,13 +46,15 @@ export class ProductStockService {
     return {
       warehouseId,
       warehouseName,
+      kitsAreNotStock: true,
       load: ids => warehouseId === null || !ids.length ? of(new Map()) : forkJoin([
         names$,
-        forkJoin(ids.map(id => this.containers(id, warehouseId))),
-      ]).pipe(map(([names, found]) => new Map(ids.map((id, index) => {
-        const containers = found[index];
-        return [id, containers === null ? unknown : this.sumByUnit(containers, names, warehouseName)];
-      })))),
+        from(ids).pipe(
+          mergeMap(id => this.containers(id, warehouseId).pipe(map(containers => ({ id, containers }))), PARALLEL_QUERIES),
+          toArray(),
+        ),
+      ]).pipe(map(([names, found]) => new Map(found.map(({ id, containers }) =>
+        [id, containers === null ? unknown : this.sumByUnit(containers, names, warehouseName)])))),
     };
   }
 

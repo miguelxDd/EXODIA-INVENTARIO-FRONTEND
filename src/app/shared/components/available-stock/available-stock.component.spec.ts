@@ -24,6 +24,6 @@ describe('AvailableStockComponent', () => {
   });
 
   it('should say that there is nothing to take', () => {
-    expect(render(0, 0).message()).toContain('Sin existencias');
+    expect(render(0, 0).message()).toContain('no tiene existencias');
   });
 });

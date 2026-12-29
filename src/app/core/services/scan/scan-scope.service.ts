@@ -36,6 +36,10 @@ export class ScanScopeService {
     return scope.handle(code).pipe(catchError(() => of<ScanScopeVerdict>('handled')));
   }
 
+  clear(): void {
+    this.feedback.set(null);
+  }
+
   notify(severity: ScanFeedbackSeverity, text: string): void {
     this.feedback.set({ severity, text });
   }

@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators,
@@ -202,7 +202,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
           <div class="quick" role="group" [attr.aria-label]="ui.QUICK_TITLE">
             <div class="form-field quick-product">
               <label for="ve-quick-prod">{{ ui.QUICK_PRODUCT }}</label>
-              <app-producto-picker [formControl]="quickProduct" inputId="ve-quick-prod" [stock]="stockSource()" />
+              <app-producto-picker #quickPicker [formControl]="quickProduct" inputId="ve-quick-prod" [stock]="stockSource()" />
             </div>
             <div class="form-field quick-qty">
               <label for="ve-quick-qty">{{ ui.QUICK_QUANTITY }}</label>
@@ -223,8 +223,9 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
           <div formArrayName="lineas" class="lines">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId">
-                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" [stock]="stockSource()" />
+                <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId" [messages]="stockMessages()">
+                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" [stock]="stockSource()"
+                    [removeLabel]="stockUi.REMOVE_LINE" (remove)="removeLine(i)" (availabilityChange)="flagLine(line, $event)" />
                 </app-form-field>
                 <div class="form-field">
                   <label [for]="'ve-uni-' + i">{{ ui.UNIT }}</label>
@@ -294,10 +295,12 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                         [value]="promoUi.PROMOTION(promo.nombre, (promo.descuento | currency: 'USD' : 'symbol' : '1.2-2') ?? '')" />
                     }
                     @for (issue of view.issues; track issue.text) {
+                      @if (issue.text !== lineUi.NO_STOCK || !flagged().has(line)) {
                       <span class="issue" [class.issue--error]="issue.severity === 'error'">
                         <i class="pi" [class.pi-exclamation-circle]="issue.severity === 'error'"
                           [class.pi-info-circle]="issue.severity === 'info'" aria-hidden="true"></i> {{ issue.text }}
                       </span>
+                      }
                     }
                     @if (serverProblem(i, line.controls.productoId.value); as problem) {
                       <span class="issue issue--error" role="alert">{{ problem }}</span>
@@ -332,7 +335,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
         <div class="form-actions form-actions--sticky">
           <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
           <p-button type="submit" icon="pi pi-save" severity="secondary" [outlined]="true"
-            [label]="editing() ? common.SAVE : common.CREATE" [loading]="saving()" />
+            [label]="editing() ? common.SAVE : common.CREATE" [loading]="saving()" [disabled]="outOfStock()" />
           <p-button type="button" icon="pi pi-check" [label]="editing() ? ui.SAVE_AND_CONFIRM : ui.CREATE_AND_CONFIRM"
             [disabled]="saving() || blocked() || preparing() || lines.length === 0" (onClick)="save(true)" />
         </div>
@@ -357,6 +360,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
     .issue { color: var(--p-text-muted-color); }
     .issue--error { color: var(--p-red-600); font-weight: 600; }
     .issue--warn { color: var(--p-orange-700); }
+    :host-context(html.app-dark) .issue--error { color: var(--p-red-400); }
+    :host-context(html.app-dark) .issue--warn { color: var(--p-orange-400); }
     .lot { grid-column: 1 / -1; max-width: 36rem; }
     .subtotal { justify-content: center; }
     .discount { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -399,6 +404,8 @@ export class VentaFormPageComponent {
   readonly scanHandler = inject(ScanHandlerService);
 
   readonly scanUi = SCAN_UI.SCOPE;
+  readonly stockUi = CATALOGO_UI.PICKER.STOCK;
+  private readonly quickPicker = viewChild<ProductoPickerComponent>('quickPicker');
   readonly promoUi = PROMOCIONES_UI.SALE;
   readonly ui = VENTAS_UI.FORM;
   readonly priceMessages = PRICE_MESSAGES;
@@ -492,8 +499,9 @@ export class VentaFormPageComponent {
   private readonly saleWarehouse = computed(() => this.value().bodegaId);
   readonly stockSource = computed((): ProductStockSource => {
     const id = this.saleWarehouse();
-    return this.productStock.forSale(id, this.warehouseOptions().find(o => o.id === id)?.label ?? '');
+    return this.productStock.forSale(id, this.warehouses().find(w => w.id === id)?.nombre ?? '');
   });
+  readonly stockMessages = computed(() => ({ sinExistencias: this.stockUi.FIELD(this.stockSource().warehouseName) }));
   readonly documentNote = computed(() => this.value().tipoDocumento === '01' ? this.ui.DOCUMENT_NOTE_01 : this.ui.DOCUMENT_NOTE_03);
   readonly priceLabel = computed(() => this.value().tipoDocumento === '01' ? this.ui.UNIT_PRICE_WITH_VAT : this.ui.UNIT_PRICE_NO_VAT);
   readonly authorizationWarning = computed(() => {
@@ -538,7 +546,7 @@ export class VentaFormPageComponent {
         selection: selections.get(line) ?? null,
         unitChanged: fallbacks.has(line),
         stock: !data ? '' : data.existencias !== null
-          ? this.lineUi.STOCK(data.existencias, this.baseName(data))
+          ? data.kit ? this.lineUi.BUILDABLE(data.existencias) : this.lineUi.STOCK(data.existencias, this.baseName(data))
           : value.bodegaId === null ? this.lineUi.PICK_WAREHOUSE : this.lineUi.STOCK_UNKNOWN,
         vat: data?.tratamientoIva ? this.lineUi.VAT[data.tratamientoIva] : null,
         priceSource: !data ? null : data.precioListaSugerido ? this.lineUi.SUGGESTED_PRICE
@@ -575,6 +583,14 @@ export class VentaFormPageComponent {
       return l.productoId !== null && (!selection || !!selection.error);
     });
   });
+  // A draft must not hold lines that the warehouse cannot serve.
+  readonly flagged = signal<ReadonlySet<LineForm>>(new Set());
+  readonly outOfStock = computed(() => {
+    this.value();
+    const flagged = this.flagged();
+    return this.lines.controls.some(line => flagged.has(line))
+      || this.views().some(view => view?.data != null && view.data.existencias !== null && view.data.existencias <= 0);
+  });
   readonly preparing = computed(() => this.views().some(view => view?.loading));
   readonly blocked = computed(() => this.views().some(view => view?.failed || view?.issues.some(i => i.blocksConfirm)));
 
@@ -608,9 +624,9 @@ export class VentaFormPageComponent {
     header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.chooseLot(line, null)); } });
     // The product waiting in the quick field may not exist in the new warehouse.
-    header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.quickProduct.reset(null));
+    header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.quickProduct.reset(null); this.clearNotices(); });
     this.quickProduct.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
-      if (id !== null) { focusFieldAfterRender(this.injector, 've-quick-qty'); }
+      if (id !== null) { this.clearNotices(); focusFieldAfterRender(this.injector, 've-quick-qty'); }
     });
     this.watchCalculation();
     if (this.saleId !== null) { this.loadSale(); }
@@ -654,6 +670,7 @@ export class VentaFormPageComponent {
     const line = newLine();
     line.controls.productoId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.filling) { return; }
+      this.clearNotices();
       this.useOption(line, this.nextOption);
       this.chooseLot(line, null);
       line.controls.precioUnitario.markAsPristine();
@@ -681,7 +698,20 @@ export class VentaFormPageComponent {
     line.controls.descuento.setValue(result);
   }
 
+  flagLine(line: LineForm, unavailable: boolean): void {
+    this.flagged.update(current => {
+      const next = new Set(current);
+      if (unavailable) { next.add(line); } else { next.delete(line); }
+      return next;
+    });
+  }
+
   addQuick(): void {
+    // Chosen while its stock was still being checked.
+    if (this.quickProduct.hasError('sinExistencias')) {
+      this.quickNotice.set(this.stockUi.FIELD(this.stockSource().warehouseName));
+      return;
+    }
     const productId = this.quickProduct.value;
     const quantity = this.quickQuantity.value;
     if (productId === null || !quantity || quantity <= 0) {
@@ -760,7 +790,14 @@ export class VentaFormPageComponent {
       ?? (data.factor === undefined || data.factor === 1 ? data.unidadNombre ?? '' : '');
   }
 
+  // What was said about a previous read no longer applies.
+  private clearNotices(): void {
+    this.scanScopes.clear();
+    this.quickPicker()?.clearMessage();
+  }
+
   private addProduct(productId: number, quantity: number, presentationId?: number): { index: number; total: number; added: boolean } {
+    this.clearNotices();
     let index = this.lines.controls.findIndex(line => {
       const { productoId, unidadId, presentacionId } = line.getRawValue();
       if (productoId !== productId) return false;
@@ -887,6 +924,7 @@ export class VentaFormPageComponent {
   }
 
   save(confirm = false): void {
+    if (this.outOfStock()) { return; }
     if (confirm && (this.blocked() || this.preparing())) { return; }
     this.confirmAfterSave = confirm;
     this.submitted.set(true);

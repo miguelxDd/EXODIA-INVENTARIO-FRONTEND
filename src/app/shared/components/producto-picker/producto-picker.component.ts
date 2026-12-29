@@ -1,10 +1,13 @@
 // Uso: <app-producto-picker formControlName="productoId" /> (guarda el id del producto; opcional [placeholder], [invalid], inputId).
 // Con [stock] (ProductStockService) es para sacar mercadería: muestra la existencia y no deja elegir lo que no hay.
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl, ControlValueAccessor, FormControl, NG_VALIDATORS, NG_VALUE_ACCESSOR, ReactiveFormsModule, ValidationErrors, Validator,
+} from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
-import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
+import { ButtonModule } from 'primeng/button';
+import { Observable, Subject, catchError, concat, last, map, of, switchMap, tap } from 'rxjs';
 import { CATALOGO_UI, REFERENCE_UI, SCAN_UI } from '@core/constants';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { ProductoImagenComponent } from '@shared/components/producto-imagen/producto-imagen.component';
@@ -17,9 +20,11 @@ interface ProductoOption {
   image?: ProductoImagen | null;
   stock?: ProductStock;
   disabled?: boolean;
+  kit?: boolean;
 }
 
-const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `${p.sku} · ${p.nombre}`, image: p.imagen });
+const toOption = (p: ProductoResponse): ProductoOption =>
+  ({ id: p.id, label: `${p.sku} · ${p.nombre}`, image: p.imagen, kit: p.tipo === 'KIT' });
 
 @Component({
   selector: 'app-producto-picker',
@@ -33,8 +38,11 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
     .picker-scan-message { display: block; margin-top: 0.25rem; color: var(--p-text-muted-color); }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, AutoCompleteModule, ScanInputDirective, ProductoImagenComponent],
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ProductoPickerComponent), multi: true }],
+  imports: [ReactiveFormsModule, AutoCompleteModule, ButtonModule, ScanInputDirective, ProductoImagenComponent],
+  providers: [
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ProductoPickerComponent), multi: true },
+    { provide: NG_VALIDATORS, useExisting: forwardRef(() => ProductoPickerComponent), multi: true },
+  ],
   template: `
     <div class="picker" [attr.title]="selected()?.label ?? null">
     @if (selected(); as option) {
@@ -44,6 +52,7 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
       [formControl]="control"
       [suggestions]="options()"
       optionDisabled="disabled"
+      appendTo="body"
       (completeMethod)="search($event)"
       optionLabel="label"
       [forceSelection]="true"
@@ -51,7 +60,7 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
       [minLength]="0"
       [placeholder]="needsWarehouse() ? ui.STOCK.PICK_WAREHOUSE : placeholder()"
       [inputId]="inputId()"
-      [invalid]="invalid()"
+      [invalid]="invalid() || unavailable()"
       [showClear]="true"
       [emptyMessage]="searchFailed() ? ui.SEARCH_ERROR : ui.NO_RESULTS"
       [ariaLabel]="ui.PRODUCT_PLACEHOLDER"
@@ -74,12 +83,13 @@ const toOption = (p: ProductoResponse): ProductoOption => ({ id: p.id, label: `$
     </div>
     @if (scanMessage(); as message) {
       <small class="picker-scan-message" role="status">{{ message }}</small>
-    } @else if (needsWarehouse()) {
-      <small class="picker-scan-message" role="status">{{ ui.STOCK.PICK_WAREHOUSE }}</small>
+    }
+    @if (unavailable() && removeLabel(); as label) {
+      <p-button type="button" [label]="label" icon="pi pi-trash" severity="danger" [text]="true" size="small" (onClick)="remove.emit()" />
     }
   `,
 })
-export class ProductoPickerComponent implements ControlValueAccessor {
+export class ProductoPickerComponent implements ControlValueAccessor, Validator {
   private readonly productos = inject(ProductoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queries = new Subject<string>();
@@ -90,6 +100,13 @@ export class ProductoPickerComponent implements ControlValueAccessor {
   readonly stock = input<ProductStockSource | null>(null);
   readonly needsWarehouse = computed(() => this.stock()?.warehouseId === null);
   private readonly formDisabled = signal(false);
+  /** Offered when the chosen product cannot be taken from the warehouse. */
+  readonly removeLabel = input<string | null>(null);
+  readonly remove = output<void>();
+  readonly availabilityChange = output<boolean>();
+  readonly unavailable = signal(false);
+  private readonly chosen = signal<{ id: number; kit: boolean } | null>(null);
+  private host: AbstractControl | null = null;
 
   readonly ui = CATALOGO_UI.PICKER;
   readonly control = new FormControl<ProductoOption | string | null>(null);
@@ -116,11 +133,13 @@ export class ProductoPickerComponent implements ControlValueAccessor {
       const option = value !== null && typeof value === 'object' ? value : null;
       // Typing the exact name of an option that cannot be taken still selects it.
       if (option?.disabled) {
-        this.reject(option.label);
+        this.reject(option);
         this.control.setValue(null);
         return;
       }
+      if (option) this.scanMessage.set(null);
       this.selected.set(option);
+      this.choose(option);
       this.onChange(option?.id ?? null);
     });
 
@@ -133,6 +152,45 @@ export class ProductoPickerComponent implements ControlValueAccessor {
         if (disabled) { this.control.disable({ emitEvent: false }); } else { this.control.enable({ emitEvent: false }); }
       });
     });
+
+    // The warehouse may change after the product was chosen.
+    toObservable(computed(() => ({ chosen: this.chosen(), source: this.stock() }))).pipe(
+      tap(() => this.setUnavailable(false)),
+      switchMap(({ chosen, source }) => {
+        if (!chosen || !source || source.warehouseId === null) return of(false);
+        if (chosen.kit && source.kitsAreNotStock) return of(true);
+        return source.load([chosen.id]).pipe(map(found => found.get(chosen.id)?.available === false));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(unavailable => this.setUnavailable(unavailable));
+  }
+
+  validate(control: AbstractControl): ValidationErrors | null {
+    this.host = control;
+    return this.unavailable() ? { sinExistencias: true } : null;
+  }
+
+  clearMessage(): void {
+    this.scanMessage.set(null);
+  }
+
+  private choose(option: ProductoOption | null): void {
+    const next = option ? { id: option.id, kit: !!option.kit } : null;
+    const current = this.chosen();
+    if (next?.id !== current?.id || next?.kit !== current?.kit) this.chosen.set(next);
+  }
+
+  private setUnavailable(unavailable: boolean): void {
+    if (this.unavailable() === unavailable) return;
+    this.unavailable.set(unavailable);
+    const host = this.host;
+    if (host) {
+      // Without events: the form must not take this as a change of product.
+      host.updateValueAndValidity({ emitEvent: false });
+      // The touched events are what make the field show or drop the message.
+      if (unavailable) { host.markAsUntouched(); host.markAsTouched(); } else { host.markAsTouched(); host.markAsUntouched(); }
+    }
+    this.availabilityChange.emit(unavailable);
   }
 
   selectByCode(code: string): void {
@@ -140,9 +198,10 @@ export class ProductoPickerComponent implements ControlValueAccessor {
     if (this.needsWarehouse()) return;
     this.productos.porCodigo(code).pipe(
       switchMap(product => this.withStock([toOption(product)])),
+      last(),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: ([option]) => option.disabled ? this.reject(option.label) : this.control.setValue(option),
+      next: ([option]) => option.disabled ? this.reject(option) : this.control.setValue(option),
       error: (err: { status?: number }) => this.scanMessage.set(
         err.status === 404 || err.status === 400 ? SCAN_UI.PICKER_NOT_FOUND(code) : SCAN_UI.PICKER_FAILED(code)),
     });
@@ -153,19 +212,27 @@ export class ProductoPickerComponent implements ControlValueAccessor {
   }
 
   // What cannot be taken goes last.
-  private withStock(options: ProductoOption[]) {
+  // The names show at once; the stock completes them when it arrives.
+  private withStock(options: ProductoOption[]): Observable<ProductoOption[]> {
     const source = this.stock();
     if (!source || !options.length) return of(options);
-    return source.load(options.map(o => o.id)).pipe(map(found => options
+    const kit = (o: ProductoOption) => !!source.kitsAreNotStock && !!o.kit;
+    const describe = (found: ReadonlyMap<number, ProductStock> | null) => options
       .map(o => {
-        const stock = found.get(o.id) ?? { available: null, text: this.ui.STOCK.UNKNOWN };
+        const stock: ProductStock = kit(o) ? { available: false, text: this.ui.STOCK.KIT }
+          : found === null ? { available: null, text: this.ui.STOCK.CHECKING }
+            : found.get(o.id) ?? { available: null, text: this.ui.STOCK.UNKNOWN };
         return { ...o, stock, disabled: stock.available === false };
       })
-      .sort((a, b) => Number(a.disabled) - Number(b.disabled))));
+      .sort((a, b) => Number(a.disabled) - Number(b.disabled));
+    const ids = options.filter(o => !kit(o)).map(o => o.id);
+    return concat(of(describe(null)), source.load(ids).pipe(map(describe)));
   }
 
-  private reject(label: string): void {
-    this.scanMessage.set(this.ui.STOCK.REJECTED(label, this.stock()?.warehouseName ?? ''));
+  private reject(option: ProductoOption): void {
+    const source = this.stock();
+    this.scanMessage.set(option.kit && source?.kitsAreNotStock ? this.ui.STOCK.KIT_REJECTED(option.label)
+      : this.ui.STOCK.REJECTED(option.label, source?.warehouseName ?? ''));
   }
 
   writeValue(id: number | null): void {
@@ -185,6 +252,7 @@ export class ProductoPickerComponent implements ControlValueAccessor {
   private write(option: ProductoOption | null): void {
     this.control.setValue(option, { emitEvent: false });
     this.selected.set(option);
+    this.choose(option);
   }
 
   registerOnChange(fn: (value: number | null) => void): void { this.onChange = fn; }
