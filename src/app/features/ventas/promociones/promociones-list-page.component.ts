@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -13,7 +13,6 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
 import { debounceTime } from 'rxjs';
 import {
   PROMOCIONES_UI, PROMOCION_SITUACION_LABELS, PROMOCION_SITUACION_SEVERITY, PROMOCION_TIPO_LABELS, VENTAS_UI,
@@ -21,6 +20,7 @@ import {
 import { NumeracionVentas, Promocion, TipoPromocion } from '@core/models';
 import { PromocionService, SessionService } from '@core/services';
 import { UiError, serverDetail } from '../ventas/venta-utils';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const PAGE_SIZE = 20;
 
@@ -30,7 +30,7 @@ const PAGE_SIZE = 20;
   providers: [MessageService],
   imports: [
     ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, SelectButtonModule, TableModule,
-    TagModule, ToastModule, TooltipModule, DatePipe,
+    TagModule, ToastModule, DatePipe, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -39,9 +39,8 @@ const PAGE_SIZE = 20;
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      @if (session.isAdmin()) { <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" /> }
+      <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
     </div>
-    @if (!session.isAdmin()) { <p class="muted">{{ ui.ADMIN_ONLY }}</p> }
 
     <div class="filters" role="search">
       <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" />
@@ -78,13 +77,11 @@ const PAGE_SIZE = 20;
           <td class="num">{{ row.usos }}{{ row.limiteUsos ? ' / ' + row.limiteUsos : '' }}</td>
           <td><p-tag [value]="stateLabel(row)" [severity]="stateSeverity(row)" /></td>
           <td class="actions">
-            @if (session.isAdmin()) {
-              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" [pTooltip]="ui.EDIT"
-                [ariaLabel]="ui.EDIT + ' ' + row.nombre" (onClick)="edit(row)" />
-              <p-button [icon]="row.activa ? 'pi pi-pause' : 'pi pi-play'" [text]="true" [rounded]="true"
-                severity="secondary" [pTooltip]="row.activa ? ui.DEACTIVATE : ui.ACTIVATE"
-                [ariaLabel]="(row.activa ? ui.DEACTIVATE : ui.ACTIVATE) + ' ' + row.nombre" (onClick)="toggle(row)" />
-            }
+            <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" icon="pi pi-pencil" [text]="true" [rounded]="true"
+              [requiereAyuda]="ui.EDIT" [ariaLabel]="ui.EDIT + ' ' + row.nombre" (onClick)="edit(row)" />
+            <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" [icon]="row.activa ? 'pi pi-pause' : 'pi pi-play'"
+              [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="row.activa ? ui.DEACTIVATE : ui.ACTIVATE"
+              [ariaLabel]="(row.activa ? ui.DEACTIVATE : ui.ACTIVATE) + ' ' + row.nombre" (onClick)="toggle(row)" />
           </td>
         </tr>
       </ng-template>
@@ -93,7 +90,7 @@ const PAGE_SIZE = 20;
       </ng-template>
     </p-table>
 
-    @if (session.isAdmin()) {
+    @if (canConfigure()) {
       <section class="limit" aria-labelledby="pr-limit">
         <h2 id="pr-limit">{{ limitUi.TITLE }}</h2>
         @switch (configState()) {
@@ -149,7 +146,8 @@ export class PromocionesListPageComponent {
   private readonly promociones = inject(PromocionService);
   private readonly router = inject(Router);
   private readonly toast = inject(MessageService);
-  readonly session = inject(SessionService);
+  private readonly session = inject(SessionService);
+  readonly canConfigure = computed(() => this.session.can('ventas.configuracion.gestionar'));
 
   readonly ui = PROMOCIONES_UI.LIST;
   readonly limitUi = PROMOCIONES_UI.LIMIT;
@@ -176,7 +174,7 @@ export class PromocionesListPageComponent {
   constructor() {
     this.search.valueChanges.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.restart());
     this.type.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.restart());
-    if (this.session.isAdmin()) { this.loadConfig(); }
+    if (this.canConfigure()) { this.loadConfig(); }
   }
 
   loadConfig(): void {

@@ -14,10 +14,9 @@ import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
 import { VENTAS_UI } from '@core/constants';
 import { OpcionUnidad, PrecioVenta, UnidadSeleccion } from '@core/models';
-import { EquivalenciaCacheService, ProductoCacheService, SessionService, VentaService } from '@core/services';
+import { EquivalenciaCacheService, ProductoCacheService, VentaService } from '@core/services';
 import { optionBody } from '@core/utils/unidad-opcion';
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -26,6 +25,7 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { PRICE_MESSAGES, UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
 const PAGE_SIZE = 20;
 
@@ -35,8 +35,8 @@ const PAGE_SIZE = 20;
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
   imports: [
     ReactiveFormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DatePickerModule, DialogModule,
-    InputNumberModule, MessageModule, TableModule, SkeletonModule, ToastModule, TooltipModule, CurrencyPipe, IsoDatePipe,
-    FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent, UnidadPickerComponent,
+    InputNumberModule, MessageModule, TableModule, SkeletonModule, ToastModule, CurrencyPipe, IsoDatePipe,
+    FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent, UnidadPickerComponent, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -49,10 +49,9 @@ const PAGE_SIZE = 20;
       </div>
       <div class="header-actions">
         <p-button [label]="back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="goBack()" />
-        @if (session.isAdmin()) { <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" /> }
+        <p-button appRequiereDeshabilitar="ventas.precio.gestionar" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
       </div>
     </div>
-    @if (!session.isAdmin()) { <p class="muted">{{ ui.ADMIN_ONLY }}</p> }
 
     @if (loadError()) {
       <div class="stack" role="alert">
@@ -88,10 +87,8 @@ const PAGE_SIZE = 20;
           <td>{{ row.vigenteDesde | isoDate }}</td>
           <td>{{ row.vigenteHasta ? (row.vigenteHasta | isoDate) : ui.OPEN_END }}</td>
           <td class="actions">
-            @if (session.isAdmin()) {
-              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" [pTooltip]="ui.EDIT" [ariaLabel]="ui.EDIT" (onClick)="open(row)" />
-              <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [pTooltip]="ui.DELETE" [ariaLabel]="ui.DELETE" (onClick)="remove(row)" />
-            }
+            <p-button appRequiereDeshabilitar="ventas.precio.gestionar" icon="pi pi-pencil" [text]="true" [rounded]="true" [requiereAyuda]="ui.EDIT" [ariaLabel]="ui.EDIT" (onClick)="open(row)" />
+            <p-button appRequiereDeshabilitar="ventas.precio.gestionar" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [requiereAyuda]="ui.DELETE" [ariaLabel]="ui.DELETE" (onClick)="remove(row)" />
           </td>
         </tr>
       </ng-template>
@@ -159,7 +156,6 @@ export class PreciosPageComponent {
   private readonly toast = inject(MessageService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
-  readonly session = inject(SessionService);
 
   readonly ui = VENTAS_UI.PRICES;
   readonly priceMessages = PRICE_MESSAGES;

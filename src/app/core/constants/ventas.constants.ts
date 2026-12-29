@@ -47,7 +47,7 @@ export const VENTAS_UI = {
     ACTIONS: 'Acciones',
     REQUIRED: 'Este campo es obligatorio.',
     NO_VALUE: '—',
-    FORBIDDEN_HINT: 'Necesitas el módulo de ventas en la empresa activa. Anular exige además ser administrador de la empresa.',
+    FORBIDDEN_HINT: 'No tienes permiso para esta acción en la empresa activa. Pídelo a quien administra los usuarios.',
   },
   LIST: {
     TITLE: 'Ventas',
@@ -74,7 +74,7 @@ export const VENTAS_UI = {
     EMPTY_HINT: 'Quita los filtros o registra la primera venta.',
     EMPTY_FILTERED_HINT: 'Prueba con otro estado, cliente, fechas o número.',
     LOAD_ERROR: 'No se pudo cargar la lista de ventas. Revisa tu conexión e inténtalo de nuevo.',
-    READ_ONLY_NOTE: 'Tu sesión no tiene el módulo de ventas: la API rechazará la consulta y los cambios.',
+    READ_ONLY_NOTE: 'Puedes consultar las ventas, pero no registrar nuevas.',
     COLUMNS: {
       NUMBER: 'Número',
       CUSTOMER: 'Cliente',
@@ -244,7 +244,6 @@ export const VENTAS_UI = {
     DELETE_CONFIRM: 'Las ventas ya registradas no cambian. ¿Eliminar este precio?',
     SAVED: 'Precio guardado.',
     DELETED: 'Precio eliminado.',
-    ADMIN_ONLY: 'Solo un administrador de la empresa puede cambiar los precios.',
   },
   DETAIL: {
     TITLE: 'Venta',
@@ -308,7 +307,6 @@ export const VENTAS_UI = {
     DISPATCH_FAILED: 'No se despachó.',
     DISPATCH_UNKNOWN: 'Inventario no confirmó si la mercadería salió. Pulsa «Despachar» otra vez: no se duplicará la salida.',
     CONFIRM_BLOCKED: 'No se puede confirmar todavía:',
-    VOID_ADMIN_ONLY: 'Solo un administrador de la empresa puede anular ventas, y solo antes del despacho.',
     CONFIRM_KEEP: 'Conservar',
     CONFIRM_CONFIRM: 'Al confirmar, la venta deja de ser editable, se validan el cliente y los productos y se aparta la mercadería en la bodega. ¿Confirmar la venta?',
     CONFIRM_DISPATCH: 'Se descontará del inventario de la bodega la mercadería de todas las líneas. Es repetible sin duplicar la salida si algo falla. ¿Despachar la venta?',

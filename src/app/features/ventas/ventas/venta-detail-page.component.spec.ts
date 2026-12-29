@@ -11,7 +11,7 @@ const sale = (patch: Partial<Venta>): Venta =>
   ({ id: 7, numero: 'VE-000007', estado: 'CONFIRMADA', lineas: [], ...patch }) as Venta;
 
 describe('VentaDetailPageComponent reservation', () => {
-  function create(value: Venta, failure?: number) {
+  function create(value: Venta, failure?: number, granted: readonly string[] = []) {
     const ventas = jasmine.createSpyObj<VentaService>('VentaService', ['obtener', 'ejecutar']);
     ventas.obtener.and.returnValue(of(value));
     ventas.ejecutar.and.returnValue(failure ? throwError(() => new HttpErrorResponse({ status: failure })) : of(value));
@@ -19,7 +19,7 @@ describe('VentaDetailPageComponent reservation', () => {
       providers: [
         provideRouter([]),
         { provide: VentaService, useValue: ventas },
-        { provide: SessionService, useValue: { isAdmin: () => true, can: () => false, companyId: () => 1 } },
+        { provide: SessionService, useValue: { can: (action: string) => granted.includes(action), companyId: () => 1 } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } },
       ],
     });
@@ -28,6 +28,12 @@ describe('VentaDetailPageComponent reservation', () => {
   }
 
   const ui = VENTAS_UI.DETAIL;
+
+  it('offers to fix a failed dispatch only with both reopening and editing', () => {
+    expect(create(sale({}), undefined, ['ventas.venta.reabrir']).canFix()).toBeFalse();
+    TestBed.resetTestingModule();
+    expect(create(sale({}), undefined, ['ventas.venta.reabrir', 'ventas.venta.editar']).canFix()).toBeTrue();
+  });
 
   it('offers to reserve again once the reservation expired', () => {
     const component = create(sale({ reservaEstado: 'APARTADA', reservaVenceEn: '2020-01-01T10:00:00Z' }));
