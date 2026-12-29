@@ -126,6 +126,7 @@ export class DevolucionFormPageComponent {
           this.orderNumber.set(order.numero);
           const available = receipts.filter(r => r.lineas.some(l => l.disponible > 0));
           this.receipts.set(available);
+          this.units.ensure(available.flatMap(r => r.lineas.map(l => l.productoId)));
           this.receiptId.set(available[0]?.recepcionId ?? null);
           this.loading.set(false);
         },

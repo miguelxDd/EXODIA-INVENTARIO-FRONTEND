@@ -81,6 +81,7 @@ export class DevolucionDetailPageComponent {
     this.api.obtener(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: item => {
         this.item.set(item);
+        this.units.ensure(item.lineas.map(l => l.productoId));
         this.loading.set(false);
         if (notice) this.toast.add({ severity: 'success', summary: notice });
       },

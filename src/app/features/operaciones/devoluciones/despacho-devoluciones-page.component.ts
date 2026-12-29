@@ -146,6 +146,7 @@ export class DespachoDevolucionesPageComponent {
         this.take.set({});
         this.dialogError.set(null);
         this.current.set(item);
+        this.units.ensure(item.lineas.map(l => l.productoId));
         this.opening.set(null);
       },
       error: (err: UiError) => {

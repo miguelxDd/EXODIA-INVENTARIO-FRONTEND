@@ -595,7 +595,7 @@ export const DESPACHO_DEVOLUCION_UI = {
   FIELDS: { NUMBER: 'Devolución', ORDER: 'Orden de compra', SUPPLIER: 'Proveedor', WAREHOUSE: 'Bodega', REASON: 'Motivo' },
   DISPATCH: 'Despachar',
   DIALOG_TITLE: (number: string) => `Despachar ${number}`,
-  REQUESTED: (quantity: string) => `Se devuelven ${quantity} en unidad base`,
+  REQUESTED: (quantity: string) => `A devolver: ${quantity}`,
   SOURCE: 'Contenedor', LOCATION: 'Ubicación', LOT: 'Lote', AVAILABLE: 'Disponible', TAKE: 'Sale',
   TAKE_ARIA: (code: string) => `Cantidad que sale del contenedor ${code}`,
   NONE: 'No hay existencias de este producto en la bodega.',

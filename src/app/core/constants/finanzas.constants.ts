@@ -18,7 +18,7 @@ export const CUENTAS_UI = {
     BALANCE: 'Saldo', STATE: 'Estado', BLOCKED: 'Bloqueado', OVERDUE: 'Vencido', NEXT_DUE: 'Próximo vencimiento',
     DOCUMENTS: 'Documentos', CREDIT: 'Días de crédito', ORDER: 'Orden de compra', BRANCH: 'Sucursal',
     CODE: 'Código de generación', PERCEPTION: 'Percepción', VAT_WITHHELD: 'Retención de IVA',
-    INCOME_WITHHELD: 'Retención de renta', APPLIED: 'Pagado', HELD_BY: 'Retenido por', VOID_REASON: 'Motivo de la anulación',
+    INCOME_WITHHELD: 'Retención de renta', APPLIED: 'Abonado', HELD_BY: 'Retenido por', VOID_REASON: 'Motivo de la anulación',
     INSTALLMENT: 'Cuota', AMOUNT: 'Importe',
   },
   STATES: { BLOQUEADO: 'Bloqueado', PENDIENTE: 'Por pagar', PARCIAL: 'Pago parcial', PAGADO: 'Pagado', ANULADO: 'Anulado' } as
