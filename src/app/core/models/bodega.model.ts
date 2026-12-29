@@ -37,6 +37,14 @@ export interface BodegaResponse {
   sucursal?: SucursalBodega;
 }
 
+/** A warehouse the session may use, with its effective branch (unassigned ones count as the head office). */
+export interface BodegaOpcion {
+  id: number;
+  codigo: string;
+  nombre: string;
+  sucursalId: number | null;
+}
+
 export interface CrearBodegaRequest {
   codigo: string;
   nombre: string;

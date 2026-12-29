@@ -7,6 +7,7 @@ export { SidebarStateService } from './sidebar-state.service';
 export { SessionService } from './session.service';
 export { BaseApiService } from './base-api.service';
 export { BodegaService } from './bodega.service';
+export { ScopeOptionsService } from './scope-options.service';
 export { UbicacionService } from './ubicacion.service';
 export { WarehouseSetupService, TypeOption, typeOptions } from './warehouse-setup.service';
 export { MermaService } from './merma.service';

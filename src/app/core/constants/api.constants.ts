@@ -6,6 +6,7 @@ export const API = {
   TIMEOUT: 30_000,
 
   BODEGAS: '/api/v1/bodegas',
+  BODEGAS_OPCIONES: '/api/v1/inventario/bodegas/opciones',
   UBICACIONES: '/api/v1/ubicaciones',
   UNIDADES: '/api/v1/unidades',
   UNIDADES_ESTANDAR: '/api/v1/unidades-estandar',

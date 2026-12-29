@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import { API } from '@core/constants';
-import { BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest } from '@core/models';
+import { BodegaOpcion, BodegaResponse, CrearBodegaRequest, ActualizarBodegaRequest } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -13,6 +13,17 @@ export class BodegaService extends BaseApiService {
    */
   listar(sucursalId?: number): Observable<BodegaResponse[]> {
     return this.get<BodegaResponse[]>(API.BODEGAS, { sucursalId });
+  }
+
+  /** Warehouses within the scope of the session; an Inventory without that route answers with the plain list. */
+  opciones(): Observable<BodegaOpcion[]> {
+    return this.get<BodegaOpcion[]>(API.BODEGAS_OPCIONES).pipe(catchError(error => {
+      const status = (error as { status?: number }).status;
+      if (status !== 404 && status !== 403) return throwError(() => error);
+      return this.listar().pipe(map(list => list.map(b => ({
+        id: b.id, codigo: b.codigo, nombre: b.nombre, sucursalId: b.sucursal?.id ?? null,
+      }))));
+    }));
   }
 
   obtenerPorId(id: number): Observable<BodegaResponse> {
