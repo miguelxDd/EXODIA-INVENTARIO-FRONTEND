@@ -13,7 +13,7 @@ describe('CodigosPageComponent', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter([]),
       { provide: InventorySettingsService, useValue: service },
-      { provide: SessionService, useValue: { isAdmin: () => false } },
+      { provide: SessionService, useValue: { can: () => false } },
     ] });
     const fixture = TestBed.createComponent(CodigosPageComponent);
     const component = fixture.componentInstance;
