@@ -30,6 +30,8 @@ describe('ReportesTrabajosPageComponent', () => {
         {
           provide: SessionService,
           useValue: {
+            canAny: () => true,
+            companyName: () => 'Empresa',
             scope: () => restricted
               ? { sucursales: { modo: 'LISTA', ids: [2] }, bodegas: { modo: 'SUCURSALES', ids: [] } } : null,
           },
