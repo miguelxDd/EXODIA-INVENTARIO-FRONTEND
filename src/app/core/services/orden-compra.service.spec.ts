@@ -28,11 +28,10 @@ describe('OrdenCompraService', () => {
     req.flush({ exito: true, datos: {} });
   });
 
-  it('should send Idempotency-Key when registering a receipt', () => {
-    service.recibir(4, { lineas: [{ productoId: 9, cantidad: 2 }] }, 'k-2').subscribe();
-    const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/ordenes-compra/4/recepciones'));
-    expect(req.request.headers.get('Idempotency-Key')).toBe('k-2');
-    req.flush({ exito: true, datos: {} });
+  it('should ask to resolve the pending receipts of an order', () => {
+    service.reintentar(4).subscribe();
+    const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/ordenes-compra/4/recepciones-pendientes/reintentar'));
+    req.flush({ exito: true, datos: [] });
   });
 
   it('should omit empty filters when listing', () => {

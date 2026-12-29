@@ -59,6 +59,16 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
       <div class="stack">
         @if (actionError()) { <p-message severity="error" [text]="actionError()!" role="alert" /> }
 
+        @if (pendingReceipts()) {
+          <div class="notice" role="status">
+            <p-message severity="warn" [text]="ui.PENDING_RECEIPTS(pendingReceipts())" />
+            @if (session.can('compras.orden.editar')) {
+              <p-button [label]="ui.CHECK_RECEIPTS" icon="pi pi-refresh" severity="secondary" [loading]="checking()"
+                (onClick)="checkReceipts()" />
+            }
+          </div>
+        }
+
         <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
           @if (canEdit()) {
             <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
@@ -137,7 +147,7 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1.25rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .actions, .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
     .muted { color: var(--p-text-muted-color); }
     .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 0; }
     .summary dt { font-size: 0.875rem; color: var(--p-text-muted-color); }
@@ -171,6 +181,8 @@ export class OrdenDetailPageComponent {
   readonly actionError = signal<string | null>(null);
 
   readonly receiptVisible = signal(false);
+  readonly pendingReceipts = signal(0);
+  readonly checking = signal(false);
 
   readonly lines = computed(() => (this.order()?.lineas ?? []).map(line => {
     const baseName = this.units.baseName(line.productoId);
@@ -233,6 +245,7 @@ export class OrdenDetailPageComponent {
         this.order.set(order);
         this.loading.set(false);
         this.resolveNames(order);
+        this.loadPendingReceipts(order);
         if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
       },
       error: (err: UiError) => {
@@ -275,6 +288,38 @@ export class OrdenDetailPageComponent {
     this.refresh();
   }
 
+  checkReceipts(): void {
+    this.checking.set(true);
+    this.actionError.set(null);
+    this.ordenes.reintentar(this.orderId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: receipts => {
+        this.checking.set(false);
+        const voided = receipts.filter(r => r.estado === 'ANULADA').length;
+        if (voided) this.toast.add({ severity: 'warn', summary: this.ui.RECEIPTS_VOIDED(voided), sticky: true });
+        if (receipts.length > voided) {
+          this.toast.add({ severity: 'success', summary: this.ui.RECEIPTS_CONFIRMED(receipts.length - voided) });
+        }
+        this.refresh();
+      },
+      error: (err: UiError) => {
+        this.checking.set(false);
+        this.actionError.set(err.status === 403 ? forbiddenText(err, this.common.FORBIDDEN_HINT) : this.ui.CHECK_ERROR);
+      },
+    });
+  }
+
+  private loadPendingReceipts(order: OrdenCompra): void {
+    // Only an order that received something can have one.
+    if (!(order.lineas ?? []).some(line => line.cantidadRecibida > 0)) {
+      this.pendingReceipts.set(0);
+      return;
+    }
+    this.ordenes.pendientes(this.orderId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: receipts => this.pendingReceipts.set(receipts.length),
+      error: () => this.pendingReceipts.set(0),
+    });
+  }
+
   private run(action$: Observable<OrdenCompra>, successMessage: string): void {
     this.acting.set(true);
     this.actionError.set(null);
@@ -305,7 +350,10 @@ export class OrdenDetailPageComponent {
   // Reload silently so a 409 or a new receipt shows the current state without the page spinner.
   private refresh(): void {
     this.ordenes.obtener(this.orderId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: order => this.order.set(order),
+      next: order => {
+        this.order.set(order);
+        this.loadPendingReceipts(order);
+      },
       error: () => undefined,
     });
   }

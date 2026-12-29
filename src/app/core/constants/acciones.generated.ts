@@ -39,7 +39,6 @@ export const ACCIONES = {
   'compras.orden.consultar': { nombre: 'Consultar órdenes de compra', modulos: ['compras', 'inventario'], administrador: false },
   'compras.orden.crear': { nombre: 'Crear órdenes de compra', modulos: ['compras'], administrador: false },
   'compras.orden.editar': { nombre: 'Editar órdenes de compra', modulos: ['compras'], administrador: false },
-  'compras.recepcion.registrar': { nombre: 'Registrar recepciones contra la orden', modulos: ['compras'], administrador: false },
   'configuracion.apariencia.editar': { nombre: 'Personalizar la apariencia', modulos: ['configuracion'], administrador: false },
   'configuracion.empresa.consultar': { nombre: 'Consultar los datos de la empresa', modulos: ['configuracion'], administrador: false },
   'configuracion.empresa.crear': { nombre: 'Dar de alta empresas', modulos: ['alta_empresas'], administrador: false },
