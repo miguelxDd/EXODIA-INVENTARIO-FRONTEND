@@ -1,13 +1,35 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen } from '@core/models';
+import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen, Tolerancias } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class FacturaProveedorService extends BaseApiService {
-  listar(estado: EstadoFactura | null, pagina: number, tamano: number): Observable<ComprasPagina<FacturaResumen>> {
-    return this.get<ComprasPagina<FacturaResumen>>(API.FACTURAS_PROVEEDOR, { estado: estado ?? undefined, pagina, tamano });
+  listar(estado: EstadoFactura | null, porSincronizar: boolean, pagina: number, tamano: number):
+    Observable<ComprasPagina<FacturaResumen>> {
+    return this.get<ComprasPagina<FacturaResumen>>(API.FACTURAS_PROVEEDOR,
+      { estado: estado ?? undefined, porSincronizar: porSincronizar || undefined, pagina, tamano });
+  }
+
+  aceptar(id: number, version: number, comentario: string): Observable<Factura> {
+    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/aceptar`, { version, comentario });
+  }
+
+  rechazar(id: number, version: number, motivo: string): Observable<Factura> {
+    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/rechazar`, { version, motivo });
+  }
+
+  reintentarAjuste(id: number): Observable<Factura> {
+    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/ajuste-costo/reintentar`, {});
+  }
+
+  tolerancias(): Observable<Tolerancias> {
+    return this.get<Tolerancias>(`${API.POLITICA_COMPRAS}/tolerancias`);
+  }
+
+  guardarTolerancias(tolerancias: Tolerancias): Observable<Tolerancias> {
+    return this.put<Tolerancias>(`${API.POLITICA_COMPRAS}/tolerancias`, tolerancias);
   }
 
   obtener(id: number): Observable<Factura> {

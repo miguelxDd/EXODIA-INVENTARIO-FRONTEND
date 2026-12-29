@@ -213,6 +213,7 @@ export const INVENTARIO_UI = {
       RECEPCION: 'Recepción', TRANSFERENCIA: 'Transferencia', PICKING: 'Picking', AJUSTE: 'Ajuste',
       MOVIMIENTO: 'Movimiento', CONVERSION: 'Conversión', ORDEN_COMPRA: 'Orden de compra', VENTA: 'Venta',
       ORDEN_PRODUCCION: 'Orden de producción', CONTEO_FISICO: 'Conteo físico', CAMBIO_UNIDAD: 'Cambio de unidad',
+      AJUSTE_COSTO: 'Costo según factura de compra',
     } as Readonly<Record<string, string>>,
     EMPTY: 'Aún no hay operaciones en el kardex. Se generan al recibir, transferir, ajustar o despachar mercadería.',
     BODEGAS_ERROR: 'No se pudieron cargar las bodegas. Reintenta en unos segundos.',

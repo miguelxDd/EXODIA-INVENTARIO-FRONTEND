@@ -367,6 +367,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         requires: 'compras.politica.gestionar',
         keywords: ['aprobacion', 'monto', 'nivel', 'firma', 'responsable'],
       },
+      {
+        id: 'purchasing-tolerances',
+        label: 'Tolerancias de factura',
+        description: 'Cuánto puede diferir una factura de su orden sin aprobación.',
+        path: '/compras/tolerancias',
+        icon: 'pi pi-percentage',
+        featureKey: 'purchasing.invoices',
+        module: 'compras',
+        requires: 'compras.politica.gestionar',
+        keywords: ['tolerancia', 'diferencia', 'factura', 'precio'],
+      },
     ],
   },
   {

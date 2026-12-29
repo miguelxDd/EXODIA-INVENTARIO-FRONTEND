@@ -16,13 +16,23 @@
   <div class="stack">
     @if (f.estado !== 'ANULADA') {
       <div class="buttons">
-        @if (f.estado !== 'CONCILIADA') {
+        @if (f.estado === 'CON_DIFERENCIAS' && !own()) {
+          <p-button *appRequiere="'compras.factura.aprobar_diferencia'" [label]="ui.DETAIL.ACCEPT" icon="pi pi-check"
+            (onClick)="acceptVisible.set(true)" />
+          <p-button *appRequiere="'compras.factura.aprobar_diferencia'" [label]="ui.DETAIL.REJECT" icon="pi pi-ban"
+            severity="danger" (onClick)="rejectVisible.set(true)" />
+        }
+        @if (f.estado === 'EN_ESPERA_RECEPCION' || f.estado === 'CON_DIFERENCIAS') {
           <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.DETAIL.RECHECK" icon="pi pi-refresh"
             severity="secondary" [loading]="acting()" (onClick)="recheck()" />
         }
         <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.DETAIL.VOID" icon="pi pi-times" severity="danger"
           [outlined]="true" (onClick)="voidVisible.set(true)" />
       </div>
+    }
+
+    @if (f.estado === 'CON_DIFERENCIAS' && own()) {
+      <p-message *appRequiere="'compras.factura.aprobar_diferencia'" severity="info" [text]="ui.DETAIL.OWN" />
     }
 
     <dl class="facts">
@@ -39,8 +49,56 @@
       @if (f.retencionRenta) { <div><dt>{{ ui.FIELDS.INCOME_WITHHELD }}</dt><dd>{{ f.retencionRenta | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
       <div><dt>{{ ui.FIELDS.TOTAL }}</dt><dd><strong>{{ f.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
       <div><dt>{{ ui.FIELDS.CREATED_BY }}</dt><dd><app-usuario-nombre [id]="f.creadoPor" /></dd></div>
+      @if (f.resueltoPor) { <div><dt>{{ ui.DETAIL.RESOLVED_BY }}</dt><dd><app-usuario-nombre [id]="f.resueltoPor" /></dd></div> }
+      @if (f.motivoResolucion) { <div><dt>{{ ui.DETAIL.RESOLUTION }}</dt><dd>{{ f.motivoResolucion }}</dd></div> }
       @if (f.motivoAnulacion) { <div><dt>{{ ui.DETAIL.VOID_REASON }}</dt><dd>{{ f.motivoAnulacion }}</dd></div> }
     </dl>
+
+    @if (f.ajusteCosto; as cost) {
+      @if (f.estado !== 'ANULADA') {
+        <section aria-labelledby="fp-cost">
+          <h2 id="fp-cost">{{ ui.COST.TITLE }}</h2>
+          <p>{{ ui.COST.HINT }}</p>
+          @if (cost.estado === 'FALLIDA' || cost.estado === 'PENDIENTE') {
+            <div class="buttons">
+              <p-message [severity]="cost.estado === 'FALLIDA' ? 'error' : 'warn'"
+                [text]="cost.estado === 'FALLIDA' ? ui.COST.FAILED(cost.error ?? '') : ui.COST.WAITING" />
+              <p-button *appRequiere="'compras.factura.aprobar_diferencia'" [label]="ui.COST.RETRY" icon="pi pi-send"
+                severity="secondary" [loading]="acting()" (onClick)="retrySync()" />
+            </div>
+          }
+          <p-table [value]="cost.lineas" styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr>
+                <th>{{ ui.DETAIL.PRODUCT }}</th><th class="num">{{ ui.COST.INVOICED }}</th>
+                <th class="num">{{ ui.COST.EXPECTED }}</th><th class="num">{{ ui.COST.CAPITALIZED }}</th>
+                <th class="num">{{ ui.COST.VARIANCE }}</th><th class="num">{{ ui.COST.PENDING }}</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr>
+                <td><app-producto-label [id]="row.productoId" /></td>
+                <td class="num">{{ row.facturado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.esperado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.capitalizado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.variacion | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.pendiente | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #footer>
+              <tr>
+                <td>{{ ui.COST.TOTAL }}</td>
+                <td class="num">{{ total('facturado') | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ total('esperado') | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ total('capitalizado') | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ total('variacion') | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ total('pendiente') | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </section>
+      }
+    }
 
     <section aria-labelledby="fp-rules">
       <h2 id="fp-rules">{{ ui.DETAIL.RULES }}</h2>
@@ -87,4 +145,8 @@
 
   <app-motivo-dialog [(visible)]="voidVisible" [heading]="ui.DETAIL.VOID_TITLE(f.numero)" [help]="ui.DETAIL.VOID_MESSAGE"
     [confirmLabel]="ui.DETAIL.VOID" [busy]="acting()" (confirmed)="voidInvoice($event)" />
+  <app-motivo-dialog [(visible)]="acceptVisible" [heading]="ui.DETAIL.ACCEPT_TITLE(f.numero)" [help]="ui.DETAIL.ACCEPT_MESSAGE"
+    [confirmLabel]="ui.DETAIL.ACCEPT" [busy]="acting()" (confirmed)="accept($event)" />
+  <app-motivo-dialog [(visible)]="rejectVisible" [heading]="ui.DETAIL.REJECT_TITLE(f.numero)" [help]="ui.DETAIL.REJECT_MESSAGE"
+    [confirmLabel]="ui.DETAIL.REJECT" [busy]="acting()" (confirmed)="reject($event)" />
 }

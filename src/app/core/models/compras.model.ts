@@ -210,7 +210,9 @@ export interface OrdenPorAprobar {
   sucursal?: SucursalOrden | null;
 }
 
-export type EstadoFactura = 'REGISTRADA' | 'CONCILIADA' | 'EN_ESPERA_RECEPCION' | 'CON_DIFERENCIAS' | 'ANULADA';
+export type EstadoFactura = 'REGISTRADA' | 'CONCILIADA' | 'EN_ESPERA_RECEPCION' | 'CON_DIFERENCIAS' | 'ACEPTADA' | 'RECHAZADA'
+  | 'ANULADA';
+export type EstadoSincronizacion = 'PENDIENTE' | 'APLICADA' | 'FALLIDA' | 'CANCELADA';
 export type TipoLineaFactura = 'PRODUCTO' | 'CARGO' | 'DESCUENTO';
 
 export interface LineaFacturaRequest {
@@ -272,6 +274,29 @@ export interface FacturaResumen {
   fechaEmision: string;
   total: number;
   estado: EstadoFactura;
+  sincronizacion?: EstadoSincronizacion | null;
+}
+
+export interface Tolerancias {
+  precioPorcentaje: number;
+  precioMonto: number;
+  redondeo: number;
+  cargos: number;
+  version: number;
+}
+
+export interface AjusteCostoFactura {
+  estado: EstadoSincronizacion | null;
+  error: string | null;
+  lineas: {
+    lineaOrdenId: number;
+    productoId: number;
+    facturado: number;
+    esperado: number;
+    capitalizado: number;
+    variacion: number;
+    pendiente: number;
+  }[];
 }
 
 export interface Factura extends FacturaResumen {
@@ -283,6 +308,9 @@ export interface Factura extends FacturaResumen {
   retencionIva: number;
   retencionRenta: number;
   motivoAnulacion: string | null;
+  motivoResolucion: string | null;
+  resueltoPor: number | null;
+  ajusteCosto: AjusteCostoFactura | null;
   creadoPor: number;
   version: number;
   reglas: {

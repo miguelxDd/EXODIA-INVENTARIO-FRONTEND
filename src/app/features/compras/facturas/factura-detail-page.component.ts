@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -12,7 +12,7 @@ import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
 import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI } from '@core/constants';
 import { Factura } from '@core/models';
-import { FacturaProveedorService } from '@core/services';
+import { FacturaProveedorService, SessionService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
@@ -43,6 +43,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
 export class FacturaDetailPageComponent {
   private readonly invoices = inject(FacturaProveedorService);
   private readonly toast = inject(MessageService);
+  private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
@@ -54,9 +55,29 @@ export class FacturaDetailPageComponent {
   readonly loading = signal(true);
   readonly acting = signal(false);
   readonly voidVisible = signal(false);
+  readonly acceptVisible = signal(false);
+  readonly rejectVisible = signal(false);
+  readonly own = computed(() => this.invoice()?.creadoPor === this.session.userId());
   readonly error = signal<string | null>(null);
 
   constructor() { this.load(); }
+
+  total(field: 'facturado' | 'esperado' | 'capitalizado' | 'variacion' | 'pendiente'): number {
+    const cents = this.invoice()?.ajusteCosto?.lineas.reduce((sum, line) => sum + Math.round(line[field] * 100), 0) ?? 0;
+    return cents / 100;
+  }
+
+  accept(comentario: string): void {
+    this.run(this.invoices.aceptar(this.id, this.invoice()!.version, comentario), this.ui.DETAIL.ACCEPTED);
+  }
+
+  reject(motivo: string): void {
+    this.run(this.invoices.rechazar(this.id, this.invoice()!.version, motivo), this.ui.DETAIL.REJECTED);
+  }
+
+  retrySync(): void {
+    this.run(this.invoices.reintentarAjuste(this.id), this.ui.COST.RETRIED);
+  }
 
   load(): void {
     this.loading.set(true);
@@ -84,6 +105,12 @@ export class FacturaDetailPageComponent {
     this.run(this.invoices.anular(this.id, this.invoice()!.version, motivo), this.ui.DETAIL.VOIDED);
   }
 
+  private closeDialogs(): void {
+    this.voidVisible.set(false);
+    this.acceptVisible.set(false);
+    this.rejectVisible.set(false);
+  }
+
   private run(action: Observable<Factura>, message: string): void {
     this.acting.set(true);
     this.error.set(null);
@@ -91,12 +118,12 @@ export class FacturaDetailPageComponent {
       next: invoice => {
         this.invoice.set(invoice);
         this.acting.set(false);
-        this.voidVisible.set(false);
+        this.closeDialogs();
         this.toast.add({ severity: 'success', summary: message });
       },
       error: (err: UiError) => {
         this.acting.set(false);
-        this.voidVisible.set(false);
+        this.closeDialogs();
         const conflict = err.status === 409;
         this.error.set(conflict ? this.ui.DETAIL.CONFLICT : serverDetail(err) || this.ui.DETAIL.ERROR);
         if (conflict) this.load();

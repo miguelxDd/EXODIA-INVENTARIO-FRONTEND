@@ -4,13 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { Subscription } from 'rxjs';
+import { Subscription, merge } from 'rxjs';
 import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI } from '@core/constants';
-import { EstadoFactura, FacturaResumen } from '@core/models';
+import { EstadoFactura, EstadoSincronizacion, FacturaResumen } from '@core/models';
 import { FacturaProveedorService } from '@core/services';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
@@ -20,7 +21,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
 @Component({
   selector: 'app-facturas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, SelectModule, TableModule,
+  imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, MessageModule, SelectModule, TableModule,
     TagModule, TerceroLabelComponent, RequiereDirective],
   template: `
     <div class="page-header">
@@ -33,6 +34,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
     <div class="page-toolbar">
       <p-select [options]="states" [formControl]="state" optionLabel="label" optionValue="value" [placeholder]="ui.ALL_STATES"
         [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
+      <label class="check"><p-checkbox [formControl]="pendingOnly" [binary]="true" /> {{ ui.ONLY_PENDING }}</label>
     </div>
 
     @if (error()) {
@@ -57,7 +59,12 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
             <td>{{ row.ordenNumero }}</td>
             <td>{{ row.fechaEmision | isoDate }}</td>
             <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td><p-tag [value]="ui.STATES[asState(row.estado)]" [severity]="severity[asState(row.estado)]" /></td>
+            <td>
+              <p-tag [value]="ui.STATES[asState(row.estado)]" [severity]="severity[asState(row.estado)]" />
+              @if (row.sincronizacion === 'PENDIENTE' || row.sincronizacion === 'FALLIDA') {
+                <p-tag [value]="ui.SYNC[asSync(row.sincronizacion)]" [severity]="row.sincronizacion === 'FALLIDA' ? 'danger' : 'warn'" />
+              }
+            </td>
           </tr>
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
@@ -67,6 +74,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
   styles: `
     .num { text-align: right; white-space: nowrap; }
     .doc { overflow-wrap: anywhere; }
+    .check { display: inline-flex; align-items: center; gap: 0.5rem; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
   `,
 })
@@ -83,6 +91,7 @@ export class FacturasPageComponent {
   readonly states = Object.entries(FACTURA_UI.STATES).filter(([value]) => value !== 'REGISTRADA')
     .map(([value, label]) => ({ value: value as EstadoFactura, label }));
   readonly state = new FormControl<EstadoFactura | null>(null);
+  readonly pendingOnly = new FormControl(false, { nonNullable: true });
   readonly invoices = signal<FacturaResumen[]>([]);
   readonly total = signal(0);
   readonly first = signal(0);
@@ -90,7 +99,7 @@ export class FacturasPageComponent {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    this.state.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+    merge(this.state.valueChanges, this.pendingOnly.valueChanges).pipe(takeUntilDestroyed()).subscribe(() => {
       this.first.set(0);
       this.load();
     });
@@ -98,6 +107,8 @@ export class FacturasPageComponent {
   }
 
   asState(value: unknown): EstadoFactura { return value as EstadoFactura; }
+
+  asSync(value: unknown): EstadoSincronizacion { return value as EstadoSincronizacion; }
 
   create(): void { void this.router.navigate(['/compras', 'facturas', 'nueva']); }
 
@@ -112,7 +123,7 @@ export class FacturasPageComponent {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.request = this.invoicesApi.listar(this.state.value, this.first() / this.size, this.size)
+    this.request = this.invoicesApi.listar(this.state.value, this.pendingOnly.value, this.first() / this.size, this.size)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: page => {
           this.invoices.set(page.contenido);

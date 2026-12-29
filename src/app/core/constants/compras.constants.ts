@@ -299,7 +299,7 @@ export const FACTURA_UI = {
   BACK: 'Volver a las facturas',
   STATES: {
     REGISTRADA: 'Registrada', CONCILIADA: 'Conciliada', EN_ESPERA_RECEPCION: 'Esperando recepción',
-    CON_DIFERENCIAS: 'Con diferencias', ANULADA: 'Anulada',
+    CON_DIFERENCIAS: 'Con diferencias', ACEPTADA: 'Aceptada', RECHAZADA: 'Rechazada', ANULADA: 'Anulada',
   },
   TYPES: [
     { value: '03', label: 'Comprobante de crédito fiscal' }, { value: '01', label: 'Factura' },
@@ -348,13 +348,36 @@ export const FACTURA_UI = {
     RECHECK: 'Volver a conciliar',
     VOID: 'Anular',
     VOID_TITLE: (number: string) => `Anular ${number}`,
-    VOID_MESSAGE: 'Libera las cantidades y permite registrar el documento de nuevo.',
+    VOID_MESSAGE: 'Libera las cantidades, deshace el ajuste de costo y permite registrar el documento de nuevo.',
+    ACCEPT: 'Aceptar diferencias',
+    ACCEPT_TITLE: (number: string) => `Aceptar las diferencias de ${number}`,
+    ACCEPT_MESSAGE: 'El costo del inventario quedará como dice la factura.',
+    ACCEPTED: 'Diferencias aceptadas.',
+    REJECT: 'Rechazar',
+    REJECT_TITLE: (number: string) => `Rechazar ${number}`,
+    REJECT_MESSAGE: 'Indica qué debe corregir el proveedor. La cantidad queda libre para registrar el documento corregido.',
+    REJECTED: 'Factura rechazada.',
+    RESOLUTION: 'Comentario de la resolución',
+    RESOLVED_BY: 'Resuelta por',
+    OWN: 'Las diferencias las resuelve alguien distinto de quien registró la factura.',
     VOID_REASON: 'Motivo de la anulación',
     VOIDED: 'Factura anulada.',
     CHECKED: 'Conciliación actualizada.',
     ERROR: 'No se pudo completar la acción.',
     CONFLICT: 'La factura cambió: se volvió a cargar.',
   },
+  COST: {
+    TITLE: 'Cuadre de costo',
+    HINT: 'Lo facturado es igual al costo según la orden, más lo que se sumó al inventario, más la variación de lo que ya salió.',
+    INVOICED: 'Facturado', EXPECTED: 'Según la orden', CAPITALIZED: 'Ajuste al inventario', VARIANCE: 'Variación',
+    PENDING: 'Por aplicar', TOTAL: 'Total',
+    FAILED: (error: string) => `Inventario no aplicó el ajuste: ${error}`,
+    WAITING: 'El ajuste al inventario está pendiente y se reintenta solo.',
+    RETRY: 'Enviar de nuevo',
+    RETRIED: 'Ajuste enviado.',
+  },
+  SYNC: { PENDIENTE: 'Costo por aplicar', APLICADA: '', FALLIDA: 'Costo sin aplicar', CANCELADA: '' },
+  ONLY_PENDING: 'Solo con costo por aplicar',
   RULE_NAMES: {
     PROVEEDOR: 'El emisor del documento no es el proveedor de la orden',
     CANTIDAD_ORDEN: 'Cantidad mayor que la pedida', RECIBIDO: 'Cantidad recibida', PRECIO: 'Precio',
@@ -366,5 +389,20 @@ export const FACTURA_UI = {
 
 export const FACTURA_SEVERITY = {
   REGISTRADA: 'secondary', CONCILIADA: 'success', EN_ESPERA_RECEPCION: 'warn', CON_DIFERENCIAS: 'danger',
-  ANULADA: 'contrast',
+  ACEPTADA: 'success', RECHAZADA: 'danger', ANULADA: 'contrast',
+} as const;
+
+export const TOLERANCIAS_UI = {
+  TITLE: 'Tolerancias de factura',
+  SUBTITLE: 'Hasta dónde una factura puede apartarse de la orden sin que alguien la apruebe. El costo sigue siempre a la factura.',
+  PERCENT: 'Precio por línea (%)',
+  AMOUNT: 'Precio por línea (monto)',
+  PRICE_HINT: 'El precio y el descuento de una línea pasan si cumplen el porcentaje y el monto a la vez.',
+  ROUNDING: 'Redondeo del documento',
+  CHARGES: 'Cargos no previstos en la orden',
+  SAVE: 'Guardar',
+  SAVED: 'Tolerancias guardadas.',
+  LOAD_ERROR: 'No se pudieron cargar las tolerancias.',
+  SAVE_ERROR: 'No se pudieron guardar las tolerancias.',
+  CONFLICT: 'Otra persona las cambió: se volvieron a cargar.',
 } as const;

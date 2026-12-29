@@ -45,6 +45,13 @@ export default [
     loadComponent: () => import('./aprobaciones/niveles-page.component').then(m => m.NivelesPageComponent),
   },
   {
+    path: 'tolerancias',
+    title: 'Tolerancias de factura | Exodia',
+    data: { navId: 'purchasing-tolerances' },
+    canMatch: [permissionGuard('compras.politica.gestionar')],
+    loadComponent: () => import('./aprobaciones/tolerancias-page.component').then(m => m.ToleranciasPageComponent),
+  },
+  {
     path: 'facturas',
     title: 'Facturas de proveedor | Exodia',
     data: { navId: 'purchasing-invoices' },

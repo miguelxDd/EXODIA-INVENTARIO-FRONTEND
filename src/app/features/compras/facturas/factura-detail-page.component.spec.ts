@@ -1,0 +1,46 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { Factura } from '@core/models';
+import { FacturaProveedorService, SessionService } from '@core/services';
+import { FacturaDetailPageComponent } from './factura-detail-page.component';
+
+describe('FacturaDetailPageComponent', () => {
+  const invoice = {
+    id: 3, version: 2, estado: 'CON_DIFERENCIAS', creadoPor: 7, lineas: [], reglas: [], comparacion: [],
+    ajusteCosto: { estado: null, error: null, lineas: [
+      { lineaOrdenId: 1, productoId: 1, facturado: 25.2, esperado: 25, capitalizado: 0.1, variacion: 0.1, pendiente: 0 },
+      { lineaOrdenId: 2, productoId: 2, facturado: 0.1, esperado: 0.2, capitalizado: 0, variacion: -0.1, pendiente: 0 },
+    ] },
+  } as unknown as Factura;
+
+  function create(userId: number, api: object) {
+    TestBed.configureTestingModule({
+      imports: [FacturaDetailPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', '3']]) } } },
+        { provide: FacturaProveedorService, useValue: { obtener: () => of(invoice), ...api } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => userId } },
+      ],
+    });
+    TestBed.overrideComponent(FacturaDetailPageComponent, { set: { template: '' } });
+    return TestBed.createComponent(FacturaDetailPageComponent).componentInstance;
+  }
+
+  it('sums the cost square to the cent', () => {
+    const component = create(9, {});
+    expect(component.total('facturado')).toBe(25.3);
+    expect(component.total('variacion')).toBe(0);
+    expect(component.own()).toBeFalse();
+  });
+
+  it('sends the version when the differences are accepted', () => {
+    const aceptar = jasmine.createSpy('aceptar').and.returnValue(of({ ...invoice, estado: 'ACEPTADA' }));
+    const component = create(7, { aceptar });
+    expect(component.own()).toBeTrue();
+    component.accept('Precio nuevo');
+    expect(aceptar).toHaveBeenCalledWith(3, 2, 'Precio nuevo');
+    expect(component.invoice()?.estado).toBe('ACEPTADA');
+  });
+});
