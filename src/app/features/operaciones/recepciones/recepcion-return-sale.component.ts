@@ -43,7 +43,8 @@ export class RecepcionReturnSaleComponent implements OnInit {
   readonly chosen = output<ReturnedSale>();
 
   readonly ui = INVENTARIO_UI.RECEPCIONES;
-  readonly allowed = inject(SessionService).can('ventas');
+  private readonly session = inject(SessionService);
+  readonly allowed = this.session.can('ventas.venta.consultar');
   readonly sale = new FormControl<number | null>(null);
   readonly options = signal<{ id: number; label: string; sale: VentaResumen }[]>([]);
   readonly customerId = signal<number | null>(null);
@@ -59,6 +60,7 @@ export class RecepcionReturnSaleComponent implements OnInit {
         this.customerId.set(option?.sale.clienteId ?? null);
         this.error.set(null);
         if (!option) return of<ReturnedSale>({ sale: null, issued: null });
+        if (!this.session.can('inventario.salida_venta.consultar')) return of<ReturnedSale>({ sale: option.sale, issued: null });
         return this.issues.consultar(option.id).pipe(
           map((issued): ReturnedSale => ({ sale: option.sale, issued })),
           catchError(err => {

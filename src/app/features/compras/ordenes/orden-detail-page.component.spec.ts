@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -36,6 +37,36 @@ describe('OrdenDetailPageComponent', () => {
     expect(ensure).toHaveBeenCalledWith([9, 9]);
     expect(component.lines()[0].ordered).toBe('15 Unidad');
     expect(component.pending()).toBe('15 Unidad');
+  });
+
+  it('does not let who created or edited the draft approve it', () => {
+    const order = signal({ id: 1, estado: 'BORRADOR', creadoPor: 7, modificadoPor: 8, lineas: [] });
+    const userId = signal(7);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order()) } },
+        { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId, companyName: () => 'Empresa' } },
+      ],
+    });
+    TestBed.overrideComponent(OrdenDetailPageComponent, {
+      set: {
+        template: '', imports: [],
+        providers: [
+          { provide: ConfirmationService, useValue: {} },
+          { provide: MessageService, useValue: {} },
+          { provide: EquivalenciaCacheService, useValue: { ensure: () => undefined, baseName: () => null } },
+        ],
+      },
+    });
+    const component = TestBed.createComponent(OrdenDetailPageComponent).componentInstance;
+
+    for (const [user, blocked] of [[7, true], [8, true], [9, false]] as const) {
+      userId.set(user);
+      expect(component.ownApprovalBlock() !== null).withContext(`${user}`).toBe(blocked);
+    }
   });
 
   it('goes back to the list when the order is out of the reach of the user', () => {
