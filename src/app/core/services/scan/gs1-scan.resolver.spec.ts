@@ -23,7 +23,7 @@ describe('Gs1ScanResolver', () => {
       { provide: ProductoService, useValue: products },
       {
         provide: SessionService,
-        useValue: { can: (m: string) => modules.includes(m), canReadCatalog: () => modules.includes('catalogo') },
+        useValue: { can: (m: string) => modules.includes(m.split('.')[0]) },
       },
     ] });
   });

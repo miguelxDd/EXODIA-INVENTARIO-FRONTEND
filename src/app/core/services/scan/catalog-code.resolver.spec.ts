@@ -9,7 +9,7 @@ describe('CatalogCodeResolver', () => {
   const product = { id: 7, sku: 'MART-16' } as ProductoResponse;
 
   function resolver(modules: string[]): CatalogCodeResolver {
-    const session = { can: (m: string) => modules.includes(m), canReadCatalog: () => modules.length > 0 };
+    const session = { can: (m: string) => m.includes('.') ? modules.length > 0 : modules.includes(m) };
     const products = { porCodigo: jasmine.createSpy('porCodigo').and.returnValue(of(product)) };
     TestBed.configureTestingModule({
       providers: [{ provide: SessionService, useValue: session }, { provide: ProductoService, useValue: products }],

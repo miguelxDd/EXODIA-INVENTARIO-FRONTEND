@@ -158,7 +158,7 @@ export class TransferenciaFormDialogComponent {
   readonly form_ = FORM;
   readonly common = INVENTARIO_UI.COMMON;
   readonly types = [...UI.TYPES];
-  readonly catalogoAvailable = inject(SessionService).canReadCatalog();
+  readonly catalogoAvailable = inject(SessionService).can('catalogo.producto.consultar');
 
   readonly unidades = signal<(UnidadResponse & { label: string })[]>([]);
   readonly loadingOptions = signal(false);

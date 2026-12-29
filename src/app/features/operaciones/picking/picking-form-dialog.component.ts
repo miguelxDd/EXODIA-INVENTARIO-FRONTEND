@@ -167,7 +167,7 @@ export class PickingFormDialogComponent {
   // Only documents that can be picked from a list are offered; nobody types an identifier.
   readonly referenceTypes = (this.session.can('ventas') ? ['VENTA', 'TRANSFERENCIA'] : ['TRANSFERENCIA'])
     .map(value => ({ value, label: REFERENCE_UI.DOCUMENT_LABELS[value] }));
-  readonly catalogoAvailable = this.session.canReadCatalog();
+  readonly catalogoAvailable = this.session.can('catalogo.producto.consultar');
 
   readonly unidades = signal<(UnidadResponse & { label: string })[]>([]);
   readonly loadingOptions = signal(false);

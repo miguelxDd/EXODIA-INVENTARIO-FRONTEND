@@ -11,7 +11,7 @@ export class CatalogCodeResolver implements ScanResolver {
   private readonly products = inject(ProductoService);
   private readonly session = inject(SessionService);
 
-  isAvailable(): boolean { return this.session.canReadCatalog(); }
+  isAvailable(): boolean { return this.session.can('catalogo.producto.consultar'); }
 
   resolve(code: string): Observable<ScanDestination | null> {
     return this.products.porCodigo(code).pipe(map(product => this.destination(product)));

@@ -63,7 +63,7 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
 
           <p-tabpanel value="equivalences">
             @if (tab() === 'equivalences' && producto()) {
-              <app-equivalencias-lista [producto]="producto()" [canWrite]="canWrite()" />
+              <app-equivalencias-lista [producto]="producto()" [canWrite]="canManageRules()" />
             }
           </p-tabpanel>
 
@@ -198,6 +198,7 @@ export class ProductoRelacionesDialogComponent {
   readonly common = CATALOGO_UI.COMMON;
   readonly equivalencesTab = CATALOGO_UI.EQUIVALENCES.TAB;
   readonly inventoryTab = CATALOGO_UI.PRODUCT_INVENTORY.TAB;
+  readonly canManageRules = computed(() => this.session.can('catalogo.unidad.gestionar'));
   readonly hasInventory = computed(() => this.session.can('inventario'));
   readonly tab = signal<'presentations' | 'equivalences' | 'suppliers' | 'inventory' | 'components' | 'unit-changes'>('presentations');
   readonly suppliers = signal<ProductoProveedorResponse[]>([]);

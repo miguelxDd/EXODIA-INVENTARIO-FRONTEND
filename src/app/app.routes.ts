@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from '@core/guards/auth.guard';
 import { moduleGuard } from '@core/guards/module.guard';
+import { permissionGuard } from '@core/guards/permission.guard';
+import { CATALOGO_PANTALLAS } from '@core/constants/navigation.constants';
 
 export const routes: Routes = [
   {
@@ -47,7 +49,7 @@ export const routes: Routes = [
       },
       {
         path: 'catalogo',
-        canMatch: [moduleGuard('catalogo')],
+        canMatch: [permissionGuard(...CATALOGO_PANTALLAS.productos, ...CATALOGO_PANTALLAS.terceros, ...CATALOGO_PANTALLAS.unidades)],
         loadChildren: () => import('./features/catalogo/catalogo.routes'),
       },
       {

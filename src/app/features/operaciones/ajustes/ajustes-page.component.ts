@@ -183,7 +183,7 @@ export class AjustesPageComponent implements OnInit {
   readonly ui = INVENTARIO_UI.AJUSTES;
   readonly containerUi = INVENTARIO_UI.CONTENEDOR_PICKER;
   private readonly units = toSignal(
-    inject(SessionService).canReadCatalog()
+    inject(SessionService).can('catalogo.producto.consultar')
       ? inject(UnidadService).listar().pipe(
         map(units => new Map(units.map(u => [u.id, u.codigo]))),
         catchError(() => of(new Map<number, string>())))

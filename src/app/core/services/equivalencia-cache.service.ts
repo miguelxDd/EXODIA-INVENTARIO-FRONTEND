@@ -13,7 +13,7 @@ export class EquivalenciaCacheService extends RefCache<number, EquivalenciasProd
   private readonly access = inject(SessionService);
 
   protected override canFetch(): boolean {
-    return this.access.canReadCatalog();
+    return this.access.can('catalogo.producto.consultar');
   }
 
   protected fetch(productoId: number): Observable<EquivalenciasProductoResponse> {

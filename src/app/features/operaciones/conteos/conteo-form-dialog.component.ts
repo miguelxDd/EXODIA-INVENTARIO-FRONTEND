@@ -172,7 +172,7 @@ export class ConteoFormDialogComponent {
   private readonly lotSearch = new Subject<string>();
   readonly scanHandler = inject(ScanHandlerService);
   readonly warehouses = inject(WarehouseCacheService);
-  readonly canReadCatalog = inject(SessionService).canReadCatalog();
+  readonly canReadCatalog = inject(SessionService).can('catalogo.producto.consultar');
 
   readonly visible = model(false);
   readonly preset = input<CountScopePreset | null>(null);

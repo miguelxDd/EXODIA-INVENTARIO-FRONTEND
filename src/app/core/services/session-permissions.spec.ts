@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { SessionService } from './session.service';
+import { CATALOGO_PANTALLAS } from '@core/constants/navigation.constants';
 
 describe('SessionService permissions', () => {
   let session: SessionService;
@@ -27,7 +28,7 @@ describe('SessionService permissions', () => {
   it('denies everything without a session', () => {
     expect(session.can('inventario')).toBeFalse();
     expect(session.isAdmin()).toBeFalse();
-    expect(session.canReadCatalog()).toBeFalse();
+    expect(session.can('catalogo.producto.consultar')).toBeFalse();
   });
 
   it('grants only the modules of the session', () => {
@@ -47,15 +48,22 @@ describe('SessionService permissions', () => {
   it('allows reading the catalog from any operating module', () => {
     for (const module of ['catalogo', 'inventario', 'compras', 'facturacion']) {
       start([module]);
-      expect(session.canReadCatalog()).withContext(module).toBeTrue();
+      expect(session.can('catalogo.producto.consultar')).withContext(module).toBeTrue();
     }
   });
 
   it('does not allow reading the catalog with configuration alone or as bare administrator', () => {
     start(['configuracion']);
-    expect(session.canReadCatalog()).toBeFalse();
+    expect(session.can('catalogo.producto.consultar')).toBeFalse();
     start([], true);
-    expect(session.canReadCatalog()).toBeFalse();
+    expect(session.can('catalogo.producto.consultar')).toBeFalse();
+  });
+
+  it('keeps the catalog screens closed to whoever only reads references', () => {
+    start(['ventas']);
+    expect(session.canAny(...CATALOGO_PANTALLAS.productos)).toBeFalse();
+    start(['catalogo']);
+    for (const screen of Object.values(CATALOGO_PANTALLAS)) expect(session.canAny(...screen)).toBeTrue();
   });
 
   it('shows administrator-only options only to administrators with the module', () => {

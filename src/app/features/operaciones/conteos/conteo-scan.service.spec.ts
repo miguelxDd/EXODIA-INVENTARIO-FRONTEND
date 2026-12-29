@@ -27,7 +27,7 @@ describe('CountScanService', () => {
       { provide: InventoryScanService, useValue: inventory },
       { provide: ProductScanLookupService, useValue: products },
       { provide: ContenedorCacheService, useValue: containers },
-      { provide: SessionService, useValue: { canReadCatalog: () => true } },
+      { provide: SessionService, useValue: { can: () => true } },
       { provide: UnidadService, useValue: { listar: () => of([{ id: 2, nombre: 'Unidad' }]) } },
     ] });
   });

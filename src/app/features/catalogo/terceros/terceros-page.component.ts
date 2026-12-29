@@ -18,6 +18,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { CATALOGO_UI } from '@core/constants';
 import { PaisMh, RolTercero, TerceroRequest, TerceroResponse, TipoDocumentoTercero } from '@core/models';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { CatalogoMhService, SessionService, TerceroService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
@@ -58,7 +59,7 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
   selector: 'app-terceros-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [FormFieldComponent, FormSectionComponent, SvAddressComponent,
+  imports: [RequiereDeshabilitarDirective, FormFieldComponent, FormSectionComponent, SvAddressComponent,
     ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, SelectModule, SelectButtonModule, TagModule, ToastModule, TooltipModule,
   ],
@@ -71,12 +72,12 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      @if (canWrite()) {
+      @if (canCreate()) {
         <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="openCreate()" />
       }
     </div>
 
-    @if (!canWrite()) {
+    @if (!canCreate() && !canEdit()) {
       <div class="note"><p-message severity="info" [text]="common.READ_ONLY_NOTE" /></div>
     }
 
@@ -105,7 +106,7 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
           <th>{{ ui.COLUMNS.ROLES }}</th>
           <th>{{ ui.COLUMNS.CONTACT }}</th>
           <th>{{ ui.COLUMNS.STATUS }}</th>
-          @if (canWrite()) { <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th> }
+          @if (canEdit() || canToggle()) { <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th> }
         </tr>
       </ng-template>
       <ng-template #body let-t>
@@ -118,13 +119,16 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
           </td>
           <td>{{ t.correo || t.telefono || '—' }}</td>
           <td><p-tag [value]="t.activo ? common.ACTIVE : common.INACTIVE" [severity]="t.activo ? 'success' : 'secondary'" /></td>
-          @if (canWrite()) {
+          @if (canEdit() || canToggle()) {
             <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
-              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
-                [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(t)" />
+              @if (canEdit()) {
+                <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
+                  [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(t)" />
+              }
               <p-button [icon]="t.activo ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [rounded]="true"
                 [severity]="t.activo ? 'danger' : 'success'"
-                [pTooltip]="t.activo ? common.DEACTIVATE : common.REACTIVATE"
+                appRequiereDeshabilitar="catalogo.tercero.cambiar_estado"
+                [requiereAyuda]="t.activo ? common.DEACTIVATE : common.REACTIVATE"
                 [ariaLabel]="t.activo ? common.DEACTIVATE : common.REACTIVATE" (onClick)="confirmToggle(t)" />
             </td>
           }
@@ -244,7 +248,9 @@ export class TercerosPageComponent {
     { label: CATALOGO_UI.PARTIES.ROLE_SUPPLIER, value: 'PROVEEDOR' },
   ];
 
-  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canCreate = computed(() => this.session.can('catalogo.tercero.crear'));
+  readonly canEdit = computed(() => this.session.can('catalogo.tercero.editar'));
+  readonly canToggle = computed(() => this.session.can('catalogo.tercero.cambiar_estado'));
   readonly items = signal<TerceroResponse[]>([]);
   readonly total = signal(0);
   readonly first = signal(0);

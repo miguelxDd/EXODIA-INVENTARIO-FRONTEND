@@ -15,7 +15,6 @@ const DEFAULT_RETRY_SECONDS = 60;
 const BUSY_CODE = 'ACC-011';
 // Several responses carry the new version at once; one reading of the session serves them all.
 const PERMISSIONS_GROUPING_MS = 1000;
-const CATALOG_READ_MODULES: readonly AppModule[] = ['catalogo', 'inventario', 'compras', 'ventas', 'facturacion'];
 
 /** A module, or an action of the catalog (`servicio.recurso.accion`). */
 export type Permiso = AppModule | AccionCodigo;
@@ -243,11 +242,6 @@ export class SessionService {
   canOpen(item: Pick<AppNavigationItem, 'module' | 'adminOnly' | 'requires'>): boolean {
     if (item.requires) return this.canAny(...[item.requires].flat());
     return this.can(item.module) && (!item.adminOnly || this.isAdmin());
-  }
-
-  canReadCatalog(): boolean {
-    return this.actions().has('catalogo.producto.consultar')
-      || CATALOG_READ_MODULES.some(module => this.modules().includes(module));
   }
 
   private grantedByModule(action: AccionCodigo): boolean {

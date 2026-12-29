@@ -13,7 +13,7 @@ describe('ProductoCacheService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(), provideHttpClientTesting(),
-        { provide: SessionService, useValue: { canReadCatalog: () => canCatalogo, companyId: () => 1, contextKey: () => '1:' } },
+        { provide: SessionService, useValue: { can: () => canCatalogo, companyId: () => 1, contextKey: () => '1:' } },
       ],
     });
     http = TestBed.inject(HttpTestingController);

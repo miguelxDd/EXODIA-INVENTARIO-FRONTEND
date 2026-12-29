@@ -5,8 +5,8 @@ import { formatQuantity } from '@core/utils/format-quantity';
 import { BloqueoCambio, CambioUnidadResponse, ParticipanteCambio, UnidadResponse } from '@core/models';
 import { SessionService } from '@core/services';
 
-export function canChangeBaseUnit(session: Pick<SessionService, 'isAdmin' | 'can'> & { scope?: () => Alcance | null }): boolean {
-  return session.isAdmin() && session.can('catalogo')
+export function canChangeBaseUnit(session: Pick<SessionService, 'can'> & { scope?: () => Alcance | null }): boolean {
+  return session.can('catalogo.cambio_unidad.ejecutar')
     && hasCompanyScope(session.scope?.());
 }
 

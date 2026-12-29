@@ -34,7 +34,7 @@ describe('ProductosPageComponent images', () => {
         { provide: ProductoImagenService, useValue: uploads },
         { provide: UnidadService, useValue: { listar: () => of([{ id: 1, codigo: 'U', nombre: 'Unidad' }]) } },
         { provide: CatalogoMhService, useValue: { unidades: () => of({ catalogo: [], equivalencias: [] }) } },
-        { provide: SessionService, useValue: { isAdmin: () => admin, can: () => true } },
+        { provide: SessionService, useValue: { can: () => admin } },
       ],
     });
   });

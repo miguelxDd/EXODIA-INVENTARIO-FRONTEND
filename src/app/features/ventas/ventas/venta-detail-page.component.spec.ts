@@ -19,7 +19,7 @@ describe('VentaDetailPageComponent reservation', () => {
       providers: [
         provideRouter([]),
         { provide: VentaService, useValue: ventas },
-        { provide: SessionService, useValue: { isAdmin: () => true, canReadCatalog: () => false, companyId: () => 1 } },
+        { provide: SessionService, useValue: { isAdmin: () => true, can: () => false, companyId: () => 1 } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } },
       ],
     });

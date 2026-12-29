@@ -57,7 +57,7 @@ export class CountScanService {
   }
 
   private readProduct(code: string, count: ConteoFisicoResponse, data?: Gs1Data): Observable<CountReading> {
-    if (!this.session.canReadCatalog()) return of({ status: 'unsupported' });
+    if (!this.session.can('catalogo.producto.consultar')) return of({ status: 'unsupported' });
     return this.products.find(code).pipe(switchMap((result): Observable<CountReading> => {
       if (result.status === 'failed') return of({ status: 'failed' });
       if (result.status !== 'found') return of({ status: 'unsupported' });

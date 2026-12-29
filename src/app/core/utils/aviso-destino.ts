@@ -1,11 +1,12 @@
-import type { AppModule } from '@core/constants/navigation.constants';
+import { type AppModule, CATALOGO_PANTALLAS } from '@core/constants/navigation.constants';
+import type { AccionCodigo } from '@core/constants/acciones.generated';
 import type { Aviso, TipoReferencia } from '@core/models/notificaciones.model';
 
 export type AvisoDestino =
   | { commands: string[]; queryParams?: Record<string, string> }
   | { external: string };
 
-type Can = (module: AppModule) => boolean;
+type Can = (permission: AppModule | AccionCodigo) => boolean;
 type Internal = Extract<AvisoDestino, { commands: string[] }>;
 
 interface Screen {
@@ -23,7 +24,7 @@ const RECORDS: Readonly<Record<TipoReferencia, (id: string, codigo: string, can:
   RECEPCION: (id, _, can) => screen('inventario', ['/operaciones', 'recepciones'], can, { id }),
   AJUSTE: (id, _, can) => screen('inventario', ['/operaciones', 'ajustes'], can, { id }),
   PRODUCTO: (id, codigo, can) => screen('inventario', ['/inventario', 'stock'], can, { productoId: id })
-    ?? screen('catalogo', ['/catalogo', 'productos'], can, { texto: codigo }),
+    ?? (CATALOGO_PANTALLAS.productos.some(can) ? { commands: ['/catalogo', 'productos'], queryParams: { texto: codigo } } : null),
   LOTE: (id, _, can) => screen('inventario', ['/inventario', 'lotes', id], can),
   // The jobs screen has no per-job view.
   REPORTE: (_, __, can) => screen('reportes', ['/reportes', 'trabajos'], can),

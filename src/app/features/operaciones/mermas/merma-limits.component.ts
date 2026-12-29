@@ -44,7 +44,7 @@ export class MermaLimitsComponent {
   private readonly service = inject(MermaService);
   private readonly confirmation = inject(ConfirmationService);
   readonly warehouses = inject(WarehouseCacheService);
-  readonly catalogReadable = inject(SessionService).canReadCatalog();
+  readonly catalogReadable = inject(SessionService).can('catalogo.producto.consultar');
 
   readonly ui = UI;
   readonly mermaUi = MERMA_UI;

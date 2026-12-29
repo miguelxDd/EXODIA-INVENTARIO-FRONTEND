@@ -27,7 +27,7 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
         { provide: RecepcionService, useValue: {} },
         { provide: CatalogoMhService, useValue: { paises: () => of([]) } },
-        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+        { provide: SessionService, useValue: { can: () => true } },
       ],
     });
     TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
@@ -55,7 +55,7 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: ProductoService, useValue: { obtenerPorId: () => EMPTY } },
         { provide: RecepcionService, useValue: {} },
         { provide: CatalogoMhService, useValue: { paises: () => of([]) } },
-        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+        { provide: SessionService, useValue: { can: () => true } },
       ],
     });
     TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
@@ -86,7 +86,7 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: OrdenCompraService, useValue: {} },
         { provide: UbicacionService, useValue: {} },
         { provide: RecepcionService, useValue: {} },
-        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+        { provide: SessionService, useValue: { can: () => true } },
       ],
     });
     TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
@@ -117,7 +117,7 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: OrdenCompraService, useValue: {} },
         { provide: UbicacionService, useValue: {} },
         { provide: RecepcionService, useValue: {} },
-        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+        { provide: SessionService, useValue: { can: () => true } },
       ],
     });
     TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });
@@ -148,7 +148,7 @@ describe('RecepcionFormDialogComponent', () => {
         { provide: UbicacionService, useValue: { buscar: () => EMPTY } },
         { provide: RecepcionService, useValue: { crear: create } },
         { provide: CatalogoMhService, useValue: { paises: () => of([]) } },
-        { provide: SessionService, useValue: { canReadCatalog: () => true } },
+        { provide: SessionService, useValue: { can: () => true } },
       ],
     });
     TestBed.overrideComponent(RecepcionFormDialogComponent, { set: { template: '', imports: [] } });

@@ -186,7 +186,7 @@ export class KardexPageComponent implements OnInit {
   readonly containerId = signal<number | null>(null);
   readonly pageSize = PAGE_SIZE;
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
-  readonly catalogReadable = inject(SessionService).canReadCatalog();
+  readonly catalogReadable = inject(SessionService).can('catalogo.producto.consultar');
   private readonly requests = new Subject<number>();
   readonly productoControl = new FormControl<number | null>(null);
   readonly warehouses = inject(WarehouseCacheService);
