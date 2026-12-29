@@ -11,10 +11,11 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ADMIN_MODULES, CANAL_LABELS, NOTIFICACIONES_UI } from '@core/constants';
-import type { CanalAviso, Regla, ReglaDestinatarios, TipoEvento } from '@core/models';
-import { NotificacionService, SessionService } from '@core/services';
+import { ACCIONES } from '@core/constants/acciones.generated';
+import type { CanalAviso, Regla, ReglaDestinatarios, ServicioAcciones, TipoEvento } from '@core/models';
+import { NotificacionService, RolService, SessionService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
@@ -32,12 +33,43 @@ function addresses({ value }: AbstractControl<string>): ValidationErrors | null 
   return list.length > 10 || list.some(address => address.length > 150 || !EMAIL.test(address)) ? { addresses: true } : null;
 }
 
+const MAX_ACTIONS = 10;
+
 const moduleName = (code: string) => ADMIN_MODULES.find(module => module.value === code)?.label ?? code;
 
-function recipients(rule: Regla): string {
+function tooManyActions({ value }: AbstractControl<string[]>): ValidationErrors | null {
+  return value.length > MAX_ACTIONS ? { tooMany: true } : null;
+}
+
+interface ActionGroup {
+  label: string;
+  items: { label: string; value: string }[];
+}
+
+/** Names come from the live catalog of Accesos; the generated list covers an action the catalog no longer lists. */
+export function actionNames(catalog: readonly ServicioAcciones[] | null): (code: string) => string {
+  const names = new Map((catalog ?? []).flatMap(s => s.recursos.flatMap(r => r.acciones.map(a => [a.codigo, a.nombre] as const))));
+  return code => names.get(code) ?? (ACCIONES as Record<string, { nombre: string } | undefined>)[code]?.nombre ?? UI.UNKNOWN_ACTION;
+}
+
+export function actionGroups(catalog: readonly ServicioAcciones[] | null, selected: readonly string[]): ActionGroup[] {
+  const groups = (catalog ?? []).filter(s => s.porAccion).map(s => ({
+    label: s.nombre ?? moduleName(s.servicio),
+    items: s.recursos.flatMap(r => r.acciones.map(a => ({ label: a.nombre, value: a.codigo })))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+  })).filter(group => group.items.length);
+  const listed = new Set(groups.flatMap(group => group.items.map(item => item.value)));
+  const name = actionNames(catalog);
+  const others = selected.filter(code => !listed.has(code)).map(code => ({ label: name(code), value: code }));
+  return others.length ? [...groups, { label: UI.ACTIONS_OTHERS, items: others }] : groups;
+}
+
+function recipients(rule: Regla, actionName: (code: string) => string): string {
+  const actions = rule.acciones ?? [];
   const parts = [
     rule.alReceptor ? UI.TO_RECEIVER : '',
     rule.modulos.length ? UI.MODULES_SUMMARY(rule.modulos.map(moduleName).join(', ')) : '',
+    actions.length ? UI.ACTIONS_SUMMARY(actions.map(actionName).join(', ')) : '',
     ...rule.correos,
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : UI.REQUESTER;
@@ -126,6 +158,14 @@ function recipients(rule: Regla): string {
           <p-multiselect inputId="rule-modules" formControlName="modulos" [options]="modules" optionLabel="label" optionValue="value"
             [filter]="false" display="chip" appendTo="body" />
         </app-form-field>
+        <app-form-field [label]="ui.ACTIONS" for="rule-actions" [hint]="ui.ACTIONS_HINT" [control]="form.controls.acciones"
+          [messages]="{ tooMany: ui.ACTIONS_TOO_MANY }">
+          <p-multiselect inputId="rule-actions" formControlName="acciones" [options]="actionGroups()" [group]="true"
+            optionGroupLabel="label" optionGroupChildren="items" optionLabel="label" optionValue="value"
+            [filter]="true" [filterPlaceHolder]="ui.ACTIONS_FILTER" [ariaFilterLabel]="ui.ACTIONS_FILTER" [placeholder]="ui.ACTIONS_PLACEHOLDER"
+            display="chip" appendTo="body" />
+        </app-form-field>
+        @if (catalogFailed() && !editing()?.privado) { <p-message severity="warn" [text]="ui.ACTIONS_UNAVAILABLE" /> }
         <div class="form-check"><p-checkbox inputId="rule-users-mail" formControlName="correoAUsuarios" [binary]="true" /><label for="rule-users-mail">{{ ui.USERS_BY_EMAIL }}</label></div>
         @if (!editing()?.privado) { <p class="muted">{{ ui.USERS_BY_EMAIL_HINT }}</p> }
         <app-form-field [label]="ui.ADDRESSES" for="rule-addresses" [hint]="ui.ADDRESSES_HINT" [control]="form.controls.correos"
@@ -153,6 +193,7 @@ function recipients(rule: Regla): string {
 })
 export class ReglasPageComponent {
   private readonly api = inject(NotificacionService);
+  private readonly roles = inject(RolService);
   private readonly session = inject(SessionService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -165,6 +206,8 @@ export class ReglasPageComponent {
   readonly canWrite = computed(() => this.session.can('notificaciones.regla.gestionar'));
   private readonly types = signal<TipoEvento[]>([]);
   private readonly rules = signal<Regla[]>([]);
+  private readonly catalog = signal<ServicioAcciones[] | null>(null);
+  readonly catalogFailed = signal(false);
   readonly loading = signal(true);
   readonly loadError = signal('');
   readonly actionError = signal('');
@@ -179,17 +222,21 @@ export class ReglasPageComponent {
     correo: new FormControl(false, { nonNullable: true }),
     alReceptor: new FormControl(false, { nonNullable: true }),
     modulos: new FormControl<string[]>([], { nonNullable: true }),
+    acciones: new FormControl<string[]>([], { nonNullable: true, validators: [tooManyActions] }),
     correoAUsuarios: new FormControl(false, { nonNullable: true }),
     correos: new FormControl('', { nonNullable: true, validators: [addresses] }),
     reenviarInciertos: new FormControl(false, { nonNullable: true }),
   });
 
   private readonly names = computed(() => new Map(this.types().map(type => [type.codigo, type.nombre])));
+  private readonly actionName = computed(() => actionNames(this.catalog()));
+  private readonly selectedActions = signal<string[]>([]);
+  readonly actionGroups = computed(() => actionGroups(this.catalog(), this.selectedActions()));
   readonly rows = computed(() => this.rules().map(rule => ({
     rule,
     name: this.names().get(rule.tipoEvento) ?? COMMON.UNKNOWN_EVENT,
     channels: rule.canales.map(channel => CANAL_LABELS[channel]).join(', ') || UI.NO_CHANNELS,
-    recipients: recipients(rule),
+    recipients: recipients(rule, this.actionName()),
   })));
   readonly editingName = computed(() => this.names().get(this.editing()?.tipoEvento ?? '') ?? '');
 
@@ -200,10 +247,13 @@ export class ReglasPageComponent {
   load(): void {
     this.loading.set(true);
     this.loadError.set('');
-    forkJoin([this.api.tipos(), this.api.reglas()]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ([types, rules]) => {
+    const catalog = this.roles.catalog().pipe(catchError(() => of(null)));
+    forkJoin([this.api.tipos(), this.api.reglas(), catalog]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ([types, rules, actions]) => {
         this.types.set(types);
         this.rules.set(rules);
+        this.catalog.set(actions);
+        this.catalogFailed.set(actions === null);
         this.loading.set(false);
       },
       error: error => {
@@ -304,15 +354,18 @@ export class ReglasPageComponent {
       correo: rule.canales.includes('correo'),
       alReceptor: rule.alReceptor,
       modulos: [...rule.modulos],
+      acciones: [...(rule.acciones ?? [])],
       correoAUsuarios: rule.correoAUsuarios,
       correos: rule.correos.join('\n'),
       reenviarInciertos: rule.reenviarInciertos,
     });
+    this.selectedActions.set(rule.acciones ?? []);
     const { reenviarInciertos, ...audience } = this.form.controls;
     for (const control of Object.values(audience)) {
       if (rule.privado) control.disable();
       else control.enable();
     }
+    if (this.catalogFailed()) this.form.controls.acciones.disable();
     this.editing.set(rule);
   }
 

@@ -50,7 +50,7 @@ describe('NotificacionService', () => {
     service.actualizarPlantilla(3, 4, { asunto: 'a', cuerpo: 'b' }).subscribe();
     service.eliminarPlantilla(3, 4).subscribe();
     service.guardarRegla('a.b', null, {
-      alReceptor: true, correoAUsuarios: false, canales: [], modulos: [], correos: [], reenviarInciertos: false,
+      alReceptor: true, correoAUsuarios: false, canales: [], modulos: [], correos: [], reenviarInciertos: false, acciones: [],
     }).subscribe();
     service.restablecerRegla('a.b', 6).subscribe();
     service.envios({ destinatario: 'ana', desde: '2026-12-01', hasta: '2026-12-02', pagina: 0, tamano: 20 }).subscribe();
