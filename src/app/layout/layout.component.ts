@@ -32,6 +32,7 @@ import {
 } from '@core/constants';
 import { AppearanceService, BarcodeScannerService, ScanHandlerService, SessionService, SidebarStateService, ThemeService } from '@core/services';
 import { ScanOutcome } from '@core/models';
+import { ACCOUNT_PATH, isAccountUrl } from '@core/services/session.service';
 import { BarcodeCameraDialogComponent } from '@shared/components/barcode-camera-dialog/barcode-camera-dialog.component';
 import { BranchSelectorComponent } from './branch/branch-selector.component';
 import { SidebarNavComponent } from './navigation/sidebar-nav.component';
@@ -105,17 +106,19 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
       <p-toolbar styleClass="shell-navbar">
         <ng-template #start>
           <div class="navbar-start">
-            <p-button
-              styleClass="nav-toggle nav-toggle--drawer"
-              icon="pi pi-bars"
-              [text]="true"
-              [rounded]="true"
-              severity="secondary"
-              (onClick)="openNavigation()"
-              [ariaLabel]="shellUi.MENU_BUTTON_ARIA"
-              [pt]="drawerButtonPt()"
-            />
-            @if (lateral()) {
+            @if (!accountOnly()) {
+              <p-button
+                styleClass="nav-toggle nav-toggle--drawer"
+                icon="pi pi-bars"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                (onClick)="openNavigation()"
+                [ariaLabel]="shellUi.MENU_BUTTON_ARIA"
+                [pt]="drawerButtonPt()"
+              />
+            }
+            @if (lateral() && !accountOnly()) {
               <p-button
                 styleClass="nav-toggle nav-toggle--sidebar"
                 icon="pi pi-bars"
@@ -154,49 +157,51 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
 
         <ng-template #end>
           <div class="navbar-end">
-            <app-branch-selector (changed)="reloadPage()" />
+            @if (!accountOnly()) {
+              <app-branch-selector (changed)="reloadPage()" />
 
-            <button
-              type="button"
-              class="navbar-search-trigger"
-              (click)="openSearch()"
-              [attr.aria-label]="shellUi.GLOBAL_SEARCH_LABEL"
-              aria-haspopup="dialog"
-              [attr.aria-expanded]="searchVisible()"
-              [attr.aria-controls]="searchVisible() ? searchPanelId : null"
-            >
-              <i class="pi pi-search navbar-search-trigger-icon" aria-hidden="true"></i>
-              <span class="navbar-search-trigger-text">{{ shellUi.GLOBAL_SEARCH_PLACEHOLDER }}</span>
-              <kbd class="navbar-search-trigger-kbd">Ctrl+K</kbd>
-            </button>
+              <button
+                type="button"
+                class="navbar-search-trigger"
+                (click)="openSearch()"
+                [attr.aria-label]="shellUi.GLOBAL_SEARCH_LABEL"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="searchVisible()"
+                [attr.aria-controls]="searchVisible() ? searchPanelId : null"
+              >
+                <i class="pi pi-search navbar-search-trigger-icon" aria-hidden="true"></i>
+                <span class="navbar-search-trigger-text">{{ shellUi.GLOBAL_SEARCH_PLACEHOLDER }}</span>
+                <kbd class="navbar-search-trigger-kbd">Ctrl+K</kbd>
+              </button>
 
-            <p-button
-              icon="pi pi-search"
-              [text]="true"
-              [rounded]="true"
-              severity="secondary"
-              (onClick)="openSearch()"
-              [ariaLabel]="shellUi.SEARCH_BUTTON"
-              [pt]="searchButtonPt()"
-              styleClass="navbar-search-mobile"
-            />
+              <p-button
+                icon="pi pi-search"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                (onClick)="openSearch()"
+                [ariaLabel]="shellUi.SEARCH_BUTTON"
+                [pt]="searchButtonPt()"
+                styleClass="navbar-search-mobile"
+              />
 
-            <p-button
-              icon="pi pi-qrcode"
-              [text]="true"
-              [rounded]="true"
-              severity="secondary"
-              (onClick)="cameraVisible.set(true)"
-              [loading]="scanHandler.resolving()"
-              [pTooltip]="scanUi.OPEN_BUTTON"
-              tooltipPosition="bottom"
-              [ariaLabel]="scanHandler.resolving() ? scanUi.BUSY_BUTTON : scanUi.OPEN_BUTTON"
-              [pt]="cameraButtonPt()"
-            />
+              <p-button
+                icon="pi pi-qrcode"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                (onClick)="cameraVisible.set(true)"
+                [loading]="scanHandler.resolving()"
+                [pTooltip]="scanUi.OPEN_BUTTON"
+                tooltipPosition="bottom"
+                [ariaLabel]="scanHandler.resolving() ? scanUi.BUSY_BUTTON : scanUi.OPEN_BUTTON"
+                [pt]="cameraButtonPt()"
+              />
 
-            <app-notificaciones-bell />
+              <app-notificaciones-bell />
 
-            <span class="navbar-divider navbar-divider--end"></span>
+              <span class="navbar-divider navbar-divider--end"></span>
+            }
 
             <p-button
               [icon]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"
@@ -209,7 +214,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
               [ariaLabel]="shellUi.THEME_ARIA_LABEL"
             />
 
-            @if (companyCount() > 1) {
+            @if (companyCount() > 1 && !accountOnly()) {
               <p-button
                 styleClass="navbar-switch-company"
                 icon="pi pi-building"
@@ -359,21 +364,23 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
           <p-divider />
 
           <div class="user-panel-menu">
-            @if (auth.can('configuracion')) {
-              <a class="user-panel-item" routerLink="/administracion/empresa" (click)="userPopover.hide()">
-                <i class="pi pi-building" aria-hidden="true"></i>
-                <span>{{ shellUi.ACCOUNT_COMPANY }}</span>
+            @if (!accountOnly()) {
+              @if (auth.can('configuracion')) {
+                <a class="user-panel-item" routerLink="/administracion/empresa" (click)="userPopover.hide()">
+                  <i class="pi pi-building" aria-hidden="true"></i>
+                  <span>{{ shellUi.ACCOUNT_COMPANY }}</span>
+                </a>
+              }
+              <a class="user-panel-item" routerLink="/notificaciones/preferencias" (click)="userPopover.hide()">
+                <i class="pi pi-bell" aria-hidden="true"></i>
+                <span>{{ shellUi.ACCOUNT_NOTICES }}</span>
               </a>
             }
-            <a class="user-panel-item" routerLink="/notificaciones/preferencias" (click)="userPopover.hide()">
-              <i class="pi pi-bell" aria-hidden="true"></i>
-              <span>{{ shellUi.ACCOUNT_NOTICES }}</span>
-            </a>
             <a class="user-panel-item" routerLink="/cuenta" (click)="userPopover.hide()">
               <i class="pi pi-user" aria-hidden="true"></i>
               <span>{{ shellUi.ACCOUNT_PROFILE }}</span>
             </a>
-            @if (companyCount() > 1) {
+            @if (companyCount() > 1 && !accountOnly()) {
               <button class="user-panel-item" type="button" (click)="userPopover.hide(); switchVisible.set(true)">
                 <i class="pi pi-sync" aria-hidden="true"></i>
                 <span>{{ shellUi.ACCOUNT_SWITCH }}</span>
@@ -496,7 +503,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
       </p-drawer>
 
       <div class="shell-body">
-        @if (lateral()) {
+        @if (lateral() && !accountOnly()) {
           <aside class="shell-sidebar" [id]="sidebarId" [class.shell-sidebar--collapsed]="collapsed()">
             <app-sidebar-nav [sections]="navSections()" [collapsed]="collapsed()" />
           </aside>
@@ -505,18 +512,25 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
           <!-- ═══ BREADCRUMB BAR ═══ -->
           <div class="shell-breadcrumb">
             <div class="breadcrumb-inner">
-              <a routerLink="/inicio" class="breadcrumb-icon" [attr.aria-label]="shellUi.HOME_LABEL"><i class="pi pi-home" aria-hidden="true"></i></a>
+              @if (!accountOnly()) {
+                <a routerLink="/inicio" class="breadcrumb-icon" [attr.aria-label]="shellUi.HOME_LABEL"><i class="pi pi-home" aria-hidden="true"></i></a>
+              }
               @if (activeSectionLabel()) {
                 <span class="breadcrumb-separator" aria-hidden="true">/</span>
                 <span class="breadcrumb-section">{{ activeSectionLabel() }}</span>
               }
-              <span class="breadcrumb-separator" aria-hidden="true">/</span>
+              @if (!accountOnly()) {
+                <span class="breadcrumb-separator" aria-hidden="true">/</span>
+              }
               <strong class="breadcrumb-current">{{ currentPageLabel() }}</strong>
             </div>
           </div>
 
           <!-- ═══ MAIN CONTENT ═══ -->
           <main class="shell-main">
+            @if (accountOnly()) {
+              <p-message severity="info" role="status" styleClass="grace-banner">{{ shellUi.NO_PERMISSIONS }}</p-message>
+            }
             @if (graceNotice(); as grace) {
               <p-message severity="warn" role="status" styleClass="grace-banner">
                 {{ grace }} <a class="grace-link" routerLink="/cuenta/seguridad">{{ accountUi.GRACE_LINK }}</a>
@@ -680,6 +694,7 @@ export class LayoutComponent {
   });
 
   readonly navSections = computed(() => toSectionViews(this.allowedSections(), this.currentUrl()));
+  readonly accountOnly = this.auth.accountOnly;
   readonly lateral = computed(() => this.appearance.navigation() === 'LATERAL');
   readonly collapsed = this.sidebar.collapsed;
   readonly brandName = computed(() => this.auth.companyName() || this.appName);
@@ -736,7 +751,9 @@ export class LayoutComponent {
       this.documentTitle.setTitle(`EXODIA | ${this.currentPageLabel()}`);
     });
 
-    this.scanner.reads$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(code => this.scanHandler.handle(code));
+    this.scanner.reads$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(code => {
+      if (!this.accountOnly()) this.scanHandler.handle(code);
+    });
     this.scanHandler.outcomes$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(outcome => this.notifyScan(outcome));
 
     this.themeControl.valueChanges
@@ -746,15 +763,16 @@ export class LayoutComponent {
 
   private leaveForbiddenPage(): void {
     const item = APP_NAVIGATION_ITEMS.find(candidate => isActiveRoute(candidate.path, this.router.url));
-    if (!item || this.auth.canOpen(item)) return;
+    const forbidden = this.accountOnly() ? !isAccountUrl(this.router.url) : !!item && !this.auth.canOpen(item);
+    if (!forbidden) return;
     this.messages.add({ key: 'scan', severity: 'warn', summary: SHELL_UI.PERMISSIONS_CHANGED, life: 8000 });
-    void this.router.navigateByUrl('/inicio');
+    void this.router.navigateByUrl(this.accountOnly() ? ACCOUNT_PATH : '/inicio');
   }
 
   @HostListener('document:keydown.control.k', ['$event'])
   onSearchShortcut(event: Event): void {
     event.preventDefault();
-    this.openSearch();
+    if (!this.accountOnly()) this.openSearch();
   }
 
   /** Rebuilds the current page so it reads its data with the new branch. */

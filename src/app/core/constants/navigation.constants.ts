@@ -665,6 +665,7 @@ export const SHELL_UI = {
   HOME_EMPTY: 'Tu cuenta no tiene módulos asignados en esta empresa. Solicita los permisos al administrador.',
   HOME_ARIA: 'Módulos disponibles',
   ACCOUNT_ARIA: 'Mi cuenta',
+  NO_PERMISSIONS: 'Tu cuenta aún no tiene permisos en esta empresa. Pide a un administrador que te asigne un rol.',
   SEARCH_BUTTON: 'Buscar',
   SEARCH_CLEAR: 'Limpiar búsqueda',
   MENU_CLOSE: 'Cerrar menú',

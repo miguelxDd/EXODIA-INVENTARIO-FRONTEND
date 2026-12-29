@@ -57,7 +57,6 @@ describe('Inventory sessions', () => {
       usuarioId: '15', empresaId: 7, modulos: modules, expiraEn: new Date(Date.now() + 60000).toISOString(),
     } });
     await new Promise(resolve => setTimeout(resolve));
-    if (modules.length === 0) requests.expectOne(API.ACCESS + '/logout').flush(null);
     return result;
   }
 
@@ -86,10 +85,24 @@ describe('Inventory sessions', () => {
     }
   });
 
-  it('revokes a new session without any module', async () => {
-    expect(await login([])).toBeFalse();
-    expect(auth.notice()).toBe(AUTH_MESSAGES.DENIED);
-    expect(auth.active()).toBeNull();
+  it('keeps a session without any permission inside the account pages', async () => {
+    expect(await login([])).toBeTrue();
+    expect(auth.accountOnly()).toBeTrue();
+    for (const url of ['/cuenta', '/cuenta/seguridad', '/cuenta/sesiones']) expect(guard(url)).withContext(url).toBeTrue();
+    for (const url of ['/inicio', '/notificaciones', '/cuentas', '/e/UB-1']) {
+      router.createUrlTree.calls.reset();
+      expect(guard(url) instanceof UrlTree).withContext(url).toBeTrue();
+      expect(router.createUrlTree).withContext(url).toHaveBeenCalledWith(['/cuenta']);
+    }
+  });
+
+  it('opens the ERP when the session read again brings permissions', async () => {
+    await login([]);
+    const read = auth.refresh();
+    requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: { modulos: ['ventas'] } });
+    await read;
+    expect(auth.accountOnly()).toBeFalse();
+    expect(guard('/inicio')).toBeTrue();
   });
 
   it('accepts a session limited to another ERP module', async () => {

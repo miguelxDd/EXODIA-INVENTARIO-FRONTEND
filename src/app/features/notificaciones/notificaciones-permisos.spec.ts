@@ -18,6 +18,7 @@ describe('Permissions of Notificaciones', () => {
         item.requires ? [item.requires].flat().some(can) : can(item.module) && (!item.adminOnly || admin),
       companyName: () => 'Empresa',
       deniedNotice: { set: () => undefined },
+      accountOnly: () => false,
     };
   };
   const menu = (modules: string[], admin: boolean) => {

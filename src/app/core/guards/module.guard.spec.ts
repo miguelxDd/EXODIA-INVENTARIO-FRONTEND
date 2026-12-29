@@ -6,7 +6,7 @@ import { moduleGuard } from './module.guard';
 
 describe('moduleGuard', () => {
   const redirect = new UrlTree();
-  let session: { can: jasmine.Spy; deniedNotice: ReturnType<typeof signalStub> };
+  let session: { can: jasmine.Spy; deniedNotice: ReturnType<typeof signalStub>; accountOnly: () => boolean };
 
   function signalStub() {
     let value = '';
@@ -16,7 +16,7 @@ describe('moduleGuard', () => {
   }
 
   beforeEach(() => {
-    session = { can: jasmine.createSpy('can'), deniedNotice: signalStub() };
+    session = { can: jasmine.createSpy('can'), deniedNotice: signalStub(), accountOnly: () => false };
     TestBed.configureTestingModule({
       providers: [
         { provide: SessionService, useValue: session },

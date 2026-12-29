@@ -13,6 +13,7 @@ describe('LayoutComponent', () => {
   let fixture: ComponentFixture<LayoutComponent>;
   const permissionsRevision = signal(0);
   const allowed = signal(true);
+  const accountOnly = signal(false);
 
   const root = () => fixture.nativeElement as HTMLElement;
   const button = (label: string) => root().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
@@ -24,6 +25,7 @@ describe('LayoutComponent', () => {
   beforeEach(async () => {
     permissionsRevision.set(0);
     allowed.set(true);
+    accountOnly.set(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
@@ -35,7 +37,7 @@ describe('LayoutComponent', () => {
           username: signal('admin'), initials: signal('AD'), companyName: signal('Empresa de prueba'), companyId: signal(undefined), branchId: signal(null), scope: signal(null),
           restricted: signal(false), mfaRequirement: signal(null), mfaPending: signal(false),
           sessionKey: signal(null), isAdmin: signal(true), modules: signal([]), closing: signal(false),
-          permissionsRevision,
+          permissionsRevision, accountOnly,
           can: () => true, canOpen: () => allowed(), companies: () => Promise.resolve([{ id: 1 }, { id: 2 }]), logout: () => undefined,
         } },
       ],
@@ -82,6 +84,23 @@ describe('LayoutComponent', () => {
     expect(account.getAttribute('aria-expanded')).toBe('true');
     const panel = document.getElementById(account.getAttribute('aria-controls')!);
     expect(panel?.closest('[role="dialog"]')?.getAttribute('aria-label')).toBe(SHELL_UI.ACCOUNT_ARIA);
+  });
+
+  it('should offer only the account and signing out to an account without permissions', async () => {
+    accountOnly.set(true);
+    allowed.set(false);
+    await settle();
+
+    expect(root().querySelector('[role="status"]')?.textContent).toContain(SHELL_UI.NO_PERMISSIONS);
+    for (const label of [SHELL_UI.MENU_BUTTON_ARIA, SHELL_UI.SEARCH_BUTTON, SHELL_UI.GLOBAL_SEARCH_LABEL, SHELL_UI.SWITCH_COMPANY_ARIA]) {
+      expect(button(label)).withContext(label).toBeNull();
+    }
+    expect(root().querySelector('app-sidebar-nav, app-top-nav, app-notificaciones-bell, app-branch-selector')).toBeNull();
+
+    button(SHELL_UI.ACCOUNT_ARIA).click();
+    await settle();
+    const entries = Array.from(document.querySelectorAll('.user-panel-item'), item => item.textContent!.trim());
+    expect(entries).toEqual([SHELL_UI.ACCOUNT_PROFILE, SHELL_UI.ACCOUNT_LOGOUT]);
   });
 
   it('should leave a page the changed permissions no longer open', async () => {

@@ -18,6 +18,7 @@ const WRONG_CODE = 'ACC-053';
 const CHALLENGE_GONE = 'ACC-054';
 const MFA_PENDING = 'MFA_PENDIENTE';
 export const RESTRICTED_PATH = '/verificacion-obligatoria';
+export const ACCOUNT_PATH = '/cuenta';
 // Several responses carry the new version at once; one reading of the session serves them all.
 const PERMISSIONS_GROUPING_MS = 1000;
 
@@ -104,6 +105,11 @@ export class SessionService {
   readonly isAdmin = computed(() => this.current()?.admin ?? false);
   readonly modules = computed(() => this.current()?.modules ?? []);
   readonly actions = computed<ReadonlySet<string>>(() => new Set(this.current()?.actions));
+  /** A session without any permission in the company only reaches `ACCOUNT_PATH`. */
+  readonly accountOnly = computed(() => {
+    const session = this.current();
+    return !!session && !session.restricted && !session.admin && !session.modules.length && !session.actions.length;
+  });
   /** Grows each time the permissions of the open session change. */
   readonly permissionsRevision = this.permissionsChanges.asReadonly();
   /** null means every branch the member reaches. */
@@ -190,11 +196,6 @@ export class SessionService {
       throw new Error();
     }
     const restricted = info.restriccion === MFA_PENDING;
-    if (!restricted && !info.administrador && info.modulos.length === 0 && !info.acciones?.length) {
-      this.notice.set(AUTH_MESSAGES.DENIED);
-      await this.revoke(token);
-      return false;
-    }
     this.clear();
     this.current.set({
       username, token, companyId: info.empresaId, expiresAt,
@@ -392,6 +393,10 @@ export class SessionService {
       timeout: 6000, redirect: 'error' as const, transferCache: false,
     };
   }
+}
+
+export function isAccountUrl(url: string): boolean {
+  return new RegExp(`^${ACCOUNT_PATH}(?=$|[/?#])`).test(url);
 }
 
 function validToken(data: LoginData): string {

@@ -7,18 +7,22 @@ import { permissionGuard } from './permission.guard';
 describe('permissionGuard', () => {
   const redirect = new UrlTree();
   let granted: string[];
+  let accountOnly: boolean;
+  let destination: jasmine.Spy;
   let notice: ReturnType<typeof signal<string>>;
 
   beforeEach(() => {
     granted = [];
+    accountOnly = false;
+    destination = jasmine.createSpy('createUrlTree').and.returnValue(redirect);
     notice = signal('');
     TestBed.configureTestingModule({
       providers: [
         {
           provide: SessionService,
-          useValue: { can: (permission: string) => granted.includes(permission), companyName: () => 'Demo', deniedNotice: notice },
+          useValue: { can: (permission: string) => granted.includes(permission), companyName: () => 'Demo', deniedNotice: notice, accountOnly: () => accountOnly },
         },
-        { provide: Router, useValue: { createUrlTree: () => redirect } },
+        { provide: Router, useValue: { createUrlTree: destination } },
       ],
     });
   });
@@ -29,6 +33,13 @@ describe('permissionGuard', () => {
   it('should open the route with any of the actions', () => {
     granted = ['accesos.usuario.crear'];
     expect(run()).toBeTrue();
+    expect(notice()).toBe('');
+  });
+
+  it('should send an account without permissions to its own pages without a notice', () => {
+    accountOnly = true;
+    expect(run()).toBe(redirect);
+    expect(destination).toHaveBeenCalledWith(['/cuenta']);
     expect(notice()).toBe('');
   });
 
