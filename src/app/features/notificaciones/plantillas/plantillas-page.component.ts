@@ -53,7 +53,7 @@ const UI = NOTIFICACIONES_UI.TEMPLATES;
         @for (row of rows(); track row.type.codigo) {
           <li class="card">
             <div class="card-head"><h2>{{ row.type.nombre }}</h2></div>
-            @if (row.type.sensible) { <p class="muted">{{ ui.SENSITIVE }}</p> }
+            @if (row.type.privado) { <p class="muted">{{ row.type.sensible ? ui.SENSITIVE : ui.PRIVATE }}</p> }
             @for (channel of row.channels; track channel.channel) {
               <div class="channel">
                 <span class="channel-name">{{ channel.label }}</span>
@@ -91,7 +91,7 @@ export class PlantillasPageComponent {
 
   readonly ui = UI;
   readonly common = NOTIFICACIONES_UI.COMMON;
-  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canWrite = computed(() => this.session.can('notificaciones.plantilla.gestionar'));
   private readonly types = signal<TipoEvento[]>([]);
   readonly templates = signal<Plantilla[]>([]);
   readonly query = signal('');
@@ -107,7 +107,7 @@ export class PlantillasPageComponent {
       .filter(type => type.nombre.toLowerCase().includes(query))
       .map(type => ({
         type,
-        channels: CHANNELS.filter(channel => !type.sensible || channel === 'correo').map(channel => {
+        channels: CHANNELS.filter(channel => !type.privado || channel === 'correo').map(channel => {
           const languages = templates.filter(t => t.tipoEvento === type.codigo && t.canal === channel).map(t => t.idioma);
           const own = languages.length > 0;
           return {

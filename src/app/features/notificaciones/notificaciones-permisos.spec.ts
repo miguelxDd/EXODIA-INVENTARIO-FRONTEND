@@ -1,15 +1,22 @@
 import { TestBed } from '@angular/core/testing';
 import { Route, Router, UrlSegment } from '@angular/router';
 import { APP_NAVIGATION_ITEMS } from '@core/constants';
+import { ACCIONES, type AccionCodigo } from '@core/constants/acciones.generated';
 import { SessionService } from '@core/services';
 import routes from './notificaciones.routes';
 
 describe('Permissions of Notificaciones', () => {
   const session = (modules: string[], admin: boolean) => {
-    const can = (module: string) => module === 'administracion' ? admin : modules.includes(module);
+    const can = (permission: string) => {
+      const rule = ACCIONES[permission as AccionCodigo];
+      if (rule) return (!rule.administrador || admin) && rule.modulos.some(module => modules.includes(module));
+      return permission === 'administracion' ? admin : modules.includes(permission);
+    };
     return {
       can,
-      canOpen: (item: { module: string; adminOnly?: boolean }) => can(item.module) && (!item.adminOnly || admin),
+      canOpen: (item: { module: string; adminOnly?: boolean; requires?: string | readonly string[] }) =>
+        item.requires ? [item.requires].flat().some(can) : can(item.module) && (!item.adminOnly || admin),
+      companyName: () => 'Empresa',
       deniedNotice: { set: () => undefined },
     };
   };

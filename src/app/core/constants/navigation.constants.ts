@@ -496,6 +496,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-file-edit',
         featureKey: 'notifications.templates',
         module: 'notificaciones',
+        requires: 'notificaciones.plantilla.consultar',
         keywords: ['plantilla', 'correo', 'asunto', 'aviso'],
       },
       {
@@ -506,6 +507,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-directions',
         featureKey: 'notifications.rules',
         module: 'notificaciones',
+        requires: 'notificaciones.regla.consultar',
         keywords: ['regla', 'destinatario', 'canal'],
       },
       {
@@ -516,6 +518,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-send',
         featureKey: 'notifications.sender',
         module: 'notificaciones',
+        requires: 'notificaciones.remitente.consultar',
         keywords: ['smtp', 'remitente', 'correo', 'prueba', 'marca'],
       },
       {
@@ -526,6 +529,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-envelope',
         featureKey: 'notifications.sends',
         module: 'notificaciones',
+        requires: 'notificaciones.envio.consultar',
         keywords: ['envio', 'correo', 'rebotado', 'incierto', 'reenviar'],
       },
       {
@@ -536,7 +540,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         icon: 'pi pi-exclamation-triangle',
         featureKey: 'notifications.failed',
         module: 'notificaciones',
-        adminOnly: true,
+        requires: 'notificaciones.evento_fallido.gestionar',
         keywords: ['evento', 'error', 'reprocesar', 'descartar'],
       },
     ],

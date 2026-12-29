@@ -83,7 +83,7 @@ function recipients(rule: Regla): string {
               <dt>{{ ui.CHANNELS }}</dt><dd>{{ row.channels }}</dd>
               <dt>{{ ui.RECIPIENTS }}</dt><dd>{{ row.recipients }}</dd>
             </dl>
-            @if (row.rule.sensible) { <p class="muted sensitive">{{ ui.SENSITIVE }}</p> }
+            @if (row.rule.privado) { <p class="muted sensitive">{{ row.rule.sensible ? ui.SENSITIVE : ui.PRIVATE }}</p> }
             @if (canWrite()) {
               <div class="card-actions">
                 @if (row.rule.personalizada) {
@@ -111,8 +111,10 @@ function recipients(rule: Regla): string {
         } @else if (saveError()) {
           <p-message severity="error" role="alert" [text]="saveError()" />
         }
-        @if (editing()?.sensible) {
-          <p-message severity="info" [text]="ui.SENSITIVE + ' ' + ui.SENSITIVE_LOCKED" />
+        @if (editing(); as rule) {
+          @if (rule.privado) {
+            <p-message severity="info" [text]="(rule.sensible ? ui.SENSITIVE : ui.PRIVATE) + ' ' + ui.SENSITIVE_LOCKED" />
+          }
         }
         <fieldset>
           <legend>{{ ui.CHANNELS }}</legend>
@@ -125,7 +127,7 @@ function recipients(rule: Regla): string {
             [filter]="false" display="chip" appendTo="body" />
         </app-form-field>
         <div class="form-check"><p-checkbox inputId="rule-users-mail" formControlName="correoAUsuarios" [binary]="true" /><label for="rule-users-mail">{{ ui.USERS_BY_EMAIL }}</label></div>
-        @if (!editing()?.sensible) { <p class="muted">{{ ui.USERS_BY_EMAIL_HINT }}</p> }
+        @if (!editing()?.privado) { <p class="muted">{{ ui.USERS_BY_EMAIL_HINT }}</p> }
         <app-form-field [label]="ui.ADDRESSES" for="rule-addresses" [hint]="ui.ADDRESSES_HINT" [control]="form.controls.correos"
           [messages]="{ addresses: ui.ADDRESSES_INVALID }">
           <textarea pTextarea id="rule-addresses" rows="3" formControlName="correos"></textarea>
@@ -160,7 +162,7 @@ export class ReglasPageComponent {
   readonly common = COMMON;
   readonly channelLabels = CANAL_LABELS;
   readonly modules = ADMIN_MODULES.filter(module => module.value !== 'alta_empresas').map(({ value, label }) => ({ value: value as string, label }));
-  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canWrite = computed(() => this.session.can('notificaciones.regla.gestionar'));
   private readonly types = signal<TipoEvento[]>([]);
   private readonly rules = signal<Regla[]>([]);
   readonly loading = signal(true);
@@ -308,7 +310,7 @@ export class ReglasPageComponent {
     });
     const { reenviarInciertos, ...audience } = this.form.controls;
     for (const control of Object.values(audience)) {
-      if (rule.sensible) control.disable();
+      if (rule.privado) control.disable();
       else control.enable();
     }
     this.editing.set(rule);

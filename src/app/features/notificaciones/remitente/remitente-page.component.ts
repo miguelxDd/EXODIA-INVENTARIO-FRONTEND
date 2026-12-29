@@ -114,10 +114,8 @@ const text = (...validators: typeof Validators.required[]) => new FormControl(''
           @if (brandError()) { <p-message severity="error" role="alert" [text]="brandError()" /> }
           @if (brandDone()) { <p-message severity="success" role="status" [text]="ui.BRAND_DONE" /> }
           @if (canWrite()) {
-            @if (!canReadBrand()) { <p class="muted">{{ ui.BRAND_NEEDS_MODULE }}</p> }
             <div class="form-actions">
-              <p-button [label]="ui.BRAND_SYNC" icon="pi pi-sync" severity="secondary" [outlined]="true" [loading]="syncing()"
-                [disabled]="!canReadBrand()" (onClick)="syncBrand()" />
+              <p-button [label]="ui.BRAND_SYNC" icon="pi pi-sync" severity="secondary" [outlined]="true" [loading]="syncing()" (onClick)="syncBrand()" />
             </div>
           }
         </app-form-section>
@@ -162,8 +160,7 @@ export class RemitentePageComponent {
   readonly common = COMMON;
   readonly languages = IDIOMA_OPTIONS;
   readonly security = [...SMTP_SEGURIDAD_OPTIONS];
-  readonly canWrite = computed(() => this.session.isAdmin());
-  readonly canReadBrand = computed(() => this.session.can('configuracion'));
+  readonly canWrite = computed(() => this.session.can('notificaciones.remitente.gestionar'));
 
   readonly form = new FormGroup({
     nombre: text(Validators.required, notBlank),
@@ -243,7 +240,7 @@ export class RemitentePageComponent {
   }
 
   syncBrand(): void {
-    if (this.syncing() || !this.canReadBrand()) return;
+    if (this.syncing() || !this.canWrite()) return;
     this.syncing.set(true);
     this.brandDone.set(false);
     this.brandError.set('');

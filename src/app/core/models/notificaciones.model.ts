@@ -64,6 +64,8 @@ export interface TipoEvento {
   nombre: string;
   /** Carries a secret: only mail to its recipient, with a fixed audience. */
   sensible: boolean;
+  /** Only mail to its recipient (a secret or an account notice). */
+  privado: boolean;
   variables: VariableEvento[];
   reglaBase: ReglaDestinatarios;
   textosBase: Partial<Record<CanalAviso, TextoPlantilla>>;
@@ -88,6 +90,7 @@ export interface VistaPreviaPlantilla {
 export interface Regla extends ReglaDestinatarios {
   tipoEvento: string;
   sensible: boolean;
+  privado: boolean;
   personalizada: boolean;
   version: number | null;
 }

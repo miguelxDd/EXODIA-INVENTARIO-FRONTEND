@@ -13,21 +13,21 @@ import { RemitentePageComponent } from './remitente/remitente-page.component';
 const conflict = () => throwError(() => ({ status: 409 }));
 
 const tipo: TipoEvento = {
-  codigo: 'compras.orden.aprobada', nombre: 'Orden aprobada', sensible: false, variables: [],
+  codigo: 'compras.orden.aprobada', nombre: 'Orden aprobada', sensible: false, privado: false, variables: [],
   reglaBase: { alReceptor: false, correoAUsuarios: true, canales: ['bandeja'], modulos: [], correos: [], reenviarInciertos: false },
   textosBase: { correo: { asunto: 'Base', cuerpo: 'Texto base' } },
 };
 const plantilla: Plantilla = {
   id: 3, tipoEvento: tipo.codigo, canal: 'correo', idioma: 'es', asunto: 'Mía', cuerpo: 'Mi texto', version: 1,
 };
-const regla: Regla = { ...tipo.reglaBase, tipoEvento: tipo.codigo, sensible: false, personalizada: true, version: 2 };
+const regla: Regla = { ...tipo.reglaBase, tipoEvento: tipo.codigo, sensible: false, privado: false, personalizada: true, version: 2 };
 const invitacion: TipoEvento = {
-  codigo: 'accesos.invitacion.creada', nombre: 'Invitación', sensible: true,
+  codigo: 'accesos.invitacion.creada', nombre: 'Invitación', sensible: true, privado: true,
   variables: [{ nombre: 'codigo', descripcion: 'Código de invitación', ejemplo: 'X', obligatoria: false, secreta: true }],
   reglaBase: { alReceptor: true, correoAUsuarios: false, canales: ['correo'], modulos: [], correos: [], reenviarInciertos: false },
   textosBase: { correo: { asunto: 'Invitación', cuerpo: '{{codigo}}' } },
 };
-const reglaSensible: Regla = { ...invitacion.reglaBase, tipoEvento: invitacion.codigo, sensible: true, personalizada: false, version: null };
+const reglaSensible: Regla = { ...invitacion.reglaBase, tipoEvento: invitacion.codigo, sensible: true, privado: true, personalizada: false, version: null };
 const remitente: Remitente = {
   nombre: 'Ferretería', correoRespuesta: null, idioma: 'es', smtp: null, marcaSincronizadaEn: null, version: 5,
 };
@@ -49,7 +49,7 @@ describe('Notificaciones forms', () => {
       providers: [
         provideRouter([]),
         { provide: NotificacionService, useValue: api },
-        { provide: SessionService, useValue: { isAdmin: () => admin, can: () => true } },
+        { provide: SessionService, useValue: { isAdmin: () => admin, can: (permission: string) => admin || !permission.endsWith('.gestionar') } },
       ],
     });
   });
@@ -126,7 +126,7 @@ describe('Notificaciones forms', () => {
   });
 
   it('should replace the row with the included rule when it is restored', () => {
-    api.restablecerRegla.and.returnValue(of({ ...tipo.reglaBase, tipoEvento: tipo.codigo, sensible: false, personalizada: false, version: null }));
+    api.restablecerRegla.and.returnValue(of({ ...tipo.reglaBase, tipoEvento: tipo.codigo, sensible: false, privado: false, personalizada: false, version: null }));
     const page = TestBed.createComponent(ReglasPageComponent).componentInstance;
 
     page.reset(regla);

@@ -51,7 +51,7 @@ export class EnviosPageComponent {
   readonly ui = UI;
   readonly common = COMMON;
   readonly pageSize = PAGE_SIZE;
-  readonly canWrite = computed(() => this.session.isAdmin());
+  readonly canWrite = computed(() => this.session.can('notificaciones.envio.gestionar'));
   readonly stateOptions = (Object.keys(ENVIO_ESTADO_LABELS) as EstadoEnvio[])
     .map(value => ({ value, label: ENVIO_ESTADO_LABELS[value] }));
   private readonly types = signal<{ value: string; label: string }[]>([]);

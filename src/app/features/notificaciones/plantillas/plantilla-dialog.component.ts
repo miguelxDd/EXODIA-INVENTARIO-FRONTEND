@@ -46,6 +46,8 @@ const COMMON = NOTIFICACIONES_UI.COMMON;
         }
         @if (tipo().sensible) {
           <p-message severity="info" [text]="ui.SENSITIVE + ' ' + ui.SECRET_BODY(secretTokens())" />
+        } @else if (tipo().privado) {
+          <p-message severity="info" [text]="ui.PRIVATE" />
         }
         <div class="form-grid">
           <app-form-field [label]="ui.LANGUAGE" for="template-language">
