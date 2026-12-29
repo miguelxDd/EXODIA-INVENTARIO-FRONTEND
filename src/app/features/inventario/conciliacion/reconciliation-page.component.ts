@@ -7,7 +7,8 @@ import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { RECONCILIATION_UI } from '@core/constants';
 import { ConciliacionResponse } from '@core/models';
-import { ConciliacionService } from '@core/services';
+import { ConciliacionService, SessionService } from '@core/services';
+import { hasCompanyScope } from '@core/utils/scope-options';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { differenceRows } from './reconciliation-view';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
@@ -23,14 +24,18 @@ import { DayTimePipe } from '@shared/pipes/day-time.pipe';
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
+      @if (allowed) {
       <div class="actions">
         <p-button type="button" [label]="ui.NOTIFY" icon="pi pi-bell" severity="secondary" [outlined]="true" [pTooltip]="ui.NOTIFY_HINT"
           [disabled]="loading()" (onClick)="run(true)" />
         <p-button type="button" [label]="ui.RUN" icon="pi pi-refresh" [disabled]="loading()" (onClick)="run(false)" />
       </div>
+      }
     </div>
 
-    @if (loading()) {
+    @if (!allowed) {
+      <p-message severity="info" [text]="ui.NEEDS_COMPANY_SCOPE" />
+    } @else if (loading()) {
       <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.RUN" /></div>
     } @else if (error()) {
       <app-load-error [message]="error()!" (retry)="run(false)" />
@@ -72,6 +77,7 @@ export class ReconciliationPageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ui = RECONCILIATION_UI;
+  readonly allowed = hasCompanyScope(inject(SessionService).scope());
   readonly result = signal<ConciliacionResponse | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -81,7 +87,7 @@ export class ReconciliationPageComponent {
   });
 
   constructor() {
-    this.run(false);
+    if (this.allowed) this.run(false);
   }
 
   run(notify: boolean): void {

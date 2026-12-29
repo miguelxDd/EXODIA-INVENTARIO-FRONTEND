@@ -1,3 +1,5 @@
+import { hasCompanyScope } from '@core/utils/scope-options';
+import type { Alcance } from '@core/models/alcance.model';
 import { CATALOGO_UI } from '@core/constants';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { BloqueoCambio, CambioUnidadResponse, ParticipanteCambio, UnidadResponse } from '@core/models';
@@ -6,8 +8,9 @@ import { SessionService } from '@core/services';
 const REQUIRED_MODULES = ['catalogo', 'inventario', 'ventas', 'compras'] as const;
 
 // The API delegates the caller's session to the other services, so all their modules are needed.
-export function canChangeBaseUnit(session: Pick<SessionService, 'isAdmin' | 'can'>): boolean {
-  return session.isAdmin() && REQUIRED_MODULES.every(module => session.can(module));
+export function canChangeBaseUnit(session: Pick<SessionService, 'isAdmin' | 'can'> & { scope?: () => Alcance | null }): boolean {
+  return session.isAdmin() && REQUIRED_MODULES.every(module => session.can(module))
+    && hasCompanyScope(session.scope?.());
 }
 
 export function isOpenChange(change: Pick<CambioUnidadResponse, 'estado' | 'pendienteLiberar'>): boolean {
