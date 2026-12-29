@@ -133,7 +133,7 @@ interface ReferenceDocument {
                     }
                   </div>
                   <app-form-field [label]="ui.CONTAINER_OPTIONAL" [for]="'pk-cont-' + i" [error]="errors.of('lineas.' + i + '.contenedorId')">
-                    <app-contenedor-picker [inputId]="'pk-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()"
+                    <app-contenedor-picker [inputId]="'pk-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()" purpose="picking"
                       [productoId]="line.controls.productoId.value" />
                   </app-form-field>
                 </div>

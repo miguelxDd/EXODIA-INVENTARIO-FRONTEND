@@ -79,7 +79,7 @@ type LineGroup = ReturnType<typeof ajusteLine>;
                 </div>
                 <div class="form-grid form-grid--3">
                   <app-form-field [label]="form_.CONTAINER" [for]="'aj-cont-' + i" [error]="errors.of('lineas.' + i + '.contenedorId')" [control]="line.controls.contenedorId">
-                    <app-contenedor-picker [inputId]="'aj-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()" />
+                    <app-contenedor-picker [inputId]="'aj-cont-' + i" formControlName="contenedorId" [bodegaId]="bodegaId()" purpose="adjust" />
                   </app-form-field>
                   @if (usesQuantity()) {
                     <app-form-field [label]="ui.NEW_QUANTITY" [for]="'aj-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidadNueva')" [control]="line.controls.cantidadNueva">

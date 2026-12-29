@@ -15,7 +15,7 @@
             optionValue="id" [filter]="true" filterBy="label" [placeholder]="ui.WAREHOUSE_PLACEHOLDER" appendTo="body" />
         </app-form-field>
         <app-form-field [label]="ui.CONTAINER" for="merma-container">
-          <app-contenedor-picker inputId="merma-container" [formControl]="containerControl" [bodegaId]="bodegaId()" />
+          <app-contenedor-picker inputId="merma-container" [formControl]="containerControl" [bodegaId]="bodegaId()" purpose="shrinkage" />
         </app-form-field>
         @if (evaluating()) {
           <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.EVALUATING" /></div>
