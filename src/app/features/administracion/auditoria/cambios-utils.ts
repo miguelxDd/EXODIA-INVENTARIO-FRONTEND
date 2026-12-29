@@ -49,7 +49,8 @@ function detailLines({ accion, detalle }: CambioPermiso, context: ChangeContext)
 
   if (text(d['copiadoDe'])) lines.push(D.COPIED_FROM(text(d['copiadoDe'])!));
   if (text(d['nombreAnterior'])) lines.push(D.RENAMED(text(d['nombreAnterior'])!));
-  if ('rolesAntes' in d) lines.push(D.ROLES_BEFORE(plainNames(d['rolesAntes'])), D.ROLES_AFTER(plainNames(d['rolesDespues'])));
+  if ('rolesAntes' in d) lines.push(D.ROLES_BEFORE(plainNames(d['rolesAntes'])));
+  if ('rolesDespues' in d) lines.push(D.ROLES_AFTER(plainNames(d['rolesDespues'])));
   if ('modulosAntes' in d) lines.push(D.MODULES_BEFORE(modules(d['modulosAntes'])), D.MODULES_AFTER(modules(d['modulosDespues'])));
   if (typeof d['administrador'] === 'boolean') lines.push(D.ADMIN(d['administrador']));
   if (accion === 'ALCANCE_CAMBIADO' && isScope(d['antes']) && isScope(d['despues'])) {

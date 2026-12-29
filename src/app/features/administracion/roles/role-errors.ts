@@ -3,10 +3,10 @@ import { readApiError } from '@core/utils/api-error';
 import { adminErrorMessage } from '../admin-errors';
 
 /** Text of the roles API errors (ACC-030 to ACC-038); anything else falls back to the generic ones. */
-export function roleErrorMessage(error: unknown, fallback: string): string {
+export function roleErrorMessage(error: unknown, fallback: string, conflict?: string): string {
   const { codigo, errores, mensajeServidor } = readApiError(error);
   const text = codigo ? ROLES_UI.ERRORS[codigo] : undefined;
-  if (!text) return adminErrorMessage(error, fallback);
+  if (!text) return adminErrorMessage(error, fallback, conflict);
   if (codigo === 'ACC-035') {
     const names = errores.map(e => e.mensaje);
     if (names.length) return `${text} ${ROLES_UI.MISSING(listNames(names))}`;

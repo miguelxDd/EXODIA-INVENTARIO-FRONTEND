@@ -135,6 +135,8 @@ export interface CrearUsuarioRequest {
   modulos: string[];
   /** Omitted: every branch. */
   alcance?: Alcance;
+  /** Added to what `modulos` and `administrador` grant. */
+  roles?: number[];
 }
 
 export interface CambiarAlcanceRequest extends Alcance {

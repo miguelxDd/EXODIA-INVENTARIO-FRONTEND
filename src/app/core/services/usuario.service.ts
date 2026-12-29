@@ -46,8 +46,10 @@ export class UsuarioService extends BaseApiService {
     return this.post<EnlaceRestablecimientoResponse>(`${ACCESS_PATH}/usuarios/${id}/restablecimiento`, {});
   }
 
-  invite(username: string, email?: string, scope?: Alcance): Observable<InvitacionResponse> {
-    return this.post<InvitacionResponse>(`${ACCESS_PATH}/usuarios/invitaciones`,
-      { usuario: username, ...(email ? { correo: email } : {}), ...(scope ? { alcance: scope } : {}) });
+  invite(username: string, email?: string, scope?: Alcance, roles?: number[]): Observable<InvitacionResponse> {
+    return this.post<InvitacionResponse>(`${ACCESS_PATH}/usuarios/invitaciones`, {
+      usuario: username, ...(email ? { correo: email } : {}), ...(scope ? { alcance: scope } : {}),
+      ...(roles?.length ? { roles } : {}),
+    });
   }
 }

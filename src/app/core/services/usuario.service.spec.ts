@@ -38,6 +38,16 @@ describe('UsuarioService', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
   });
 
+  it('should send the roles of an invitation only when some were chosen', () => {
+    service.invite('ana', '', undefined, [3, 12]).subscribe();
+    service.invite('beto', '', undefined, []).subscribe();
+    const [withRoles, without] = http.match(r => r.url.endsWith('/api/v1/accesos/usuarios/invitaciones'));
+    expect(withRoles.request.body).toEqual({ usuario: 'ana', roles: [3, 12] });
+    expect(without.request.body).toEqual({ usuario: 'beto' });
+    withRoles.flush({ exito: true, datos: {} });
+    without.flush({ exito: true, datos: {} });
+  });
+
   it('should send the email only when there is one', () => {
     service.invite('ana', 'ana@ejemplo.com').subscribe();
     service.invite('beto', '').subscribe();

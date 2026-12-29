@@ -127,20 +127,38 @@
       <p-checkbox inputId="user-admin" formControlName="administrador" [binary]="true" />
       <label for="user-admin">{{ ui.CREATE.ADMIN }}</label>
     </div>
-    <fieldset class="form-fieldset">
-      <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
-      <div class="form-grid">
-        @for (m of moduleOptions(); track m.value) {
-          <div class="form-check">
-            <p-checkbox [inputId]="'create-' + m.value" formControlName="modulos" [value]="m.value" />
-            <label [for]="'create-' + m.value">{{ m.label }} <span class="field-hint">{{ m.description }}</span></label>
-          </div>
-        }
-      </div>
-      @if (createForm.controls.modulos.hasError('altaNeedsConfig')) {
-        <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
+    @if (canPickRoles() && usesRoles()) {
+      <app-role-picker inputId="create-roles" [control]="createForm.controls.roles" [options]="roleChoices()"
+        [label]="picker.LABEL" [hint]="picker.HELP" [failed]="rolesFailed()" (retry)="loadRoles()" />
+      <details class="advanced" [open]="createForm.controls.modulos.hasError('altaNeedsConfig')">
+        <summary>{{ picker.ADVANCED }}</summary>
+        <ng-container [ngTemplateOutlet]="modules" />
+      </details>
+    } @else {
+      <ng-container [ngTemplateOutlet]="modules" />
+      @if (canPickRoles()) {
+        <app-role-picker inputId="create-roles" [control]="createForm.controls.roles" [options]="roleChoices()"
+          [label]="picker.LABEL" [hint]="picker.HELP" [failed]="rolesFailed()" (retry)="loadRoles()" />
       }
-    </fieldset>
+    }
+    <ng-template #modules>
+      <ng-container [formGroup]="createForm">
+        <fieldset class="form-fieldset">
+          <legend>{{ ui.PERMISSIONS.MODULES }}</legend>
+          <div class="form-grid">
+            @for (m of moduleOptions(); track m.value) {
+              <div class="form-check">
+                <p-checkbox [inputId]="'create-' + m.value" formControlName="modulos" [value]="m.value" />
+                <label [for]="'create-' + m.value">{{ m.label }} <span class="field-hint">{{ m.description }}</span></label>
+              </div>
+            }
+          </div>
+          @if (createForm.controls.modulos.hasError('altaNeedsConfig')) {
+            <small class="field-error" role="alert">{{ ui.PERMISSIONS.ALTA_NEEDS_CONFIG }}</small>
+          }
+        </fieldset>
+      </ng-container>
+    </ng-template>
     <fieldset class="form-fieldset">
       <legend>{{ scopeUi.SECTION }}</legend>
       <app-scope-editor idPrefix="create-scope" [creating]="true" [form]="createScope()" [structure]="structure()"
@@ -182,6 +200,17 @@
         <app-form-field [label]="ui.INVITE_DIALOG.EMAIL" for="invite-email" [control]="inviteEmail" [hint]="ui.INVITE_DIALOG.EMAIL_HELP" [messages]="{ pattern: emailError }">
           <input id="invite-email" pInputText type="email" [formControl]="inviteEmail" maxlength="254" autocomplete="off" />
         </app-form-field>
+        @if (canPickRoles()) {
+          <app-role-picker inputId="invite-roles" [control]="inviteRoles" [options]="roleChoices()"
+            [label]="picker.LABEL" [hint]="picker.HELP_INVITE" [failed]="rolesFailed()" (retry)="loadRoles()" />
+          @if (!rolesFailed()) {
+            <details class="advanced" [open]="!usesRoles()">
+              <summary>{{ picker.ADVANCED }}</summary>
+              <app-role-picker inputId="invite-module-roles" [control]="inviteModuleRoles" [options]="moduleRoleChoices()"
+                [label]="picker.MODULE_ROLES" />
+            </details>
+          }
+        }
         <fieldset class="form-fieldset">
           <legend>{{ scopeUi.SECTION }}</legend>
           <app-scope-editor idPrefix="invite-scope" [creating]="true" [form]="inviteScope()" [structure]="structure()"

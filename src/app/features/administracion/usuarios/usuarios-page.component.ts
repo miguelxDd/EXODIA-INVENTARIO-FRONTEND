@@ -1,4 +1,4 @@
-import { DOCUMENT, DatePipe } from '@angular/common';
+import { DOCUMENT, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -17,14 +17,16 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { ADMIN_MODULES, ADMINISTRACION_UI, FORM_UI, PASSWORD_RULES, ROLES_UI, USER_SECURITY_UI } from '@core/constants';
-import type { InvitacionResponse, UsuarioResponse } from '@core/models';
-import { BodegaService, EstructuraEmpresaService, SessionService, UsuarioService } from '@core/services';
+import type { InvitacionResponse, Rol, UsuarioResponse } from '@core/models';
+import { BodegaService, EstructuraEmpresaService, RolService, SessionService, UsuarioService } from '@core/services';
 import { ScopeDialogComponent } from '../alcance/scope-dialog.component';
 import { ScopeEditorComponent } from '../alcance/scope-editor.component';
 import { buildScopeForm, isOpenScope, scopeFromForm, type ScopeForm } from '../alcance/scope-form';
 import { loadScopeStructure, type ScopeStructure } from '../alcance/scope-structure';
 import { scopeSummary } from '../alcance/scope-summary';
 import { adminErrorMessage } from '../admin-errors';
+import { roleErrorMessage } from '../roles/role-errors';
+import { RolePickerComponent, type RoleOption } from './role-picker.component';
 import { UserSecurityDialogComponent } from './user-security-dialog.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -36,6 +38,7 @@ type CreateForm = FormGroup<{
   clave: FormControl<string>;
   administrador: FormControl<boolean>;
   modulos: FormControl<string[]>;
+  roles: FormControl<number[]>;
 }>;
 
 interface UserRow extends UsuarioResponse {
@@ -49,6 +52,7 @@ const USERNAME = /^[a-zA-Z0-9_.@-]{1,120}$/;
 const PASSWORD = /^[^\r\n\0]+$/;
 const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
 const nonNull = { nonNullable: true } as const;
+const ADMIN_ROLE = 'heredado_administracion';
 
 function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   const modules: string[] = control.value ?? [];
@@ -59,7 +63,7 @@ function altaNeedsConfig(control: AbstractControl): ValidationErrors | null {
   selector: 'app-usuarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
-  imports: [DatePipe, SelectModule, TooltipModule, FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
+  imports: [DatePipe, NgTemplateOutlet, RolePickerComponent, SelectModule, TooltipModule, FormFieldComponent, RequiereDeshabilitarDirective, ScopeDialogComponent, ScopeEditorComponent,
     ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, UserSecurityDialogComponent,
   ],
@@ -70,6 +74,7 @@ export class UsuariosPageComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
   private readonly service = inject(UsuarioService);
+  private readonly roleService = inject(RolService);
   private readonly session = inject(SessionService);
   private readonly branches = inject(EstructuraEmpresaService);
   private readonly warehouses = inject(BodegaService);
@@ -82,6 +87,7 @@ export class UsuariosPageComponent implements OnInit {
   readonly passwordRules = PASSWORD_RULES;
   readonly emailError = FORM_UI.ERRORS.EMAIL;
   readonly scopeUi = ADMINISTRACION_UI.USERS.SCOPE;
+  readonly picker = ADMINISTRACION_UI.USERS.ROLE_PICKER;
 
   readonly rolesUi = ROLES_UI.LIST;
   /** A pinned column would cover the whole table on a phone. */
@@ -123,6 +129,18 @@ export class UsuariosPageComponent implements OnInit {
     return ADMIN_MODULES.filter(m => !allowed || allowed.includes(m.value));
   });
 
+  // Choosing roles takes the same permissions as assigning them later.
+  private readonly companyRoles = signal<Rol[]>([]);
+  readonly rolesFailed = signal(false);
+  readonly canPickRoles = computed(() => this.session.can('accesos.rol.consultar')
+    && this.session.can('accesos.usuario.asignar_permisos'));
+  readonly usesRoles = computed(() => this.canPickRoles() && this.companyRoles()
+    .some(r => r.activo && (r.tipo === 'PROPIO' || r.tipo === 'PLANTILLA' && r.usuarios > 0)));
+  readonly roleChoices = computed(() => this.choices(r => r.tipo !== 'HEREDADO'));
+  // The per module grants of an invitation, which has no `modulos` field.
+  readonly moduleRoleChoices = computed(() => this.choices(r => r.tipo === 'HEREDADO'
+    && (r.codigo !== ADMIN_ROLE || this.session.isAdmin()), false));
+
   readonly rows = computed<UserRow[]>(() => {
     const structure = this.structure();
     const term = this.search().trim().toLowerCase();
@@ -154,6 +172,7 @@ export class UsuariosPageComponent implements OnInit {
     }),
     administrador: new FormControl(false, nonNull),
     modulos: new FormControl<string[]>([], { ...nonNull, validators: [altaNeedsConfig] }),
+    roles: new FormControl<number[]>([], nonNull),
   });
 
   // Invite dialog
@@ -163,6 +182,8 @@ export class UsuariosPageComponent implements OnInit {
   readonly invitation = signal<InvitacionResponse | null>(null);
   readonly inviteUser = new FormControl('', { ...nonNull, validators: [Validators.required, Validators.pattern(USERNAME)] });
   readonly inviteEmail = new FormControl('', { ...nonNull, validators: [Validators.maxLength(254), trimmedPattern(EMAIL)] });
+  readonly inviteRoles = new FormControl<number[]>([], nonNull);
+  readonly inviteModuleRoles = new FormControl<number[]>([], nonNull);
   readonly sentTo = signal('');
   readonly inviteLink = computed(() => {
     const invitation = this.invitation();
@@ -185,6 +206,7 @@ export class UsuariosPageComponent implements OnInit {
     }
     this.load();
     this.loadStructure();
+    this.loadRoles();
     this.service.grantableModules().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => this.grantable.set(list),
       error: () => this.grantable.set(null),
@@ -213,6 +235,22 @@ export class UsuariosPageComponent implements OnInit {
       next: structure => this.structure.set(structure),
       error: () => this.structureFailed.set(true),
     });
+  }
+
+  loadRoles(): void {
+    this.rolesFailed.set(false);
+    if (!this.canPickRoles()) return;
+    this.roleService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: roles => this.companyRoles.set(roles),
+      error: () => this.rolesFailed.set(true),
+    });
+  }
+
+  private choices(accept: (role: Rol) => boolean, withType = true): RoleOption[] {
+    return this.companyRoles()
+      .filter(r => r.asignable && accept(r))
+      .map(r => ({ value: r.id, label: withType ? `${r.nombre} · ${ROLES_UI.TYPES[r.tipo]}` : r.nombre }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es'));
   }
 
   onScopeSaved(result: { user: UsuarioResponse; closed: boolean }): void {
@@ -257,7 +295,7 @@ export class UsuariosPageComponent implements OnInit {
 
   // Create
   openCreate(): void {
-    this.createForm.reset({ usuario: '', clave: '', administrador: false, modulos: [] });
+    this.createForm.reset({ usuario: '', clave: '', administrador: false, modulos: [], roles: [] });
     this.createSubmitted.set(false);
     this.createError.set('');
     this.createOpening.update(n => n + 1);
@@ -281,6 +319,7 @@ export class UsuariosPageComponent implements OnInit {
     this.service.create({
       usuario: value.usuario.trim(), clave: value.clave, administrador: value.administrador, modulos: value.modulos,
       ...(alcance ? { alcance } : {}),
+      ...(value.roles.length ? { roles: value.roles } : {}),
     })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: created => {
@@ -291,14 +330,14 @@ export class UsuariosPageComponent implements OnInit {
           this.messages.add({ severity: 'success', summary: this.ui.CREATE.SUCCESS, life: 4000 });
         },
         error: error => {
-          this.createError.set(adminErrorMessage(error, this.ui.CREATE.ERROR, this.ui.CREATE.CONFLICT));
+          this.createError.set(roleErrorMessage(error, this.ui.CREATE.ERROR, this.ui.CREATE.CONFLICT));
           this.creating.set(false);
         },
       });
   }
 
   closeCreate(): void {
-    this.createForm.reset({ usuario: '', clave: '', administrador: false, modulos: [] });
+    this.createForm.reset({ usuario: '', clave: '', administrador: false, modulos: [], roles: [] });
   }
 
   // State and sessions (confirmed)
@@ -350,7 +389,9 @@ export class UsuariosPageComponent implements OnInit {
     this.inviting.set(true);
     this.inviteError.set('');
     const email = this.inviteEmail.value.trim();
-    this.service.invite(this.inviteUser.value.trim(), email, this.chosenScope(scopeForm)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const roles = [...this.inviteRoles.value, ...this.inviteModuleRoles.value];
+    this.service.invite(this.inviteUser.value.trim(), email, this.chosenScope(scopeForm), roles)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: invitation => {
         // With an email the code travels by mail only, so it is not kept on screen.
         if (email) this.sentTo.set(email);
@@ -358,7 +399,7 @@ export class UsuariosPageComponent implements OnInit {
         this.inviting.set(false);
       },
       error: error => {
-        this.inviteError.set(adminErrorMessage(error, this.ui.INVITE_DIALOG.ERROR, this.ui.INVITE_DIALOG.ERROR));
+        this.inviteError.set(roleErrorMessage(error, this.ui.INVITE_DIALOG.ERROR, this.ui.INVITE_DIALOG.ERROR));
         this.inviting.set(false);
       },
     });
@@ -381,6 +422,8 @@ export class UsuariosPageComponent implements OnInit {
     this.sentTo.set('');
     this.inviteUser.reset('');
     this.inviteEmail.reset('');
+    this.inviteRoles.reset([]);
+    this.inviteModuleRoles.reset([]);
   }
 
   private async copy(text: string | undefined, copied: string): Promise<void> {

@@ -315,6 +315,16 @@ export const ADMINISTRACION_UI = {
       ERROR: 'No se pudo crear el usuario. Revisa los datos e inténtalo de nuevo.',
       CONFLICT: 'Ese nombre de usuario no está disponible. Elige otro.',
     },
+    ROLE_PICKER: {
+      SECTION: 'Roles',
+      LABEL: 'Roles de la persona',
+      PICK: 'Elige uno o varios roles',
+      HELP: 'Qué podrá hacer. Solo puedes dar roles cuyas acciones tú también tienes.',
+      HELP_INVITE: 'Se aplican cuando la persona acepte la invitación.',
+      LOAD_ERROR: 'No se pudieron cargar los roles.',
+      ADVANCED: 'Opciones avanzadas: permisos por módulo',
+      MODULE_ROLES: 'Permisos por módulo',
+    },
     PERMISSIONS: {
       MODULES: 'Módulos',
       ALTA_NEEDS_CONFIG: 'Alta de empresas requiere el módulo Configuración.',
@@ -335,7 +345,7 @@ export const ADMINISTRACION_UI = {
     SESSIONS_ERROR: 'No se pudieron cerrar las sesiones. Inténtalo de nuevo.',
     INVITE_DIALOG: {
       TITLE: 'Invitar a la empresa',
-      HELP: 'La persona entra a esta empresa cuando acepta la invitación, tenga o no cuenta en el ERP. No hereda permisos: tú los asignas después.',
+      HELP: 'La persona entra a esta empresa cuando acepta la invitación, tenga o no cuenta en el ERP. Solo recibe los roles que elijas aquí; sin ninguno, no tendrá permisos hasta que se los asignes.',
       USERNAME: 'Cuenta destinataria',
       USERNAME_HELP: 'Si todavía no tiene cuenta, se creará con este nombre.',
       EMAIL: 'Correo',
