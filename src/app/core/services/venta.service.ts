@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  ExistenciaProducto, FiscalVenta, IncidenciaResumen, CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
+  ExistenciaProducto, FiscalVenta, CalculoCorreccion, CorreccionFiscalRequest, LineaCorreccionRequest, TipoDocumentoVenta, IncidenciaResumen, CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
   Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -55,6 +55,18 @@ export class VentaService extends BaseApiService {
 
   reemitir(id: number): Observable<Venta> {
     return this.postCommand<Venta>(`${API.VENTAS}/${id}/reemitir`, {}, crypto.randomUUID());
+  }
+
+  calcularCorreccion(id: number, tipoDocumento: TipoDocumentoVenta, lineas?: LineaCorreccionRequest[]): Observable<CalculoCorreccion> {
+    return this.post<CalculoCorreccion>(`${API.VENTAS}/${id}/correccion-fiscal/calculo`, { tipoDocumento, lineas });
+  }
+
+  corregir(id: number, request: CorreccionFiscalRequest): Observable<Venta> {
+    return this.postCommand<Venta>(`${API.VENTAS}/${id}/correccion-fiscal`, request, crypto.randomUUID());
+  }
+
+  continuarCorreccion(id: number): Observable<Venta> {
+    return this.postCommand<Venta>(`${API.VENTAS}/${id}/correccion-fiscal/continuar`, {}, crypto.randomUUID());
   }
 
   lotes(productoId: number, bodegaId: number): Observable<LoteDisponible[]> {

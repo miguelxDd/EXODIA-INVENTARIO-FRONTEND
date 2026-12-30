@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -7,12 +8,13 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, VENTAS_FISCAL_UI, VENTAS_UI } from '@core/constants';
+import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_CORRECCION_UI, VENTAS_FISCAL_UI, VENTAS_UI } from '@core/constants';
 import { FiscalVenta, Venta } from '@core/models';
 import { SessionService, VentaService } from '@core/services';
 import { forbiddenText } from '@core/utils/api-error';
-import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { Subscription } from 'rxjs';
+import { VentaCorreccionDialogComponent } from './venta-correccion-dialog.component';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
 
 /** Rechazo pendiente de una venta despachada, con sus envíos anteriores. */
@@ -20,7 +22,8 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
   selector: 'app-venta-fiscal',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [ButtonModule, ConfirmDialogModule, MessageModule, TableModule, TagModule, RouterLink, RequiereDeshabilitarDirective],
+  imports: [ButtonModule, ConfirmDialogModule, MessageModule, TableModule, TagModule, RouterLink, CurrencyPipe, RequiereDirective,
+    RequiereDeshabilitarDirective, VentaCorreccionDialogComponent],
   template: `
     <p-confirmDialog />
     @if (loadError()) {
@@ -31,6 +34,20 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
     }
     @if (error()) { <p-message severity="error" [text]="error()!" role="alert" /> }
     @if (notice()) { <p-message severity="info" [text]="notice()!" role="status" /> }
+
+    @if (openCorrection() || canCorrect()) {
+      <div class="row">
+        @if (openCorrection(); as c) {
+          <p-message severity="warn" [text]="c.error || correctionUi.PENDING" role="status" />
+          <p-button appRequiereDeshabilitar="ventas.fiscal.corregir" [label]="correctionUi.CONTINUE" icon="pi pi-play"
+            [loading]="sending()" [disabled]="sending()" (onClick)="resume()" />
+        } @else {
+          <p-button *appRequiere="'ventas.fiscal.corregir'" [label]="correctionUi.OPEN" icon="pi pi-pencil" severity="secondary"
+            [outlined]="true" (onClick)="correcting.set(true)" />
+        }
+      </div>
+    }
+    <app-venta-correccion-dialog [sale]="sale()" [(visible)]="correcting" (done)="corrected($event)" (stale)="stale.emit()" />
 
     @if (pending(); as p) {
       <div class="incident" role="alert">
@@ -52,6 +69,32 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
           }
         </div>
       </div>
+    }
+
+    @if (corrections().length) {
+      <h3>{{ correctionUi.HISTORY }}</h3>
+      <p-table [value]="corrections()" styleClass="p-datatable-sm" [scrollable]="true">
+        <ng-template #header>
+          <tr>
+            <th>{{ correctionUi.COLUMNS.DATE }}</th>
+            <th>{{ correctionUi.COLUMNS.DOCUMENT }}</th>
+            <th>{{ correctionUi.COLUMNS.BEFORE }}</th>
+            <th>{{ correctionUi.COLUMNS.AFTER }}</th>
+            <th>{{ correctionUi.COLUMNS.REASON }}</th>
+            <th>{{ correctionUi.COLUMNS.STATE }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>{{ row.date }}</td>
+            <td>{{ row.document }}</td>
+            <td>{{ row.totalAnterior | currency:'USD' }}</td>
+            <td>{{ row.totalNuevo | currency:'USD' }}</td>
+            <td>{{ row.motivo }}</td>
+            <td>{{ row.state }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
     }
 
     @if (history().length) {
@@ -106,6 +149,22 @@ export class VentaFiscalComponent {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly sending = signal(false);
+  readonly correcting = signal(false);
+  readonly correctionUi = VENTAS_CORRECCION_UI;
+
+  readonly openCorrection = computed(() =>
+    this.data()?.correcciones.find(c => c.estado === 'PENDIENTE' || c.estado === 'EMITIDA') ?? null);
+  readonly canCorrect = computed(() => {
+    const { estado, estadoDte } = this.sale();
+    return estado === 'DESPACHADA' && estadoDte === 'RECHAZADO' || estado === 'FACTURADA' && estadoDte === 'TRANSMITIDO';
+  });
+  readonly corrections = computed(() => (this.data()?.correcciones ?? []).map(correction => ({
+    ...correction,
+    date: longDateTime(correction.solicitadaEn),
+    document: correction.tipoAnterior === correction.tipoNuevo ? TIPO_DOCUMENTO_LABELS[correction.tipoNuevo]
+      : `${TIPO_DOCUMENTO_LABELS[correction.tipoAnterior]} → ${TIPO_DOCUMENTO_LABELS[correction.tipoNuevo]}`,
+    state: VENTAS_CORRECCION_UI.STATES[correction.estado],
+  })));
 
   readonly canReissue = computed(() => this.sale().estado === 'DESPACHADA' && this.sale().estadoDte === 'RECHAZADO');
   readonly canEditCustomer = computed(() => this.session.can('catalogo.tercero.editar'));
@@ -170,6 +229,29 @@ export class VentaFiscalComponent {
       next: sale => {
         this.sending.set(false);
         this.notice.set(sale.estado === 'FACTURADA' ? this.ui.DONE : this.ui.PENDING);
+        this.changed.emit(sale);
+      },
+      error: (err: UiError) => {
+        this.sending.set(false);
+        this.error.set(this.message(err));
+        this.stale.emit();
+      },
+    });
+  }
+
+  corrected(sale: Venta): void {
+    this.error.set(null);
+    this.notice.set(sale.estado === 'FACTURADA' ? this.correctionUi.DONE : this.ui.PENDING);
+    this.changed.emit(sale);
+  }
+
+  resume(): void {
+    this.sending.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    this.ventas.continuarCorreccion(this.sale().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: sale => {
+        this.sending.set(false);
         this.changed.emit(sale);
       },
       error: (err: UiError) => {

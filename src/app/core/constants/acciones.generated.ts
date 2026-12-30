@@ -165,6 +165,7 @@ export const ACCIONES = {
   'ventas.configuracion.gestionar': { nombre: 'Configurar ventas' },
   'ventas.descuento.autorizar': { nombre: 'Autorizar descuentos sobre el límite' },
   'ventas.fiscal.consultar': { nombre: 'Consultar documentos rechazados' },
+  'ventas.fiscal.corregir': { nombre: 'Corregir precio o tipo de una venta entregada' },
   'ventas.fiscal.reemitir': { nombre: 'Corregir y reemitir' },
   'ventas.precio.consultar': { nombre: 'Consultar listas de precios' },
   'ventas.precio.gestionar': { nombre: 'Administrar precios' },

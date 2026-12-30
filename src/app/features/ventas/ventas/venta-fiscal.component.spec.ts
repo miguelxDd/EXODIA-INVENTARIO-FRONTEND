@@ -17,6 +17,7 @@ const fiscal: FiscalVenta = {
     intento: 0, tipoDocumento: '01', codigoGeneracion: 'A', numeroControl: 'DTE-01', estado: 'RECHAZADO',
     observaciones: 'No existe', registradoEn: '2026-12-29T10:00:00Z',
   }],
+  correcciones: [],
 };
 
 describe('VentaFiscalComponent', () => {

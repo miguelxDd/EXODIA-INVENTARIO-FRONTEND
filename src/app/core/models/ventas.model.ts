@@ -312,7 +312,7 @@ export interface ExistenciaProducto {
 
 export type EstadoIncidencia = 'ABIERTA' | 'EN_CORRECCION' | 'RESUELTA';
 export type CausaRechazo = 'RECEPTOR' | 'CALCULO' | 'FECHA' | 'NUMERACION' | 'EMISOR' | 'OTRO'
-  | 'SIN_RESPUESTA' | 'INVALIDADO';
+  | 'SIN_RESPUESTA' | 'INVALIDADO' | 'CORRECCION';
 
 export interface IncidenciaFiscal {
   estado: EstadoIncidencia;
@@ -338,6 +338,62 @@ export interface FiscalVenta {
   situacion: 'SIN_DOCUMENTO' | 'PENDIENTE' | 'EMITIDO' | 'RECHAZADO' | 'INVALIDADO';
   incidencia: IncidenciaFiscal | null;
   documentos: DocumentoFiscalVenta[];
+  correcciones: CorreccionFiscalVenta[];
+}
+
+export interface CorreccionFiscalVenta {
+  id: number;
+  estado: 'PENDIENTE' | 'EMITIDA' | 'COMPLETADA' | 'RECHAZADA' | 'DESCARTADA';
+  documentoNuevo: boolean;
+  invalidaAnterior: boolean;
+  tipoAnterior: TipoDocumentoVenta;
+  tipoNuevo: TipoDocumentoVenta;
+  totalAnterior: number;
+  totalNuevo: number;
+  motivo: string;
+  error: string | null;
+  solicitadaEn: string;
+}
+
+export interface LineaCorreccionRequest {
+  lineaId: number;
+  precioUnitario?: number;
+  descuento?: number;
+}
+
+export interface CalculoCorreccion {
+  tipoAnterior: TipoDocumentoVenta;
+  tipoNuevo: TipoDocumentoVenta;
+  totalAnterior: number;
+  totalNuevo: number;
+  subtotalNuevo: number;
+  ivaNuevo: number;
+  documentoNuevo: boolean;
+  invalidaAnterior: boolean;
+  lineas: {
+    lineaId: number;
+    descripcion: string | null;
+    cantidad: number;
+    precioUnitario: number;
+    descuento: number;
+    importe: number;
+  }[];
+}
+
+export interface PersonaAnulacion {
+  nombre: string;
+  tipoDocumento: string;
+  numDocumento: string;
+}
+
+export interface CorreccionFiscalRequest {
+  version: number;
+  tipoDocumento: TipoDocumentoVenta;
+  lineas: LineaCorreccionRequest[];
+  motivo: string;
+  totalConfirmado: number;
+  responsable?: PersonaAnulacion;
+  solicitante?: PersonaAnulacion;
 }
 
 export interface IncidenciaResumen {
