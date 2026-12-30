@@ -6,6 +6,7 @@ export const VENTA_ESTADO_LABELS: Record<EstadoVenta, string> = {
   DESPACHADA: 'Despachada',
   FACTURADA: 'Facturada',
   ANULADA: 'Anulada',
+  REVERTIDA: 'Devuelta',
 };
 
 export const VENTA_ESTADO_SEVERITY: Record<EstadoVenta, 'secondary' | 'info' | 'warn' | 'success' | 'danger'> = {
@@ -14,6 +15,7 @@ export const VENTA_ESTADO_SEVERITY: Record<EstadoVenta, 'secondary' | 'info' | '
   DESPACHADA: 'warn',
   FACTURADA: 'success',
   ANULADA: 'danger',
+  REVERTIDA: 'secondary',
 };
 
 export const APARTADO_ESTADO_LABELS: Record<EstadoApartado, string> = {
@@ -407,4 +409,42 @@ export const VENTAS_CORRECCION_UI = {
   PENDING: 'La corrección quedó a medias. Revisa el aviso y continúala.',
   FAILED: 'No se pudo corregir la venta.',
   CALCULATE_FAILED: 'No se pudo calcular el total nuevo.',
+} as const;
+
+export const VENTAS_DEVOLUCION_UI = {
+  TITLE: 'Devolución de mercadería',
+  INTRO: 'La mercadería salió y no hay un documento válido. Si el cliente la devuelve, pide la devolución: otra persona la aprueba y Bodega la recibe.',
+  REQUEST: 'Pedir devolución',
+  DIALOG: (number: string): string => `Devolución de ${number}`,
+  DIALOG_HINT: 'Indica cuánto devuelve el cliente de cada línea. Deja en cero lo que conserva.',
+  QUANTITY: 'Cantidad a devolver',
+  HELD: 'Conserva',
+  REASON: 'Motivo',
+  SEND: 'Pedir',
+  CANCEL: 'Cancelar',
+  ONLY_TOTAL: 'Con el documento invalidado solo se admite la devolución completa.',
+  STATES: {
+    SOLICITADA: 'Por aprobar', APROBADA: 'Por recibir en bodega', RECIBIDA: 'Recibida', RECHAZADA: 'Rechazada', ANULADA: 'Anulada',
+  },
+  SEVERITY: { SOLICITADA: 'warn', APROBADA: 'info', RECIBIDA: 'success', RECHAZADA: 'danger', ANULADA: 'secondary' },
+  CONFIRMING: 'Confirmando la recepción',
+  APPROVE: 'Aprobar',
+  APPROVE_CONFIRM: (number: string): string => `¿Aprobar la devolución ${number}? Bodega podrá recibir la mercadería.`,
+  REJECT: 'Rechazar',
+  REJECT_CONFIRM: (number: string): string => `¿Rechazar la devolución ${number}?`,
+  VOID: 'Anular devolución',
+  VOID_CONFIRM: (number: string): string => `¿Anular la devolución ${number}?`,
+  RECEIVE_HINT: (sale: string): string => `Bodega la recibe en Inventario, Recepciones: tipo Devolución, venta ${sale}. Lo dañado se registra como merma y lo dudoso en una ubicación de cuarentena.`,
+  GO_RECEPTIONS: 'Ir a recepciones',
+  PARTIAL_NEXT: 'Factura lo que el cliente conserva con «Facturar» o «Corregir y reemitir».',
+  CLOSE: 'Cerrar sin documento',
+  CLOSE_HINT: 'El cliente devolvió todo. La venta queda cerrada como devuelta, sin documento tributario, y no se puede reabrir.',
+  CLOSE_REASON: 'Motivo del cierre',
+  CLOSED: 'Venta cerrada como devuelta.',
+  CLOSED_ON: (date: string, reason: string): string => `Cerrada sin documento el ${date}: ${reason}`,
+  RETURNED: (quantity: string): string => `Devuelto: ${quantity}`,
+  TO_INVOICE: 'Por facturar',
+  APPROVED_RETURN: (number: string): string => `${number} aprobada. Recibe exactamente:`,
+  LOAD_ERROR: 'No se pudieron cargar las devoluciones.',
+  ERROR: 'No se pudo completar la acción.',
 } as const;

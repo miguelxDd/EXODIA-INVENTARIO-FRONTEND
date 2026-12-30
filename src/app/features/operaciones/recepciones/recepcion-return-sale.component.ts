@@ -1,13 +1,15 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
-import { INVENTARIO_UI } from '@core/constants';
+import { INVENTARIO_UI, VENTAS_DEVOLUCION_UI } from '@core/constants';
 import { SalidaVenta, VentaResumen } from '@core/models';
 import { SalidaVentaService, SessionService, VentaService } from '@core/services';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 
 export interface ReturnedSale {
@@ -20,7 +22,7 @@ export interface ReturnedSale {
 @Component({
   selector: 'app-recepcion-return-sale',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MessageModule, SelectModule, TerceroLabelComponent],
+  imports: [ReactiveFormsModule, MessageModule, SelectModule, TerceroLabelComponent, ProductoLabelComponent, DecimalPipe],
   template: `
     @if (!allowed) {
       <p-message severity="info" [text]="ui.RETURN_NO_SALES_ACCESS" />
@@ -29,11 +31,19 @@ export interface ReturnedSale {
       <p-select inputId="rec-venta" [formControl]="sale" [options]="options()" optionLabel="label" optionValue="id" [filter]="true"
         filterBy="label" [showClear]="true" [loading]="loading()" [placeholder]="ui.RETURN_SALE_PLACEHOLDER"
         [emptyMessage]="ui.RETURN_SALE_EMPTY" appendTo="body" />
+      @if (approved(); as a) {
+        <p-message severity="info" [text]="returnUi.APPROVED_RETURN(a.numero)" />
+        <ul>
+          @for (line of a.lineas; track line.productoId) {
+            <li>{{ line.cantidad | number:'1.0-4' }} × <app-producto-label [id]="line.productoId" /></li>
+          }
+        </ul>
+      }
       @if (customerId(); as id) { <small class="field-hint">{{ ui.CUSTOMER }}: <app-tercero-label [id]="id" /></small> }
       @if (error()) { <p-message severity="error" [text]="error()!" /> }
     }
   `,
-  styles: `:host { display: flex; flex-direction: column; gap: 0.3rem; }`,
+  styles: `:host { display: flex; flex-direction: column; gap: 0.3rem; } ul { margin: 0; padding-left: 1.25rem; }`,
 })
 export class RecepcionReturnSaleComponent implements OnInit {
   private readonly sales = inject(VentaService);
@@ -43,6 +53,8 @@ export class RecepcionReturnSaleComponent implements OnInit {
   readonly chosen = output<ReturnedSale>();
 
   readonly ui = INVENTARIO_UI.RECEPCIONES;
+  readonly returnUi = VENTAS_DEVOLUCION_UI;
+  readonly approved = signal<{ numero: string; lineas: { productoId: number; cantidad: number }[] } | null>(null);
   private readonly session = inject(SessionService);
   readonly allowed = this.session.can('ventas.venta.consultar');
   readonly sale = new FormControl<number | null>(null);
@@ -71,8 +83,29 @@ export class RecepcionReturnSaleComponent implements OnInit {
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => this.chosen.emit(result));
+    this.choices.pipe(switchMap(id => this.approvedReturn(id)), takeUntilDestroyed(this.destroyRef))
+      .subscribe(approved => this.approved.set(approved));
     this.sale.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => this.choices.next(id));
     this.load();
+  }
+
+  private approvedReturn(id: number | null) {
+    this.approved.set(null);
+    if (id === null || !this.session.can('ventas.devolucion.consultar')) return of(null);
+    return forkJoin([this.sales.obtener(id), this.sales.devoluciones(id)]).pipe(
+      map(([sale, returns]) => {
+        const found = returns.find(r => r.estado === 'APROBADA');
+        const lines = new Map(sale.lineas.map(line => [line.id, line]));
+        // Un kit se recibe por sus componentes: la línea de la venta no sirve de guía.
+        if (!found || found.lineas.some(l => lines.get(l.lineaId)?.componentes?.length)) return null;
+        return {
+          numero: found.numero,
+          lineas: found.lineas.map(l => ({ productoId: lines.get(l.lineaId)!.productoId, cantidad: l.cantidad })),
+        };
+      }),
+      // La guía es opcional: Ventas vuelve a comprobarlo al recibir.
+      catchError(() => of(null)),
+    );
   }
 
   private load(): void {

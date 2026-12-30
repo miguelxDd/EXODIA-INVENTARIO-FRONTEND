@@ -1,0 +1,62 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { VENTAS_DEVOLUCION_UI } from '@core/constants';
+import { DevolucionVenta, Venta } from '@core/models';
+import { SessionService, VentaService } from '@core/services';
+import { of } from 'rxjs';
+import { VentaDevolucionComponent } from './venta-devolucion.component';
+
+describe('VentaDevolucionComponent', () => {
+  const sale = (extra: Partial<Venta> = {}, devuelta = 0): Venta => ({
+    id: 7, numero: 'VE-000007', estado: 'DESPACHADA', estadoDte: 'RECHAZADO',
+    lineas: [{ id: 1, productoId: 11, cantidad: 2, cantidadDevuelta: devuelta }],
+    ...extra,
+  } as Venta);
+  let ventas: jasmine.SpyObj<VentaService>;
+
+  function render(value: Venta, returns: DevolucionVenta[] = []) {
+    ventas = jasmine.createSpyObj<VentaService>('VentaService', ['devoluciones', 'pedirDevolucion', 'cerrarSinDocumento']);
+    ventas.devoluciones.and.returnValue(of(returns));
+    ventas.pedirDevolucion.and.returnValue(of({} as DevolucionVenta));
+    TestBed.configureTestingModule({
+      imports: [VentaDevolucionComponent],
+      providers: [provideRouter([]), { provide: VentaService, useValue: ventas },
+        { provide: SessionService, useValue: { can: () => true } }],
+    }).overrideComponent(VentaDevolucionComponent, { set: { template: '' } });
+    const fixture = TestBed.createComponent(VentaDevolucionComponent);
+    fixture.componentRef.setInput('sale', value);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  it('pide solo lo que el usuario indica', () => {
+    const component = render(sale());
+    component.openRequest();
+    component.reason.set('No la acepta');
+    expect(component.requestReady()).toBeFalse();
+    component.quantity(0, 1);
+    component.send();
+    expect(ventas.pedirDevolucion).toHaveBeenCalledWith(7, 'No la acepta', [{ lineaId: 1, cantidad: 1 }], jasmine.any(String));
+  });
+
+  it('con el documento invalidado parte de la devolución completa', () => {
+    const component = render(sale({ estado: 'FACTURADA', estadoDte: 'INVALIDADO' }));
+    component.openRequest();
+    expect(component.draft()[0].cantidad).toBe(2);
+  });
+
+  it('no ofrece devolver con un documento vigente', () => {
+    const component = render(sale({ estado: 'FACTURADA', estadoDte: 'TRANSMITIDO' }));
+    expect(component.canRequest()).toBeFalse();
+    expect(component.canClose()).toBeFalse();
+  });
+
+  it('ofrece cerrar solo cuando todo volvió y no hay nada en curso', () => {
+    const received = { id: 3, numero: 'DC-000001', estado: 'RECIBIDA', recepcionConfirmada: false, lineas: [], creadoEn: '2026-12-29T10:00:00Z' };
+    const component = render(sale({}, 2), [received as unknown as DevolucionVenta]);
+    expect(component.canClose()).toBeFalse();
+    component.returns.set([{ ...received, recepcionConfirmada: true } as unknown as DevolucionVenta]);
+    expect(component.canClose()).toBeTrue();
+    expect(component.rows()[0].label).toBe(VENTAS_DEVOLUCION_UI.STATES.RECIBIDA);
+  });
+});

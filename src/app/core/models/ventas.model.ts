@@ -1,7 +1,7 @@
 import { ScopeType } from './existencias.model';
 import type { CatalogoPagina } from './catalogo.model';
 
-export type EstadoVenta = 'BORRADOR' | 'CONFIRMADA' | 'DESPACHADA' | 'FACTURADA' | 'ANULADA';
+export type EstadoVenta = 'BORRADOR' | 'CONFIRMADA' | 'DESPACHADA' | 'FACTURADA' | 'ANULADA' | 'REVERTIDA';
 export type TipoDocumentoVenta = '01' | '03';
 export type EstadoDteVenta = 'BORRADOR' | 'FIRMADO' | 'TRANSMITIDO' | 'RECHAZADO' | 'CONTINGENCIA' | 'INVALIDADO';
 
@@ -60,6 +60,7 @@ export interface LineaVenta {
   tratamientoIva?: TratamientoIvaVenta;
   promociones?: PromocionAplicada[];
   componentes?: ComponenteVenta[];
+  cantidadDevuelta?: number;
 }
 
 export interface Venta extends VentaResumen {
@@ -84,6 +85,21 @@ export interface Venta extends VentaResumen {
   ahorro?: number;
   respaldoEstado?: 'PENDIENTE' | 'REGISTRADO' | null;
   respaldoError?: string | null;
+  totalPorFacturar?: number;
+  motivoCierre?: string | null;
+  cerradaEn?: string | null;
+}
+
+export type EstadoDevolucionVenta = 'SOLICITADA' | 'APROBADA' | 'RECIBIDA' | 'RECHAZADA' | 'ANULADA';
+
+export interface DevolucionVenta {
+  id: number;
+  numero: string;
+  estado: EstadoDevolucionVenta;
+  motivo: string;
+  lineas: { lineaId: number; cantidad: number }[];
+  creadoEn: string;
+  recepcionConfirmada: boolean;
 }
 
 export type ReservaEstadoVenta = 'APARTADA' | 'EN_DUDA';

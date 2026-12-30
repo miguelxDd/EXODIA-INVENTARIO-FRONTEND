@@ -1,0 +1,303 @@
+import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { MessageModule } from 'primeng/message';
+import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
+import { VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
+import { DevolucionVenta, Venta } from '@core/models';
+import { VentaService } from '@core/services';
+import { forbiddenText } from '@core/utils/api-error';
+import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
+import { Observable, Subscription } from 'rxjs';
+import { UiError, longDateTime, serverDetail } from './venta-utils';
+
+/** Devolución de mercadería entregada sin documento válido, y cierre de la venta. */
+@Component({
+  selector: 'app-venta-devolucion',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ConfirmationService],
+  imports: [ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, MessageModule, TagModule, TextareaModule,
+    FormsModule, RouterLink, DecimalPipe, ProductoLabelComponent, RequiereDirective, RequiereDeshabilitarDirective],
+  template: `
+    <p-confirmDialog />
+    @if (loadError()) {
+      <div class="row" role="alert">
+        <p-message severity="warn" [text]="loadError()!" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+      </div>
+    }
+    @if (error()) { <p-message severity="error" [text]="error()!" role="alert" /> }
+
+    @if (rows().length || canRequest() || canClose()) {
+      <h2>{{ ui.TITLE }}</h2>
+      @if (canRequest()) {
+        <p class="muted">{{ ui.INTRO }}</p>
+        <div><p-button *appRequiere="'ventas.devolucion.solicitar'" [label]="ui.REQUEST" icon="pi pi-replay" severity="secondary"
+          [outlined]="true" (onClick)="openRequest()" /></div>
+      }
+      @for (row of rows(); track row.id) {
+        <article class="card">
+          <p class="row">
+            <strong>{{ row.numero }}</strong>
+            <p-tag [value]="row.label" [severity]="row.severity" />
+            <span class="muted">{{ row.date }}</span>
+          </p>
+          <p class="flat">{{ row.motivo }}</p>
+          <ul>
+            @for (line of row.lineas; track line.lineaId) {
+              <li>{{ line.cantidad | number:'1.0-4' }} × <app-producto-label [id]="line.productoId" /></li>
+            }
+          </ul>
+          @if (row.estado === 'APROBADA') {
+            <p-message severity="info" [text]="ui.RECEIVE_HINT(sale().numero)" />
+            <a class="link" routerLink="/operaciones/recepciones">{{ ui.GO_RECEPTIONS }}</a>
+          }
+          @if (row.estado === 'RECIBIDA' && !row.recepcionConfirmada) { <small class="muted" role="status">{{ ui.CONFIRMING }}</small> }
+          <div class="row">
+            @if (row.estado === 'SOLICITADA') {
+              <p-button appRequiereDeshabilitar="ventas.devolucion.aprobar" [label]="ui.APPROVE" icon="pi pi-check"
+                [disabled]="sending()" (onClick)="ask(row, 'aprobar')" />
+              <p-button *appRequiere="'ventas.devolucion.aprobar'" [label]="ui.REJECT" icon="pi pi-times" severity="secondary"
+                [outlined]="true" [disabled]="sending()" (onClick)="ask(row, 'rechazar')" />
+            }
+            @if (row.estado === 'SOLICITADA' || row.estado === 'APROBADA') {
+              <p-button *appRequiere="'ventas.devolucion.solicitar'" [label]="ui.VOID" severity="secondary" [text]="true"
+                [disabled]="sending()" (onClick)="ask(row, 'anular')" />
+            }
+          </div>
+        </article>
+      }
+      @if (partial()) { <p-message severity="info" [text]="ui.PARTIAL_NEXT" /> }
+      @if (canClose()) {
+        <p class="muted">{{ ui.CLOSE_HINT }}</p>
+        <div><p-button appRequiereDeshabilitar="ventas.fiscal.cerrar_sin_dte" [label]="ui.CLOSE" icon="pi pi-lock"
+          [disabled]="sending()" (onClick)="openClose()" /></div>
+      }
+    }
+
+    <p-dialog [header]="ui.DIALOG(sale().numero)" [(visible)]="requesting" [modal]="true" styleClass="dialog-md">
+      <div class="stack">
+        <p class="muted">{{ ui.DIALOG_HINT }}</p>
+        @if (sale().estado === 'FACTURADA') { <p-message severity="warn" [text]="ui.ONLY_TOTAL" /> }
+        @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+        @for (line of draft(); track line.lineaId; let i = $index) {
+          <div class="field">
+            <label [for]="'dv-cantidad-' + i"><app-producto-label [id]="line.productoId" /></label>
+            <span class="muted">{{ ui.HELD }}: {{ line.max | number:'1.0-4' }}</span>
+            <p-inputNumber [inputId]="'dv-cantidad-' + i" [min]="0" [max]="line.max" [maxFractionDigits]="4" locale="en-US"
+              [ariaLabel]="ui.QUANTITY" [disabled]="sale().estado === 'FACTURADA'" [ngModel]="line.cantidad"
+              (ngModelChange)="quantity(i, $event)" />
+          </div>
+        }
+        <div class="field">
+          <label for="dv-motivo">{{ ui.REASON }}</label>
+          <textarea pTextarea id="dv-motivo" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+        </div>
+      </div>
+      <ng-template #footer>
+        <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="requesting.set(false)" />
+        <p-button type="button" [label]="ui.SEND" icon="pi pi-send" [loading]="sending()" [disabled]="!requestReady()" (onClick)="send()" />
+      </ng-template>
+    </p-dialog>
+
+    <p-dialog [header]="ui.CLOSE" [(visible)]="closing" [modal]="true" styleClass="dialog-sm">
+      <div class="stack">
+        <p class="muted">{{ ui.CLOSE_HINT }}</p>
+        @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+        <div class="field">
+          <label for="dv-cierre">{{ ui.CLOSE_REASON }}</label>
+          <textarea pTextarea id="dv-cierre" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+        </div>
+      </div>
+      <ng-template #footer>
+        <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="closing.set(false)" />
+        <p-button type="button" [label]="ui.CLOSE" icon="pi pi-lock" [loading]="sending()" [disabled]="!reason().trim() || sending()"
+          (onClick)="close()" />
+      </ng-template>
+    </p-dialog>
+  `,
+  styles: `
+    :host { display: flex; flex-direction: column; gap: 0.75rem; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    ul { margin: 0; padding-left: 1.25rem; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0; }
+    .card { display: flex; flex-direction: column; gap: 0.5rem; border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); padding: 0.75rem; }
+    .stack { display: flex; flex-direction: column; gap: 0.75rem; }
+    .field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+    .muted { color: var(--p-text-muted-color); margin: 0; }
+    .flat { margin: 0; }
+    .link { color: var(--p-primary-color); }
+  `,
+})
+export class VentaDevolucionComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly ventas = inject(VentaService);
+  private readonly confirm = inject(ConfirmationService);
+
+  readonly sale = input.required<Venta>();
+  /** La venta cambió: hay que volver a leerla. */
+  readonly stale = output<void>();
+  readonly closed = output<Venta>();
+
+  readonly ui = VENTAS_DEVOLUCION_UI;
+  readonly common = VENTAS_UI.COMMON;
+  readonly returns = signal<readonly DevolucionVenta[]>([]);
+  readonly loadError = signal<string | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly dialogError = signal<string | null>(null);
+  readonly sending = signal(false);
+  readonly requesting = signal(false);
+  readonly closing = signal(false);
+  readonly reason = signal('');
+  readonly draft = signal<readonly { lineaId: number; productoId: number; max: number; cantidad: number }[]>([]);
+  private key = '';
+  private request?: Subscription;
+
+  private readonly withoutDocument = computed(() => {
+    const { estado, estadoDte } = this.sale();
+    return estado === 'DESPACHADA' && (!estadoDte || estadoDte === 'RECHAZADO')
+      || estado === 'FACTURADA' && estadoDte === 'INVALIDADO';
+  });
+  private readonly held = computed(() => this.sale().lineas
+    .map(line => ({ lineaId: line.id, productoId: line.productoId, max: round(line.cantidad - (line.cantidadDevuelta ?? 0)) }))
+    .filter(line => line.max > 0));
+  private readonly ongoing = computed(() => this.returns().some(r =>
+    r.estado === 'SOLICITADA' || r.estado === 'APROBADA' || (r.estado === 'RECIBIDA' && !r.recepcionConfirmada)));
+  readonly canRequest = computed(() => this.withoutDocument() && this.held().length > 0 && !this.ongoing());
+  readonly canClose = computed(() => this.withoutDocument() && this.held().length === 0 && !this.ongoing());
+  readonly partial = computed(() => this.sale().estado === 'DESPACHADA' && !this.ongoing() && this.held().length > 0
+    && this.sale().lineas.some(line => (line.cantidadDevuelta ?? 0) > 0));
+  readonly requestReady = computed(() => !this.sending() && this.reason().trim().length > 0 && this.draft().some(l => l.cantidad > 0));
+  readonly rows = computed(() => {
+    const products = new Map(this.sale().lineas.map(line => [line.id, line.productoId]));
+    return this.returns().map(r => ({
+      ...r,
+      label: VENTAS_DEVOLUCION_UI.STATES[r.estado],
+      severity: VENTAS_DEVOLUCION_UI.SEVERITY[r.estado],
+      date: longDateTime(r.creadoEn),
+      lineas: r.lineas.map(l => ({ ...l, productoId: products.get(l.lineaId)! })),
+    }));
+  });
+
+  constructor() {
+    effect(() => {
+      this.sale();
+      untracked(() => this.load());
+    });
+  }
+
+  load(): void {
+    this.request?.unsubscribe();
+    this.loadError.set(null);
+    this.request = this.ventas.devoluciones(this.sale().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: returns => this.returns.set(returns),
+      error: (err: UiError) => this.loadError.set(this.message(err, this.ui.LOAD_ERROR)),
+    });
+  }
+
+  openRequest(): void {
+    // El documento invalidado solo admite la devolución completa; en el resto se parte de cero.
+    const full = this.sale().estado === 'FACTURADA';
+    this.draft.set(this.held().map(line => ({ ...line, cantidad: full ? line.max : 0 })));
+    this.reason.set('');
+    this.dialogError.set(null);
+    this.key = crypto.randomUUID();
+    this.requesting.set(true);
+  }
+
+  quantity(index: number, value: number | null): void {
+    this.key = crypto.randomUUID();
+    this.draft.update(lines => lines.map((line, i) => i === index ? { ...line, cantidad: value ?? 0 } : line));
+  }
+
+  send(): void {
+    this.sending.set(true);
+    this.dialogError.set(null);
+    const lines = this.draft().filter(l => l.cantidad > 0).map(({ lineaId, cantidad }) => ({ lineaId, cantidad }));
+    this.ventas.pedirDevolucion(this.sale().id, this.reason().trim(), lines, this.key)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => {
+          this.sending.set(false);
+          this.requesting.set(false);
+          this.load();
+        },
+        error: (err: UiError) => {
+          this.sending.set(false);
+          this.dialogError.set(this.message(err, this.ui.ERROR));
+        },
+      });
+  }
+
+  ask(row: { id: number; numero: string }, action: 'aprobar' | 'rechazar' | 'anular'): void {
+    const texts = {
+      aprobar: { label: this.ui.APPROVE, message: this.ui.APPROVE_CONFIRM(row.numero) },
+      rechazar: { label: this.ui.REJECT, message: this.ui.REJECT_CONFIRM(row.numero) },
+      anular: { label: this.ui.VOID, message: this.ui.VOID_CONFIRM(row.numero) },
+    }[action];
+    this.confirm.confirm({
+      header: this.sale().numero,
+      message: texts.message,
+      icon: 'pi pi-question-circle',
+      acceptLabel: texts.label,
+      rejectLabel: this.common.CANCEL,
+      accept: () => this.run(this.ventas.resolverDevolucion(this.sale().id, row.id, action)),
+    });
+  }
+
+  openClose(): void {
+    this.reason.set('');
+    this.dialogError.set(null);
+    this.closing.set(true);
+  }
+
+  close(): void {
+    this.sending.set(true);
+    this.dialogError.set(null);
+    this.ventas.cerrarSinDocumento(this.sale().id, this.reason().trim()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: sale => {
+        this.sending.set(false);
+        this.closing.set(false);
+        this.closed.emit(sale);
+      },
+      error: (err: UiError) => {
+        this.sending.set(false);
+        this.dialogError.set(this.message(err, this.ui.ERROR));
+        this.stale.emit();
+      },
+    });
+  }
+
+  private run(command: Observable<unknown>): void {
+    this.sending.set(true);
+    this.error.set(null);
+    command.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.sending.set(false);
+        this.load();
+      },
+      error: (err: UiError) => {
+        this.sending.set(false);
+        this.error.set(this.message(err, this.ui.ERROR));
+        this.load();
+      },
+    });
+  }
+
+  private message(err: UiError, fallback: string): string {
+    if (err.status === 403) return forbiddenText(err, this.common.FORBIDDEN_HINT);
+    return serverDetail(err) || (err.userMessage ?? fallback);
+  }
+}
+
+function round(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}

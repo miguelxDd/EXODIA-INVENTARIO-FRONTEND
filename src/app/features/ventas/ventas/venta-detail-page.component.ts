@@ -13,7 +13,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { PROMOCIONES_UI } from '@core/constants';
-import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
+import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
 import { LineaVenta, Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { lineIssues } from './line-checks';
@@ -26,6 +26,7 @@ import { DtePrintComponent } from '@shared/components/dte-print/dte-print.compon
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
+import { VentaDevolucionComponent } from './venta-devolucion.component';
 import { VentaFiscalComponent } from './venta-fiscal.component';
 import { VentaInventarioComponent } from './venta-inventario.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
@@ -40,7 +41,7 @@ import { establishmentName, ruleField } from './registers';
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
-    VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, RequiereDirective, RequiereDeshabilitarDirective,
+    VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, VentaDevolucionComponent, RequiereDirective, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -110,7 +111,7 @@ import { establishmentName, ruleField } from './registers';
             <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.PREVIEW" icon="pi pi-eye" severity="secondary" [outlined]="true"
               [disabled]="acting() !== null" (onClick)="previewing.set(true)" />
           }
-          @if (s.estado === 'DESPACHADA' && s.estadoDte !== 'RECHAZADO') {
+          @if (s.estado === 'DESPACHADA' && s.estadoDte !== 'RECHAZADO' && s.totalPorFacturar !== 0) {
             <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
               [disabled]="acting() !== null" (onClick)="ask('facturar')" />
           }
@@ -157,6 +158,9 @@ import { establishmentName, ruleField } from './registers';
                 </td>
                 <td class="num">{{ quantityText(line.cantidad, line.unidadNombre) }}
                   @if (equivalence(line); as text) { <small class="muted promo">{{ text }}</small> }
+                  @if (line.cantidadDevuelta) {
+                    <small class="promo">{{ returnUi.RETURNED((line.cantidadDevuelta | number: '1.0-4') ?? '') }}</small>
+                  }
                 </td>
                 <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
                 <td class="num">
@@ -185,8 +189,16 @@ import { establishmentName, ruleField } from './registers';
             <div><dt>{{ ui.SUBTOTAL }}</dt><dd>{{ s.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
             <div><dt>{{ ui.VAT }}</dt><dd>{{ s.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
             <div class="grand"><dt>{{ ui.TOTAL }}</dt><dd>{{ s.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            @if (s.totalPorFacturar !== undefined && s.totalPorFacturar !== s.total) {
+              <div><dt>{{ returnUi.TO_INVOICE }}</dt><dd>{{ s.totalPorFacturar | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            }
           </dl>
         </section>
+
+        @if (s.cerradaEn) { <p-message severity="info" [text]="closedText()" /> }
+        @if (canSeeReturns()) {
+          <app-venta-devolucion [sale]="s" (closed)="returned($event)" (stale)="refresh()" />
+        }
 
         @if (s.respaldoEstado === 'PENDIENTE') {
           <div class="blocker" role="status">
@@ -301,9 +313,18 @@ export class VentaDetailPageComponent {
   readonly previewing = signal(false);
   readonly canPreview = computed(() => {
     const state = this.sale()?.estado;
-    return state !== 'FACTURADA' && state !== 'ANULADA';
+    return state !== 'FACTURADA' && state !== 'ANULADA' && state !== 'REVERTIDA' && this.sale()?.totalPorFacturar !== 0;
   });
   readonly canSeeFiscal = computed(() => this.session.can('ventas.fiscal.consultar'));
+  readonly canSeeReturns = computed(() => {
+    const state = this.sale()?.estado;
+    return this.session.can('ventas.devolucion.consultar') && (state === 'DESPACHADA' || state === 'FACTURADA' || state === 'REVERTIDA');
+  });
+  readonly returnUi = VENTAS_DEVOLUCION_UI;
+  readonly closedText = computed(() => {
+    const sale = this.sale();
+    return sale?.cerradaEn ? VENTAS_DEVOLUCION_UI.CLOSED_ON(longDateTime(sale.cerradaEn), sale.motivoCierre ?? '') : '';
+  });
   readonly pdfLoading = signal(false);
   readonly pdfNotice = signal<string | null>(null);
 
@@ -412,6 +433,11 @@ export class VentaDetailPageComponent {
       line.contenedorCodigo ? this.lotUi.CONTAINER(line.contenedorCodigo) : null,
     ].filter(Boolean);
     return parts.length ? parts.join(' · ') : null;
+  }
+
+  returned(sale: Venta): void {
+    this.sale.set(sale);
+    this.toast.add({ severity: 'success', summary: VENTAS_DEVOLUCION_UI.CLOSED });
   }
 
   reissued(sale: Venta): void {

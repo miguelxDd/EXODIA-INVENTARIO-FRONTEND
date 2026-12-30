@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   ExistenciaProducto, FiscalVenta, CalculoCorreccion, CorreccionFiscalRequest, LineaCorreccionRequest, TipoDocumentoVenta, IncidenciaResumen, CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
-  Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
+  Venta, DevolucionVenta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 import { DteService } from './dte.service';
@@ -67,6 +67,22 @@ export class VentaService extends BaseApiService {
 
   continuarCorreccion(id: number): Observable<Venta> {
     return this.postCommand<Venta>(`${API.VENTAS}/${id}/correccion-fiscal/continuar`, {}, crypto.randomUUID());
+  }
+
+  devoluciones(id: number): Observable<DevolucionVenta[]> {
+    return this.get<DevolucionVenta[]>(`${API.VENTAS}/${id}/devoluciones`);
+  }
+
+  pedirDevolucion(id: number, motivo: string, lineas: { lineaId: number; cantidad: number }[], idempotencyKey: string): Observable<DevolucionVenta> {
+    return this.postCommand<DevolucionVenta>(`${API.VENTAS}/${id}/devoluciones`, { motivo, lineas }, idempotencyKey);
+  }
+
+  resolverDevolucion(id: number, devolucionId: number, accion: 'aprobar' | 'rechazar' | 'anular'): Observable<DevolucionVenta> {
+    return this.postCommand<DevolucionVenta>(`${API.VENTAS}/${id}/devoluciones/${devolucionId}/${accion}`, {}, crypto.randomUUID());
+  }
+
+  cerrarSinDocumento(id: number, motivo: string): Observable<Venta> {
+    return this.postCommand<Venta>(`${API.VENTAS}/${id}/cerrar-sin-dte`, { motivo }, crypto.randomUUID());
   }
 
   lotes(productoId: number, bodegaId: number): Observable<LoteDisponible[]> {

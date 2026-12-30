@@ -11,7 +11,7 @@ import { Observable, Subscription, map } from 'rxjs';
 import { INVENTARIO_UI, FORM_UI, REFERENCE_UI } from '@core/constants';
 import { CrearOrdenPickingRequest, UnidadResponse } from '@core/models';
 import {
-  PickingService, ProductoService, SessionService, TerceroCacheService, TransferenciaService, UnidadService, VentaService,
+  PickingService, ProductoService, SessionService, TerceroCacheService, TransferenciaService, UnidadService,
   WarehouseCacheService,
 } from '@core/services';
 import { bindDefaultUnit } from '@core/utils/default-unit';
@@ -157,7 +157,6 @@ export class PickingFormDialogComponent {
   readonly formUi = FORM_UI;
   private readonly injector = inject(Injector);
   private readonly session = inject(SessionService);
-  private readonly ventas = inject(VentaService);
   private readonly transferencias = inject(TransferenciaService);
   private readonly terceros = inject(TerceroCacheService);
   private readonly picking = inject(PickingService);
@@ -171,9 +170,10 @@ export class PickingFormDialogComponent {
   readonly ui = UI;
   readonly form_ = FORM;
   readonly common = INVENTARIO_UI.COMMON;
-  readonly types = [...UI.TYPES];
+  // Una venta se despacha desde Ventas; un picking de venta sería una segunda salida.
+  readonly types = UI.TYPES.filter(t => t.value !== 'ORDEN_VENTA');
   // Only documents that can be picked from a list are offered; nobody types an identifier.
-  readonly referenceTypes = (this.session.can('ventas.venta.consultar') ? ['VENTA', 'TRANSFERENCIA'] : ['TRANSFERENCIA'])
+  readonly referenceTypes = ['TRANSFERENCIA']
     .map(value => ({ value, label: REFERENCE_UI.DOCUMENT_LABELS[value] }));
   readonly catalogoAvailable = this.session.can('catalogo.producto.consultar');
 
@@ -340,11 +340,8 @@ export class PickingFormDialogComponent {
   loadDocuments(type: string): void {
     this.documentsLoading.set(true);
     this.documentsError.set(false);
-    const request$: Observable<ReferenceDocument[]> = type === 'VENTA'
-      ? this.ventas.listar({ estado: 'CONFIRMADA', tamano: 100 }).pipe(map(page => page.contenido.map(v => (
-        { id: v.id, bodegaId: v.bodegaId, label: v.numero, partyId: v.clienteId }))))
-      : this.transferencias.listar(0, 100).pipe(map(page => page.contenido.map(t => (
-        { id: t.id, bodegaId: t.bodegaOrigenId, label: `${t.numeroTransferencia} · ${t.bodegaOrigenCodigo} → ${t.bodegaDestinoCodigo}`, partyId: null }))));
+    const request$: Observable<ReferenceDocument[]> = this.transferencias.listar(0, 100).pipe(map(page => page.contenido.map(t => (
+      { id: t.id, bodegaId: t.bodegaOrigenId, label: `${t.numeroTransferencia} · ${t.bodegaOrigenCodigo} → ${t.bodegaDestinoCodigo}`, partyId: null }))));
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: documents => {
         if (this.referenceType() !== type) return;
