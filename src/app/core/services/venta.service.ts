@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  ExistenciaProducto, CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
+  ExistenciaProducto, FiscalVenta, IncidenciaResumen, CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
   Venta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -43,6 +43,18 @@ export class VentaService extends BaseApiService {
 
   ejecutar(id: number, accion: AccionVenta, idempotencyKey: string): Observable<Venta> {
     return this.postCommand<Venta>(`${API.VENTAS}/${id}/${accion}`, {}, idempotencyKey);
+  }
+
+  fiscal(id: number): Observable<FiscalVenta> {
+    return this.get<FiscalVenta>(`${API.VENTAS}/${id}/fiscal`);
+  }
+
+  incidencias(resueltas: boolean, pagina = 0, tamano = 20): Observable<VentasPagina<IncidenciaResumen>> {
+    return this.get<VentasPagina<IncidenciaResumen>>(`${API.VENTAS}/incidencias-fiscales`, { resueltas, pagina, tamano });
+  }
+
+  reemitir(id: number): Observable<Venta> {
+    return this.postCommand<Venta>(`${API.VENTAS}/${id}/reemitir`, {}, crypto.randomUUID());
   }
 
   lotes(productoId: number, bodegaId: number): Observable<LoteDisponible[]> {

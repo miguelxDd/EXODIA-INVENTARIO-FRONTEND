@@ -32,6 +32,13 @@ export default [
     ],
   },
   {
+    path: 'rechazados',
+    canMatch: [permissionGuard('ventas.fiscal.consultar')],
+    title: 'Documentos rechazados | Exodia',
+    data: { navId: 'sales-rejected' },
+    loadComponent: () => import('./rechazados/rechazados-page.component').then(m => m.RechazadosPageComponent),
+  },
+  {
     path: 'precios',
     canMatch: [permissionGuard('ventas.precio.consultar')],
     title: 'Lista de precios | Exodia',

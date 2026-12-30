@@ -325,3 +325,48 @@ export const VENTAS_UI = {
     ACTION_UNAVAILABLE: 'Un servicio necesario (Catálogo, Inventario o Facturación) no respondió. Inténtalo de nuevo en unos instantes.',
   },
 } as const;
+
+export const VENTAS_FISCAL_UI = {
+  TITLE: 'Documentos rechazados',
+  SUBTITLE: 'La mercadería ya salió, pero Hacienda no aceptó el documento. Corrige el dato y vuelve a emitirlo.',
+  OPEN: 'Documentos rechazados',
+  SHOW_RESOLVED: 'Resueltas',
+  SHOW_PENDING: 'Por resolver',
+  FILTER_LABEL: 'Qué documentos ver',
+  EMPTY: 'No hay documentos rechazados por resolver.',
+  EMPTY_RESOLVED: 'Todavía no se ha resuelto ningún rechazo.',
+  LOAD_ERROR: 'No se pudieron cargar los documentos rechazados.',
+  DETAIL_ERROR: 'No se pudo cargar el historial fiscal de la venta.',
+  VIEW_SALE: 'Ver la venta',
+  COLUMNS: {
+    SALE: 'Venta', CUSTOMER: 'Cliente', DOCUMENT: 'Documento', TOTAL: 'Total', CAUSE: 'Causa', REASON: 'Respuesta de Hacienda',
+    DEADLINE: 'Corregir antes de', STATE: 'Estado', ATTEMPT: 'Envío', DATE: 'Fecha', NUMBER: 'Número de control',
+  },
+  STATES: { ABIERTA: 'Por corregir', EN_CORRECCION: 'Esperando respuesta', RESUELTA: 'Resuelta' },
+  CAUSES: {
+    RECEPTOR: 'Datos del cliente', CALCULO: 'Cálculos', FECHA: 'Fecha', NUMERACION: 'Numeración',
+    EMISOR: 'Datos de la empresa', OTRO: 'Otra',
+  },
+  ADVICE: {
+    RECEPTOR: 'Corrige el documento, el NRC o la dirección del cliente en Catálogo y vuelve a emitir.',
+    CALCULO: 'Es un error de cálculo del sistema: avisa a soporte antes de volver a emitir.',
+    FECHA: 'Al volver a emitir, el documento toma la fecha de hoy.',
+    NUMERACION: 'Al volver a emitir se toma un número de control nuevo si Hacienda rechazó el anterior.',
+    EMISOR: 'Revisa los datos y el certificado de la empresa en Facturación y vuelve a emitir.',
+    OTRO: 'Revisa la respuesta de Hacienda, corrige el dato y vuelve a emitir.',
+  },
+  OVERDUE: 'Fuera de plazo',
+  OVERDUE_HINT: 'Pasaron las 24 horas que da Hacienda para retransmitir. Consulta con contabilidad antes de emitir.',
+  HISTORY: 'Envíos a Hacienda',
+  FIRST_ATTEMPT: 'Original',
+  CORRECTION: (n: number): string => `Corrección ${n}`,
+  REISSUE: 'Corregir y reemitir',
+  REISSUE_CONFIRM: 'Se volverá a emitir el documento con los datos actuales del cliente. El inventario no cambia: la mercadería ya salió.',
+  EDIT_CUSTOMER: 'Ir a clientes',
+  DONE: 'Hacienda aceptó el documento.',
+  PENDING: 'El documento quedó enviado sin confirmación. Usa «Facturar» en unos minutos para consultar el resultado.',
+  REJECTED: 'Hacienda volvió a rechazar el documento.',
+  UNAVAILABLE: 'No hubo respuesta. Vuelve a intentarlo: no se duplicará el documento.',
+  ERROR: 'No se pudo reemitir el documento.',
+} as const;
+

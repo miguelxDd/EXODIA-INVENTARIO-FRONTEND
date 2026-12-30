@@ -26,6 +26,7 @@ import { DtePrintComponent } from '@shared/components/dte-print/dte-print.compon
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
+import { VentaFiscalComponent } from './venta-fiscal.component';
 import { VentaInventarioComponent } from './venta-inventario.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
@@ -39,7 +40,7 @@ import { establishmentName, ruleField } from './registers';
   imports: [BodegaLabelComponent, TerceroLabelComponent, 
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
-    VentaPreviewDialogComponent, VentaInventarioComponent, RequiereDirective, RequiereDeshabilitarDirective,
+    VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, RequiereDirective, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -109,7 +110,7 @@ import { establishmentName, ruleField } from './registers';
             <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.PREVIEW" icon="pi pi-eye" severity="secondary" [outlined]="true"
               [disabled]="acting() !== null" (onClick)="previewing.set(true)" />
           }
-          @if (s.estado === 'DESPACHADA') {
+          @if (s.estado === 'DESPACHADA' && s.estadoDte !== 'RECHAZADO') {
             <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
               [disabled]="acting() !== null" (onClick)="ask('facturar')" />
           }
@@ -230,6 +231,9 @@ import { establishmentName, ruleField } from './registers';
           } @else {
             <p class="muted">{{ ui.FISCAL_EMPTY }}</p>
           }
+          @if (s.estadoDte && canSeeFiscal()) {
+            <app-venta-fiscal [sale]="s" (changed)="reissued($event)" (stale)="refresh()" />
+          }
         </section>
       </div>
       @if (previewing()) {
@@ -299,6 +303,7 @@ export class VentaDetailPageComponent {
     const state = this.sale()?.estado;
     return state !== 'FACTURADA' && state !== 'ANULADA';
   });
+  readonly canSeeFiscal = computed(() => this.session.can('ventas.fiscal.consultar'));
   readonly pdfLoading = signal(false);
   readonly pdfNotice = signal<string | null>(null);
 
@@ -407,6 +412,13 @@ export class VentaDetailPageComponent {
       line.contenedorCodigo ? this.lotUi.CONTAINER(line.contenedorCodigo) : null,
     ].filter(Boolean);
     return parts.length ? parts.join(' · ') : null;
+  }
+
+  reissued(sale: Venta): void {
+    this.keys = new Map();
+    this.actionError.set(null);
+    this.justInvoiced.set(sale.estado === 'FACTURADA');
+    this.sale.set(sale);
   }
 
   invoiceFromPreview(): void {
@@ -537,7 +549,7 @@ export class VentaDetailPageComponent {
   }
 
   // Reload silently so a 409 or a rejected invoice shows the current state without the page spinner.
-  private refresh(action?: AccionVenta, cause?: UiError): void {
+  refresh(action?: AccionVenta, cause?: UiError): void {
     const explain = () => {
       if (action === 'despachar' && cause) { this.actionError.set(this.actionMessage(action, cause)); }
     };

@@ -309,3 +309,45 @@ export interface ExistenciaProducto {
   unidadNombre: string | null;
   kit: boolean;
 }
+
+export type EstadoIncidencia = 'ABIERTA' | 'EN_CORRECCION' | 'RESUELTA';
+export type CausaRechazo = 'RECEPTOR' | 'CALCULO' | 'FECHA' | 'NUMERACION' | 'EMISOR' | 'OTRO';
+
+export interface IncidenciaFiscal {
+  estado: EstadoIncidencia;
+  causa: CausaRechazo;
+  motivo: string | null;
+  abiertaEn: string;
+  venceEn: string;
+  fueraDePlazo: boolean;
+  resueltaEn: string | null;
+}
+
+export interface DocumentoFiscalVenta {
+  intento: number;
+  tipoDocumento: TipoDocumentoVenta;
+  codigoGeneracion: string;
+  numeroControl: string | null;
+  estado: string;
+  observaciones: string | null;
+  registradoEn: string;
+}
+
+export interface FiscalVenta {
+  situacion: 'SIN_DOCUMENTO' | 'PENDIENTE' | 'EMITIDO' | 'RECHAZADO' | 'INVALIDADO';
+  incidencia: IncidenciaFiscal | null;
+  documentos: DocumentoFiscalVenta[];
+}
+
+export interface IncidenciaResumen {
+  ventaId: number;
+  ventaNumero: string;
+  clienteId: number;
+  tipoDocumento: TipoDocumentoVenta;
+  total: number;
+  estado: EstadoIncidencia;
+  causa: CausaRechazo;
+  motivo: string | null;
+  venceEn: string;
+  fueraDePlazo: boolean;
+}

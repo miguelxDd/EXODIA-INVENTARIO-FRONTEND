@@ -483,6 +483,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['venta', 'cliente', 'factura', 'despacho', 'crédito fiscal', 'vender'],
       },
       {
+        id: 'sales-rejected',
+        label: 'Documentos rechazados',
+        description: 'Ventas despachadas cuyo documento fiscal Hacienda no aceptó.',
+        path: '/ventas/rechazados',
+        icon: 'pi pi-exclamation-circle',
+        featureKey: 'sales.rejected',
+        module: 'ventas',
+        requires: 'ventas.fiscal.consultar',
+        keywords: ['rechazo', 'rechazado', 'dte', 'hacienda', 'reemitir', 'incidencia'],
+      },
+      {
         id: 'sales-prices',
         label: 'Lista de precios',
         description: 'Precios sugeridos por producto para las ventas.',
