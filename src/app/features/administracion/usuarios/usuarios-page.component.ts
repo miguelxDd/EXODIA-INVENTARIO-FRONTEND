@@ -122,9 +122,8 @@ export class UsuariosPageComponent implements OnInit {
   readonly rolesFailed = signal(false);
   readonly canPickRoles = computed(() => this.session.can('accesos.rol.consultar')
     && this.session.can('accesos.usuario.asignar_permisos'));
-  // Transition roles only remain on the accounts that already hold them.
   readonly roleChoices = computed(() => this.companyRoles()
-    .filter(r => r.asignable && r.tipo !== 'HEREDADO')
+    .filter(r => r.asignable)
     .map(r => ({ value: r.id, label: `${r.nombre} · ${ROLES_UI.TYPES[r.tipo]}` }))
     .sort((a, b) => a.label.localeCompare(b.label, 'es')));
 

@@ -106,7 +106,7 @@
     </section>
 
     <section class="surface-panel" aria-labelledby="user-actions">
-      <h2 id="user-actions">{{ effectiveTitle }}</h2>
+      <h2 id="user-actions">{{ ui.CAN_DO }}</h2>
       @if (simulation(); as result) {
         <app-effective-actions [actions]="result.acciones" [roleNames]="roleNames()" />
       } @else if (actionsError()) {
@@ -120,6 +120,11 @@
         <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner strokeWidth="3" /></div>
       }
     </section>
+
+    @if (actions(); as list) {
+      <app-user-extras class="surface-panel" [userId]="person.usuarioId" [self]="self()" [actions]="list" [catalog]="catalog()"
+        (changed)="onExtrasChanged($event)" />
+    }
 
     <app-user-security-dialog [user]="securityOpen() ? person : null" (closed)="securityOpen.set(false)" />
     <app-scope-dialog [user]="scopeOpen() ? person : null" [structure]="structure()" [failed]="structureFailed()"

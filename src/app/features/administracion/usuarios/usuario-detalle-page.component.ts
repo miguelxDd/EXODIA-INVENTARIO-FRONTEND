@@ -23,6 +23,7 @@ import { indexActions } from '../roles/matrix-utils';
 import { roleErrorMessage } from '../roles/role-errors';
 import { SimulationSummaryComponent } from '../roles/simulation-summary.component';
 import { isAdministrator } from './access-summary';
+import { UserExtrasComponent } from './user-extras.component';
 import { UserSecurityDialogComponent } from './user-security-dialog.component';
 
 const UI = ROLES_UI.USER;
@@ -34,7 +35,7 @@ const UI = ROLES_UI.USER;
   imports: [
     DatePipe, ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, MultiSelectModule, ProgressSpinnerModule,
     TagModule, ToastModule, RequiereDeshabilitarDirective, ScopeDialogComponent, UserSecurityDialogComponent,
-    EffectiveActionsComponent, SimulationSummaryComponent,
+    EffectiveActionsComponent, SimulationSummaryComponent, UserExtrasComponent,
   ],
   templateUrl: './usuario-detalle-page.component.html',
   styleUrl: './usuario-detalle-page.component.scss',
@@ -53,14 +54,13 @@ export class UsuarioDetallePageComponent {
   readonly common = ROLES_UI;
   readonly userUi = ADMINISTRACION_UI.USERS;
   readonly securityAction = USER_SECURITY_UI.ACTION;
-  readonly effectiveTitle = ROLES_UI.EFFECTIVE.TITLE;
 
   readonly user = signal<UsuarioResponse | null>(null);
   readonly loading = signal(true);
   readonly loadError = signal('');
   private readonly roles = signal<Rol[]>([]);
   readonly rolesError = signal(false);
-  private readonly catalog = signal<ServicioAcciones[]>([]);
+  readonly catalog = signal<ServicioAcciones[]>([]);
   readonly actions = signal<AccionEfectiva[] | null>(null);
   readonly actionsError = signal('');
   readonly structure = signal<ScopeStructure | null>(null);
@@ -185,6 +185,11 @@ export class UsuarioDetallePageComponent {
       next: structure => this.structure.set(structure),
       error: () => this.structureFailed.set(true),
     });
+  }
+
+  onExtrasChanged(actions: AccionEfectiva[]): void {
+    this.actions.set(actions);
+    this.preview.next();
   }
 
   discard(): void {

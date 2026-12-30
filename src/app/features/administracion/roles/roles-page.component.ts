@@ -20,7 +20,7 @@ import { plain } from './matrix-utils';
 import { roleErrorMessage } from './role-errors';
 
 const UI = ROLES_UI;
-const GROUPS: readonly TipoRol[] = ['PROPIO', 'PLANTILLA', 'HEREDADO'];
+const GROUPS: readonly TipoRol[] = ['EMPRESA', 'SISTEMA'];
 
 interface RoleRow extends Rol {
   typeLabel: string;
@@ -65,7 +65,7 @@ export class RolesPageComponent {
         ...r,
         typeLabel: UI.TYPES[r.tipo],
         stateLabel: r.activo ? UI.ACTIVE : UI.INACTIVE,
-        canChange: manage && r.tipo === 'PROPIO',
+        canChange: manage && r.tipo === 'EMPRESA',
       } as RoleRow));
     return GROUPS.map(type => ({
       type,

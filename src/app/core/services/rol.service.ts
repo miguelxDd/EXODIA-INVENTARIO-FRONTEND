@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import type {
-  AccionEfectiva, ActualizarRolRequest, CambiosFiltros, CambiosPagina, CrearRolRequest, Rol, RolDetalle,
+  AccionEfectiva, ActualizarRolRequest, ApiResponse, CambiosFiltros, CambiosPagina, CrearRolRequest, PermisoAdicionalRequest, Rol, RolDetalle,
   ServicioAcciones, SimulacionRol, SimulacionUsuario, UsuarioDeRol, UsuarioResponse,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -54,6 +54,16 @@ export class RolService extends BaseApiService {
 
   userActions(userId: number): Observable<AccionEfectiva[]> {
     return this.get<AccionEfectiva[]>(`${ACCESS_PATH}/usuarios/${userId}/acciones`);
+  }
+
+  grantExtra(userId: number, request: PermisoAdicionalRequest): Observable<AccionEfectiva[]> {
+    return this.post<AccionEfectiva[]>(`${ACCESS_PATH}/usuarios/${userId}/permisos-adicionales`, request);
+  }
+
+  removeExtra(userId: number, action: string): Observable<AccionEfectiva[]> {
+    return this.http
+      .delete<ApiResponse<AccionEfectiva[]>>(this.url(`${ACCESS_PATH}/usuarios/${userId}/permisos-adicionales/${encodeURIComponent(action)}`))
+      .pipe(map(response => response.datos));
   }
 
   changes(filters: CambiosFiltros): Observable<CambiosPagina> {

@@ -1,7 +1,6 @@
 import type { AccionCatalogo, RolDetalle, ServicioAcciones, UsuarioResponse } from '@core/models';
 
-// The inherited one is what the previous administrators hold.
-const ADMINISTRATOR_ROLES: readonly string[] = ['administrador', 'heredado_administracion'];
+const ADMINISTRATOR_ROLES: readonly string[] = ['administrador', 'administracion'];
 
 export const isAdministrator = (user: Pick<UsuarioResponse, 'roles'>): boolean =>
   !!user.roles?.some(role => ADMINISTRATOR_ROLES.includes(role.codigo));

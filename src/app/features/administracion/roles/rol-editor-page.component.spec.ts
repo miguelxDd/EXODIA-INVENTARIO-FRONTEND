@@ -10,7 +10,7 @@ import { CATALOG } from './matrix-utils.spec';
 import { RolEditorPageComponent } from './rol-editor-page.component';
 
 const ROLE: RolDetalle = {
-  id: 30, codigo: 'caja', nombre: 'Caja', descripcion: null, tipo: 'PROPIO', copiadoDe: null, acciones: 2, usuarios: 1,
+  id: 30, codigo: 'caja', nombre: 'Caja', descripcion: null, tipo: 'EMPRESA', copiadoDe: null, acciones: 2, usuarios: 1,
   version: 4, activo: true, asignable: true, modificadoEn: null,
   permisos: ['ventas.venta.consultar', 'ventas.venta.crear'],
 };
@@ -56,7 +56,7 @@ describe('RolEditorPageComponent', () => {
   });
 
   it('should lock a template', () => {
-    expect(create(ALL, { ...ROLE, tipo: 'PLANTILLA' }).lock()).toContain('plantilla');
+    expect(create(ALL, { ...ROLE, tipo: 'SISTEMA' }).lock()).toContain('rol del sistema');
   });
 
   it('should simulate before saving changed actions and send the version', () => {

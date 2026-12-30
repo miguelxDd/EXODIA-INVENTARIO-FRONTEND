@@ -72,7 +72,7 @@ describe('UsuariosPageComponent invitations', () => {
 
   it('should offer the company roles and the templates, never the transition ones', () => {
     roles = [
-      role(4, 'PROPIO', 'Caja'), role(2, 'PLANTILLA', 'Vendedor'), role(19, 'HEREDADO', 'heredado_ventas'),
+      role(4, 'EMPRESA', 'Caja'), role(2, 'SISTEMA', 'Vendedor'),
     ];
     const component = create();
     expect(component.roleChoices().map(o => o.value)).toEqual([4, 2]);
@@ -82,7 +82,7 @@ describe('UsuariosPageComponent invitations', () => {
   });
 
   it('should ask only for roles when creating a user', async () => {
-    roles = [role(2, 'PLANTILLA', 'Vendedor')];
+    roles = [role(2, 'SISTEMA', 'Vendedor')];
     const component = create();
     component.openCreate();
     await component.render();
@@ -115,7 +115,7 @@ describe('UsuariosPageComponent invitations', () => {
 
   it('should not offer roles without the permission to assign them', () => {
     permitted = false;
-    roles = [role(4, 'PROPIO', 'Caja')];
+    roles = [role(4, 'EMPRESA', 'Caja')];
     const component = create();
     expect(component.canPickRoles()).toBeFalse();
     expect(component.roleChoices()).toEqual([]);

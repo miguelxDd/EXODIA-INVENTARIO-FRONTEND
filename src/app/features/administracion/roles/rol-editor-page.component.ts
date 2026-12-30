@@ -94,7 +94,7 @@ export class RolEditorPageComponent {
   readonly lock = computed(() => {
     const role = this.role();
     if (!role) return '';
-    if (role.tipo !== 'PROPIO') return UI.READ_ONLY_TYPE[role.tipo];
+    if (role.tipo !== 'EMPRESA') return UI.READ_ONLY_TYPE[role.tipo];
     if (!this.session.can('accesos.rol.gestionar')) return UI.READ_ONLY_PERMISSION;
     const held = this.held();
     const foreign = role.permisos.filter(code => !held.has(code));

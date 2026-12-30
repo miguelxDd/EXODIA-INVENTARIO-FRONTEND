@@ -21,7 +21,7 @@ describe('UsuarioDetallePageComponent', () => {
     service.list.and.returnValue(of([]));
     service.userActions.and.returnValue(of([]));
     service.simulateUser.and.returnValue(of(PREVIEW));
-    service.assign.and.returnValue(of({ ...USER, roles: [{ id: 2, codigo: 'vendedor', nombre: 'Vendedor', tipo: 'PLANTILLA' }] }));
+    service.assign.and.returnValue(of({ ...USER, roles: [{ id: 2, codigo: 'vendedor', nombre: 'Vendedor', tipo: 'SISTEMA' }] }));
     const users = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['one']);
     users.one.and.returnValue(of(USER));
     const branches = jasmine.createSpyObj<EstructuraEmpresaService>('EstructuraEmpresaService', ['list']);
