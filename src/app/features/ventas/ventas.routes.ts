@@ -32,6 +32,37 @@ export default [
     ],
   },
   {
+    path: 'cotizaciones',
+    canMatch: [permissionGuard('ventas.cotizacion.consultar')],
+    title: 'Cotizaciones | Exodia',
+    data: { navId: 'sales-quotes' },
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./cotizaciones/cotizaciones-list-page.component').then(m => m.CotizacionesListPageComponent),
+      },
+      {
+        path: 'nueva',
+        canMatch: [permissionGuard('ventas.cotizacion.gestionar')],
+        title: 'Nueva cotización | Exodia',
+        data: { documento: 'cotizacion' },
+        loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
+      },
+      {
+        path: ':id/editar',
+        canMatch: [permissionGuard('ventas.cotizacion.gestionar')],
+        title: 'Editar cotización | Exodia',
+        data: { documento: 'cotizacion' },
+        loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
+      },
+      {
+        path: ':id',
+        title: 'Cotización | Exodia',
+        loadComponent: () => import('./cotizaciones/cotizacion-detail-page.component').then(m => m.CotizacionDetailPageComponent),
+      },
+    ],
+  },
+  {
     path: 'rechazados',
     canMatch: [permissionGuard('ventas.fiscal.consultar')],
     title: 'Documentos por resolver | Exodia',

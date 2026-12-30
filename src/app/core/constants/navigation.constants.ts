@@ -483,6 +483,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['venta', 'cliente', 'factura', 'despacho', 'crédito fiscal', 'vender'],
       },
       {
+        id: 'sales-quotes',
+        label: 'Cotizaciones',
+        description: 'Ofertas al cliente con vigencia, para imprimir, aceptar y convertir en venta.',
+        path: '/ventas/cotizaciones',
+        icon: 'pi pi-file-edit',
+        featureKey: 'sales.quotes',
+        module: 'ventas',
+        requires: 'ventas.cotizacion.consultar',
+        keywords: ['cotización', 'cotizar', 'proforma', 'oferta', 'presupuesto'],
+      },
+      {
         id: 'sales-rejected',
         label: 'Documentos por resolver',
         description: 'Ventas cuyo documento fiscal fue rechazado, no tiene respuesta o se invalidó.',

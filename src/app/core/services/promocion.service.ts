@@ -46,8 +46,10 @@ export class PromocionService extends BaseApiService {
   }
 
   guardarConfiguracion(
-    descuentoMaximo: number | null, diasReserva: number, numeracion: NumeracionVentas,
+    descuentoMaximo: number | null, diasReserva: number, numeracion: NumeracionVentas, diasVigenciaCotizacion?: number | null,
   ): Observable<ConfiguracionVentas> {
-    return this.put<ConfiguracionVentas>(`${API.VENTAS}/configuracion`, { descuentoMaximo, diasReserva, numeracion });
+    return this.put<ConfiguracionVentas>(`${API.VENTAS}/configuracion`, {
+      descuentoMaximo, diasReserva, numeracion, ...(diasVigenciaCotizacion ? { diasVigenciaCotizacion } : {}),
+    });
   }
 }

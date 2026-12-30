@@ -57,6 +57,7 @@ export interface ConfiguracionVentas {
   descuentoMaximo: number | null;
   puedeAutorizar: boolean;
   diasReserva: number;
+  diasVigenciaCotizacion?: number;
 }
 
 export interface PromocionesFiltros {

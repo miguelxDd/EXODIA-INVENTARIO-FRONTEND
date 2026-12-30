@@ -3,7 +3,7 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -13,7 +13,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { PROMOCIONES_UI } from '@core/constants';
-import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
+import { COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
 import { LineaVenta, Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { lineIssues } from './line-checks';
@@ -38,7 +38,7 @@ import { establishmentName, ruleField } from './registers';
   selector: 'app-venta-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [BodegaLabelComponent, TerceroLabelComponent, 
+  imports: [BodegaLabelComponent, TerceroLabelComponent, RouterLink,
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
     VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, VentaDevolucionComponent, RequiereDirective, RequiereDeshabilitarDirective,
@@ -127,6 +127,9 @@ import { establishmentName, ruleField } from './registers';
           <div><dt>{{ place.REGISTER }}</dt><dd>{{ registerName() }}</dd></div>
           <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ documentLabel() }}</dd></div>
           <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
+          @if (s.cotizacionId) {
+            <div><dt>{{ quoteLabel }}</dt><dd><a [routerLink]="['/ventas/cotizaciones', s.cotizacionId]">{{ s.cotizacionNumero }}</a></dd></div>
+          }
           @if (s.despachadaEn) { <div><dt>{{ ui.DISPATCHED_AT }}</dt><dd>{{ s.despachadaEn | isoDate }}</dd></div> }
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ s.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
@@ -277,6 +280,7 @@ import { establishmentName, ruleField } from './registers';
   `,
 })
 export class VentaDetailPageComponent {
+  readonly quoteLabel = COTIZACIONES_VENTA_UI.FROM_QUOTE;
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
   private readonly productCache = inject(ProductoCacheService);

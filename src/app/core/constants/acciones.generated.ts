@@ -163,6 +163,8 @@ export const ACCIONES = {
   'reportes.trabajo.crear': { nombre: 'Pedir reportes' },
   'ventas.configuracion.consultar': { nombre: 'Consultar la configuración de ventas' },
   'ventas.configuracion.gestionar': { nombre: 'Configurar ventas' },
+  'ventas.cotizacion.consultar': { nombre: 'Consultar cotizaciones' },
+  'ventas.cotizacion.gestionar': { nombre: 'Crear, enviar y resolver cotizaciones' },
   'ventas.descuento.autorizar': { nombre: 'Autorizar descuentos sobre el límite' },
   'ventas.devolucion.aprobar': { nombre: 'Aprobar devoluciones' },
   'ventas.devolucion.consultar': { nombre: 'Consultar devoluciones' },

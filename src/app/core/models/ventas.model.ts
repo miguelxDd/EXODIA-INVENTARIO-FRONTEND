@@ -64,6 +64,8 @@ export interface LineaVenta {
 }
 
 export interface Venta extends VentaResumen {
+  cotizacionId?: number | null;
+  cotizacionNumero?: string | null;
   canal?: string | null;
   observaciones: string | null;
   despachoId: number | null;
@@ -511,4 +513,78 @@ export interface IncidenciaResumen {
   motivo: string | null;
   venceEn: string;
   fueraDePlazo: boolean;
+}
+
+export type EstadoCotizacionVenta = 'BORRADOR' | 'ENVIADA' | 'ACEPTADA' | 'RECHAZADA' | 'VENCIDA' | 'ANULADA';
+
+export type CondicionVenta = 'CONTADO' | 'CREDITO';
+
+export interface CotizacionVentaRequest extends VentaRequest {
+  vigenteHasta?: string;
+  condicion?: CondicionVenta;
+}
+
+export interface CotizacionVentaResumen {
+  id: number;
+  numero: string;
+  revision: number;
+  estado: EstadoCotizacionVenta;
+  clienteId: number;
+  tipoDocumento: TipoDocumentoVenta;
+  fecha: string;
+  vigenteHasta: string;
+  total: number;
+  ventaId: number | null;
+  ventaNumero: string | null;
+  sucursal: ReferenciaEstablecimiento | null;
+  puntoVenta: ReferenciaEstablecimiento | null;
+  version: number;
+}
+
+export interface LineaCotizacionVenta {
+  id: number;
+  productoId: number;
+  unidadId: number | null;
+  presentacionId: number | null;
+  unidadNombre: string | null;
+  factor: number;
+  cantidadBase: number;
+  unidadBaseId: number;
+  descripcion: string | null;
+  cantidad: number;
+  cantidadAceptada: number | null;
+  precioUnitario: number;
+  precioLista: number | null;
+  listaPrecioNombre: string | null;
+  tipoDescuento: TipoDescuento;
+  descuentoPorcentaje: number | null;
+  descuento: number;
+  descuentoPromocion: number;
+  promociones: string[];
+  importe: number;
+  disponible: number | null;
+}
+
+export interface CotizacionVenta extends CotizacionVentaResumen {
+  bodegaId: number;
+  condicion: CondicionVenta;
+  canal: string | null;
+  cupon: string | null;
+  observaciones: string | null;
+  vendedorId: number;
+  vendedorNombre: string | null;
+  subtotal: number;
+  iva: number;
+  descuentoTotal: number;
+  motivo: string | null;
+  lineas: LineaCotizacionVenta[];
+  revisiones: { revision: number; total: number; creadoEn: string }[];
+}
+
+export interface CotizacionesVentaFiltros {
+  estado?: EstadoCotizacionVenta | null;
+  clienteId?: number | null;
+  q?: string | null;
+  pagina?: number;
+  tamano?: number;
 }

@@ -14,7 +14,7 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { debounceTime } from 'rxjs';
-import {
+import { COTIZACIONES_VENTA_UI,
   PROMOCIONES_UI, PROMOCION_SITUACION_LABELS, PROMOCION_SITUACION_SEVERITY, PROMOCION_TIPO_LABELS, VENTAS_UI,
 } from '@core/constants';
 import { NumeracionVentas, Promocion, TipoPromocion } from '@core/models';
@@ -116,6 +116,12 @@ const PAGE_SIZE = 20;
                 @if (days.invalid && days.touched) { <small class="field-error" role="alert">{{ limitUi.DAYS_REQUIRED }}</small> }
               </div>
               <div class="form-field">
+                <label for="pr-quote-days">{{ quoteUi.VALIDITY_DAYS }}</label>
+                <p-inputNumber inputId="pr-quote-days" ariaDescribedBy="pr-quote-days-hint" [formControl]="quoteDays" [min]="1" [max]="365"
+                  [maxFractionDigits]="0" [useGrouping]="false" />
+                <small class="muted" id="pr-quote-days-hint">{{ quoteUi.VALIDITY_HINT }}</small>
+              </div>
+              <div class="form-field">
                 <span class="field-label" id="pr-numbering">{{ limitUi.NUMBERING_LABEL }}</span>
                 <p-selectButton [options]="numberingOptions" [formControl]="numbering" optionLabel="label" optionValue="value"
                   [allowEmpty]="false" ariaLabelledBy="pr-numbering" />
@@ -166,6 +172,8 @@ export class PromocionesListPageComponent {
   readonly type = new FormControl<TipoPromocion | null>(null);
   readonly limit = new FormControl<number | null>(null);
   readonly days = new FormControl<number | null>(null, Validators.required);
+  readonly quoteDays = new FormControl<number | null>(null);
+  readonly quoteUi = COTIZACIONES_VENTA_UI;
   readonly numbering = new FormControl<NumeracionVentas>('EMPRESA', { nonNullable: true });
   readonly numberingOptions = [...PROMOCIONES_UI.LIMIT.NUMBERING];
   readonly configState = signal<'loading' | 'failed' | 'ready'>('loading');
@@ -183,6 +191,7 @@ export class PromocionesListPageComponent {
       next: config => {
         this.limit.setValue(config.descuentoMaximo);
         this.days.setValue(config.diasReserva);
+        this.quoteDays.setValue(config.diasVigenciaCotizacion ?? null);
         this.numbering.setValue(config.numeracion ?? 'EMPRESA');
         this.configState.set('ready');
       },
@@ -234,7 +243,7 @@ export class PromocionesListPageComponent {
     const days = this.days.value;
     if (days === null) return;
     this.savingConfig.set(true);
-    this.promociones.guardarConfiguracion(this.limit.value, days, this.numbering.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.promociones.guardarConfiguracion(this.limit.value, days, this.numbering.value, this.quoteDays.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.savingConfig.set(false); this.toast.add({ severity: 'success', summary: this.limitUi.SAVED }); },
       error: (err: UiError) => {
         this.savingConfig.set(false);

@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { isObservable, of, throwError } from 'rxjs';
 import { PreparacionLinea, ProductStock, ProductoResponse, Sucursal, UnidadSeleccion } from '@core/models';
 import {
-  ProductStockService, ProductoService, PromocionService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
+  CotizacionVentaService, ProductStockService, ProductoService, PromocionService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
 } from '@core/services';
 import { branch } from './registers.spec';
 import { VentaFormPageComponent } from './venta-form-page.component';
@@ -29,7 +29,7 @@ describe('VentaFormPageComponent', () => {
     listar = jasmine.createSpy('listar').and.returnValue(of([]));
   });
 
-  function create(response: PreparacionLinea = data) {
+  function create(response: PreparacionLinea = data, documento?: 'cotizacion') {
     ventas = jasmine.createSpyObj<VentaService>('VentaService', ['preparacion', 'crear', 'ejecutar', 'calcular']);
     ventas.preparacion.and.returnValue(of(response));
     ventas.calcular.and.returnValue(of());
@@ -43,7 +43,8 @@ describe('VentaFormPageComponent', () => {
         { provide: ScopeOptionsService, useValue: { branches: () => of(branches), warehouses: listar } },
         { provide: SessionService, useValue: { branchId: () => activeBranch, scope: () => null, can: () => true } },
         { provide: ProductoService, useValue: { obtenerPorId: () => of(), listar: () => of() } },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}), data: { documento } } } },
+        { provide: CotizacionVentaService, useValue: {} },
       ],
     });
     TestBed.overrideComponent(VentaFormPageComponent, { set: { template: '', imports: [] } });
@@ -69,6 +70,15 @@ describe('VentaFormPageComponent', () => {
     stock.set(2, { available: false, text: '' });
     expect(scan(component)).toContain('no tiene existencias');
     expect(component.lines.length).toBe(0);
+  });
+
+  it('quotes a product without stock: it informs and does not block', () => {
+    const component = create({ ...data, existencias: 0 }, 'cotizacion');
+    component.form.controls.bodegaId.setValue(3);
+    add(component, 5);
+    expect(component.outOfStock()).toBeFalse();
+    expect(component.lotPickers()[0]).toBeNull();
+    expect(component.calculationRequest()?.ventaId ?? null).toBeNull();
   });
 
   it('adds a scanned product when it has stock or Inventory cannot say', () => {
