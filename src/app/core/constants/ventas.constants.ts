@@ -357,7 +357,7 @@ export const VENTAS_FISCAL_UI = {
     EMISOR: 'Revisa los datos y el certificado de la empresa en Facturación y vuelve a emitir.',
     OTRO: 'Revisa la respuesta de Hacienda, corrige el dato y vuelve a emitir.',
     SIN_RESPUESTA: 'No hagas nada más: el sistema sigue reintentando el envío y cierra el caso cuando Hacienda conteste.',
-    INVALIDADO: 'La venta quedó sin documento vigente y todavía no se puede reemplazar desde aquí. Avisa a contabilidad.',
+    INVALIDADO: 'El documento quedó sin efecto. Reemite por lo que el cliente conserva o, si devuelve la mercadería, pide la devolución y cierra la venta.',
     CORRECCION: 'Pulsa «Continuar la corrección»: se retoma donde quedó y no se duplica ningún documento.',
   },
   OVERDUE: 'Fuera de plazo',
@@ -366,6 +366,8 @@ export const VENTAS_FISCAL_UI = {
   FIRST_ATTEMPT: 'Original',
   CORRECTION: (n: number): string => `Corrección ${n}`,
   REISSUE: 'Corregir y reemitir',
+  REISSUE_INVALIDATED: 'Reemitir lo que el cliente conserva',
+  REISSUE_INVALIDATED_CONFIRM: 'Se emitirá otro documento, con código y número nuevos, por lo que el cliente conserva. El inventario no cambia.',
   REISSUE_CONFIRM: 'Se volverá a emitir el documento con los datos actuales del cliente. El inventario no cambia: la mercadería ya salió.',
   EDIT_CUSTOMER: 'Ir a clientes',
   DONE: 'Hacienda aceptó el documento.',
@@ -422,7 +424,6 @@ export const VENTAS_DEVOLUCION_UI = {
   REASON: 'Motivo',
   SEND: 'Pedir',
   CANCEL: 'Cancelar',
-  ONLY_TOTAL: 'Con el documento invalidado solo se admite la devolución completa.',
   STATES: {
     SOLICITADA: 'Por aprobar', APROBADA: 'Por recibir en bodega', RECIBIDA: 'Recibida', RECHAZADA: 'Rechazada', ANULADA: 'Anulada',
   },
@@ -436,7 +437,7 @@ export const VENTAS_DEVOLUCION_UI = {
   VOID_CONFIRM: (number: string): string => `¿Anular la devolución ${number}?`,
   RECEIVE_HINT: (sale: string): string => `Bodega la recibe en Inventario, Recepciones: tipo Devolución, venta ${sale}. Lo dañado se registra como merma y lo dudoso en una ubicación de cuarentena.`,
   GO_RECEPTIONS: 'Ir a recepciones',
-  PARTIAL_NEXT: 'Factura lo que el cliente conserva con «Facturar» o «Corregir y reemitir».',
+  PARTIAL_NEXT: 'Factura lo que el cliente conserva con «Facturar» o «Reemitir», según el estado del documento.',
   CLOSE: 'Cerrar sin documento',
   CLOSE_HINT: 'El cliente devolvió todo. La venta queda cerrada como devuelta, sin documento tributario, y no se puede reabrir.',
   CLOSE_REASON: 'Motivo del cierre',
@@ -448,3 +449,16 @@ export const VENTAS_DEVOLUCION_UI = {
   LOAD_ERROR: 'No se pudieron cargar las devoluciones.',
   ERROR: 'No se pudo completar la acción.',
 } as const;
+
+export const VENTAS_INVALIDACION_UI = {
+  OPEN: 'Invalidar documento',
+  TITLE: (number: string): string => `Invalidar el documento de ${number}`,
+  WARNING: 'Hacienda dejará sin efecto el documento y no se puede deshacer. El inventario no cambia: después tendrás que reemitir, o recibir la devolución y cerrar la venta.',
+  REASON: 'Motivo',
+  AUTHORIZER: 'Quién autoriza',
+  REQUESTER: 'Quién la pide',
+  SUBMIT: 'Invalidar',
+  DONE: 'Documento invalidado. La venta quedó por resolver.',
+  FAILED: 'No se pudo invalidar el documento.',
+} as const;
+

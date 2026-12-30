@@ -111,7 +111,7 @@ import { establishmentName, ruleField } from './registers';
             <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.PREVIEW" icon="pi pi-eye" severity="secondary" [outlined]="true"
               [disabled]="acting() !== null" (onClick)="previewing.set(true)" />
           }
-          @if (s.estado === 'DESPACHADA' && s.estadoDte !== 'RECHAZADO' && s.totalPorFacturar !== 0) {
+          @if (s.estado === 'DESPACHADA' && s.estadoDte !== 'RECHAZADO' && s.estadoDte !== 'INVALIDADO' && s.totalPorFacturar !== 0) {
             <p-button *appRequiere="'ventas.venta.facturar'" [label]="ui.INVOICE" icon="pi pi-receipt" [loading]="acting() === 'facturar'"
               [disabled]="acting() !== null" (onClick)="ask('facturar')" />
           }

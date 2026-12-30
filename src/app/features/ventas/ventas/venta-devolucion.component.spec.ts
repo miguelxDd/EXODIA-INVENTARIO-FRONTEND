@@ -39,10 +39,10 @@ describe('VentaDevolucionComponent', () => {
     expect(ventas.pedirDevolucion).toHaveBeenCalledWith(7, 'No la acepta', [{ lineaId: 1, cantidad: 1 }], jasmine.any(String));
   });
 
-  it('con el documento invalidado parte de la devolución completa', () => {
-    const component = render(sale({ estado: 'FACTURADA', estadoDte: 'INVALIDADO' }));
-    component.openRequest();
-    expect(component.draft()[0].cantidad).toBe(2);
+  it('con el documento invalidado admite devolver o facturar lo que se conserva', () => {
+    const component = render(sale({ estado: 'FACTURADA', estadoDte: 'INVALIDADO' }, 1));
+    expect(component.canRequest()).toBeTrue();
+    expect(component.partial()).toBeTrue();
   });
 
   it('no ofrece devolver con un documento vigente', () => {

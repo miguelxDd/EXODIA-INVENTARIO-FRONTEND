@@ -8,13 +8,14 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_CORRECCION_UI, VENTAS_FISCAL_UI, VENTAS_UI } from '@core/constants';
+import { DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_CORRECCION_UI, VENTAS_FISCAL_UI, VENTAS_INVALIDACION_UI, VENTAS_UI } from '@core/constants';
 import { FiscalVenta, Venta } from '@core/models';
 import { SessionService, VentaService } from '@core/services';
 import { forbiddenText } from '@core/utils/api-error';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { Subscription } from 'rxjs';
 import { VentaCorreccionDialogComponent } from './venta-correccion-dialog.component';
+import { VentaInvalidacionDialogComponent } from './venta-invalidacion-dialog.component';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
 
 /** Rechazo pendiente de una venta despachada, con sus envíos anteriores. */
@@ -23,7 +24,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
   imports: [ButtonModule, ConfirmDialogModule, MessageModule, TableModule, TagModule, RouterLink, CurrencyPipe, RequiereDirective,
-    RequiereDeshabilitarDirective, VentaCorreccionDialogComponent],
+    RequiereDeshabilitarDirective, VentaCorreccionDialogComponent, VentaInvalidacionDialogComponent],
   template: `
     <p-confirmDialog />
     @if (loadError()) {
@@ -49,6 +50,12 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
     }
     <app-venta-correccion-dialog [sale]="sale()" [(visible)]="correcting" (done)="corrected($event)" (stale)="stale.emit()" />
 
+    @if (canInvalidate()) {
+      <div><p-button *appRequiere="'ventas.fiscal.invalidar'" [label]="invalidationUi.OPEN" icon="pi pi-ban" severity="danger"
+        [outlined]="true" (onClick)="invalidating.set(true)" /></div>
+    }
+    <app-venta-invalidacion-dialog [sale]="sale()" [(visible)]="invalidating" (done)="invalidated($event)" (stale)="stale.emit()" />
+
     @if (pending(); as p) {
       <div class="incident" role="alert">
         <p-message severity="error" [text]="p.motivo || ui.REJECTED" />
@@ -61,7 +68,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
         <small class="muted">{{ p.advice }}</small>
         <div class="row">
           @if (canReissue()) {
-            <p-button appRequiereDeshabilitar="ventas.fiscal.reemitir" [label]="ui.REISSUE" icon="pi pi-send"
+            <p-button appRequiereDeshabilitar="ventas.fiscal.reemitir" [label]="reissueLabel()" icon="pi pi-send"
               [loading]="sending()" [disabled]="sending()" (onClick)="ask()" />
           }
           @if (p.causa === 'RECEPTOR' && canEditCustomer()) {
@@ -166,7 +173,17 @@ export class VentaFiscalComponent {
     state: VENTAS_CORRECCION_UI.STATES[correction.estado],
   })));
 
-  readonly canReissue = computed(() => this.sale().estado === 'DESPACHADA' && this.sale().estadoDte === 'RECHAZADO');
+  readonly invalidationUi = VENTAS_INVALIDACION_UI;
+  readonly invalidating = signal(false);
+  readonly canInvalidate = computed(() => this.sale().estado === 'FACTURADA' && this.sale().estadoDte === 'TRANSMITIDO'
+    && !this.openCorrection() && this.data() !== null);
+  private readonly invalid = computed(() => this.sale().estadoDte === 'INVALIDADO');
+  readonly reissueLabel = computed(() => this.invalid() ? VENTAS_FISCAL_UI.REISSUE_INVALIDATED : VENTAS_FISCAL_UI.REISSUE);
+  readonly canReissue = computed(() => {
+    const { estado, estadoDte, totalPorFacturar } = this.sale();
+    if (this.invalid()) return (estado === 'FACTURADA' || estado === 'DESPACHADA') && totalPorFacturar !== 0 && !this.openCorrection();
+    return estado === 'DESPACHADA' && estadoDte === 'RECHAZADO';
+  });
   readonly canEditCustomer = computed(() => this.session.can('catalogo.tercero.editar'));
   readonly pending = computed(() => {
     const incident = this.data()?.incidencia;
@@ -213,9 +230,9 @@ export class VentaFiscalComponent {
   ask(): void {
     this.confirm.confirm({
       header: this.sale().numero,
-      message: this.ui.REISSUE_CONFIRM,
+      message: this.invalid() ? this.ui.REISSUE_INVALIDATED_CONFIRM : this.ui.REISSUE_CONFIRM,
       icon: 'pi pi-question-circle',
-      acceptLabel: this.ui.REISSUE,
+      acceptLabel: this.reissueLabel(),
       rejectLabel: this.common.CANCEL,
       accept: () => this.reissue(),
     });
@@ -237,6 +254,12 @@ export class VentaFiscalComponent {
         this.stale.emit();
       },
     });
+  }
+
+  invalidated(sale: Venta): void {
+    this.error.set(null);
+    this.notice.set(this.invalidationUi.DONE);
+    this.changed.emit(sale);
   }
 
   corrected(sale: Venta): void {

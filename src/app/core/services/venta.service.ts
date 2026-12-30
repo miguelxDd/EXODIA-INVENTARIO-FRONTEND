@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   ExistenciaProducto, FiscalVenta, CalculoCorreccion, CorreccionFiscalRequest, LineaCorreccionRequest, TipoDocumentoVenta, IncidenciaResumen, CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
-  Venta, DevolucionVenta, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
+  Venta, DevolucionVenta, DevolucionPorRecibir, InvalidacionVentaRequest, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 import { DteService } from './dte.service';
@@ -67,6 +67,14 @@ export class VentaService extends BaseApiService {
 
   continuarCorreccion(id: number): Observable<Venta> {
     return this.postCommand<Venta>(`${API.VENTAS}/${id}/correccion-fiscal/continuar`, {}, crypto.randomUUID());
+  }
+
+  invalidarDocumento(id: number, body: InvalidacionVentaRequest): Observable<Venta> {
+    return this.postCommand<Venta>(`${API.VENTAS}/${id}/invalidar-documento`, body, crypto.randomUUID());
+  }
+
+  devolucionesPorRecibir(): Observable<DevolucionPorRecibir[]> {
+    return this.get<DevolucionPorRecibir[]>(`${API.VENTAS}/devoluciones-por-recibir`);
   }
 
   devoluciones(id: number): Observable<DevolucionVenta[]> {

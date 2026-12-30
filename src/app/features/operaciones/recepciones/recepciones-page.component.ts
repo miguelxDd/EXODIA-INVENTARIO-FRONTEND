@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { Subject, catchError, of, switchMap, tap, map } from 'rxjs';
@@ -13,12 +13,13 @@ import { CatalogoMhService, EtiquetaService, RecepcionService, SessionService, U
 import { DocumentRefComponent } from '@shared/components/document-ref/document-ref.component';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { RecepcionUbicarDialogComponent } from './recepcion-ubicar-dialog.component';
-import { RecepcionResponse, PaginaResponse, DocumentFilters } from '@core/models';
+import { RecepcionResponse, PaginaResponse, DocumentFilters, DevolucionPorRecibir } from '@core/models';
 import { focusedDocument } from '@core/utils/focused-document';
 import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { TooltipModule } from 'primeng/tooltip';
 import { AdjuntarDocumentoDialogComponent, MovimientoSinDocumento } from '@shared/components/documento-respaldo/adjuntar-documento-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { DevolucionesPorRecibirComponent } from './devoluciones-por-recibir.component';
 import { RecepcionFormDialogComponent } from './recepcion-form-dialog.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { DocumentFiltersComponent } from '../document-filters/document-filters.component';
@@ -40,15 +41,17 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-recepciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RequiereDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
+  imports: [DevolucionesPorRecibirComponent, RequiereDirective, DayTimePipe, LoadErrorComponent, UsuarioNombreComponent, DocumentFiltersComponent, TerceroLabelComponent, RecepcionUbicarDialogComponent, AdjuntarDocumentoDialogComponent, TooltipModule, BodegaLabelComponent, LocationLabelComponent, DocumentRefComponent, DatePipe, TableModule, ButtonModule, TagModule, MessageModule, ProductoLabelComponent, RecepcionFormDialogComponent],
   template: `
     <div class="page-header">
       <div>
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button *appRequiere="'inventario.recepcion.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
+      <p-button *appRequiere="'inventario.recepcion.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm(null)" />
     </div>
+
+    <app-devoluciones-por-recibir (receive)="openForm($event)" />
 
     @if (error()) {
       <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
@@ -185,7 +188,7 @@ const PAGE_SIZE = 20;
       </p-table>
     }
 
-      <app-recepcion-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
+      <app-recepcion-form-dialog [(visible)]="formVisible" [returnToReceive]="receiving()" (created)="onCreated($event)" />
       <app-recepcion-ubicar-dialog [(visible)]="putAwayVisible" [recepcion]="puttingAway()" (moved)="onMoved($event)" />
       <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
   `,
@@ -226,6 +229,8 @@ export class RecepcionesPageComponent implements OnInit {
   private readonly requests = new Subject<number>();
   readonly emptyValue = UI_MESSAGES.EMPTY_VALUE;
   readonly formVisible = signal(false);
+  readonly receiving = signal<DevolucionPorRecibir | null>(null);
+  private readonly pendingReturns = viewChild(DevolucionesPorRecibirComponent);
   readonly datos = signal<PaginaResponse<RecepcionResponse>>({
     contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0, primera: true, ultima: true
   });
@@ -307,7 +312,13 @@ export class RecepcionesPageComponent implements OnInit {
     this.requests.next(pagina);
   }
 
+  openForm(pending: DevolucionPorRecibir | null): void {
+    this.receiving.set(pending);
+    this.formVisible.set(true);
+  }
+
   onCreated(recepcion: RecepcionResponse): void {
+    this.pendingReturns()?.load();
     this.feedback.set(this.ui.CREATED_NUMBER(recepcion.numeroRecepcion));
     this.actionError.set(null);
     this.lastCreated.set(recepcion);

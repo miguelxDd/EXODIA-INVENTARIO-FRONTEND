@@ -37,6 +37,10 @@ export const INVENTARIO_UI = {
   RECEPCIONES: {
     TITLE: 'Recepciones',
     SUBTITLE: 'Recepción de inventario en bodegas',
+    PENDING_RETURNS: 'Devoluciones por recibir',
+    PENDING_RETURNS_ERROR: 'No se pudieron cargar las devoluciones por recibir.',
+    RECEIVE: 'Recibir',
+    RECEIVING_RETURN: (number: string, sale: string): string => `${number} de la venta ${sale}: recibe estas cantidades y elige la ubicación de cada línea. Lo dañado va como merma.`,
     COLUMNS: { NUMBER: 'Número', TYPE: 'Tipo', BODEGA: 'Bodega', STATE: 'Estado', LINES: 'Líneas', DATE: 'Fecha' },
     STATE_LABELS: { CONFIRMADO: 'Confirmada' } as Readonly<Record<string, string>>,
     NEW: 'Nueva recepción',

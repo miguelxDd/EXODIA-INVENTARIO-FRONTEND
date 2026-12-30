@@ -87,14 +87,13 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
     <p-dialog [header]="ui.DIALOG(sale().numero)" [(visible)]="requesting" [modal]="true" styleClass="dialog-md">
       <div class="stack">
         <p class="muted">{{ ui.DIALOG_HINT }}</p>
-        @if (sale().estado === 'FACTURADA') { <p-message severity="warn" [text]="ui.ONLY_TOTAL" /> }
         @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
         @for (line of draft(); track line.lineaId; let i = $index) {
           <div class="field">
             <label [for]="'dv-cantidad-' + i"><app-producto-label [id]="line.productoId" /></label>
             <span class="muted">{{ ui.HELD }}: {{ line.max | number:'1.0-4' }}</span>
             <p-inputNumber [inputId]="'dv-cantidad-' + i" [min]="0" [max]="line.max" [maxFractionDigits]="4" locale="en-US"
-              [ariaLabel]="ui.QUANTITY" [disabled]="sale().estado === 'FACTURADA'" [ngModel]="line.cantidad"
+              [ariaLabel]="ui.QUANTITY" [ngModel]="line.cantidad"
               (ngModelChange)="quantity(i, $event)" />
           </div>
         }
@@ -164,7 +163,7 @@ export class VentaDevolucionComponent {
 
   private readonly withoutDocument = computed(() => {
     const { estado, estadoDte } = this.sale();
-    return estado === 'DESPACHADA' && (!estadoDte || estadoDte === 'RECHAZADO')
+    return estado === 'DESPACHADA' && (!estadoDte || estadoDte === 'RECHAZADO' || estadoDte === 'INVALIDADO')
       || estado === 'FACTURADA' && estadoDte === 'INVALIDADO';
   });
   private readonly held = computed(() => this.sale().lineas
@@ -174,7 +173,7 @@ export class VentaDevolucionComponent {
     r.estado === 'SOLICITADA' || r.estado === 'APROBADA' || (r.estado === 'RECIBIDA' && !r.recepcionConfirmada)));
   readonly canRequest = computed(() => this.withoutDocument() && this.held().length > 0 && !this.ongoing());
   readonly canClose = computed(() => this.withoutDocument() && this.held().length === 0 && !this.ongoing());
-  readonly partial = computed(() => this.sale().estado === 'DESPACHADA' && !this.ongoing() && this.held().length > 0
+  readonly partial = computed(() => this.withoutDocument() && !this.ongoing() && this.held().length > 0
     && this.sale().lineas.some(line => (line.cantidadDevuelta ?? 0) > 0));
   readonly requestReady = computed(() => !this.sending() && this.reason().trim().length > 0 && this.draft().some(l => l.cantidad > 0));
   readonly rows = computed(() => {
@@ -205,9 +204,7 @@ export class VentaDevolucionComponent {
   }
 
   openRequest(): void {
-    // El documento invalidado solo admite la devolución completa; en el resto se parte de cero.
-    const full = this.sale().estado === 'FACTURADA';
-    this.draft.set(this.held().map(line => ({ ...line, cantidad: full ? line.max : 0 })));
+    this.draft.set(this.held().map(line => ({ ...line, cantidad: 0 })));
     this.reason.set('');
     this.dialogError.set(null);
     this.key = crypto.randomUUID();

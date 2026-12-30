@@ -16,7 +16,7 @@ import { EMPTY, Subject, Subscription, catchError, filter, forkJoin, map, switch
 import { CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
-  RecepcionResponse, ScanFeedback, UnidadResponse, PaisMh
+  DevolucionPorRecibir, RecepcionResponse, ScanFeedback, UnidadResponse, PaisMh
 } from '@core/models';
 import {
   OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService, ScopeOptionsService,
@@ -116,7 +116,9 @@ type LineGroup = ReturnType<typeof lineGroup>;
                     [filter]="true" [emptyMessage]="ui.ORDER_EMPTY" appendTo="body" />
                 </app-form-field>
               }
-              @if (isReturnType()) {
+              @if (isReturnType() && returnToReceive(); as pending) {
+                <p-message severity="info" [text]="ui.RECEIVING_RETURN(pending.numero, pending.ventaNumero)" />
+              } @else if (isReturnType()) {
                 <app-recepcion-return-sale (chosen)="onSaleChosen($event)" />
               } @else {
                 <app-form-field [label]="ui.SUPPLIER" for="rec-proveedor" [error]="errors.of('proveedorId')">
@@ -247,6 +249,7 @@ export class RecepcionFormDialogComponent {
 
   readonly visible = model(false);
   readonly orderId = input<number | null>(null);
+  readonly returnToReceive = input<DevolucionPorRecibir | null>(null);
   readonly created = output<RecepcionResponse>();
 
   readonly ui = UI;
@@ -524,6 +527,27 @@ export class RecepcionFormDialogComponent {
     if (!this.catalogoAvailable) return;
     if (fixedOrderId != null) this.loadOrder(fixedOrderId);
     this.loadOptions();
+    const pending = this.returnToReceive();
+    if (pending) this.applyReturn(pending);
+  }
+
+  // Lo que se espera ya está decidido en Ventas: productos y cantidades no se editan.
+  private applyReturn(pending: DevolucionPorRecibir): void {
+    this.form.controls.tipoRecepcion.setValue('DEVOLUCION');
+    this.form.controls.tipoRecepcion.disable({ emitEvent: false });
+    this.form.controls.ventaId.setValue(pending.ventaId);
+    this.form.controls.bodegaId.setValue(pending.bodegaId);
+    this.clearLines();
+    for (const line of pending.lineas) {
+      this.addLine();
+      const group = this.lines.at(this.lines.length - 1);
+      group.controls.unidadId.setValue(line.unidadId);
+      group.controls.unidadId.disable({ emitEvent: false });
+      group.controls.productoId.setValue(line.productoId);
+      group.controls.productoId.disable({ emitEvent: false });
+      group.controls.cantidad.setValue(line.cantidad);
+      group.controls.cantidad.addValidators(Validators.max(line.cantidad));
+    }
   }
 
   retryOptions(): void {

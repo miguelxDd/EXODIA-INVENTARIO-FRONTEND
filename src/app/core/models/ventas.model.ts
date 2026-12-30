@@ -90,6 +90,24 @@ export interface Venta extends VentaResumen {
   cerradaEn?: string | null;
 }
 
+export interface InvalidacionVentaRequest {
+  version: number;
+  motivo: string;
+  responsable: PersonaAnulacion;
+  solicitante: PersonaAnulacion;
+}
+
+export interface DevolucionPorRecibir {
+  devolucionId: number;
+  numero: string;
+  ventaId: number;
+  ventaNumero: string;
+  bodegaId: number;
+  motivo: string;
+  aprobadaEn: string;
+  lineas: { productoId: number; unidadId: number; cantidad: number }[];
+}
+
 export type EstadoDevolucionVenta = 'SOLICITADA' | 'APROBADA' | 'RECIBIDA' | 'RECHAZADA' | 'ANULADA';
 
 export interface DevolucionVenta {
