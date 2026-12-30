@@ -484,8 +484,8 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
       },
       {
         id: 'sales-rejected',
-        label: 'Documentos rechazados',
-        description: 'Ventas despachadas cuyo documento fiscal Hacienda no aceptó.',
+        label: 'Documentos por resolver',
+        description: 'Ventas cuyo documento fiscal fue rechazado, no tiene respuesta o se invalidó.',
         path: '/ventas/rechazados',
         icon: 'pi pi-exclamation-circle',
         featureKey: 'sales.rejected',

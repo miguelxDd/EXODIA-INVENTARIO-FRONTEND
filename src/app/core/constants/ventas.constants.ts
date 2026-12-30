@@ -327,14 +327,14 @@ export const VENTAS_UI = {
 } as const;
 
 export const VENTAS_FISCAL_UI = {
-  TITLE: 'Documentos rechazados',
-  SUBTITLE: 'La mercadería ya salió, pero Hacienda no aceptó el documento. Corrige el dato y vuelve a emitirlo.',
-  OPEN: 'Documentos rechazados',
+  TITLE: 'Documentos por resolver',
+  SUBTITLE: 'La mercadería ya salió, pero el documento fiscal fue rechazado, sigue sin respuesta o quedó sin efecto.',
+  OPEN: 'Documentos por resolver',
   SHOW_RESOLVED: 'Resueltas',
   SHOW_PENDING: 'Por resolver',
   FILTER_LABEL: 'Qué documentos ver',
-  EMPTY: 'No hay documentos rechazados por resolver.',
-  EMPTY_RESOLVED: 'Todavía no se ha resuelto ningún rechazo.',
+  EMPTY: 'No hay documentos por resolver.',
+  EMPTY_RESOLVED: 'Todavía no se ha resuelto ningún documento.',
   LOAD_ERROR: 'No se pudieron cargar los documentos rechazados.',
   DETAIL_ERROR: 'No se pudo cargar el historial fiscal de la venta.',
   VIEW_SALE: 'Ver la venta',
@@ -345,7 +345,7 @@ export const VENTAS_FISCAL_UI = {
   STATES: { ABIERTA: 'Por corregir', EN_CORRECCION: 'Esperando respuesta', RESUELTA: 'Resuelta' },
   CAUSES: {
     RECEPTOR: 'Datos del cliente', CALCULO: 'Cálculos', FECHA: 'Fecha', NUMERACION: 'Numeración',
-    EMISOR: 'Datos de la empresa', OTRO: 'Otra',
+    EMISOR: 'Datos de la empresa', OTRO: 'Otra', SIN_RESPUESTA: 'Sin respuesta', INVALIDADO: 'Invalidado',
   },
   ADVICE: {
     RECEPTOR: 'Corrige el documento, el NRC o la dirección del cliente en Catálogo y vuelve a emitir.',
@@ -354,6 +354,8 @@ export const VENTAS_FISCAL_UI = {
     NUMERACION: 'Al volver a emitir se toma un número de control nuevo si Hacienda rechazó el anterior.',
     EMISOR: 'Revisa los datos y el certificado de la empresa en Facturación y vuelve a emitir.',
     OTRO: 'Revisa la respuesta de Hacienda, corrige el dato y vuelve a emitir.',
+    SIN_RESPUESTA: 'No hagas nada más: el sistema sigue reintentando el envío y cierra el caso cuando Hacienda conteste.',
+    INVALIDADO: 'La venta quedó sin documento vigente y todavía no se puede reemplazar desde aquí. Avisa a contabilidad.',
   },
   OVERDUE: 'Fuera de plazo',
   OVERDUE_HINT: 'Pasaron las 24 horas que da Hacienda para retransmitir. Consulta con contabilidad antes de emitir.',

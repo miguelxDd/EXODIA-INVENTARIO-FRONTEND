@@ -231,7 +231,7 @@ import { establishmentName, ruleField } from './registers';
           } @else {
             <p class="muted">{{ ui.FISCAL_EMPTY }}</p>
           }
-          @if (s.estadoDte && canSeeFiscal()) {
+          @if ((s.estadoDte || s.estado === 'DESPACHADA') && canSeeFiscal()) {
             <app-venta-fiscal [sale]="s" (changed)="reissued($event)" (stale)="refresh()" />
           }
         </section>

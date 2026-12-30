@@ -311,7 +311,8 @@ export interface ExistenciaProducto {
 }
 
 export type EstadoIncidencia = 'ABIERTA' | 'EN_CORRECCION' | 'RESUELTA';
-export type CausaRechazo = 'RECEPTOR' | 'CALCULO' | 'FECHA' | 'NUMERACION' | 'EMISOR' | 'OTRO';
+export type CausaRechazo = 'RECEPTOR' | 'CALCULO' | 'FECHA' | 'NUMERACION' | 'EMISOR' | 'OTRO'
+  | 'SIN_RESPUESTA' | 'INVALIDADO';
 
 export interface IncidenciaFiscal {
   estado: EstadoIncidencia;

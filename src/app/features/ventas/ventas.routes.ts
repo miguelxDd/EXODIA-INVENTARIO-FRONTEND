@@ -34,7 +34,7 @@ export default [
   {
     path: 'rechazados',
     canMatch: [permissionGuard('ventas.fiscal.consultar')],
-    title: 'Documentos rechazados | Exodia',
+    title: 'Documentos por resolver | Exodia',
     data: { navId: 'sales-rejected' },
     loadComponent: () => import('./rechazados/rechazados-page.component').then(m => m.RechazadosPageComponent),
   },

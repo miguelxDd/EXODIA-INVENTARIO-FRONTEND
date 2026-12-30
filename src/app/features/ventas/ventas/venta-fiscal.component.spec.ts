@@ -44,6 +44,13 @@ describe('VentaFiscalComponent', () => {
     expect(component.history()[0].name).toBe(VENTAS_FISCAL_UI.FIRST_ATTEMPT);
   });
 
+  it('has a label and advice for a document without answer or invalidated', () => {
+    for (const cause of ['SIN_RESPUESTA', 'INVALIDADO'] as const) {
+      expect(VENTAS_FISCAL_UI.CAUSES[cause]).toBeTruthy();
+      expect(VENTAS_FISCAL_UI.ADVICE[cause]).toBeTruthy();
+    }
+  });
+
   it('hands over the invoiced sale after reissuing', () => {
     const component = create();
     let updated: Venta | undefined;
