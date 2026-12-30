@@ -3,9 +3,9 @@ import { accessGroups, isAdministrator } from './access-summary';
 
 describe('access summary', () => {
   it('should tell an administrator by the role code', () => {
-    const holding = (codigo: string) => isAdministrator({ roles: [{ id: 1, codigo, nombre: codigo, tipo: 'PLANTILLA' }] });
+    const holding = (codigo: string) => isAdministrator({ roles: [{ id: 1, codigo, nombre: codigo, tipo: 'SISTEMA' }] });
     expect(holding('administrador')).toBeTrue();
-    expect(holding('heredado_administracion')).toBeTrue();
+    expect(holding('administracion')).toBeTrue();
     expect(holding('vendedor')).toBeFalse();
     expect(isAdministrator({})).toBeFalse();
   });

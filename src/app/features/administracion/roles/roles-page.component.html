@@ -46,7 +46,7 @@
           <tr>
             <td class="name">
               <a [routerLink]="['/administracion/roles', r.id]">
-                @if (r.tipo === 'PLANTILLA') { <i class="pi pi-lock" aria-hidden="true"></i> }
+                @if (r.tipo === 'SISTEMA') { <i class="pi pi-lock" aria-hidden="true"></i> }
                 {{ r.nombre }}
               </a>
               @if (r.descripcion) { <span class="field-hint">{{ r.descripcion }}</span> }
@@ -64,7 +64,7 @@
                 <p-button icon="pi pi-copy" [text]="true" [rounded]="true" severity="secondary"
                   appRequiereDeshabilitar="accesos.rol.gestionar" [requiereAyuda]="ui.COPY"
                   [ariaLabel]="ui.ACTION_ON(ui.COPY, r.nombre)" (onClick)="copy(r)" />
-                @if (r.tipo === 'PROPIO') {
+                @if (r.tipo === 'EMPRESA') {
                   <p-button [icon]="r.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
                     [severity]="r.activo ? 'danger' : 'success'" appRequiereDeshabilitar="accesos.rol.gestionar"
                     [requiereAyuda]="r.activo ? (r.usuarios ? ui.IN_USE : ui.DEACTIVATE) : ui.REACTIVATE"
@@ -73,7 +73,7 @@
                     (onClick)="confirmState(r)" />
                 }
               </div>
-              @if (r.tipo === 'PROPIO' && r.activo && r.usuarios > 0) { <span class="field-hint in-use">{{ ui.IN_USE }}</span> }
+              @if (r.tipo === 'EMPRESA' && r.activo && r.usuarios > 0) { <span class="field-hint in-use">{{ ui.IN_USE }}</span> }
             </td>
           </tr>
         </ng-template>

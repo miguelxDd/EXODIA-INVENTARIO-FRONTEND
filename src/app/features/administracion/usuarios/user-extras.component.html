@@ -1,0 +1,58 @@
+<p-confirmDialog />
+
+<h2 id="user-extras">{{ ui.TITLE }}</h2>
+<p class="field-hint">{{ ui.HELP }}</p>
+
+@if (extras().length) {
+  <ul class="list">
+    @for (item of extras(); track item.accion) {
+      <li>
+        <div>
+          <strong>{{ item.nombre }}</strong>
+          <span class="field-hint">
+            {{ item.adicional!.venceEn ? ui.UNTIL_DATE((item.adicional!.venceEn | date: 'dd/MM/yyyy HH:mm')!) : ui.FOREVER }}
+            · {{ item.adicional!.motivo }}
+          </span>
+        </div>
+        @if (canManage()) {
+          <p-button type="button" [label]="ui.REMOVE" icon="pi pi-times" severity="danger" [text]="true" size="small"
+            [ariaLabel]="ui.REMOVE_ARIA(item.nombre)" [loading]="removing() === item.accion" (onClick)="confirmRemove(item)" />
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="field-hint">{{ ui.EMPTY }}</p>
+}
+
+@if (canManage()) {
+  <form class="add" [formGroup]="form" (ngSubmit)="add()">
+    <div class="form-field">
+      <label for="extra-action">{{ ui.ACTION }}</label>
+      <p-select inputId="extra-action" formControlName="accion" [options]="options()" [group]="true" optionLabel="label"
+        optionValue="value" optionGroupLabel="label" optionGroupChildren="items" [filter]="true" filterBy="label"
+        [placeholder]="ui.ACTION_PICK" appendTo="body">
+        <ng-template #item let-option>
+          <span>{{ option.label }}</span>
+          @if (option.high) { <p-tag class="risk" severity="danger" [value]="ui.HIGH_RISK" /> }
+        </ng-template>
+      </p-select>
+    </div>
+    <div class="form-field">
+      <label for="extra-reason">{{ ui.REASON }}</label>
+      <input pInputText id="extra-reason" formControlName="motivo" maxlength="300" autocomplete="off" />
+      <small class="field-hint">{{ ui.REASON_HINT }}</small>
+    </div>
+    <div class="form-field">
+      <label for="extra-until">{{ ui.UNTIL }}</label>
+      <p-datepicker inputId="extra-until" formControlName="venceEn" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24"
+        [minDate]="minDate" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+      <small class="field-hint">{{ ui.UNTIL_HINT }}</small>
+    </div>
+    <p-button type="submit" [label]="ui.ADD" icon="pi pi-plus" [disabled]="!valid()" [loading]="saving()" />
+  </form>
+} @else {
+  <p class="field-hint">{{ self() ? ui.SELF : ui.NEEDS_PERMISSION }}</p>
+}
+
+@if (error()) { <p-message severity="error" role="alert" [text]="error()" /> }

@@ -1,4 +1,4 @@
-export type TipoRol = 'PLANTILLA' | 'HEREDADO' | 'PROPIO';
+export type TipoRol = 'SISTEMA' | 'EMPRESA';
 
 export interface AccionCatalogo {
   codigo: string;
@@ -70,6 +70,21 @@ export interface AccionEfectiva {
   nombre: string;
   servicio: string | null;
   roles: number[];
+  /** Set when the person also has it on its own, outside the roles. */
+  adicional?: PermisoAdicional;
+}
+
+export interface PermisoAdicional {
+  motivo: string;
+  venceEn: string | null;
+  asignadoPor: number;
+  asignadoEn: string;
+}
+
+export interface PermisoAdicionalRequest {
+  accion: string;
+  motivo: string;
+  venceEn: string | null;
 }
 
 export interface SimulacionUsuario {
@@ -91,7 +106,8 @@ export interface UsuarioDeRol {
 export type AccionCambio =
   'ROL_CREADO' | 'ROL_EDITADO' | 'ROL_ELIMINADO' | 'ROL_REACTIVADO' | 'ROLES_ASIGNADOS' | 'ALCANCE_CAMBIADO' | 'ALCANCE'
   | 'POLITICA_CAMBIADA' | 'PERMISOS' | 'ACTIVAR' | 'DESACTIVAR' | 'CERRAR_SESIONES' | 'CREAR' | 'REGISTRO_INVITACION'
-  | 'VINCULAR' | 'RESTABLECIMIENTO';
+  | 'VINCULAR' | 'RESTABLECIMIENTO' | 'PERMISO_ADICIONAL_CONCEDIDO' | 'PERMISO_ADICIONAL_RETIRADO'
+  | 'PERMISO_ADICIONAL_VENCIDO';
 
 export interface CambioPermiso {
   id: number;

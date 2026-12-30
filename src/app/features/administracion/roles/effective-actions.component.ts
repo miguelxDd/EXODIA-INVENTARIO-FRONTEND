@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ROLES_UI } from '@core/constants/roles.constants';
 import type { AccionEfectiva } from '@core/models';
@@ -41,7 +42,11 @@ export class EffectiveActionsComponent {
     const groups = new Map<string, { code: string; name: string; from: string }[]>();
     for (const action of this.actions()) {
       const service = action.servicio ?? UI.OTHER_SERVICE;
-      const from = UI.FROM(listNames(action.roles.map(id => names.get(id) ?? UI.UNKNOWN_ROLE)));
+      const extra = action.adicional;
+      const from = [
+        action.roles.length ? UI.FROM(listNames(action.roles.map(id => names.get(id) ?? UI.UNKNOWN_ROLE))) : '',
+        extra ? UI.EXTRA(extra.venceEn && formatDate(extra.venceEn, 'dd/MM/yyyy HH:mm', 'en-US')) : '',
+      ].filter(Boolean).join(' · ');
       groups.set(service, [...groups.get(service) ?? [], { code: action.accion, name: action.nombre, from }]);
     }
     return [...groups].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([service, actions]) => ({

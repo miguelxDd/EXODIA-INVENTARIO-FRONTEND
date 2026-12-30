@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { ROLES_UI } from '@core/constants/roles.constants';
 import type { Alcance, CambioPermiso } from '@core/models';
 import { listNames } from '../roles/role-errors';
@@ -24,11 +25,12 @@ export interface ChangeRow {
 
 export function changeRow(change: CambioPermiso, context: ChangeContext): ChangeRow {
   const detail = change.detalle ?? {};
-  const roleName = change.rol?.nombre ?? text(detail['nombre']);
+  // In a single additional permission, `nombre` is the action's, not a role's.
+  const roleName = change.accion.startsWith('PERMISO_ADICIONAL') ? null : change.rol?.nombre ?? text(detail['nombre']);
   return {
     id: change.id,
     date: change.fecha,
-    actor: change.actor?.usuario ?? UI.NO_VALUE,
+    actor: change.actor?.id === 0 ? UI.SYSTEM_ACTOR : change.actor?.usuario ?? UI.NO_VALUE,
     event: UI.ACTIONS[change.accion] ?? change.accion,
     target: change.usuario?.usuario ?? roleName ?? UI.COMPANY,
     lines: change.accion === 'POLITICA_CAMBIADA' ? policyLines(detail) : detailLines(change, context),
@@ -47,6 +49,9 @@ function detailLines({ accion, detalle }: CambioPermiso, context: ChangeContext)
   const plainNames = (value: unknown) => names(value, name => name) || D.NONE;
   const modules = (value: unknown) => names(value, context.moduleName) || D.NONE;
 
+  if (text(d['accion'])) lines.push(D.EXTRA(context.actionName(text(d['accion'])!) ?? text(d['nombre']) ?? D.UNKNOWN_ACTION));
+  if (text(d['motivo'])) lines.push(D.REASON(text(d['motivo'])!));
+  if (text(d['venceEn'])) lines.push(D.UNTIL(formatDate(text(d['venceEn'])!, 'dd/MM/yyyy HH:mm', 'en-US')));
   if (text(d['copiadoDe'])) lines.push(D.COPIED_FROM(text(d['copiadoDe'])!));
   if (text(d['nombreAnterior'])) lines.push(D.RENAMED(text(d['nombreAnterior'])!));
   if ('rolesAntes' in d) lines.push(D.ROLES_BEFORE(plainNames(d['rolesAntes'])));
