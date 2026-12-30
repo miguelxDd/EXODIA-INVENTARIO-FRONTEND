@@ -1,3 +1,4 @@
+import { ListaPreciosService } from '@core/services';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { isObservable, of, throwError } from 'rxjs';
@@ -35,7 +36,7 @@ describe('VentaFormPageComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: VentaService, useValue: ventas },
+        { provide: VentaService, useValue: ventas }, { provide: ListaPreciosService, useValue: { canales: () => of([]) } },
         { provide: ProductStockService, useValue: { forSale: (warehouseId: number | null, warehouseName: string) =>
           ({ warehouseId, warehouseName, load: () => of(stock) }) } },
         { provide: PromocionService, useValue: { configuracion: () => of({ descuentoMaximo: 10, puedeAutorizar: false }) } },

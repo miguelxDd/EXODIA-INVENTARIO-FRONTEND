@@ -14,16 +14,16 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { Observable, Subscription, catchError, debounceTime, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
+import { Observable, Subscription, catchError, debounceTime, distinctUntilChanged, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
 import { DISCOUNT_RULES, lineGross } from './discount';
 import { InputTextModule } from 'primeng/inputtext';
 import { CATALOGO_UI, PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { TagModule } from 'primeng/tag';
 import {
-  BodegaResponse, ProductStockSource, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, Sucursal, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest,
+  BodegaResponse, ProductStockSource, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, Sucursal, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, VentaRequest, CanalVenta,
 } from '@core/models';
 import {
-  ProductScanScopeFactory, ProductStockService, PromocionService, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
+  ProductScanScopeFactory, ProductStockService, PromocionService, ListaPreciosService, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -61,6 +61,7 @@ type LineForm = FormGroup<{
 
 type SaleForm = FormGroup<{
   puntoVentaId: FormControl<number | null>;
+  canal: FormControl<string | null>;
   clienteId: FormControl<number | null>;
   bodegaId: FormControl<number | null>;
   tipoDocumento: FormControl<TipoDocumentoVenta>;
@@ -152,6 +153,12 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
             <app-form-field [label]="ui.CUSTOMER" for="ve-cliente" [control]="form.controls.clienteId">
               <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" inputId="ve-cliente" />
             </app-form-field>
+            @if (channels().length) {
+              <app-form-field [label]="lineUi.CHANNEL" for="ve-canal">
+                <p-select inputId="ve-canal" [options]="channels()" formControlName="canal" optionLabel="nombre" optionValue="codigo"
+                  appendTo="body" />
+              </app-form-field>
+            }
             @if (showRegister()) {
               <app-form-field [label]="place.REGISTER" for="ve-caja" [control]="form.controls.puntoVentaId"
                 [error]="fieldErrors.of('puntoVentaId')" [hint]="place.REGISTER_HINT">
@@ -401,6 +408,8 @@ export class VentaFormPageComponent {
   private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly session = inject(SessionService);
   private readonly promociones = inject(PromocionService);
+  private readonly lists = inject(ListaPreciosService);
+  readonly channels = signal<CanalVenta[]>([]);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -457,6 +466,7 @@ export class VentaFormPageComponent {
 
   readonly form: SaleForm = new FormGroup({
     puntoVentaId: new FormControl<number | null>(null),
+    canal: new FormControl<string | null>(null),
     clienteId: new FormControl<number | null>(null, Validators.required),
     bodegaId: new FormControl<number | null>(null, Validators.required),
     tipoDocumento: new FormControl<TipoDocumentoVenta>('01', { nonNullable: true }),
@@ -556,6 +566,7 @@ export class VentaFormPageComponent {
           : value.bodegaId === null ? this.lineUi.PICK_WAREHOUSE : this.lineUi.STOCK_UNKNOWN,
         vat: data?.tratamientoIva ? this.lineUi.VAT[data.tratamientoIva] : null,
         priceSource: !data ? null : data.precioListaSugerido ? this.lineUi.SUGGESTED_PRICE
+          : data.listaPrecioNombre ? this.lineUi.PRICE_LIST(data.listaPrecioNombre)
           : data.origenPrecio ? this.lineUi.PRICE_SOURCE[data.origenPrecio] : this.lineUi.NO_PRICE,
         issues: data ? lineIssues(data, requested.get(data.productoId) ?? null) : [],
         calculated: this.calculatedLine(index),
@@ -613,6 +624,7 @@ export class VentaFormPageComponent {
     this.scanScopes.bind(this.scanFactory.create((product, data) => this.addScanned(product, data)), () => !this.loading() && !this.loadError());
     this.loadWarehouses();
     this.loadRegisters();
+    this.loadChannels();
     this.form.controls.puntoVentaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.warehouseNotice.set(null);
       this.syncWarehouses();
@@ -625,7 +637,7 @@ export class VentaFormPageComponent {
     });
     const header = this.form.controls;
     merge(header.clienteId.valueChanges, header.bodegaId.valueChanges, header.tipoDocumento.valueChanges,
-      header.fecha.valueChanges)
+      header.fecha.valueChanges, header.canal.valueChanges, header.puntoVentaId.valueChanges)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => { if (!this.filling) { this.lines.controls.forEach(line => this.prepare(line)); } });
     header.bodegaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
@@ -670,6 +682,8 @@ export class VentaFormPageComponent {
       tipoDocumento: v.tipoDocumento,
       cupon: v.cupon.trim() || null,
       ventaId: this.saleId,
+      ...(v.canal !== null ? { canal: v.canal } : {}),
+      ...(v.puntoVentaId !== null ? { puntoVentaId: v.puntoVentaId } : {}),
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad!, precioUnitario: l.precioUnitario!,
         ...discountBody(l),
@@ -691,6 +705,9 @@ export class VentaFormPageComponent {
     line.controls.tipoDescuento.valueChanges
       .pipe(startWith(line.controls.tipoDescuento.value), pairwise(), takeUntilDestroyed(this.destroyRef))
       .subscribe(([previous, next]) => { if (!this.filling && previous !== next) { this.convertDiscount(line, previous, next); } });
+    // Scales depend on the quantity; a price typed by the user stays.
+    line.controls.cantidad.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => { if (!this.filling && this.lines.controls.includes(line)) { this.prepare(line); } });
     this.lines.push(line);
     return line;
   }
@@ -880,6 +897,9 @@ export class VentaFormPageComponent {
       bodegaId: header.bodegaId,
       tipoDocumento: header.tipoDocumento,
       fecha: header.fecha ? toIsoDate(header.fecha) : null,
+      canal: header.canal,
+      puntoVentaId: header.puntoVentaId,
+      cantidad: line.controls.cantidad.value,
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: data => {
         if (this.latestRequest.get(line) !== request) { return; }
@@ -1016,6 +1036,7 @@ export class VentaFormPageComponent {
       clienteId: v.clienteId!,
       bodegaId: v.bodegaId!,
       ...(v.puntoVentaId !== null ? { puntoVentaId: v.puntoVentaId } : {}),
+      ...(v.canal !== null ? { canal: v.canal } : {}),
       tipoDocumento: v.tipoDocumento,
       fecha: toIsoDate(v.fecha!),
       observaciones: v.observaciones.trim() || null,
@@ -1058,6 +1079,7 @@ export class VentaFormPageComponent {
       clienteId: sale.clienteId,
       bodegaId: sale.bodegaId,
       puntoVentaId: sale.puntoVenta?.id ?? null,
+      canal: sale.canal ?? null,
       tipoDocumento: sale.tipoDocumento,
       fecha: fromIsoDate(sale.fecha),
       observaciones: sale.observaciones ?? '',
@@ -1067,6 +1089,20 @@ export class VentaFormPageComponent {
     this.savedRegister.set(sale.puntoVenta?.id ?? null);
     this.syncWarehouses();
     this.lines.controls.forEach(line => this.prepare(line));
+  }
+
+  private loadChannels(): void {
+    this.lists.canales().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: channels => {
+        this.channels.set(channels.filter(c => c.activo || c.codigo === this.form.controls.canal.value));
+        const fallback = channels.find(c => c.predeterminado && c.activo);
+        if (this.saleId === null && this.form.controls.canal.value === null && fallback) {
+          this.form.controls.canal.setValue(fallback.codigo);
+        }
+      },
+      // Without the list the server takes the default channel.
+      error: () => undefined,
+    });
   }
 
   protected loadRegisters(): void {

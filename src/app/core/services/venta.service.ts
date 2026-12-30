@@ -114,12 +114,15 @@ export class VentaService extends BaseApiService {
       bodegaId: filtros.bodegaId ?? undefined,
       tipoDocumento: filtros.tipoDocumento,
       fecha: filtros.fecha ?? undefined,
+      canal: filtros.canal ?? undefined,
+      puntoVentaId: filtros.puntoVentaId ?? undefined,
+      cantidad: filtros.cantidad || undefined,
     });
   }
 
-  precios(pagina = 0, tamano = 20, productoId?: number | null): Observable<VentasPagina<PrecioVenta>> {
+  precios(pagina = 0, tamano = 20, productoId?: number | null, listaId?: number | null): Observable<VentasPagina<PrecioVenta>> {
     return this.get<VentasPagina<PrecioVenta>>(`${API.VENTAS}/precios`, {
-      productoId: productoId ?? undefined, pagina, tamano,
+      productoId: productoId ?? undefined, listaId: listaId ?? undefined, pagina, tamano,
     });
   }
 

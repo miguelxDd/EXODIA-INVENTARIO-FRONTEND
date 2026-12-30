@@ -82,3 +82,4 @@ export { SalidaVentaService } from './salida-venta.service';
 export { UsuarioNombreService } from './usuario-nombre.service';
 export { CuentaService } from './cuenta.service';
 export { PoliticaService } from './politica.service';
+export * from './lista-precios.service';

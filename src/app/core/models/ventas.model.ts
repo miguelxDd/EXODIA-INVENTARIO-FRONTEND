@@ -64,6 +64,7 @@ export interface LineaVenta {
 }
 
 export interface Venta extends VentaResumen {
+  canal?: string | null;
   observaciones: string | null;
   despachoId: number | null;
   despachadaEn: string | null;
@@ -196,6 +197,7 @@ export interface VentaRequest {
   observaciones: string | null;
   lineas: LineaVentaRequest[];
   cupon?: string | null;
+  canal?: string;
 }
 
 export interface VentasFiltros {
@@ -224,6 +226,7 @@ export interface PreparacionLinea {
   factor?: number;
   unidadBaseId?: number;
   precioListaSugerido?: boolean;
+  listaPrecioNombre?: string | null;
   opciones?: OpcionVenta[];
   manejaLote: boolean;
   manejaVencimiento: boolean;
@@ -252,6 +255,9 @@ export interface PreparacionLineaFiltros {
   bodegaId?: number | null;
   tipoDocumento?: TipoDocumentoVenta;
   fecha?: string | null;
+  canal?: string | null;
+  puntoVentaId?: number | null;
+  cantidad?: number | null;
 }
 
 export interface ProblemaVenta {
@@ -271,6 +277,9 @@ export interface PrecioVenta {
   vigenteDesde: string;
   vigenteHasta: string | null;
   version: number;
+  // 0 is the General list.
+  listaId?: number;
+  desdeCantidad?: number;
 }
 
 export interface PrecioVentaCambio {
@@ -284,6 +293,65 @@ export interface PrecioVentaAlta extends PrecioVentaCambio {
   productoId: number;
   unidadId?: number;
   presentacionId?: number;
+  listaId?: number;
+  desdeCantidad?: number;
+}
+
+export interface AlcanceLista {
+  clienteId: number | null;
+  canal: string | null;
+  sucursalId: number | null;
+}
+
+export interface ListaPreciosCambio {
+  codigo: string;
+  nombre: string;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
+  prioridad: number;
+  activa: boolean;
+  alcances: AlcanceLista[];
+}
+
+export interface ListaPrecios extends ListaPreciosCambio {
+  id: number;
+  version: number;
+}
+
+export interface CanalVentaCambio {
+  codigo: string;
+  nombre: string;
+  activo: boolean;
+  predeterminado: boolean;
+}
+
+export interface CanalVenta extends CanalVentaCambio {
+  id: number;
+  version: number;
+}
+
+export type NivelPrecio = 'PACTADO' | 'CLIENTE' | 'CANAL_SUCURSAL' | 'CANAL' | 'SUCURSAL' | 'GENERAL';
+
+export interface PrecioAplicableFiltros {
+  productoId: number;
+  unidadId?: number | null;
+  presentacionId?: number | null;
+  clienteId?: number | null;
+  canal?: string | null;
+  sucursalId?: number | null;
+  cantidad?: number | null;
+  tipoDocumento: TipoDocumentoVenta;
+  fecha: string;
+}
+
+export interface PrecioAplicable {
+  precio: number | null;
+  origen: 'LISTA' | 'ULTIMA_VENTA' | null;
+  desdeLaBase: boolean;
+  listaPrecioId: number | null;
+  listaPrecioNombre: string | null;
+  nivelPrecio: NivelPrecio | null;
+  canal: string | null;
 }
 
 export interface PromocionAplicada {
@@ -314,6 +382,8 @@ export interface LineaCalculoRequest {
 }
 
 export interface CalculoVentaRequest {
+  canal?: string | null;
+  puntoVentaId?: number | null;
   clienteId: number | null;
   bodegaId: number | null;
   tipoDocumento: TipoDocumentoVenta;

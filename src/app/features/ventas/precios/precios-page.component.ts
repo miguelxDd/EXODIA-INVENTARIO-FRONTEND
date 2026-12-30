@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,12 +11,13 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { VENTAS_UI } from '@core/constants';
-import { OpcionUnidad, PrecioVenta, UnidadSeleccion } from '@core/models';
-import { EquivalenciaCacheService, ProductoCacheService, VentaService } from '@core/services';
+import { ListaPrecios, OpcionUnidad, PrecioVenta, UnidadSeleccion } from '@core/models';
+import { EquivalenciaCacheService, ListaPreciosService, ProductoCacheService, VentaService } from '@core/services';
 import { optionBody } from '@core/utils/unidad-opcion';
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -34,7 +35,7 @@ const PAGE_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
   imports: [
-    ReactiveFormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DatePickerModule, DialogModule,
+    ReactiveFormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DatePickerModule, DialogModule, SelectModule,
     InputNumberModule, MessageModule, TableModule, SkeletonModule, ToastModule, CurrencyPipe, IsoDatePipe,
     FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent, UnidadPickerComponent, RequiereDeshabilitarDirective,
   ],
@@ -49,6 +50,7 @@ const PAGE_SIZE = 20;
       </div>
       <div class="header-actions">
         <p-button [label]="back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="goBack()" />
+        <p-button [label]="ui.LISTS" icon="pi pi-list" severity="secondary" [outlined]="true" (onClick)="goLists()" />
         <p-button appRequiereDeshabilitar="ventas.precio.gestionar" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
       </div>
     </div>
@@ -60,11 +62,17 @@ const PAGE_SIZE = 20;
       </div>
     }
 
+    <div class="filters">
+      <p-select [formControl]="listFilter" [options]="listFilterOptions()" optionLabel="label" optionValue="id"
+        [ariaLabel]="ui.LIST" />
+    </div>
+
     <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
       [first]="first()" [totalRecords]="total()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
       <ng-template #header>
         <tr>
           <th>{{ ui.PRODUCT }}</th>
+          <th>{{ ui.LIST }}</th>
           <th>{{ ui.UNIT }}</th>
           <th class="num">{{ ui.PRICE }}</th>
           <th>{{ ui.VAT_COLUMN }}</th>
@@ -76,6 +84,7 @@ const PAGE_SIZE = 20;
       <ng-template #body let-row>
         <tr>
           <td><app-producto-label [id]="row.productoId" /></td>
+          <td>{{ listName(row.listaId) }}@if (row.desdeCantidad) { · {{ ui.FROM_QUANTITY }} {{ row.desdeCantidad }} }</td>
           <td>
             @switch (units.state(row.productoId).status) {
               @case ('loading') { <p-skeleton width="6rem" /> }
@@ -93,7 +102,7 @@ const PAGE_SIZE = 20;
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="7" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
+        <tr><td colspan="8" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
       </ng-template>
     </p-table>
 
@@ -116,6 +125,14 @@ const PAGE_SIZE = 20;
                   (selectionChange)="unit.set($event)" />
               </div>
             }
+          }
+          @if (!editing()) {
+            <app-form-field [label]="ui.LIST" for="pr-lista">
+              <p-select inputId="pr-lista" formControlName="listaId" [options]="listOptions()" optionLabel="label" optionValue="id" appendTo="body" />
+            </app-form-field>
+            <app-form-field [label]="ui.FROM_QUANTITY" for="pr-escala" [hint]="ui.FROM_QUANTITY_HINT">
+              <p-inputNumber inputId="pr-escala" formControlName="desdeCantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
+            </app-form-field>
           }
           <app-form-field [label]="ui.PRICE" for="pr-precio" [control]="form.controls.precio" [messages]="priceMessages">
             <p-inputNumber inputId="pr-precio" formControlName="precio" mode="currency" currency="USD" locale="en-US"
@@ -146,6 +163,7 @@ const PAGE_SIZE = 20;
     .stack { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; }
     .num { text-align: right; white-space: nowrap; }
     .actions { white-space: nowrap; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
   `,
 })
 export class PreciosPageComponent {
@@ -175,7 +193,32 @@ export class PreciosPageComponent {
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
 
+  private readonly lists = inject(ListaPreciosService);
+  readonly priceLists = signal<readonly ListaPrecios[]>([]);
+  readonly listOptions = computed(() => [
+    { id: 0, label: VENTAS_UI.LISTS.GENERAL },
+    ...this.priceLists().map(list => ({ id: list.id, label: list.nombre })),
+  ]);
+  readonly listFilterOptions = computed(() => [{ id: null as number | null, label: this.ui.ALL_LISTS }, ...this.listOptions()]);
+  readonly listFilter = new FormControl<number | null>(null);
+
+  constructor() {
+    this.lists.listas().pipe(takeUntilDestroyed()).subscribe({
+      next: lists => this.priceLists.set(lists),
+      error: (err: UiError) => this.loadError.set(err.userMessage ?? VENTAS_UI.LISTS.LOAD_ERROR),
+    });
+    this.listFilter.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => { this.first.set(0); this.load(); });
+  }
+
+  listName(id: number | undefined): string {
+    return this.listOptions().find(list => list.id === (id ?? 0))?.label ?? '';
+  }
+
+  goLists(): void { void this.router.navigate(['/ventas/listas-precios']); }
+
   readonly form = new FormGroup({
+    listaId: new FormControl(0, { nonNullable: true }),
+    desdeCantidad: new FormControl<number | null>(null),
     productoId: new FormControl<number | null>(null, Validators.required),
     precio: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
     incluyeIva: new FormControl(true, { nonNullable: true }),
@@ -194,7 +237,7 @@ export class PreciosPageComponent {
   load(): void {
     this.loading.set(true);
     this.loadError.set(null);
-    this.ventas.precios(this.first() / PAGE_SIZE, PAGE_SIZE).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.ventas.precios(this.first() / PAGE_SIZE, PAGE_SIZE, null, this.listFilter.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.products.ensure(page.contenido.map(p => p.productoId));
         this.units.ensure(page.contenido.map(p => p.productoId));
@@ -219,6 +262,8 @@ export class PreciosPageComponent {
     this.unit.set(null);
     this.saveError.set(null);
     this.form.reset({
+      listaId: price?.listaId ?? this.listFilter.value ?? 0,
+      desdeCantidad: price?.desdeCantidad || null,
       productoId: price?.productoId ?? null,
       precio: price?.precio ?? null,
       incluyeIva: price?.incluyeIva ?? true,
@@ -246,14 +291,18 @@ export class PreciosPageComponent {
       vigenteHasta: value.vigenteHasta ? toIsoDate(value.vigenteHasta) : null,
     };
     const current = this.editing();
-    const body = JSON.stringify([value.productoId, option, change]);
+    const scope = {
+      ...(value.listaId ? { listaId: value.listaId } : {}),
+      ...(value.desdeCantidad ? { desdeCantidad: value.desdeCantidad } : {}),
+    };
+    const body = JSON.stringify([value.productoId, option, change, scope]);
     if (body !== this.lastSubmitted) {
       this.idempotencyKey = crypto.randomUUID();
       this.lastSubmitted = body;
     }
     const request = current
       ? this.ventas.actualizarPrecio(current.id, current.version, change)
-      : this.ventas.crearPrecio({ productoId: value.productoId!, ...option, ...change }, this.idempotencyKey);
+      : this.ventas.crearPrecio({ productoId: value.productoId!, ...option, ...scope, ...change }, this.idempotencyKey);
     this.saving.set(true);
     this.saveError.set(null);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

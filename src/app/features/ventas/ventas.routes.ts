@@ -46,6 +46,13 @@ export default [
     loadComponent: () => import('./precios/precios-page.component').then(m => m.PreciosPageComponent),
   },
   {
+    path: 'listas-precios',
+    canMatch: [permissionGuard('ventas.precio.consultar')],
+    title: 'Listas de precios | Exodia',
+    data: { navId: 'sales-prices' },
+    loadComponent: () => import('./precios/listas-precios-page.component').then(m => m.ListasPreciosPageComponent),
+  },
+  {
     path: 'promociones',
     canMatch: [permissionGuard('ventas.promocion.consultar')],
     title: 'Promociones | Exodia',
