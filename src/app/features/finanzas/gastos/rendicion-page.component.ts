@@ -94,7 +94,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
         </p-table>
       </section>
       <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()"
-        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [error]="command.error() || funds.error()" [fieldErrors]="command.fieldErrors()"
+        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [error]="command.error() || funds.error()"
         (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>

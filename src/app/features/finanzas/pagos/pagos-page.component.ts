@@ -35,7 +35,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
       <p-button [label]="rules.BUTTON" icon="pi pi-sliders-h" severity="secondary" [outlined]="true" (onClick)="openRules()" />
     </div>
     <app-data-dialog [(visible)]="rulesVisible" [heading]="rules.TITLE" [confirmLabel]="rules.SAVE" [fields]="ruleFields()"
-      [busy]="command.busy()" [error]="command.error()" [fieldErrors]="command.fieldErrors()" (confirmed)="saveRules($event)" />
+      [busy]="command.busy()" [error]="command.error()" (confirmed)="saveRules($event)" />
 
     @if (error()) {
       <div role="alert"><p-message severity="error" [text]="error()!" />

@@ -79,7 +79,7 @@ type State = EstadoAnticipo | EstadoRendicion;
       }
     </div>
     <app-data-dialog [(visible)]="visible" [heading]="ui.NEW_ADVANCE" [confirmLabel]="ui.REQUEST" [fields]="fields()"
-      [busy]="command.busy()" [error]="command.error()" [fieldErrors]="command.fieldErrors()" (confirmed)="request($event)" />
+      [busy]="command.busy()" [error]="command.error()" (confirmed)="request($event)" />
   `,
 })
 export class GastosPageComponent {

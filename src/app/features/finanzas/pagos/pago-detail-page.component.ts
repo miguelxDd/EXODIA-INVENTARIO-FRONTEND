@@ -94,7 +94,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
 
       <app-data-dialog [(visible)]="applyVisible" [heading]="advance.APPLY_TITLE(p.numero)"
         [help]="advance.APPLY_HELP((p.disponible ?? 0).toFixed(2))" [confirmLabel]="advance.APPLY" [fields]="applyFields()"
-        [busy]="command.busy()" [error]="command.error()" [fieldErrors]="command.fieldErrors()" (confirmed)="apply($event)" />
+        [busy]="command.busy()" [error]="command.error()" (confirmed)="apply($event)" />
 
       <app-motivo-dialog [(visible)]="reverseVisible" [heading]="ui.REVERSE_TITLE(p.numero)" [help]="ui.REVERSE_MESSAGE"
         [confirmLabel]="ui.REVERSE" [busy]="acting()" (confirmed)="reverse($event)" />

@@ -52,7 +52,7 @@ describe('Tesorería', () => {
     page.component.confirm({ cuentaOrigenId: 13, cuentaDestinoId: 13, importe: 1 });
 
     expect((await page.settle()).length).toBe(0);
-    expect(page.component.localFields()[0]).toEqual(jasmine.objectContaining({ campo: 'cuentaDestinoId' }));
+    expect(page.component.localError()).toContain('distintas');
   });
 
   it('asks for the file before importing a statement', async () => {

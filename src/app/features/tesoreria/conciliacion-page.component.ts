@@ -62,19 +62,19 @@ const MAX_CONTENT = 500_000;
         @if (command.error()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
         <form class="form" [formGroup]="form" (ngSubmit)="import()">
           <div class="form-grid">
-            <app-form-field [label]="ui.NAME" for="ext-nombre" [control]="form.controls.nombre" [error]="command.field('nombre')">
+            <app-form-field [label]="ui.NAME" for="ext-nombre" [control]="form.controls.nombre">
               <input pInputText id="ext-nombre" formControlName="nombre" maxlength="150" />
             </app-form-field>
             <app-form-field [label]="ui.RECONCILIATION.FILE" for="ext-archivo" [required]="true"
-              [error]="localError() || command.field('contenido')">
+              [error]="localError()">
               <input id="ext-archivo" type="file" accept=".csv,text/csv,text/plain" (change)="choose($event)" />
             </app-form-field>
             <app-form-field [label]="ui.RECONCILIATION.OPENING" for="ext-inicial" [control]="form.controls.saldoInicial"
-              [error]="command.field('saldoInicial')">
+             >
               <p-inputnumber inputId="ext-inicial" formControlName="saldoInicial" mode="currency" currency="USD" locale="en-US" />
             </app-form-field>
             <app-form-field [label]="ui.RECONCILIATION.CLOSING" for="ext-final" [control]="form.controls.saldoFinal"
-              [error]="command.field('saldoFinal')">
+             >
               <p-inputnumber inputId="ext-final" formControlName="saldoFinal" mode="currency" currency="USD" locale="en-US" />
             </app-form-field>
           </div>
