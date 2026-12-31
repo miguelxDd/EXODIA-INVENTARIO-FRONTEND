@@ -133,7 +133,7 @@ export class RendicionFormPageComponent {
 
   readonly funds = inject(FundsLookup);
   readonly ui = GASTOS_UI;
-  readonly types = GASTOS_UI.TYPES;
+  readonly types = [...GASTOS_UI.TYPES];
   readonly concepts = Object.entries(GASTOS_UI.CONCEPTS).map(([value, label]) => ({ value, label }));
   readonly today = new Date();
   readonly command = injectCommand();

@@ -16,6 +16,7 @@ import { FundsLookup } from '@core/services/funds-lookup.service';
 import { injectCommand } from '@core/utils/command';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { resourceError } from '@core/utils/money-error';
+import { allMembers } from '../../administracion/all-members';
 import { DataDialogComponent, DataField, DataValues } from '@shared/components/data-dialog/data-dialog.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
@@ -124,7 +125,7 @@ export class GastosPageComponent {
     this.state.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.first.set(0));
     // Asking for someone else needs finanzas.gasto.consultar; the names come from Accesos.
     if (this.session.can('finanzas.gasto.consultar') && this.session.can('accesos.usuario.consultar')) {
-      this.users.list(0, 200).pipe(takeUntilDestroyed()).subscribe({
+      allMembers(this.users).pipe(takeUntilDestroyed()).subscribe({
         next: users => this.employees.set(users.filter(u => u.activo).map(u => ({ value: u.usuarioId, label: u.nombre || u.usuario }))),
         error: () => this.employees.set([]),
       });
