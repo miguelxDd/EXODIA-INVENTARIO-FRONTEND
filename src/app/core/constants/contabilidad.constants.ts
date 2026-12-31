@@ -217,6 +217,8 @@ export const ESTADOS_UI = {
 export const CIERRE_UI = {
   TITLE: (n: number) => `Cierre del período ${n}`,
   NOT_FOUND: 'No se encontró el período.',
+  MISSING_TITLE: 'Período no encontrado',
+  PENDING_TITLE: 'Cierre del período',
   CHECKLIST: 'Lista de control',
   POINTS: { PERIODOS_ANTERIORES: 'Períodos anteriores', PARTIDAS_SIN_CONTABILIZAR: 'Partidas sin contabilizar', HECHOS_PENDIENTES: 'Hechos sin asentar' } as
     Readonly<Record<string, string>>,
