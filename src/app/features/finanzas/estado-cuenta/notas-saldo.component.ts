@@ -24,7 +24,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
   template: `
     <p-toast />
     @if (notes().length) {
-      <section aria-labelledby="cxp-credit">
+      <section class="surface-panel" aria-labelledby="cxp-credit">
         <h2 id="cxp-credit">{{ ui.TITLE }}</h2>
         <p-table [value]="notes()" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>

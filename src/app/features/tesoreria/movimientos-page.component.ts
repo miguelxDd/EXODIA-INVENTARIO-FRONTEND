@@ -85,7 +85,7 @@ type Action = 'new' | 'reject' | 'revert';
         </p-table>
       }
     </div>
-    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [danger]="action() !== 'new'"
+    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="action() === 'new' ? ui.SAVE : label()" [fields]="fields()" [danger]="action() !== 'new'"
       [busy]="command.busy()" [failure]="command.failure()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
   `,
 })
@@ -146,7 +146,7 @@ export class MovimientosTesoreriaPageComponent {
   stateName(state: unknown): string { return this.ui.MOVEMENTS.STATES[state as EstadoMovimiento]; }
 
   severity(state: unknown) {
-    return ({ PENDIENTE_APROBACION: 'warn', CONFIRMADO: 'success', RECHAZADO: 'danger', REVERTIDO: 'contrast' } as const)[state as EstadoMovimiento];
+    return ({ PENDIENTE_APROBACION: 'warn', CONFIRMADO: 'success', RECHAZADO: 'danger', REVERTIDO: 'secondary' } as const)[state as EstadoMovimiento];
   }
 
   page(event: TableLazyLoadEvent): void { this.first.set(event.first ?? 0); }

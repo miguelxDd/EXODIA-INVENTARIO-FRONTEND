@@ -12,7 +12,7 @@ export const COSTO_ESTADO: Readonly<Record<EstadoCostoDestino, string>> = {
 };
 
 export const COSTO_SEVERITY = {
-  BORRADOR: 'secondary', APLICANDO: 'warn', APLICADO: 'success', REVIRTIENDO: 'warn', REVERTIDO: 'info', ANULADO: 'contrast',
+  BORRADOR: 'secondary', APLICANDO: 'warn', APLICADO: 'success', REVIRTIENDO: 'warn', REVERTIDO: 'info', ANULADO: 'danger',
 } as const;
 
 export const AGRUPACION: Readonly<Record<AgrupacionRentabilidad, string>> = {

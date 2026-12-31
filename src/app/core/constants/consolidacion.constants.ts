@@ -8,7 +8,7 @@ export const ELIMINACION_ESTADO: Readonly<Record<EstadoEliminacion, string>> = {
   PROPUESTA: 'Propuesta', APROBADA: 'Aprobada', RECHAZADA: 'Rechazada',
 };
 
-export const ELIMINACION_SEVERITY = { PROPUESTA: 'warn', APROBADA: 'success', RECHAZADA: 'contrast' } as const;
+export const ELIMINACION_SEVERITY = { PROPUESTA: 'warn', APROBADA: 'success', RECHAZADA: 'secondary' } as const;
 
 export const CLASE_CONSOLIDADA: Readonly<Record<ClaseConsolidada, string>> = {
   ACTIVO: 'Activo', PASIVO: 'Pasivo', PATRIMONIO: 'Patrimonio', INGRESO: 'Ingreso', COSTO: 'Costo', GASTO: 'Gasto',

@@ -23,7 +23,7 @@ export const CUENTAS_UI = {
   },
   STATES: { BLOQUEADO: 'Bloqueado', PENDIENTE: 'Por pagar', PARCIAL: 'Pago parcial', PAGADO: 'Pagado', ANULADO: 'Anulado' } as
     Readonly<Record<EstadoCuenta, string>>,
-  SEVERITY: { BLOQUEADO: 'warn', PENDIENTE: 'info', PARCIAL: 'info', PAGADO: 'success', ANULADO: 'contrast' } as const,
+  SEVERITY: { BLOQUEADO: 'warn', PENDIENTE: 'info', PARCIAL: 'info', PAGADO: 'success', ANULADO: 'danger' } as const,
   AGING: {
     POR_VENCER: 'Por vencer', DE_1_A_30: '1 a 30 días', DE_31_A_60: '31 a 60 días', DE_61_A_90: '61 a 90 días',
     MAS_DE_90: 'Más de 90 días',
@@ -70,7 +70,7 @@ export const PAGOS_UI = {
   REVERSED_BY: 'Revertido por',
   REVERSE_REASON: 'Motivo del reverso',
   STATES: { APLICADO: 'Aplicado', REVERTIDO: 'Revertido' } as Readonly<Record<EstadoPago, string>>,
-  SEVERITY: { APLICADO: 'success', REVERTIDO: 'contrast' } as const,
+  SEVERITY: { APLICADO: 'success', REVERTIDO: 'secondary' } as const,
   METHODS: [
     { value: 'TRANSFERENCIA', label: 'Transferencia' }, { value: 'CHEQUE', label: 'Cheque' },
     { value: 'EFECTIVO', label: 'Efectivo' }, { value: 'TARJETA', label: 'Tarjeta' }, { value: 'OTRO', label: 'Otro' },
@@ -112,7 +112,10 @@ export const PAGOS_UI = {
   PAYMENT: 'Abono',
   RUNNING: 'Saldo',
   KINDS: { DOCUMENTO: 'Factura', PAGO: 'Pago', NOTA_CREDITO: 'Nota de crédito' } as const,
+  STATEMENT: 'Estado de cuenta',
+  NO_APPLICATIONS: 'Este pago no cubre ningún documento.',
   CURRENT_BALANCE: 'Saldo actual',
+  NO_MOVEMENTS: 'Este proveedor no tiene documentos ni pagos.',
 } as const;
 
 export const NOTAS_UI = {
@@ -174,7 +177,7 @@ export const LOTES_UI = {
   TOTAL: 'Total',
   STATE: 'Estado',
   STATES: { PENDIENTE: 'Por aprobar', APROBADO: 'Aprobado', PAGADO: 'Pagado', CANCELADO: 'Cancelado' } as const,
-  SEVERITY: { PENDIENTE: 'warn', APROBADO: 'info', PAGADO: 'success', CANCELADO: 'contrast' } as const,
+  SEVERITY: { PENDIENTE: 'warn', APROBADO: 'info', PAGADO: 'success', CANCELADO: 'secondary' } as const,
   EMPTY: 'Todavía no hay lotes de pago.',
   LOAD_ERROR: 'No se pudo cargar la información.',
   DOCUMENTS: 'Documentos a pagar',

@@ -26,12 +26,11 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
     ToastModule, MotivoDialogComponent, UsuarioNombreComponent, RequiereDirective, RequiereDeshabilitarDirective],
   templateUrl: './cuenta-detail-page.component.html',
   styles: `
-    .stack { display: flex; flex-direction: column; gap: 1rem; }
     .facts { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin: 0; }
     .facts dt { color: var(--p-text-muted-color); font-size: 0.85rem; }
     .facts dd { margin: 0; overflow-wrap: anywhere; }
     .num { text-align: right; white-space: nowrap; }
-    .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
   `,
 })
 export class CuentaDetailPageComponent {

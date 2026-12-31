@@ -16,7 +16,7 @@ export const PRESTAMOS_UI = {
   BALANCE: 'Saldo de capital',
   STATE: 'Estado',
   STATES: { BORRADOR: 'Borrador', APROBADO: 'Aprobado', ACTIVO: 'Activo', PAGADO: 'Pagado', ANULADO: 'Anulado' } as const,
-  SEVERITY: { BORRADOR: 'warn', APROBADO: 'info', ACTIVO: 'success', PAGADO: 'contrast', ANULADO: 'danger' } as const,
+  SEVERITY: { BORRADOR: 'warn', APROBADO: 'info', ACTIVO: 'success', PAGADO: 'secondary', ANULADO: 'danger' } as const,
   EMPTY: 'No hay préstamos registrados.',
   BACK: 'Volver',
   SAVE: 'Guardar',

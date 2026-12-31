@@ -6,6 +6,7 @@
 @if (error()) { <p-message severity="error" role="alert" [text]="error()!" /> }
 
 <form class="form" [formGroup]="form" (ngSubmit)="save()">
+  <div class="surface-panel">
   <div class="form-check">
     <p-checkbox inputId="pago-anticipo" formControlName="anticipo" [binary]="true" />
     <label for="pago-anticipo">{{ advance.IS_ADVANCE }}</label>
@@ -20,8 +21,7 @@
           [min]="0.01" />
       </app-form-field>
     } @else {
-    <app-form-field class="span-full" [label]="ui.SUPPLIER" for="pago-proveedor" [control]="form.controls.proveedorId"
-      [messages]="{ required: required }">
+    <app-form-field class="span-full" [label]="ui.SUPPLIER" for="pago-proveedor" [control]="form.controls.proveedorId">
       <p-select inputId="pago-proveedor" formControlName="proveedorId" [options]="suppliers() ?? []" optionLabel="label"
         optionValue="id" [filter]="true" [placeholder]="ui.PICK_SUPPLIER" [emptyMessage]="ui.NO_SUPPLIERS" appendTo="body" />
     </app-form-field>
@@ -32,7 +32,7 @@
           optionValue="value" [showClear]="true" appendTo="body" />
       </app-form-field>
     }
-    <app-form-field [label]="ui.DATE" for="pago-fecha" [control]="form.controls.fecha" [messages]="{ required: required }">
+    <app-form-field [label]="ui.DATE" for="pago-fecha" [control]="form.controls.fecha">
       <p-datepicker appFechaInicial inputId="pago-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today"
         appendTo="body" />
     </app-form-field>
@@ -47,9 +47,10 @@
       <input pInputText id="pago-comentario" formControlName="comentario" maxlength="500" />
     </app-form-field>
   </div>
+  </div>
 
   @if (!isAdvance() && documents(); as rows) {
-    <section aria-labelledby="pago-documentos">
+    <section class="surface-panel" aria-labelledby="pago-documentos">
       <h2 id="pago-documentos">{{ ui.DOCUMENTS }}</h2>
       <p-table [value]="rows" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>

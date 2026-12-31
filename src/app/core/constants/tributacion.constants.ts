@@ -39,7 +39,7 @@ export const LIBROS_IVA_UI = {
   TOTALS: 'Totales',
   NOT_DEDUCTIBLE: 'No deducible',
   STATES: { PENDIENTE: 'Sin respuesta', VIGENTE: 'Vigente', ANULADO: 'Anulado', RECHAZADO: 'Rechazado' } as const,
-  SEVERITY: { PENDIENTE: 'warn', VIGENTE: 'success', ANULADO: 'contrast', RECHAZADO: 'danger' } as const,
+  SEVERITY: { PENDIENTE: 'warn', VIGENTE: 'success', ANULADO: 'danger', RECHAZADO: 'danger' } as const,
   DAILY: 'Resumen diario',
   RANGE: 'Del – al',
   DOCUMENTS: 'Documentos',
@@ -56,7 +56,7 @@ export const LIQUIDACIONES_UI = {
   CARRY: 'Remanente',
   EMPTY: 'No hay liquidaciones. Calcula la de un período.',
   STATES: { BORRADOR: 'Borrador', APROBADA: 'Aprobada', RECTIFICADA: 'Rectificada' } as const,
-  SEVERITY: { BORRADOR: 'warn', APROBADA: 'success', RECTIFICADA: 'contrast' } as const,
+  SEVERITY: { BORRADOR: 'warn', APROBADA: 'success', RECTIFICADA: 'secondary' } as const,
   DETAIL_TITLE: (period: string, version: number) => `Liquidación ${period}, versión ${version}`,
   BREAKDOWN: 'Cálculo',
   ROWS: {

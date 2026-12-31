@@ -59,7 +59,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         </p-table>
       }
     </div>
-    <app-data-dialog [(visible)]="visible" [heading]="ui.INTENTS.NEW" [confirmLabel]="ui.INTENTS.NEW" [fields]="fields()"
+    <app-data-dialog [(visible)]="visible" [heading]="ui.INTENTS.NEW" [confirmLabel]="ui.CREATE" [fields]="fields()"
       [busy]="command.busy()" [failure]="command.failure()" [error]="funds.error()" (confirmed)="create($event)" />
   `,
 })

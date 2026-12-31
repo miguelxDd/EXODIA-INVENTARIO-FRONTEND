@@ -63,7 +63,7 @@ const split = () => new FormGroup({
               <td class="num">{{ row.diferencia | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
               <td>
                 @if (row.partidaId) { <a [routerLink]="['/contabilidad/partidas', row.partidaId]">{{ entryState(row) }}</a> }
-                @if (!row.vigente) { <p-tag [value]="ui.SUPERSEDED" severity="contrast" /> }
+                @if (!row.vigente) { <p-tag [value]="ui.SUPERSEDED" severity="secondary" /> }
               </td>
             </tr>
           </ng-template>

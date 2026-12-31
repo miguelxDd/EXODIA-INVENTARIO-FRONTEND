@@ -107,7 +107,7 @@ type Action = 'voucher' | 'reject' | 'replenish';
         </p-table>
       </section>
     }
-    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [danger]="action() === 'reject'"
+    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="action() === 'voucher' ? ui.PETTY.SAVE : label()" [fields]="fields()" [danger]="action() === 'reject'"
       [busy]="command.busy()" [failure]="command.failure()" [error]="funds.error()" (confirmed)="confirm($event)" />
   `,
 })

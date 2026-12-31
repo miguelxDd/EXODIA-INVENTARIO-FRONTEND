@@ -17,12 +17,13 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-cuadres-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [RouterLink, ButtonModule, TableModule, TagModule, DataDialogComponent, LoadErrorComponent, RequiereDeshabilitarDirective, UsdPipe],
+  imports: [IsoDatePipe, RouterLink, ButtonModule, TableModule, TagModule, DataDialogComponent, LoadErrorComponent, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
     <div class="page-header">
@@ -42,7 +43,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
           <ng-template #body let-row>
             <tr>
               <td><a [routerLink]="['/tesoreria/cuadres', row.id]">{{ row.numero }}</a></td>
-              <td>{{ typeName(row.tipo) }}<span class="muted">{{ row.desde }} {{ row.hasta }}</span></td>
+              <td>{{ typeName(row.tipo) }}@if (row.desde) { <span class="muted">{{ row.desde | isoDate }} — {{ row.hasta | isoDate }}</span> }</td>
               <td class="num">{{ row.totalA | usd }}</td>
               <td class="num">{{ row.totalB | usd }}</td>
               <td><p-tag [value]="row.estado === 'CERRADA' ? ui.STATES.CERRADA : ui.STATES.EN_REVISION"
@@ -53,7 +54,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         </p-table>
       }
     </div>
-    <app-data-dialog [(visible)]="visible" [heading]="ui.NEW" [confirmLabel]="ui.NEW" [fields]="fields()" [busy]="command.busy()"
+    <app-data-dialog [(visible)]="visible" [heading]="ui.NEW" [confirmLabel]="ui.CREATE" [fields]="fields()" [busy]="command.busy()"
       [failure]="command.failure()" (confirmed)="create($event)" />
   `,
 })
@@ -82,7 +83,7 @@ export class CuadresPageComponent {
       switchMap(books => {
         const book = books.find(b => b.principal) ?? books[0];
         return book ? this.accounting.periodos(book.id).pipe(map(list => list.map(p => ({
-          value: p.id, label: this.ui.PERIOD_OPTION(book.nombre, p.inicio, p.fin),
+          value: p.id, label: this.ui.PERIOD_OPTION(book.nombre, p.inicio),
         })))) : of([]);
       }),
       catchError(() => of([]))),

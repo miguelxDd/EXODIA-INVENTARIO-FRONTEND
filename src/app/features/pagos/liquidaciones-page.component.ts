@@ -13,12 +13,13 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-liquidaciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [ButtonModule, TableModule, ToastModule, DataDialogComponent, LoadErrorComponent, RequiereDeshabilitarDirective, UsdPipe],
+  imports: [IsoDatePipe, ButtonModule, TableModule, ToastModule, DataDialogComponent, LoadErrorComponent, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
     <p-toast />
@@ -40,7 +41,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
           <ng-template #body let-row>
             <tr>
               <td>{{ row.numero }}<span class="muted">{{ row.errorTesoreria }}</span></td>
-              <td>{{ row.fecha }}</td>
+              <td>{{ row.fecha | isoDate }}</td>
               <td>{{ accountName(row.cuentaProveedorId) }}</td>
               <td class="num">{{ row.bruto | usd }}</td>
               <td class="num">{{ row.comision | usd }}</td>
@@ -51,7 +52,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         </p-table>
       }
     </div>
-    <app-data-dialog [(visible)]="visible" [heading]="ui.SETTLEMENTS.NEW" [confirmLabel]="ui.SETTLEMENTS.NEW" [fields]="fields()"
+    <app-data-dialog [(visible)]="visible" [heading]="ui.SETTLEMENTS.NEW" [confirmLabel]="ui.CREATE" [fields]="fields()"
       [busy]="command.busy()" [failure]="command.failure()" (confirmed)="create($event)" />
   `,
 })

@@ -5,7 +5,7 @@ export const PRESUPUESTO_ESTADO: Readonly<Record<EstadoVersionPresupuesto, strin
 };
 
 export const PRESUPUESTO_SEVERITY = {
-  BORRADOR: 'secondary', EN_REVISION: 'warn', APROBADO: 'info', VIGENTE: 'success', CERRADO: 'contrast',
+  BORRADOR: 'secondary', EN_REVISION: 'warn', APROBADO: 'info', VIGENTE: 'success', CERRADO: 'secondary',
 } as const;
 
 export const CONTROL_LABELS: Readonly<Record<ControlPresupuestario, string>> = {
