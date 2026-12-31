@@ -43,39 +43,41 @@ type State = EstadoAnticipo | EstadoRendicion;
         <p-button [label]="ui.NEW_REPORT" icon="pi pi-plus" routerLink="/finanzas/gastos/rendiciones/nueva" />
       </div>
     </div>
-    <div class="page-toolbar">
-      <p-selectbutton [options]="$any(ui.VIEWS)" [formControl]="view" optionLabel="label" optionValue="value" [allowEmpty]="false" />
-      <p-select [options]="stateOptions()" [formControl]="state" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.ALL_STATES" [ariaLabel]="ui.STATE_FILTER" appendTo="body" />
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-selectbutton [options]="$any(ui.VIEWS)" [formControl]="view" optionLabel="label" optionValue="value" [allowEmpty]="false" />
+        <p-select [options]="stateOptions()" [formControl]="state" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.ALL_STATES" [ariaLabel]="ui.STATE_FILTER" appendTo="body" />
+      </div>
+      @if (error()) {
+        <app-load-error [message]="error()" (retry)="resource.reload()" />
+      } @else {
+        <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.EMPLOYEE }}</th>
+              <th>{{ showing() === 'anticipos' ? ui.REASON : ui.DETAIL }}</th><th class="num">{{ ui.AMOUNT }}</th>
+              <th class="num">{{ showing() === 'anticipos' ? ui.BALANCE : ui.TO_REIMBURSE }}</th><th>{{ ui.STATE }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="['/finanzas/gastos', showing(), row.id]">{{ row.numero }}</a></td>
+              <td>{{ row.fecha | isoDay }}</td>
+              <td>{{ row.empleadoNombre }}</td>
+              <td class="wrap">{{ row.motivo ?? row.descripcion }}</td>
+              <td class="num">{{ row.importe ?? row.pagado | usd }}</td>
+              <td class="num">{{ row.saldo ?? row.porReembolsar | usd }}</td>
+              <td><p-tag [value]="stateText(row.estado)" [severity]="severity(row.estado)" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="7" class="empty">{{ showing() === 'anticipos' ? ui.EMPTY_ADVANCES : ui.EMPTY_REPORTS }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
     </div>
-    @if (error()) {
-      <app-load-error [message]="error()" (retry)="resource.reload()" />
-    } @else {
-      <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
-        [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr>
-            <th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.EMPLOYEE }}</th>
-            <th>{{ showing() === 'anticipos' ? ui.REASON : ui.DETAIL }}</th><th class="num">{{ ui.AMOUNT }}</th>
-            <th class="num">{{ showing() === 'anticipos' ? ui.BALANCE : ui.TO_REIMBURSE }}</th><th>{{ ui.STATE }}</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td><a [routerLink]="['/finanzas/gastos', showing(), row.id]">{{ row.numero }}</a></td>
-            <td>{{ row.fecha | isoDay }}</td>
-            <td>{{ row.empleadoNombre }}</td>
-            <td class="wrap">{{ row.motivo ?? row.descripcion }}</td>
-            <td class="num">{{ row.importe ?? row.pagado | usd }}</td>
-            <td class="num">{{ row.saldo ?? row.porReembolsar | usd }}</td>
-            <td><p-tag [value]="stateText(row.estado)" [severity]="severity(row.estado)" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr><td colspan="7" class="empty">{{ showing() === 'anticipos' ? ui.EMPTY_ADVANCES : ui.EMPTY_REPORTS }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
     <app-data-dialog [(visible)]="visible" [heading]="ui.NEW_ADVANCE" [confirmLabel]="ui.REQUEST" [fields]="fields()"
       [busy]="command.busy()" [error]="command.error()" (confirmed)="request($event)" />
   `,

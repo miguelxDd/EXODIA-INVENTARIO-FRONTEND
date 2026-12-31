@@ -26,27 +26,29 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
       </div>
       <p-button *appRequiere="'finanzas.lote.preparar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/finanzas/lotes-pago/nuevo" />
     </div>
-    @if (error()) {
-      <app-load-error [message]="error()" (retry)="resource.reload()" />
-    } @else {
-      <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
-        [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DESCRIPTION }}</th><th>{{ ui.PLANNED }}</th><th class="num">{{ ui.TOTAL }}</th>
-            <th>{{ ui.STATE }}</th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td><a [routerLink]="['/finanzas/lotes-pago', row.id]">{{ row.numero }}</a></td>
-            <td class="wrap">{{ row.descripcion }}</td>
-            <td>{{ row.fechaPrevista | isoDay }}</td>
-            <td class="num">{{ row.total | usd }}</td>
-            <td><p-tag [value]="ui.STATES[state(row.estado)]" [severity]="ui.SEVERITY[state(row.estado)]" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="5" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+    <div class="surface-panel">
+      @if (error()) {
+        <app-load-error [message]="error()" (retry)="resource.reload()" />
+      } @else {
+        <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DESCRIPTION }}</th><th>{{ ui.PLANNED }}</th><th class="num">{{ ui.TOTAL }}</th>
+              <th>{{ ui.STATE }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="['/finanzas/lotes-pago', row.id]">{{ row.numero }}</a></td>
+              <td class="wrap">{{ row.descripcion }}</td>
+              <td>{{ row.fechaPrevista | isoDay }}</td>
+              <td class="num">{{ row.total | usd }}</td>
+              <td><p-tag [value]="ui.STATES[state(row.estado)]" [severity]="ui.SEVERITY[state(row.estado)]" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="5" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </div>
   `,
 })
 export class LotesPageComponent {

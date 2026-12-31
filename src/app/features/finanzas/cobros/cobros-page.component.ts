@@ -39,74 +39,76 @@ import { refundFields, refundRequest } from './reintegro-fields';
       </div>
       <p-button *appRequiere="'finanzas.cobro.registrar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/finanzas/cobros/nuevo" />
     </div>
-    <div class="page-toolbar">
-      <p-selectbutton [options]="$any(ui.VIEWS)" [formControl]="view" optionLabel="label" optionValue="value" [allowEmpty]="false" />
-      @if (canPickClient()) {
-        <app-tercero-picker [formControl]="client" partyRole="CLIENTE" [placeholder]="clientFilter" />
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-selectbutton [options]="$any(ui.VIEWS)" [formControl]="view" optionLabel="label" optionValue="value" [allowEmpty]="false" />
+        @if (canPickClient()) {
+          <app-tercero-picker [formControl]="client" partyRole="CLIENTE" [placeholder]="clientFilter" />
+        }
+      </div>
+
+      @if (error()) {
+        <app-load-error [message]="error()" (retry)="reload()" />
+      } @else if (showing() === 'cobros') {
+        <p-table [value]="payments()" [loading]="list.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.CLIENT }}</th><th>{{ ui.METHOD }}</th>
+              <th class="num">{{ ui.AMOUNT }}</th><th class="num">{{ ui.AVAILABLE }}</th><th>{{ ui.STATE }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="['/finanzas/cobros', row.id]">{{ row.numero }}</a></td>
+              <td>{{ row.fecha | isoDay }}</td>
+              <td>{{ row.clienteCodigo }} · {{ row.clienteNombre }}</td>
+              <td>{{ methods[method(row.formaPago)] }}</td>
+              <td class="num">{{ row.importe | usd }}</td>
+              <td class="num">{{ row.disponible | usd }}</td>
+              <td><p-tag [value]="ui.STATES[state(row.estado)]" [severity]="ui.SEVERITY[state(row.estado)]" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      } @else {
+        <p-table [value]="creditNotes()" [loading]="notes.isLoading()" [lazy]="true" (onLazyLoad)="page($event)"
+          [paginator]="total() > size" [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm"
+          [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.NOTE }}</th><th>{{ ui.DATE }}</th><th>{{ ui.CLIENT }}</th><th class="num">{{ ui.AMOUNT }}</th>
+              <th class="num">{{ ui.APPLIED }}</th><th class="num">{{ ui.REFUNDED }}</th><th class="num">{{ ui.AVAILABLE }}</th>
+              <th>{{ ui.STATE }}</th><th></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td class="wrap">{{ row.numeroDocumento }}<span class="muted">{{ row.referencia }}</span></td>
+              <td>{{ row.fecha | isoDay }}</td>
+              <td>{{ row.clienteCodigo }} · {{ row.clienteNombre }}</td>
+              <td class="num">{{ row.importe | usd }}</td>
+              <td class="num">{{ row.aplicado | usd }}</td>
+              <td class="num">{{ row.reintegrado | usd }}</td>
+              <td class="num">{{ row.disponible | usd }}</td>
+              <td>{{ row.anulada ? ui.ANNULLED : ui.VALID }}</td>
+              <td>
+                @if (!row.anulada && row.disponible > 0) {
+                  <div class="cell-actions">
+                    <p-button *appRequiere="'finanzas.cobro.registrar'" [label]="ui.APPLY" size="small" [text]="true"
+                      (onClick)="openNote('apply', row)" />
+                    <p-button *appRequiere="'finanzas.reintegro.registrar'" [label]="ui.REFUND" size="small" [text]="true"
+                      (onClick)="openNote('refund', row)" />
+                  </div>
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="9" class="empty">{{ ui.EMPTY_NOTES }}</td></tr></ng-template>
+        </p-table>
       }
+
     </div>
-
-    @if (error()) {
-      <app-load-error [message]="error()" (retry)="reload()" />
-    } @else if (showing() === 'cobros') {
-      <p-table [value]="payments()" [loading]="list.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
-        [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr>
-            <th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.CLIENT }}</th><th>{{ ui.METHOD }}</th>
-            <th class="num">{{ ui.AMOUNT }}</th><th class="num">{{ ui.AVAILABLE }}</th><th>{{ ui.STATE }}</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td><a [routerLink]="['/finanzas/cobros', row.id]">{{ row.numero }}</a></td>
-            <td>{{ row.fecha | isoDay }}</td>
-            <td>{{ row.clienteCodigo }} · {{ row.clienteNombre }}</td>
-            <td>{{ methods[method(row.formaPago)] }}</td>
-            <td class="num">{{ row.importe | usd }}</td>
-            <td class="num">{{ row.disponible | usd }}</td>
-            <td><p-tag [value]="ui.STATES[state(row.estado)]" [severity]="ui.SEVERITY[state(row.estado)]" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    } @else {
-      <p-table [value]="creditNotes()" [loading]="notes.isLoading()" [lazy]="true" (onLazyLoad)="page($event)"
-        [paginator]="total() > size" [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm"
-        [scrollable]="true">
-        <ng-template #header>
-          <tr>
-            <th>{{ ui.NOTE }}</th><th>{{ ui.DATE }}</th><th>{{ ui.CLIENT }}</th><th class="num">{{ ui.AMOUNT }}</th>
-            <th class="num">{{ ui.APPLIED }}</th><th class="num">{{ ui.REFUNDED }}</th><th class="num">{{ ui.AVAILABLE }}</th>
-            <th>{{ ui.STATE }}</th><th></th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td class="wrap">{{ row.numeroDocumento }}<span class="muted">{{ row.referencia }}</span></td>
-            <td>{{ row.fecha | isoDay }}</td>
-            <td>{{ row.clienteCodigo }} · {{ row.clienteNombre }}</td>
-            <td class="num">{{ row.importe | usd }}</td>
-            <td class="num">{{ row.aplicado | usd }}</td>
-            <td class="num">{{ row.reintegrado | usd }}</td>
-            <td class="num">{{ row.disponible | usd }}</td>
-            <td>{{ row.anulada ? ui.ANNULLED : ui.VALID }}</td>
-            <td>
-              @if (!row.anulada && row.disponible > 0) {
-                <div class="cell-actions">
-                  <p-button *appRequiere="'finanzas.cobro.registrar'" [label]="ui.APPLY" size="small" [text]="true"
-                    (onClick)="openNote('apply', row)" />
-                  <p-button *appRequiere="'finanzas.reintegro.registrar'" [label]="ui.REFUND" size="small" [text]="true"
-                    (onClick)="openNote('refund', row)" />
-                </div>
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="9" class="empty">{{ ui.EMPTY_NOTES }}</td></tr></ng-template>
-      </p-table>
-    }
-
     @if (selected(); as note) {
       <app-data-dialog [(visible)]="visible"
         [heading]="kind() === 'apply' ? ui.APPLY_TITLE(note.numeroDocumento) : ui.REFUND_TITLE(note.numeroDocumento)"
