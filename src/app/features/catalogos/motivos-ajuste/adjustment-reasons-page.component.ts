@@ -21,6 +21,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 @Component({
   selector: 'app-adjustment-reasons-page',
@@ -39,59 +40,61 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
       <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
 
-    <div aria-live="polite">
-      @if (feedback(); as f) { <p-message [severity]="f.severity" [text]="f.text" /> }
-    </div>
+    <section class="surface-panel">
+      <div aria-live="polite">
+        @if (feedback(); as f) { <p-message [severity]="f.severity" [text]="f.text" /> }
+      </div>
 
-    @if (loadError()) {
-      <app-load-error [message]="loadError()!" (retry)="load()" />
-    } @else {
-    <p-table [value]="reasons()" [loading]="loading()" dataKey="id" responsiveLayout="scroll" styleClass="p-datatable-sm">
-      <ng-template pTemplate="header">
-        <tr>
-          <th>{{ ui.CODE }}</th>
-          <th>{{ ui.NAME }}</th>
-          <th>{{ ui.DESCRIPTION }}</th>
-          <th>{{ ui.STATE }}</th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-r>
-        <tr>
-          <td><code>{{ r.codigo }}</code></td>
-          <td>{{ r.nombre }}</td>
-          <td>{{ r.descripcion || '—' }}</td>
-          <td><p-tag [value]="r.activo === false ? ui.INACTIVE : ui.ACTIVE" [severity]="r.activo === false ? 'secondary' : 'success'" /></td>
-          <td class="action-buttons">
-            @if (r.activo === false) {
-              <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-replay" [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="ui.REACTIVATE(r.nombre)"
-                [ariaLabel]="ui.REACTIVATE(r.nombre)" [disabled]="busy()" (onClick)="reactivate(r)" />
-            } @else {
-              <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="ui.EDIT(r.nombre)"
-                [ariaLabel]="ui.EDIT(r.nombre)" (onClick)="open(r)" />
-              <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.DEACTIVATE(r.nombre)"
-                [ariaLabel]="ui.DEACTIVATE(r.nombre)" [disabled]="busy()" (onClick)="askDeactivate(r)" />
-            }
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr>
-      </ng-template>
-    </p-table>
-    }
+      @if (loadError()) {
+        <app-load-error [message]="loadError()!" (retry)="load()" />
+      } @else {
+      <p-table [value]="reasons()" [loading]="loading()" dataKey="id" responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ ui.CODE }}</th>
+            <th>{{ ui.NAME }}</th>
+            <th>{{ ui.DESCRIPTION }}</th>
+            <th>{{ ui.STATE }}</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-r>
+          <tr>
+            <td><code>{{ r.codigo }}</code></td>
+            <td>{{ r.nombre }}</td>
+            <td>{{ r.descripcion || '—' }}</td>
+            <td><p-tag [value]="r.activo === false ? ui.INACTIVE : ui.ACTIVE" [severity]="r.activo === false ? 'secondary' : 'success'" /></td>
+            <td class="action-buttons">
+              @if (r.activo === false) {
+                <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-replay" [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="ui.REACTIVATE(r.nombre)"
+                  [ariaLabel]="ui.REACTIVATE(r.nombre)" [disabled]="busy()" (onClick)="reactivate(r)" />
+              } @else {
+                <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="ui.EDIT(r.nombre)"
+                  [ariaLabel]="ui.EDIT(r.nombre)" (onClick)="open(r)" />
+                <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="button" icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.DEACTIVATE(r.nombre)"
+                  [ariaLabel]="ui.DEACTIVATE(r.nombre)" [disabled]="busy()" (onClick)="askDeactivate(r)" />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+      }
+    </section>
 
     <p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW" [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="dialog-sm">
       <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
         <div class="form-grid form-grid--1">
-          <app-form-field [label]="ui.CODE" for="reason-code" [control]="form.controls.codigo" [hint]="ui.CODE_HINT">
+          <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.CODE" for="reason-code" [control]="form.controls.codigo" [hint]="ui.CODE_HINT">
             <input pInputText id="reason-code" formControlName="codigo" maxlength="30" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.NAME" for="reason-name" [control]="form.controls.nombre">
+          <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.NAME" for="reason-name" [control]="form.controls.nombre">
             <input pInputText id="reason-name" formControlName="nombre" maxlength="100" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.DESCRIPTION" for="reason-description">
+          <app-form-field [error]="fieldErrors.of('descripcion')" [label]="ui.DESCRIPTION" for="reason-description">
             <textarea pTextarea id="reason-description" formControlName="descripcion" rows="3" maxlength="500"></textarea>
           </app-form-field>
         </div>
@@ -131,6 +134,9 @@ export class AdjustmentReasonsPageComponent {
     nombre: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
     descripcion: ['', Validators.maxLength(500)],
   });
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.load();
@@ -182,6 +188,7 @@ export class AdjustmentReasonsPageComponent {
         this.load();
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.saveError.set(inventarioErrorMessage(error, ADJUSTMENT_REASONS_UI.SAVE_ERROR));
       },

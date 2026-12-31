@@ -8,142 +8,144 @@
   </div>
 </div>
 
-@if (loadError()) {
-  <div role="alert">
-    <p-message severity="error" [text]="loadError()!" />
-    <p-button class="retry" type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
-  </div>
-} @else if (!saved()) {
-  <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
-} @else {
-  <form class="form form-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <div aria-live="polite">
-      @if (notice(); as message) { <p-message [severity]="message.severity" [text]="message.text" /> }
+<section class="surface-panel">
+  @if (loadError()) {
+    <div role="alert">
+      <p-message severity="error" [text]="loadError()!" />
+      <p-button class="retry" type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
     </div>
+  } @else if (!saved()) {
+    <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.LOADING" /></div>
+  } @else {
+    <form class="form form-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div aria-live="polite">
+        @if (notice(); as message) { <p-message [severity]="message.severity" [text]="message.text" /> }
+      </div>
 
-    <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))" [scrollable]="true">
-      <p-tablist [attr.aria-label]="ui.TABS_ARIA">
-        <p-tab value="exits">{{ ui.TABS.EXITS }}</p-tab>
-        <p-tab value="expiry">{{ ui.TABS.EXPIRY }}</p-tab>
-        <p-tab value="codes">{{ ui.TABS.CODES }}</p-tab>
-        <p-tab value="approval">{{ ui.TABS.APPROVAL }}</p-tab>
-        <p-tab value="types">{{ warehouseUi.TABS.TYPES }}</p-tab>
-        <p-tab value="defaults">{{ warehouseUi.TABS.DEFAULTS }}</p-tab>
-      </p-tablist>
-      <p-tabpanels>
-        <p-tabpanel value="exits">
-          <app-form-section [level]="2" [heading]="ui.POLICY.HEADING" [description]="ui.POLICY.HELP">
-            @if (saved()!.politicaSalida === 'MANUAL') { <p-message severity="warn" [text]="ui.POLICY.MANUAL_ACTIVE" /> }
-            @for (option of ui.POLICY.OPTIONS; track option.value) {
-              <div class="radio-row">
-                <p-radiobutton [inputId]="'policy-' + option.value" formControlName="politicaSalida" [value]="option.value" />
-                <div>
-                  <label [for]="'policy-' + option.value">{{ option.label }}</label>
-                  <small class="field-hint">{{ option.help }}</small>
+      <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))" [scrollable]="true">
+        <p-tablist [attr.aria-label]="ui.TABS_ARIA">
+          <p-tab value="exits">{{ ui.TABS.EXITS }}</p-tab>
+          <p-tab value="expiry">{{ ui.TABS.EXPIRY }}</p-tab>
+          <p-tab value="codes">{{ ui.TABS.CODES }}</p-tab>
+          <p-tab value="approval">{{ ui.TABS.APPROVAL }}</p-tab>
+          <p-tab value="types">{{ warehouseUi.TABS.TYPES }}</p-tab>
+          <p-tab value="defaults">{{ warehouseUi.TABS.DEFAULTS }}</p-tab>
+        </p-tablist>
+        <p-tabpanels>
+          <p-tabpanel value="exits">
+            <app-form-section [level]="2" [heading]="ui.POLICY.HEADING" [description]="ui.POLICY.HELP">
+              @if (saved()!.politicaSalida === 'MANUAL') { <p-message severity="warn" [text]="ui.POLICY.MANUAL_ACTIVE" /> }
+              @for (option of ui.POLICY.OPTIONS; track option.value) {
+                <div class="radio-row">
+                  <p-radiobutton [inputId]="'policy-' + option.value" formControlName="politicaSalida" [value]="option.value" />
+                  <div>
+                    <label [for]="'policy-' + option.value">{{ option.label }}</label>
+                    <small class="field-hint">{{ option.help }}</small>
+                  </div>
                 </div>
+              }
+            </app-form-section>
+            <div class="switch-row">
+              <p-toggleswitch inputId="sell-expired" formControlName="venderVencidos" />
+              <div>
+                <label for="sell-expired">{{ ui.SELL_EXPIRED.LABEL }}</label>
+                <small class="field-hint">{{ ui.SELL_EXPIRED.HELP }}</small>
               </div>
-            }
-          </app-form-section>
-          <div class="switch-row">
-            <p-toggleswitch inputId="sell-expired" formControlName="venderVencidos" />
-            <div>
-              <label for="sell-expired">{{ ui.SELL_EXPIRED.LABEL }}</label>
-              <small class="field-hint">{{ ui.SELL_EXPIRED.HELP }}</small>
             </div>
-          </div>
-          <div class="switch-row">
-            <p-toggleswitch inputId="reserve-transfers" formControlName="reservarTraslados" />
-            <div>
-              <label for="reserve-transfers">{{ ui.RESERVE_TRANSFERS.LABEL }}</label>
-              <small class="field-hint">{{ ui.RESERVE_TRANSFERS.HELP }}</small>
-            </div>
-          </div>
-          <div class="form-grid">
-            <app-form-field [label]="ui.RESERVATION_HOURS.LABEL" for="reservation-hours" [control]="form.controls.expiracionReservaHoras"
-              [hint]="ui.RESERVATION_HOURS.HELP">
-              <p-inputNumber inputId="reservation-hours" formControlName="expiracionReservaHoras" [useGrouping]="false" />
-            </app-form-field>
-          </div>
-          <dl class="cost-method">
-            <dt>{{ ui.COST_METHOD.LABEL }}</dt>
-            <dd>{{ ui.COST_METHOD.VALUE }}<small class="field-hint">{{ ui.COST_METHOD.HELP }}</small></dd>
-          </dl>
-        </p-tabpanel>
-
-        <p-tabpanel value="expiry">
-          <div class="form-grid">
-            <app-form-field [label]="ui.ALERT_DAYS.LABEL" for="alert-days" [control]="form.controls.diasAlertaVencimiento"
-              [hint]="ui.ALERT_DAYS.HELP">
-              <p-inputNumber inputId="alert-days" formControlName="diasAlertaVencimiento" [useGrouping]="false" />
-            </app-form-field>
-            <app-form-field [label]="ui.CRITICAL_DAYS.LABEL" for="critical-days" [control]="form.controls.diasAlertaCritica"
-              [hint]="ui.CRITICAL_DAYS.HELP" [error]="criticalOver() ? ui.CRITICAL_DAYS.OVER : null">
-              <p-inputNumber inputId="critical-days" formControlName="diasAlertaCritica" [useGrouping]="false" />
-            </app-form-field>
-          </div>
-        </p-tabpanel>
-
-        <p-tabpanel value="codes">
-          <div class="switch-row">
-            <p-toggleswitch inputId="reuse-codes" formControlName="reusarCodigo" />
-            <div>
-              <label for="reuse-codes">{{ ui.REUSE_CODES.LABEL }}</label>
-              <small class="field-hint">{{ ui.REUSE_CODES.HELP }}</small>
-            </div>
-          </div>
-          <div class="form-grid">
-            <app-form-field [label]="ui.PREFIX.LABEL" for="prefix" [control]="form.controls.barcodePrefijo" [hint]="ui.PREFIX.HELP"
-              [messages]="{ pattern: ui.PREFIX.PATTERN }">
-              <input pInputText id="prefix" formControlName="barcodePrefijo" maxlength="20" autocomplete="off" />
-            </app-form-field>
-            <app-form-field [label]="ui.PADDING.LABEL" for="padding" [control]="form.controls.barcodeLongitudPadding" [hint]="ui.PADDING.HELP">
-              <p-inputNumber inputId="padding" formControlName="barcodeLongitudPadding" [useGrouping]="false" />
-            </app-form-field>
-          </div>
-          <p class="field-hint" role="status">{{ ui.PREVIEW(preview()) }}</p>
-          <p class="field-hint">{{ ui.LABEL_SETTINGS }} <a routerLink="/catalogos/codigos">{{ ui.LABEL_SETTINGS_LINK }}</a>.</p>
-        </p-tabpanel>
-        <p-tabpanel value="approval">
-          <app-form-section [level]="2" [heading]="ui.APPROVAL.HEADING" [description]="ui.APPROVAL.HELP">
-            @for (option of ui.APPROVAL.OPTIONS; track option.value) {
-              <div class="radio-row">
-                <p-radiobutton [inputId]="'approval-' + option.value" formControlName="ajusteAprobacion" [value]="option.value" />
-                <div>
-                  <label [for]="'approval-' + option.value">{{ option.label }}</label>
-                  <small class="field-hint">{{ option.help }}</small>
-                </div>
+            <div class="switch-row">
+              <p-toggleswitch inputId="reserve-transfers" formControlName="reservarTraslados" />
+              <div>
+                <label for="reserve-transfers">{{ ui.RESERVE_TRANSFERS.LABEL }}</label>
+                <small class="field-hint">{{ ui.RESERVE_TRANSFERS.HELP }}</small>
               </div>
-            }
-          </app-form-section>
-          @if (overThreshold()) {
+            </div>
             <div class="form-grid">
-              <app-form-field [label]="ui.APPROVAL.UNITS.LABEL" for="approval-units" [control]="form.controls.ajusteUmbralUnidades"
-                [hint]="ui.APPROVAL.UNITS.HELP">
-                <p-inputNumber inputId="approval-units" formControlName="ajusteUmbralUnidades" [min]="0" [maxFractionDigits]="6" />
-              </app-form-field>
-              <app-form-field [label]="ui.APPROVAL.VALUE.LABEL" for="approval-value" [control]="form.controls.ajusteUmbralValor"
-                [hint]="ui.APPROVAL.VALUE.HELP">
-                <p-inputNumber inputId="approval-value" formControlName="ajusteUmbralValor" [min]="0" [maxFractionDigits]="6" />
+              <app-form-field [error]="fieldErrors.of('expiracionReservaHoras')" [label]="ui.RESERVATION_HOURS.LABEL" for="reservation-hours" [control]="form.controls.expiracionReservaHoras"
+                [hint]="ui.RESERVATION_HOURS.HELP">
+                <p-inputNumber inputId="reservation-hours" formControlName="expiracionReservaHoras" [useGrouping]="false" />
               </app-form-field>
             </div>
-            @if (thresholdMissing()) { <p class="field-error" role="alert">{{ ui.APPROVAL.REQUIRED }}</p> }
-          }
-        </p-tabpanel>
+            <dl class="cost-method">
+              <dt>{{ ui.COST_METHOD.LABEL }}</dt>
+              <dd>{{ ui.COST_METHOD.VALUE }}<small class="field-hint">{{ ui.COST_METHOD.HELP }}</small></dd>
+            </dl>
+          </p-tabpanel>
 
-        <p-tabpanel value="types">
-          @if (opened().has('types')) { <app-warehouse-types /> }
-        </p-tabpanel>
+          <p-tabpanel value="expiry">
+            <div class="form-grid">
+              <app-form-field [error]="fieldErrors.of('diasAlertaVencimiento')" [label]="ui.ALERT_DAYS.LABEL" for="alert-days" [control]="form.controls.diasAlertaVencimiento"
+                [hint]="ui.ALERT_DAYS.HELP">
+                <p-inputNumber inputId="alert-days" formControlName="diasAlertaVencimiento" [useGrouping]="false" />
+              </app-form-field>
+              <app-form-field [label]="ui.CRITICAL_DAYS.LABEL" for="critical-days" [control]="form.controls.diasAlertaCritica"
+                [hint]="ui.CRITICAL_DAYS.HELP" [error]="fieldErrors.of('diasAlertaCritica') ?? (criticalOver() ? ui.CRITICAL_DAYS.OVER : null)">
+                <p-inputNumber inputId="critical-days" formControlName="diasAlertaCritica" [useGrouping]="false" />
+              </app-form-field>
+            </div>
+          </p-tabpanel>
 
-        <p-tabpanel value="defaults">
-          @if (opened().has('defaults')) { <app-warehouse-defaults /> }
-        </p-tabpanel>
-      </p-tabpanels>
-    </p-tabs>
+          <p-tabpanel value="codes">
+            <div class="switch-row">
+              <p-toggleswitch inputId="reuse-codes" formControlName="reusarCodigo" />
+              <div>
+                <label for="reuse-codes">{{ ui.REUSE_CODES.LABEL }}</label>
+                <small class="field-hint">{{ ui.REUSE_CODES.HELP }}</small>
+              </div>
+            </div>
+            <div class="form-grid">
+              <app-form-field [error]="fieldErrors.of('barcodePrefijo')" [label]="ui.PREFIX.LABEL" for="prefix" [control]="form.controls.barcodePrefijo" [hint]="ui.PREFIX.HELP"
+                [messages]="{ pattern: ui.PREFIX.PATTERN }">
+                <input pInputText id="prefix" formControlName="barcodePrefijo" maxlength="20" autocomplete="off" />
+              </app-form-field>
+              <app-form-field [error]="fieldErrors.of('barcodeLongitudPadding')" [label]="ui.PADDING.LABEL" for="padding" [control]="form.controls.barcodeLongitudPadding" [hint]="ui.PADDING.HELP">
+                <p-inputNumber inputId="padding" formControlName="barcodeLongitudPadding" [useGrouping]="false" />
+              </app-form-field>
+            </div>
+            <p class="field-hint" role="status">{{ ui.PREVIEW(preview()) }}</p>
+            <p class="field-hint">{{ ui.LABEL_SETTINGS }} <a routerLink="/catalogos/codigos">{{ ui.LABEL_SETTINGS_LINK }}</a>.</p>
+          </p-tabpanel>
+          <p-tabpanel value="approval">
+            <app-form-section [level]="2" [heading]="ui.APPROVAL.HEADING" [description]="ui.APPROVAL.HELP">
+              @for (option of ui.APPROVAL.OPTIONS; track option.value) {
+                <div class="radio-row">
+                  <p-radiobutton [inputId]="'approval-' + option.value" formControlName="ajusteAprobacion" [value]="option.value" />
+                  <div>
+                    <label [for]="'approval-' + option.value">{{ option.label }}</label>
+                    <small class="field-hint">{{ option.help }}</small>
+                  </div>
+                </div>
+              }
+            </app-form-section>
+            @if (overThreshold()) {
+              <div class="form-grid">
+                <app-form-field [error]="fieldErrors.of('ajusteUmbralUnidades')" [label]="ui.APPROVAL.UNITS.LABEL" for="approval-units" [control]="form.controls.ajusteUmbralUnidades"
+                  [hint]="ui.APPROVAL.UNITS.HELP">
+                  <p-inputNumber inputId="approval-units" formControlName="ajusteUmbralUnidades" [min]="0" [maxFractionDigits]="6" />
+                </app-form-field>
+                <app-form-field [error]="fieldErrors.of('ajusteUmbralValor')" [label]="ui.APPROVAL.VALUE.LABEL" for="approval-value" [control]="form.controls.ajusteUmbralValor"
+                  [hint]="ui.APPROVAL.VALUE.HELP">
+                  <p-inputNumber inputId="approval-value" formControlName="ajusteUmbralValor" [min]="0" [maxFractionDigits]="6" />
+                </app-form-field>
+              </div>
+              @if (thresholdMissing()) { <p class="field-error" role="alert">{{ ui.APPROVAL.REQUIRED }}</p> }
+            }
+          </p-tabpanel>
 
-    <div class="form-actions form-actions--sticky" [hidden]="!generalTab()">
-      @if (pending()) { <span class="field-hint" role="status">{{ ui.PENDING }}</span> }
-      <p-button type="button" [label]="ui.DISCARD" severity="secondary" [text]="true" [disabled]="!pending() || saving()" (onClick)="discard()" />
-      <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!pending()" />
-    </div>
-  </form>
-}
+          <p-tabpanel value="types">
+            @if (opened().has('types')) { <app-warehouse-types /> }
+          </p-tabpanel>
+
+          <p-tabpanel value="defaults">
+            @if (opened().has('defaults')) { <app-warehouse-defaults /> }
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+
+      <div class="form-actions form-actions--sticky" [hidden]="!generalTab()">
+        @if (pending()) { <span class="field-hint" role="status">{{ ui.PENDING }}</span> }
+        <p-button type="button" [label]="ui.DISCARD" severity="secondary" [text]="true" [disabled]="!pending() || saving()" (onClick)="discard()" />
+        <p-button appRequiereDeshabilitar="inventario.parametro.gestionar" type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" [disabled]="!pending()" />
+      </div>
+    </form>
+  }
+</section>
