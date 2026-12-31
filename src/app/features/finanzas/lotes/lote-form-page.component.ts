@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -34,7 +34,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     </div>
     @if (command.error() || localError()) { <p-message severity="error" role="alert" [text]="localError() || command.error()" /> }
     @if (error()) { <app-load-error [message]="error()" (retry)="documents.reload()" /> }
-    <form class="form" [formGroup]="form" (ngSubmit)="save()">
+    <form class="form surface-panel" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-grid">
         <app-form-field [label]="ui.DESCRIPTION" for="lote-descripcion" [control]="form.controls.descripcion">
           <input pInputText id="lote-descripcion" formControlName="descripcion" maxlength="250" />
@@ -43,7 +43,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
           <p-datepicker inputId="lote-fecha" formControlName="fechaPrevista" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
         </app-form-field>
       </div>
-      <section aria-labelledby="lote-documentos">
+      <section class="surface-panel" aria-labelledby="lote-documentos">
         <h2 id="lote-documentos">{{ ui.DOCUMENTS }}</h2>
         <p-table [value]="rows()" [loading]="documents.isLoading()" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
@@ -103,6 +103,11 @@ export class LoteFormPageComponent {
     this.amountsValue();
     return Object.values(this.amounts.getRawValue()).reduce<number>((sum, v) => sum + Math.round((v ?? 0) * 100), 0) / 100;
   });
+
+  constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
+    this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
+  }
 
   save(): void {
     this.localError.set('');

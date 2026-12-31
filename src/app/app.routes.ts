@@ -84,6 +84,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/finanzas/finanzas.routes'),
       },
       {
+        path: 'tesoreria',
+        canMatch: [permissionGuard(...sectionActions('tesoreria'))],
+        loadChildren: () => import('./features/tesoreria/tesoreria.routes'),
+      },
+      {
         path: 'contabilidad',
         canMatch: [permissionGuard(...sectionActions('contabilidad'))],
         loadChildren: () => import('./features/contabilidad/contabilidad.routes'),
@@ -97,6 +102,11 @@ export const routes: Routes = [
         path: 'activos',
         canMatch: [permissionGuard(...sectionActions('activos'))],
         loadChildren: () => import('./features/activos/activos.routes'),
+      },
+      {
+        path: 'financiamiento',
+        canMatch: [permissionGuard(...sectionActions('financiamiento'))],
+        loadChildren: () => import('./features/financiamiento/financiamiento.routes'),
       },
       {
         path: 'ventas',
@@ -117,6 +127,11 @@ export const routes: Routes = [
         path: 'costos',
         canMatch: [permissionGuard('costos.destino.consultar', 'costos.rentabilidad.consultar')],
         loadChildren: () => import('./features/costos/costos.routes'),
+      },
+      {
+        path: 'planificacion',
+        canMatch: [permissionGuard('planificacion.escenario.consultar')],
+        loadChildren: () => import('./features/planificacion/planificacion.routes'),
       },
       {
         path: 'importacion',

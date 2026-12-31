@@ -78,3 +78,4 @@ export * from './ventas-caja.model';
 export * from './contabilidad.model';
 export * from './tributacion.model';
 export * from './activos.model';
+export * from './financiamiento.model';

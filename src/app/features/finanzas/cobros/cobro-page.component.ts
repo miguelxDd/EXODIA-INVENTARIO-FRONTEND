@@ -56,7 +56,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
             [outlined]="true" (onClick)="open('reverse')" />
         </div>
       }
-      <dl class="facts">
+      <dl class="facts surface-panel">
         <div><dt>{{ ui.CLIENT }}</dt><dd><a [routerLink]="['/finanzas/clientes', p.clienteId]">
           {{ p.clienteCodigo }} · {{ p.clienteNombre }}</a></dd></div>
         <div><dt>{{ ui.DATE }}</dt><dd>{{ p.fecha | isoDay }}</dd></div>
@@ -73,7 +73,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
         @if (p.revertidoPor) { <div><dt>{{ ui.REVERSED_BY }}</dt><dd><app-usuario-nombre [id]="p.revertidoPor" /></dd></div> }
         @if (p.motivoReverso) { <div><dt>{{ ui.REVERSE_REASON }}</dt><dd>{{ p.motivoReverso }}</dd></div> }
       </dl>
-      <section aria-labelledby="cobro-aplicado">
+      <section class="surface-panel" aria-labelledby="cobro-aplicado">
         <h2 id="cobro-aplicado">{{ applications }}</h2>
         <p-table [value]="p.aplicaciones" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
@@ -85,12 +85,12 @@ type Dialog = 'apply' | 'refund' | 'reverse';
                 <span class="muted">{{ row.numeroDocumento }}</span></td>
               <td class="num">{{ row.importe | usd }}</td>
               <td>{{ row.revertida ? reversedLabel : activeLabel }}</td>
-              <td class="cell-actions">
+              <td><div class="cell-actions">
                 @if (!row.revertida && p.estado === 'APLICADO') {
                   <p-button *appRequiere="'finanzas.cobro.revertir'" icon="pi pi-times" severity="danger" [text]="true"
                     [ariaLabel]="ui.REVERT_APPLICATION + ' ' + row.referencia" [loading]="command.busy()" (onClick)="unapply(row.id)" />
                 }
-              </td>
+              </div></td>
             </tr>
           </ng-template>
           <ng-template #emptymessage><tr><td colspan="4" class="empty">{{ noApplications }}</td></tr></ng-template>

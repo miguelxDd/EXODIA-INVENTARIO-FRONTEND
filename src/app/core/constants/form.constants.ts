@@ -1,5 +1,6 @@
 export const FORM_UI = {
   ERRORS: {
+    CHECK_FIELDS: 'Revisa los campos marcados.',
     REQUIRED: 'Este campo es obligatorio.',
     EMAIL: 'Escribe un correo válido, por ejemplo nombre@empresa.com.',
     MAX_LENGTH: (max: number) => `Usa como máximo ${max} caracteres.`,

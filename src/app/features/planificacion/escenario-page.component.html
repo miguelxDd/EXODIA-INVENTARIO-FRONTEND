@@ -1,0 +1,139 @@
+<p-toast />
+<div class="page-header">
+  <div>
+    <h1>{{ scenario() ? scenario()!.codigo + ' · ' + scenario()!.nombre : ui.TITLE }}</h1>
+    @if (scenario(); as s) { <p>{{ types[s.tipo] }} · {{ ui.SCENARIO_META(s.corte, s.mesesBase, s.horizonte) }}</p> }
+  </div>
+  <div class="action-buttons">
+    <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/planificacion" />
+    <p-button [label]="ui.NEW_VERSION" icon="pi pi-copy" severity="secondary" [outlined]="true"
+      appRequiereDeshabilitar="planificacion.escenario.preparar" (onClick)="newVersion()" />
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="loading-center" role="status"><p-progressSpinner /></div>
+} @else if (error()) {
+  <app-load-error [message]="error()!" (retry)="load()" />
+} @else if (version(); as v) {
+  <div class="page-toolbar">
+    <p-select [formControl]="versionControl" [options]="versionOptions()" optionLabel="label" optionValue="value"
+      [ariaLabel]="ui.VERSIONS" />
+    <p-tag [value]="states[v.estado]" [severity]="severity[v.estado]" />
+    <p-button [label]="ui.CALCULATE" icon="pi pi-calculator" [loading]="busy()"
+      appRequiereDeshabilitar="planificacion.escenario.preparar"
+      [requiereBloqueo]="v.estado === 'APROBADA' ? ui.APPROVE_NOTE : dirty() ? ui.DIRTY : null" (onClick)="calculate()" />
+    @if (v.estado === 'CALCULADA') {
+      <p-button [label]="ui.APPROVE" icon="pi pi-check" severity="success"
+        appRequiereDeshabilitar="planificacion.escenario.aprobar" [requiereBloqueo]="dirty() ? ui.DIRTY : null"
+        (onClick)="approving.set(true)" />
+    }
+  </div>
+  @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
+
+  <h2>{{ ui.ASSUMPTIONS }}</h2>
+  <p>{{ ui.ASSUMPTIONS_HELP }}</p>
+  @if (!count()) { <p class="empty-msg">{{ ui.NO_ASSUMPTIONS }}</p> }
+  @for (row of rows.controls; track row; let i = $index) {
+    <form class="assumption" [formGroup]="row" (ngSubmit)="save()">
+      <label>{{ ui.DRIVER }}
+        <p-select formControlName="driver" [options]="drivers" optionLabel="label" optionValue="value" appendTo="body" fluid
+          [ariaLabel]="ui.DRIVER" />
+      </label>
+      <label>{{ ui.FROM }}
+        <p-datepicker formControlName="desde" view="month" dateFormat="mm/yy" [showClear]="true" appendTo="body" fluid
+          [ariaLabel]="ui.FROM" />
+      </label>
+      <label>{{ ui.TO }}
+        <p-datepicker formControlName="hasta" view="month" dateFormat="mm/yy" [showClear]="true" appendTo="body" fluid
+          [ariaLabel]="ui.TO" />
+      </label>
+      <label>{{ ui.VALUE }}
+        <input pInputText type="number" step="any" formControlName="valor" [class.ng-invalid]="row.controls.valor.invalid" />
+      </label>
+      @if (editable()) {
+        <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE(row.controls.driver.value)"
+          (onClick)="remove(i)" />
+      }
+    </form>
+  }
+  <label class="note">{{ ui.NOTE }} <input pInputText [formControl]="note" maxlength="500" /></label>
+  @if (editable()) {
+    <div class="action-buttons">
+      <p-button [label]="ui.ADD" icon="pi pi-plus" severity="secondary" (onClick)="add()" />
+      <p-button [label]="ui.SAVE_ASSUMPTIONS" icon="pi pi-save" [disabled]="!dirty()" [loading]="busy()" (onClick)="save()" />
+    </div>
+  }
+
+  <h2>{{ ui.PROJECTION }}</h2>
+  @if (v.estado === 'BORRADOR') {
+    <p class="empty-msg">{{ ui.NEEDS_CALCULATION }}</p>
+  } @else if (projectionError()) {
+    <app-load-error [message]="projectionError()!" (retry)="loadProjection()" />
+  } @else if (!projection()) {
+    <div class="loading-center" role="status"><p-progressSpinner /></div>
+  } @else {
+    @for (aviso of projection()!.avisos; track aviso) { <p-message severity="warn" [text]="aviso" /> }
+    <app-cash-chart [months]="months()" />
+    <p-selectbutton [formControl]="statement" [options]="statementOptions" optionLabel="label" optionValue="value"
+      [allowEmpty]="false" [ariaLabel]="ui.STATEMENT" />
+    <div class="scroll" tabindex="0" role="region" [attr.aria-label]="current().label">
+      <table class="statement">
+        <thead>
+          <tr><th scope="col" class="sticky">{{ ui.CONCEPT }}</th>
+            @for (m of months(); track m.mes) {
+              <th scope="col" class="num">{{ label(m.mes) }}@if (m.conPresupuesto) { <abbr [title]="ui.BUDGETED_MONTH">*</abbr> }</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of current().rows; track row.key) {
+            <tr [class.strong]="row.strong">
+              <th scope="row" class="sticky">{{ row.label }}</th>
+              @for (m of months(); track m.mes) {
+                <td class="num">
+                  @if (value(m, row.key) === null) { — }
+                  @else {
+                    @switch (kind(row)) {
+                      @case ('veces') { {{ value(m, row.key) | number: '1.2-2' }} }
+                      @case ('dias') { {{ value(m, row.key) | number: '1.0-1' }} }
+                      @case ('porcentaje') { {{ value(m, row.key) | number: '1.1-2' }} % }
+                      @default { {{ value(m, row.key) | currency: 'USD' }} }
+                    }
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2>{{ ui.COMPARE }}</h2>
+    <label class="note">{{ ui.MONTH }}
+      <p-datepicker [formControl]="month" [minDate]="firstMonth()" [maxDate]="lastMonth()" view="month" dateFormat="mm/yy" appendTo="body" [ariaLabel]="ui.MONTH" />
+    </label>
+    @if (compareError()) { <app-load-error [message]="compareError()!" (retry)="loadCompare()" /> }
+    @if (compare(); as c) {
+      <p-table [value]="c.lineas" styleClass="p-datatable-sm" [scrollable]="true">
+        <ng-template #header>
+          <tr><th>{{ ui.RUBRIC }}</th><th class="num">{{ ui.PROJECTED }}</th><th class="num">{{ ui.REAL }}</th>
+            <th class="num">{{ ui.VARIANCE }}</th></tr>
+        </ng-template>
+        <ng-template #body let-l>
+          <tr><td>{{ rubroLabel(l.rubro) }}</td><td class="num">{{ l.proyectado | currency: 'USD' }}</td>
+            <td class="num">{{ l.real | currency: 'USD' }}</td><td class="num">{{ l.variacion | currency: 'USD' }}</td></tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td colspan="4" class="empty-msg">{{ ui.COMPARE_EMPTY }}</td></tr></ng-template>
+      </p-table>
+    }
+  }
+}
+
+<p-dialog [header]="ui.APPROVE" [visible]="approving()" (visibleChange)="approving.set($event)" [modal]="true" styleClass="dialog-sm">
+  <p>{{ ui.APPROVE_NOTE }}</p>
+  <ng-template #footer>
+    <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="approving.set(false)" />
+    <p-button type="button" [label]="ui.CONFIRM" [loading]="busy()" (onClick)="approve()" />
+  </ng-template>
+</p-dialog>

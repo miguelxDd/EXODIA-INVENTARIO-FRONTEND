@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FormControl } from '@angular/forms';
 import { Subject, of, throwError } from 'rxjs';
 import { command, errorText, resource } from './resource';
 
@@ -35,5 +36,18 @@ describe('resource', () => {
     expect(done).not.toHaveBeenCalled();
     first.next(1);
     expect(done).toHaveBeenCalledOnceWith(1);
+  });
+
+  it('puts each field error under its field and leaves the rest to the banner', () => {
+    const form = new FormControl('');
+    const action = inject(() => command(['codigo', 'lineas.*.importe'], form));
+    action.run(throwError(() => ({ status: 400, error: { mensaje: 'Datos inválidos.', errores: [
+      { campo: 'codigo', mensaje: 'Ya existe.' }, { campo: 'lineas[1].importe', mensaje: 'Falta.' },
+      { campo: 'otro', mensaje: 'Sin campo en pantalla.' }] } })), () => undefined);
+    expect(action.of('codigo')).toBe('Ya existe.');
+    expect(action.of('lineas.1.importe')).toBe('Falta.');
+    expect(action.error()).toBe('Revisa los campos marcados. Sin campo en pantalla.');
+    form.setValue('x');
+    expect(action.of('codigo')).toBeNull();
   });
 });

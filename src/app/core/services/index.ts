@@ -93,3 +93,4 @@ export * from './venta-caja.service';
 export * from './contabilidad.service';
 export * from './tributacion.service';
 export * from './activos.service';
+export * from './financiamiento.service';
