@@ -1,20 +1,23 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { FORM_UI, PAGOS_UI } from '@core/constants';
+import { ANTICIPOS_PAGO_UI, FORM_UI, PAGOS_UI } from '@core/constants';
 import { CuentaResumen, FormaPago, PagoRequest } from '@core/models';
-import { CuentaPorPagarService } from '@core/services';
+import { CuentaPorPagarService, SessionService } from '@core/services';
+import { FundsLookup } from '@core/services/funds-lookup.service';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
 
@@ -22,7 +25,8 @@ import { UiError, serverDetail, toIsoDate } from '../../compras/ordenes/orden-ut
   selector: 'app-pago-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule,
-    InputTextModule, MessageModule, SelectModule, TableModule, FormFieldComponent],
+    InputTextModule, MessageModule, SelectModule, TableModule, FormFieldComponent, CheckboxModule, TerceroPickerComponent],
+  providers: [FundsLookup],
   templateUrl: './pago-form-page.component.html',
   styles: `
     .num { text-align: right; white-space: nowrap; }
@@ -42,6 +46,10 @@ export class PagoFormPageComponent {
   readonly required = FORM_UI.REASON.REQUIRED;
   readonly today = new Date();
   readonly form = new FormGroup({
+    anticipo: new FormControl(false, { nonNullable: true }),
+    terceroId: new FormControl<number | null>(null),
+    importe: new FormControl<number | null>(null),
+    cuentaFinancieraId: new FormControl<number | null>(null),
     proveedorId: new FormControl<number | null>(null, Validators.required),
     fecha: new FormControl<Date | null>(new Date(), Validators.required),
     formaPago: new FormControl<FormaPago>('TRANSFERENCIA', { nonNullable: true, validators: Validators.required }),
@@ -56,7 +64,17 @@ export class PagoFormPageComponent {
   readonly error = signal<string | null>(null);
   readonly hasSuppliers = computed(() => (this.suppliers()?.length ?? 0) > 0);
 
+  readonly advance = ANTICIPOS_PAGO_UI;
+  readonly funds = inject(FundsLookup);
+  readonly accountOptions = this.funds.accountOptions;
+  readonly isAdvance = toSignal(this.form.controls.anticipo.valueChanges, { initialValue: false });
+
   constructor() {
+    if (inject(SessionService).can('tesoreria.cuenta.consultar')) this.funds.loadAccounts();
+    this.form.controls.anticipo.valueChanges.pipe(takeUntilDestroyed()).subscribe(advance => {
+      const supplier = this.form.controls.proveedorId;
+      if (advance) supplier.disable(); else supplier.enable();
+    });
     this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.sum.set(this.total()));
     this.form.controls.proveedorId.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => this.loadDocuments(id));
     this.loadSuppliers();
@@ -80,11 +98,16 @@ export class PagoFormPageComponent {
 
   request(): PagoRequest {
     const value = this.form.getRawValue();
-    return {
+    const base = {
       fecha: toIsoDate(value.fecha!),
       formaPago: value.formaPago,
       referenciaBancaria: value.referenciaBancaria.trim() || null,
       comentario: value.comentario.trim() || null,
+      ...(value.cuentaFinancieraId ? { cuentaFinancieraId: value.cuentaFinancieraId } : {}),
+    };
+    if (value.anticipo) return { ...base, aplicaciones: [], proveedorId: value.terceroId ?? undefined, importe: value.importe ?? undefined };
+    return {
+      ...base,
       aplicaciones: Object.entries(this.amounts.getRawValue())
         .filter(([, amount]) => (amount ?? 0) > 0)
         .map(([id, amount]) => ({ documentoId: Number(id), importe: amount! })),
@@ -99,8 +122,9 @@ export class PagoFormPageComponent {
       return;
     }
     const request = this.request();
-    if (!request.aplicaciones.length) {
-      this.error.set(this.ui.NOTHING);
+    const advance = this.form.controls.anticipo.value;
+    if (advance ? !(request.proveedorId && request.importe) : !request.aplicaciones?.length) {
+      this.error.set(advance ? this.advance.AMOUNT_REQUIRED : this.ui.NOTHING);
       return;
     }
     this.saving.set(true);

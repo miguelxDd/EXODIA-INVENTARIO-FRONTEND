@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { Cuenta, ComprasPagina, CuentaResumen, EstadoCuentaProveedor, FiltroCuentas, NotaCreditoSaldo, Pago, PagoRequest, PagoResumen, PoliticaPago, SaldosPorProveedor } from '@core/models';
+import { Cuenta, ComprasPagina, CuentaResumen, EstadoCuentaProveedor, FiltroCuentas, NotaCreditoSaldo, Pago, PagoRequest, PagoResumen, PoliticaPago, SaldosPorProveedor, FormaPago, LotePago } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -62,7 +62,41 @@ export class CuentaPorPagarService extends BaseApiService {
     return this.get<PoliticaPago>(`${API.CUENTAS_POR_PAGAR}/politica`);
   }
 
-  guardarPolitica(separarRegistroYPago: boolean): Observable<PoliticaPago> {
-    return this.put<PoliticaPago>(`${API.CUENTAS_POR_PAGAR}/politica`, { separarRegistroYPago });
+  guardarPolitica(separarRegistroYPago: boolean, montoAprobacion: number | null = null): Observable<PoliticaPago> {
+    return this.put<PoliticaPago>(`${API.CUENTAS_POR_PAGAR}/politica`, { separarRegistroYPago, montoAprobacion });
+  }
+
+  aplicarAnticipo(id: number, aplicaciones: { documentoId: number; importe: number }[], key: string): Observable<Pago> {
+    return this.postCommand<Pago>(`${API.PAGOS_PROVEEDOR}/${id}/aplicaciones`, { aplicaciones }, key);
+  }
+
+  desaplicar(id: number, aplicacionId: number): Observable<Pago> {
+    return this.post<Pago>(`${API.PAGOS_PROVEEDOR}/${id}/aplicaciones/${aplicacionId}/revertir`, {});
+  }
+
+  lotes(pagina: number, tamano: number): Observable<ComprasPagina<LotePago>> {
+    return this.get<ComprasPagina<LotePago>>(API.LOTES_PAGO, { pagina, tamano });
+  }
+
+  lote(id: number): Observable<LotePago> {
+    return this.get<LotePago>(`${API.LOTES_PAGO}/${id}`);
+  }
+
+  crearLote(body: { descripcion: string; fechaPrevista: string; detalle: { documentoId: number; importe: number }[] }, key: string):
+    Observable<LotePago> {
+    return this.postCommand<LotePago>(API.LOTES_PAGO, body, key);
+  }
+
+  aprobarLote(id: number, version: number): Observable<LotePago> {
+    return this.post<LotePago>(`${API.LOTES_PAGO}/${id}/aprobar`, { version });
+  }
+
+  cancelarLote(id: number, version: number, motivo: string): Observable<LotePago> {
+    return this.post<LotePago>(`${API.LOTES_PAGO}/${id}/cancelar`, { version, motivo });
+  }
+
+  ejecutarLote(id: number, body: { version: number; fecha: string; formaPago: FormaPago; referenciaBancaria: string | null;
+    cuentaFinancieraId: number | null }): Observable<LotePago> {
+    return this.post<LotePago>(`${API.LOTES_PAGO}/${id}/ejecutar`, body);
   }
 }
