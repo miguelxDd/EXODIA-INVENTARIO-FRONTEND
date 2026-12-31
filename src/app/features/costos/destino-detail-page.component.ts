@@ -62,9 +62,12 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
     } @else if (document(); as d) {
       @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
       @if (d.estado === 'APLICANDO' || d.estado === 'REVIRTIENDO') { <p-message severity="warn" [text]="ui.PENDING_NOTE" /> }
+      <div class="surface-panel">
       <p><strong>{{ d.importe | currency: 'USD' }}</strong> · {{ bases[d.base] }}
         · {{ ui.CAPITALIZED }}: {{ (d.capitalizado ?? 0) | currency: 'USD' }}
         · {{ ui.VARIANCE }}: {{ (d.variacion ?? 0) | currency: 'USD' }}</p>
+      </div>
+      <section class="surface-panel">
       <h2>{{ ui.REPARTO_TITLE }}</h2>
       <p-table [value]="d.repartos" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
@@ -84,10 +87,11 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
           </tr>
         </ng-template>
       </p-table>
+      </section>
     }
 
     <app-motivo-dialog [(visible)]="reverting" [heading]="ui.REVERT" [help]="ui.REVERT_HELP" [confirmLabel]="ui.REVERT"
-      [busy]="busy()" (confirmed)="revert($event)" />
+      [busy]="busy()" [error]="actionError() ?? ''" (confirmed)="revert($event)" />
     <p-dialog [header]="confirming() === 'anular' ? ui.VOID : ui.APPLY" [visible]="confirming() !== null"
       (visibleChange)="confirming.set(null)" [modal]="true" styleClass="dialog-sm">
       <p>{{ confirming() === 'anular' ? ui.VOID_CONFIRM : ui.APPLY_CONFIRM }}</p>
@@ -97,7 +101,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
       </ng-template>
     </p-dialog>
   `,
-  styles: `.num { text-align: right; white-space: nowrap; }`,
+  styles: `.surface-panel + .surface-panel { margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; }`,
 })
 export class DestinoDetailPageComponent {
   private readonly api = inject(CostoService);

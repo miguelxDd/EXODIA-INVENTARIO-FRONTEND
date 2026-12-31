@@ -24,6 +24,7 @@ import { EstadosTablaComponent } from './estados-tabla.component';
     } @else if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else if (data(); as d) {
+      <div class="surface-panel">
       @if (d.pendientes.length) {
         <p-message severity="warn">
           <strong>{{ ui.PENDING }}</strong>
@@ -37,6 +38,7 @@ import { EstadosTablaComponent } from './estados-tabla.component';
           [requiereBloqueo]="d.publicable ? null : ui.PENDING" (onClick)="confirming.set(true)" />
       </div>
       <app-estados-tabla [data]="d" />
+      </div>
     }
     <p-dialog [header]="ui.PUBLISH" [visible]="confirming()" (visibleChange)="confirming.set($event)" [modal]="true" styleClass="dialog-sm">
       <p>{{ ui.PUBLISH_CONFIRM }}</p>

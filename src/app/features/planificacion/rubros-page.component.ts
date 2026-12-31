@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Injector, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,6 +16,9 @@ import { SessionService } from '@core/services/session.service';
 import { gestionError } from '@core/utils/gestion-error';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { command } from '@shared/utils/resource';
+import { focusFirstError } from '@shared/forms/focus-first-error';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 type Regla = FormGroup<{ prefijo: FormControl<string>; rubro: FormControl<Rubro> }>;
 
@@ -29,7 +32,7 @@ const regla = (prefijo = '', rubro: Rubro = 'GASTO'): Regla => new FormGroup({
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule,
-    ToastModule, LoadErrorComponent, RequiereDeshabilitarDirective],
+    ToastModule, LoadErrorComponent, RequiereDeshabilitarDirective, FormFieldComponent],
   template: `
     <p-toast />
     <div class="page-header">
@@ -41,37 +44,43 @@ const regla = (prefijo = '', rubro: Rubro = 'GASTO'): Regla => new FormGroup({
     } @else if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
+      <div class="surface-panel">
       @if (!count()) { <p class="empty-msg">{{ ui.EMPTY }}</p> }
       @for (row of rows.controls; track row; let i = $index) {
         <form class="rule" [formGroup]="row" (ngSubmit)="save()">
-          <label>{{ ui.PREFIX }} <input pInputText formControlName="prefijo" maxlength="20" /></label>
-          <label>{{ ui.RUBRIC }}
-            <p-select formControlName="rubro" [options]="rubrics" optionLabel="label" optionValue="value" appendTo="body"
-              [ariaLabel]="ui.RUBRIC" />
-          </label>
+          <app-form-field [label]="ui.PREFIX" [for]="'prefix-' + i" [control]="row.controls.prefijo"
+            [error]="repeated() === i ? ui.REPEATED : saving.of(i + '.prefijo')">
+            <input pInputText [id]="'prefix-' + i" formControlName="prefijo" maxlength="20" />
+          </app-form-field>
+          <app-form-field [label]="ui.RUBRIC" [for]="'rubric-' + i" [error]="saving.of(i + '.rubro')">
+            <p-select [inputId]="'rubric-' + i" formControlName="rubro" [options]="rubrics" optionLabel="label" optionValue="value"
+              appendTo="body" />
+          </app-form-field>
           @if (editable) {
             <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true"
               [ariaLabel]="ui.REMOVE(row.controls.prefijo.value)" (onClick)="remove(i)" />
           }
         </form>
       }
-      @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
+      @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
       <div class="action-buttons">
         @if (editable) { <p-button [label]="ui.ADD" icon="pi pi-plus" severity="secondary" (onClick)="add()" /> }
-        <p-button [label]="labels.SAVE" icon="pi pi-save" [loading]="saving()"
+        <p-button [label]="labels.SAVE" icon="pi pi-save" [loading]="saving.busy()"
           appRequiereDeshabilitar="planificacion.escenario.preparar" (onClick)="save()" />
+      </div>
       </div>
     }
   `,
   styles: `
-    .rule { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: end; margin-bottom: var(--space-sm); }
-    .rule label { display: flex; flex-direction: column; gap: 0.25rem; }
+    .rule { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: start; margin-bottom: var(--space-sm); }
+    .rule > p-button { margin-top: 1.4rem; }
   `,
 })
 export class RubrosPageComponent {
   private readonly api = inject(PlanificacionService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   readonly labels = PLANIFICACION_UI;
   readonly ui = PLANIFICACION_UI.RUBRICS_UI;
@@ -81,8 +90,8 @@ export class RubrosPageComponent {
   readonly count = signal(0);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
+  readonly saving = command(['*.prefijo', '*.rubro']);
+  readonly repeated = signal(-1);
 
   constructor() {
     this.load();
@@ -108,21 +117,17 @@ export class RubrosPageComponent {
   }
 
   save(): void {
-    if (this.saving() || !this.editable) return;
-    if (this.rows.invalid) {
-      this.rows.markAllAsTouched();
-      return;
-    }
+    if (this.saving.busy() || !this.editable) return;
     const rules = this.rows.getRawValue().map(r => ({ prefijo: r.prefijo.trim(), rubro: r.rubro }));
-    if (new Set(rules.map(r => r.prefijo)).size !== rules.length) {
-      this.saveError.set(this.ui.REPEATED);
+    this.repeated.set(rules.findIndex((r, i) => rules.findIndex(o => o.prefijo === r.prefijo) !== i));
+    if (this.rows.invalid || this.repeated() >= 0) {
+      this.rows.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.api.guardarRubros(rules).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: saved => { this.apply(saved); this.saving.set(false); this.toast.add({ severity: 'success', summary: this.ui.SAVED }); },
-      error: (e: unknown) => { this.saving.set(false); this.saveError.set(gestionError(e, this.labels.ACTION_ERROR)); },
+    this.saving.run(this.api.guardarRubros(rules), saved => {
+      this.apply(saved);
+      this.toast.add({ severity: 'success', summary: this.ui.SAVED });
     });
   }
 

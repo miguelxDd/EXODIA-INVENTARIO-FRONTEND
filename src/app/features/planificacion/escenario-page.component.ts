@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Injector, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -27,6 +27,9 @@ import { periodoLabel, toPeriodo } from '@core/utils/periodo';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { CashChartComponent } from './cash-chart.component';
+import { command } from '@shared/utils/resource';
+import { focusFirstError } from '@shared/forms/focus-first-error';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 
 type SupuestoForm = FormGroup<{
   driver: FormControl<Driver>;
@@ -51,7 +54,7 @@ export function supuestoForm(s?: Supuesto): SupuestoForm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, DialogModule,
-    InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, SelectButtonModule, TableModule, TagModule,
+    InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, SelectButtonModule, TableModule, TagModule, FormFieldComponent,
     ToastModule, LoadErrorComponent, RequiereDeshabilitarDirective, CashChartComponent],
   templateUrl: './escenario-page.component.html',
   styleUrl: './escenario-page.component.scss',
@@ -61,6 +64,7 @@ export class EscenarioPageComponent {
   private readonly session = inject(SessionService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly submission = new IdempotentSubmission();
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
@@ -78,10 +82,10 @@ export class EscenarioPageComponent {
   readonly compare = signal<Comparativo | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly actionError = signal<string | null>(null);
   readonly projectionError = signal<string | null>(null);
   readonly compareError = signal<string | null>(null);
-  readonly busy = signal(false);
+  readonly acting = command(['supuestos.*.driver', 'supuestos.*.desde', 'supuestos.*.hasta', 'supuestos.*.valor', 'nota']);
+  readonly wrongRange = signal(-1);
   readonly dirty = signal(false);
   readonly approving = signal(false);
   readonly count = signal(0);
@@ -110,8 +114,8 @@ export class EscenarioPageComponent {
     });
     this.statement.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => this.statementId.set(id));
     this.month.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.loadCompare());
-    this.rows.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.dirty.set(true));
-    this.note.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.dirty.set(true));
+    this.rows.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.edited());
+    this.note.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.edited());
     this.load();
   }
 
@@ -158,58 +162,48 @@ export class EscenarioPageComponent {
 
   save(): void {
     const version = this.version();
-    if (!version || this.busy()) return;
-    if (this.rows.invalid) {
+    if (!version || this.acting.busy()) return;
+    this.wrongRange.set(this.rows.controls.findIndex(({ value }) => !!value.desde && !!value.hasta && value.hasta < value.desde));
+    if (this.rows.invalid || this.wrongRange() >= 0) {
       this.rows.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const assumptions = this.rows.getRawValue().map(r => ({
       driver: r.driver, desde: r.desde ? toPeriodo(r.desde) : null, hasta: r.hasta ? toPeriodo(r.hasta) : null, valor: r.valor!,
     }));
-    if (assumptions.some(a => a.desde && a.hasta && a.hasta < a.desde)) {
-      this.actionError.set(this.ui.RANGE_ORDER);
-      return;
-    }
-    this.start();
-    this.api.guardarSupuestos(version.id, assumptions, this.note.value.trim() || null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: saved => { this.busy.set(false); this.replace(saved); this.done(this.ui.SAVED); },
-      error: (e: unknown) => this.fail(e),
+    this.acting.run(this.api.guardarSupuestos(version.id, assumptions, this.note.value.trim() || null), saved => {
+      this.replace(saved);
+      this.done(this.ui.SAVED);
     });
   }
 
   calculate(): void {
     const version = this.version();
-    if (!version || this.busy()) return;
-    this.start();
-    this.api.calcular(version.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: projection => {
-        this.busy.set(false);
-        this.replace(projection.version);
-        this.projection.set(projection);
-        this.projectionError.set(null);
-        this.done(this.ui.CALCULATED);
-      },
-      error: (e: unknown) => this.fail(e),
+    if (!version) return;
+    this.acting.run(this.api.calcular(version.id), projection => {
+      this.replace(projection.version);
+      this.projection.set(projection);
+      this.projectionError.set(null);
+      this.done(this.ui.CALCULATED);
     });
   }
 
   approve(): void {
     const version = this.version();
-    if (!version || this.busy()) return;
-    this.start();
-    this.api.aprobar(version.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: approved => { this.busy.set(false); this.approving.set(false); this.replace(approved); this.done(this.ui.APPROVED); },
-      error: (e: unknown) => { this.approving.set(false); this.fail(e); },
-    });
+    if (!version) return;
+    this.acting.run(this.api.aprobar(version.id), approved => {
+      this.approving.set(false);
+      this.replace(approved);
+      this.done(this.ui.APPROVED);
+    }, () => this.approving.set(false));
   }
 
   newVersion(): void {
-    if (this.busy()) return;
-    this.start();
     const key = this.submission.keyFor({ versions: this.scenario()?.versiones.length });
-    this.api.nuevaVersion(this.id, key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: created => { this.busy.set(false); this.done(this.ui.NEW_VERSION_DONE); this.load(created.id); },
-      error: (e: unknown) => this.fail(e),
+    this.acting.run(this.api.nuevaVersion(this.id, key), created => {
+      this.done(this.ui.NEW_VERSION_DONE);
+      this.load(created.id);
     });
   }
 
@@ -239,7 +233,7 @@ export class EscenarioPageComponent {
   private select(version: VersionEscenario): void {
     this.version.set(version);
     this.versionControl.setValue(version.id, { emitEvent: false });
-    this.actionError.set(null);
+    this.acting.reset();
     this.rows.clear({ emitEvent: false });
     version.supuestos.forEach(s => this.rows.push(supuestoForm(s), { emitEvent: false }));
     this.note.setValue(version.nota ?? '', { emitEvent: false });
@@ -263,17 +257,14 @@ export class EscenarioPageComponent {
     if (version.estado !== 'BORRADOR' && projection) this.projection.set({ ...projection, version });
   }
 
-  private start(): void {
-    this.busy.set(true);
-    this.actionError.set(null);
+  private edited(): void {
+    this.dirty.set(true);
+    this.wrongRange.set(-1);
+    this.acting.reset();
   }
 
   private done(summary: string): void {
     this.toast.add({ severity: 'success', summary });
   }
 
-  private fail(e: unknown): void {
-    this.busy.set(false);
-    this.actionError.set(gestionError(e, this.ui.ACTION_ERROR));
-  }
 }

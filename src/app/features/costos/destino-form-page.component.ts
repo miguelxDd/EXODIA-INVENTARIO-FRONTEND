@@ -25,6 +25,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { command } from '@shared/utils/resource';
 
 const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
   (Object.keys(labels) as T[]).map(value => ({ value, label: labels[value] }));
@@ -40,34 +41,34 @@ const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
       <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/costos/destino" />
     </div>
     @if (ordersError()) { <app-load-error [message]="ordersError()!" (retry)="loadOrders()" /> }
-    <form class="form form-page" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form class="surface-panel form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="form-grid">
-        <app-form-field [label]="ui.TYPE" for="cost-type" [control]="form.controls.tipo">
+        <app-form-field [label]="ui.TYPE" for="cost-type" [control]="form.controls.tipo" [error]="saving.of('tipo')">
           <p-select inputId="cost-type" formControlName="tipo" [options]="types" optionLabel="label" optionValue="value" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field [label]="ui.NUMBER" for="cost-number" [control]="form.controls.numero">
+        <app-form-field [label]="ui.NUMBER" for="cost-number" [control]="form.controls.numero" [error]="saving.of('numero')">
           <input pInputText id="cost-number" formControlName="numero" maxlength="40" />
         </app-form-field>
-        <app-form-field [label]="ui.DATE" for="cost-date" [control]="form.controls.fecha">
+        <app-form-field [label]="ui.DATE" for="cost-date" [control]="form.controls.fecha" [error]="saving.of('fecha')">
           <p-datepicker inputId="cost-date" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field [label]="ui.SUPPLIER" for="cost-supplier" [control]="form.controls.proveedorId">
+        <app-form-field [label]="ui.SUPPLIER" for="cost-supplier" [control]="form.controls.proveedorId" [error]="saving.of('proveedorId')">
           <app-tercero-picker inputId="cost-supplier" formControlName="proveedorId" partyRole="PROVEEDOR" />
         </app-form-field>
-        <app-form-field [label]="ui.AMOUNT" for="cost-amount" [control]="form.controls.importe">
+        <app-form-field [label]="ui.AMOUNT" for="cost-amount" [control]="form.controls.importe" [error]="saving.of('importe')">
           <p-inputnumber inputId="cost-amount" formControlName="importe" mode="decimal" [minFractionDigits]="2"
             [maxFractionDigits]="2" [min]="0.01" fluid />
         </app-form-field>
-        <app-form-field [label]="ui.BASE" for="cost-base" [control]="form.controls.base">
+        <app-form-field [label]="ui.BASE" for="cost-base" [control]="form.controls.base" [error]="saving.of('base')">
           <p-select inputId="cost-base" formControlName="base" [options]="bases" optionLabel="label" optionValue="value" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field class="span-full" [label]="ui.ORDERS" for="cost-orders" [control]="form.controls.ordenIds" [hint]="ui.ORDERS_HINT">
+        <app-form-field class="span-full" [label]="ui.ORDERS" for="cost-orders" [control]="form.controls.ordenIds" [hint]="ui.ORDERS_HINT" [error]="saving.of('ordenIds')">
           <p-multiselect inputId="cost-orders" formControlName="ordenIds" [options]="orderOptions()" optionLabel="label"
             optionValue="value" [filter]="true" filterBy="label" [loading]="loadingOrders()" display="chip" appendTo="body" fluid />
         </app-form-field>
       </div>
-      @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
-      <div class="form-actions"><p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" /></div>
+      @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
+      <div class="form-actions"><p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving.busy()" /></div>
     </form>
   `,
 })
@@ -87,8 +88,6 @@ export class DestinoFormPageComponent {
   private readonly orderList = signal<OrdenCompraResumen[]>([]);
   readonly loadingOrders = signal(true);
   readonly ordersError = signal<string | null>(null);
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
   readonly orderOptions = computed(() => this.orderList().map(o => ({
     value: o.id,
     label: [o.numero, this.supplierName(o.proveedorId), o.fechaEmision].filter(Boolean).join(' · '),
@@ -102,6 +101,7 @@ export class DestinoFormPageComponent {
     base: new FormControl<BaseReparto>('VALOR', { nonNullable: true }),
     ordenIds: new FormControl<number[]>([], { nonNullable: true, validators: Validators.required }),
   });
+  readonly saving = command(['tipo', 'numero', 'fecha', 'proveedorId', 'importe', 'base', 'ordenIds'], this.form);
 
   constructor() {
     this.loadOrders();
@@ -131,7 +131,7 @@ export class DestinoFormPageComponent {
   }
 
   submit(): void {
-    if (this.saving()) return;
+    if (this.saving.busy()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       focusFirstError(this.injector);
@@ -142,14 +142,9 @@ export class DestinoFormPageComponent {
       tipo: raw.tipo, numero: raw.numero.trim(), fecha: toIsoDate(raw.fecha!), proveedorId: raw.proveedorId,
       importe: raw.importe!, base: raw.base, ordenIds: raw.ordenIds,
     };
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.suppliers.obtenerPorId(raw.proveedorId!).pipe(
-      switchMap(supplier => this.api.registrar({ ...body, proveedorNombre: supplier.nombre }, this.submission.keyFor(body))),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: created => void this.router.navigate(['/costos/destino', created.id]),
-      error: (e: unknown) => { this.saving.set(false); this.saveError.set(gestionError(e, this.ui.ACTION_ERROR)); },
-    });
+    this.saving.run(
+      this.suppliers.obtenerPorId(raw.proveedorId!).pipe(
+        switchMap(supplier => this.api.registrar({ ...body, proveedorNombre: supplier.nombre }, this.submission.keyFor(body)))),
+      created => void this.router.navigate(['/costos/destino', created.id]));
   }
 }

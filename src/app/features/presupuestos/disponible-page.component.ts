@@ -28,7 +28,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
     </div>
     @if (refs.failed().length) { <app-load-error [message]="refsError" severity="warn" (retry)="refs.retry()" /> }
-    <form class="form" [formGroup]="form" (ngSubmit)="query()">
+    <form class="surface-panel form" [formGroup]="form" (ngSubmit)="query()">
       <div class="form-grid form-grid--3">
         <app-form-field [label]="labels.ACCOUNT" for="av-account" [control]="form.controls.cuenta">
           <p-select inputId="av-account" formControlName="cuenta" [options]="refs.cuentaOptions()" optionLabel="label"
@@ -53,6 +53,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
       <p-button type="submit" [label]="ui.QUERY" icon="pi pi-search" [loading]="loading()" />
     </form>
 
+    <section class="surface-panel" [attr.aria-label]="ui.AVAILABLE">
     @if (error()) { <app-load-error [message]="error()!" (retry)="query()" /> }
     @else if (result(); as r) {
       @if (!r.presupuestada) { <p-message severity="warn" [text]="ui.NOT_BUDGETED" /> }
@@ -66,6 +67,9 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
       </dl>
     } @else { <p class="empty-msg">{{ ui.PENDING }}</p> }
 
+    </section>
+
+    <section class="surface-panel">
     <h2>{{ ui.COMMITMENTS }}</h2>
     @if (commitmentsError()) { <app-load-error [message]="commitmentsError()!" (retry)="loadCommitments()" /> }
     @else {
@@ -88,8 +92,10 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
         <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.NO_COMMITMENTS }}</td></tr></ng-template>
       </p-table>
     }
+    </section>
   `,
   styles: `
+    .surface-panel + .surface-panel { margin-top: var(--space-md); }
     .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-sm); }
     .figures div { border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); padding: var(--space-sm); }
     .figures dt { color: var(--p-text-muted-color); font-size: 0.85rem; }

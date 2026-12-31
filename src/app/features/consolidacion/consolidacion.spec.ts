@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ConsolidacionService } from '@core/services/consolidacion.service';
 import { SessionService } from '@core/services/session.service';
 import { cuadra, descripcionLegible } from './eliminaciones';
 import { ConsolidadoSectionComponent } from './consolidado-section.component';
+import { GruposPageComponent } from './grupos-page.component';
+import { provideRouter } from '@angular/router';
 
 const members = [
   { empresaId: 1, nombre: 'Matriz', porcentaje: 100, metodo: 'INTEGRAL' as const },
@@ -52,5 +54,28 @@ describe('ConsolidadoSectionComponent', () => {
     fixture.detectChanges();
 
     expect(api.consolidado.calls.allArgs()).toEqual([[5, '2027-01'], [5, '2027-02']]);
+  });
+});
+
+describe('GruposPageComponent', () => {
+  it('should show a rejected field under it and keep the rest for the banner', () => {
+    const api = jasmine.createSpyObj<ConsolidacionService>('ConsolidacionService', ['listar', 'crear']);
+    api.listar.and.returnValue(of([]) as ReturnType<ConsolidacionService['listar']>);
+    api.crear.and.returnValue(throwError(() => ({
+      status: 400, error: { mensaje: 'Datos inválidos', errores: [{ campo: 'codigo', mensaje: 'Ya existe' }] },
+    })));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]), { provide: ConsolidacionService, useValue: api },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true } },
+      ],
+    });
+    const page = TestBed.createComponent(GruposPageComponent).componentInstance;
+
+    page.form.patchValue({ codigo: 'G1', nombre: 'Grupo' });
+    page.save();
+
+    expect(page.saving.of('codigo')).toBe('Ya existe');
+    expect(page.saving.error()).not.toContain('Ya existe');
   });
 });

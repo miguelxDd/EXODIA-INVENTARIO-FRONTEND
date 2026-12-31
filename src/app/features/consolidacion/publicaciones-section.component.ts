@@ -25,6 +25,7 @@ import { EstadosTablaComponent } from './estados-tabla.component';
     } @else if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
+      <div class="surface-panel">
       @if (viewError()) { <p-message severity="error" role="alert" [text]="viewError()!" /> }
       <p-table [value]="items()" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header><tr><th>{{ ui.NUMBER }}</th><th>{{ labels.PERIOD }}</th><th>{{ ui.PUBLISHED }}</th><th></th></tr></ng-template>
@@ -34,6 +35,7 @@ import { EstadosTablaComponent } from './estados-tabla.component';
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="4" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
+      </div>
     }
     <p-dialog [header]="selected() ? ui.TITLE(selected()!.numero, label(selected()!.periodo)) : ''" [visible]="selected() !== null"
       (visibleChange)="selected.set(null)" [modal]="true" styleClass="dialog-lg">

@@ -18,6 +18,7 @@ import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { command } from '@shared/utils/resource';
 
 @Component({
   selector: 'app-presupuesto-detail-page',
@@ -42,6 +43,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
     } @else if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
+      <div class="surface-panel">
       <p-table [value]="budget()!.versiones" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header><tr><th>{{ ui.VERSIONS }}</th><th>{{ ui.STATE }}</th><th>{{ ui.NOTE }}</th></tr></ng-template>
         <ng-template #body let-v>
@@ -53,23 +55,24 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="3" class="empty-msg">{{ ui.NO_LINES }}</td></tr></ng-template>
       </p-table>
+      </div>
     }
 
     <p-dialog [header]="ui.NEW_VERSION" [(visible)]="dialog" [modal]="true" styleClass="dialog-sm">
       <form class="form" [formGroup]="form" (ngSubmit)="submit()">
-        @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
-        <app-form-field [label]="ui.COPY_FROM" for="copy-from">
+        @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
+        <app-form-field [label]="ui.COPY_FROM" for="copy-from" [error]="saving.of('copiarDe')">
           <p-select inputId="copy-from" formControlName="copiarDe" [options]="copyOptions()" optionLabel="label"
             optionValue="value" [showClear]="true" [placeholder]="ui.COPY_NONE" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field [label]="ui.NOTE" for="version-note">
+        <app-form-field [label]="ui.NOTE" for="version-note" [error]="saving.of('nota')">
           <textarea pTextarea id="version-note" rows="3" formControlName="nota" maxlength="500"></textarea>
         </app-form-field>
         <button type="submit" class="sr-only">{{ ui.SAVE }}</button>
       </form>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="dialog.set(false)" />
-        <p-button type="button" [label]="ui.SAVE" [loading]="saving()" (onClick)="submit()" />
+        <p-button type="button" [label]="ui.SAVE" [loading]="saving.busy()" (onClick)="submit()" />
       </ng-template>
     </p-dialog>
   `,
@@ -88,14 +91,13 @@ export class PresupuestoDetailPageComponent {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly dialog = signal(false);
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
   readonly copyOptions = computed(() => (this.budget()?.versiones ?? [])
     .map(v => ({ value: v.id, label: `${this.ui.VERSION(v.numero)} · ${this.labels[v.estado]}` })));
   readonly form = new FormGroup({
     copiarDe: new FormControl<number | null>(null),
     nota: new FormControl('', { nonNullable: true }),
   });
+  readonly saving = command(['copiarDe', 'nota'], this.form);
 
   constructor() {
     this.load();
@@ -114,23 +116,17 @@ export class PresupuestoDetailPageComponent {
 
   open(): void {
     this.form.reset({ copiarDe: this.budget()?.versiones.at(-1)?.id ?? null, nota: '' });
-    this.saveError.set(null);
+    this.saving.reset();
     this.dialog.set(true);
   }
 
   submit(): void {
-    if (this.saving()) return;
+    if (this.saving.busy()) return;
     const raw = this.form.getRawValue();
     const body = { nota: raw.nota.trim() || null, copiarDe: raw.copiarDe };
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.api.nuevaVersion(this.id, body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: version => {
-        this.saving.set(false);
-        this.dialog.set(false);
-        void this.router.navigate(['/presupuestos/versiones', version.id]);
-      },
-      error: (e: unknown) => { this.saving.set(false); this.saveError.set(gestionError(e, this.ui.ACTION_ERROR)); },
+    this.saving.run(this.api.nuevaVersion(this.id, body, this.submission.keyFor(body)), version => {
+      this.dialog.set(false);
+      void this.router.navigate(['/presupuestos/versiones', version.id]);
     });
   }
 }
