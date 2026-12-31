@@ -111,7 +111,7 @@
 
     <h2>{{ ui.COMPARE }}</h2>
     <label class="note">{{ ui.MONTH }}
-      <p-datepicker [formControl]="month" view="month" dateFormat="mm/yy" appendTo="body" [ariaLabel]="ui.MONTH" />
+      <p-datepicker [formControl]="month" [minDate]="firstMonth()" [maxDate]="lastMonth()" view="month" dateFormat="mm/yy" appendTo="body" [ariaLabel]="ui.MONTH" />
     </label>
     @if (compareError()) { <app-load-error [message]="compareError()!" (retry)="loadCompare()" /> }
     @if (compare(); as c) {

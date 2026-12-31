@@ -98,6 +98,9 @@ export class EscenarioPageComponent {
   readonly versionOptions = computed(() => (this.scenario()?.versiones ?? [])
     .map(v => ({ value: v.id, label: `${this.ui.VERSION(v.numero)} · ${this.states[v.estado]}` })));
   readonly months = computed(() => this.projection()?.meses ?? []);
+  // The API only compares months inside the projected horizon.
+  readonly firstMonth = computed(() => toDate(this.months()[0]?.mes ?? null));
+  readonly lastMonth = computed(() => toDate(this.months().at(-1)?.mes ?? null));
   readonly current = computed(() => this.statements.find(s => s.id === this.statementId())!);
 
   constructor() {
