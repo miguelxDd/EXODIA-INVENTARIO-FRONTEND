@@ -33,9 +33,11 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
         [outlined]="true" [disabled]="!policy()" (onClick)="open()" />
     </div>
     @if (error()) { <app-load-error [message]="error()" (retry)="resource.reload()" /> }
-    <p>{{ ui.PICK_HELP }}</p>
-    <app-tercero-picker [formControl]="client" partyRole="CLIENTE" [placeholder]="ui.PICK" />
+    <div class="surface-panel">
+      <p>{{ ui.PICK_HELP }}</p>
+      <app-tercero-picker [formControl]="client" partyRole="CLIENTE" [placeholder]="ui.PICK" />
 
+    </div>
     <app-data-dialog [(visible)]="visible" [heading]="ui.POLICY_TITLE" [confirmLabel]="ui.SAVE" [fields]="fields()"
       [busy]="command.busy()" [error]="command.error()" (confirmed)="save($event)" />
   `,
