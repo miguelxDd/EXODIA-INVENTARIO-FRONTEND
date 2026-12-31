@@ -59,22 +59,24 @@ interface Cierre {
     @if (state.loading() && !state.data()) {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     } @else if (state.data(); as c) {
-      <div class="page-toolbar">
-        @if (c.periodo.estado === 'ABIERTO') {
-          <p-button appRequiereDeshabilitar="contabilidad.periodo.cerrar" [label]="ui.PRECLOSE" icon="pi pi-hourglass" severity="secondary"
-            [outlined]="true" (onClick)="ask('precierre')" />
-        }
-        @if (c.periodo.estado !== 'CERRADO') {
-          <p-button appRequiereDeshabilitar="contabilidad.periodo.cerrar" [label]="ui.CLOSE" icon="pi pi-lock" (onClick)="ask('cerrar')" />
-        }
-        @if (c.periodo.estado !== 'ABIERTO' && !closedByMe()) {
-          <p-button appRequiereDeshabilitar="contabilidad.periodo.reabrir" [label]="ui.REOPEN" icon="pi pi-lock-open" severity="warn"
-            [outlined]="true" (onClick)="ask('reabrir')" />
-        }
-      </div>
-      @if (c.periodo.estado === 'CERRADO' && closedByMe()) { <p-message severity="info" [text]="ui.OWN_REOPEN" /> }
+      <section class="surface-panel">
+        <div class="page-toolbar">
+          @if (c.periodo.estado === 'ABIERTO') {
+            <p-button appRequiereDeshabilitar="contabilidad.periodo.cerrar" [label]="ui.PRECLOSE" icon="pi pi-hourglass" severity="secondary"
+              [outlined]="true" (onClick)="ask('precierre')" />
+          }
+          @if (c.periodo.estado !== 'CERRADO') {
+            <p-button appRequiereDeshabilitar="contabilidad.periodo.cerrar" [label]="ui.CLOSE" icon="pi pi-lock" (onClick)="ask('cerrar')" />
+          }
+          @if (c.periodo.estado !== 'ABIERTO' && !closedByMe()) {
+            <p-button appRequiereDeshabilitar="contabilidad.periodo.reabrir" [label]="ui.REOPEN" icon="pi pi-lock-open" severity="warn"
+              [outlined]="true" (onClick)="ask('reabrir')" />
+          }
+        </div>
+        @if (c.periodo.estado === 'CERRADO' && closedByMe()) { <p-message severity="info" [text]="ui.OWN_REOPEN" /> }
+      </section>
 
-      <section aria-labelledby="control">
+      <section class="surface-panel" aria-labelledby="control">
         <h2 id="control">{{ ui.CHECKLIST }}</h2>
         <p-message [severity]="c.validacion.puedeCerrar ? 'success' : 'warn'" [text]="c.validacion.puedeCerrar ? ui.READY : ui.NOT_READY" />
         <ul>
@@ -85,18 +87,18 @@ interface Cierre {
         </ul>
       </section>
 
-      <section aria-labelledby="puntos">
+      <section class="surface-panel" aria-labelledby="puntos">
         <h2 id="puntos">{{ ui.CHECKPOINTS }}</h2>
         @if (c.periodo.estado !== 'CERRADO') {
           <form *appRequiere="'contabilidad.periodo.cerrar'" class="form" [formGroup]="checkpoint" (ngSubmit)="takeCheckpoint()">
             <div class="form-grid form-grid--3">
-              <app-form-field [label]="ui.AUXILIARY" for="auxiliar" [control]="checkpoint.controls.auxiliar">
+              <app-form-field [error]="acting.of('auxiliar')" [label]="ui.AUXILIARY" for="auxiliar" [control]="checkpoint.controls.auxiliar">
                 <p-select inputId="auxiliar" formControlName="auxiliar" [options]="auxiliaries" optionLabel="label" optionValue="value" />
               </app-form-field>
-              <app-form-field [label]="ui.DECLARED" for="declarado" [hint]="ui.DECLARED_HELP">
+              <app-form-field [error]="acting.of('saldoDeclarado')" [label]="ui.DECLARED" for="declarado" [hint]="ui.DECLARED_HELP">
                 <p-inputNumber inputId="declarado" formControlName="saldoDeclarado" mode="currency" currency="USD" locale="en-US" />
               </app-form-field>
-              <app-form-field [label]="ui.JUSTIFICATION" for="justificacion">
+              <app-form-field [error]="acting.of('justificacion')" [label]="ui.JUSTIFICATION" for="justificacion">
                 <input pInputText id="justificacion" formControlName="justificacion" maxlength="500" />
               </app-form-field>
             </div>
@@ -122,7 +124,7 @@ interface Cierre {
         </p-table>
       </section>
 
-      <section aria-labelledby="fotos">
+      <section class="surface-panel" aria-labelledby="fotos">
         <h2 id="fotos">{{ ui.SNAPSHOTS }}</h2>
         @for (photo of c.fotos; track photo.id) {
           <article class="facts">
@@ -137,7 +139,7 @@ interface Cierre {
         } @empty { <p class="empty-msg">{{ ui.EMPTY_SNAPSHOTS }}</p> }
       </section>
 
-      <section aria-labelledby="historial">
+      <section class="surface-panel" aria-labelledby="historial">
         <h2 id="historial">{{ partidas.HISTORY }}</h2>
         <ul>
           @for (move of c.historial; track $index) {
@@ -152,7 +154,7 @@ interface Cierre {
       <form class="form" (submit)="$event.preventDefault(); confirm()">
         <p>{{ step() ? ui.REASON_HELP[step()!] : '' }}</p>
         @if (acting.error()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
-        <app-form-field [label]="common.REASON" for="motivo" [control]="reason">
+        <app-form-field [error]="acting.of('motivo')" [label]="common.REASON" for="motivo" [control]="reason">
           <input pInputText id="motivo" [formControl]="reason" maxlength="250" />
         </app-form-field>
         <button type="submit" class="sr-only">{{ heading() }}</button>
@@ -180,7 +182,6 @@ export class CierrePageComponent {
   readonly dayTime = formatDayTime;
   readonly auxiliaries = Object.entries(CONTA_UI.AUXILIARIES).map(([value, label]) => ({ value, label }));
   readonly state = resource<Cierre>();
-  readonly acting = command();
   readonly step = signal<PasoPeriodo | null>(null);
   readonly reason = new FormControl('', { nonNullable: true });
   readonly checkpoint = new FormGroup({
@@ -196,6 +197,8 @@ export class CierrePageComponent {
     const step = this.step();
     return step === 'precierre' ? this.ui.PRECLOSE : step === 'reabrir' ? this.ui.REOPEN : this.ui.CLOSE;
   });
+
+  readonly acting = command(['auxiliar', 'saldoDeclarado', 'justificacion', 'motivo'], [this.checkpoint, this.reason]);
 
   constructor() {
     this.load();
@@ -234,7 +237,7 @@ export class CierrePageComponent {
   }
 
   ask(step: PasoPeriodo): void {
-    this.acting.error.set(null);
+    this.acting.reset();
     this.reason.reset();
     // Only reopening a period requires a reason.
     this.reason.setValidators(step === 'reabrir' ? [Validators.required] : []);

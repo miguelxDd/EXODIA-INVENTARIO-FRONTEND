@@ -9,6 +9,7 @@ import { DEUDA_UI, PRESTAMOS_UI } from '@core/constants';
 import { CorridaDevengo, PorcionDeuda } from '@core/models';
 import { FinanciamientoService } from '@core/services';
 import { toIsoDay } from '@core/utils/iso-day';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
@@ -18,26 +19,30 @@ import { command, resource } from '@shared/utils/resource';
   selector: 'app-deuda-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [UsdPipe],
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, TableModule, LoadErrorComponent,
+  imports: [FormFieldComponent, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, TableModule, LoadErrorComponent,
     RequiereDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
     <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
-    <form *appRequiere="'financiamiento.devengo.ejecutar'" class="page-toolbar" (submit)="$event.preventDefault(); accrue()">
-      <label>{{ loans.PERIOD }} <input pInputText type="month" [formControl]="period" /></label>
-      <p-button type="submit" [label]="ui.ACCRUE" icon="pi pi-play" [loading]="running.busy()" />
-    </form>
-    @if (running.error()) { <p-message severity="error" role="alert" [text]="running.error()!" /> }
-    @if (result(); as r) {
-      <p-message severity="success" [text]="summary()" />
-      @if (r.omitidos.length) {
-        <section aria-labelledby="skipped"><h2 id="skipped">{{ ui.SKIPPED }}</h2>
-          <ul>@for (o of r.omitidos; track o.contratoId) {
-            <li><a [routerLink]="['/financiamiento/contratos', o.contratoId]">{{ o.numero }}</a>: {{ o.motivo }}</li> }</ul>
-        </section>
+    <section class="surface-panel">
+      <form *appRequiere="'financiamiento.devengo.ejecutar'" class="page-toolbar" (submit)="$event.preventDefault(); accrue()">
+        <app-form-field [label]="loans.PERIOD" for="periodo" [control]="period" [error]="running.of('periodo')">
+          <input pInputText type="month" id="periodo" [formControl]="period" />
+        </app-form-field>
+        <p-button type="submit" [label]="ui.ACCRUE" icon="pi pi-play" [loading]="running.busy()" />
+      </form>
+      @if (running.error()) { <p-message severity="error" role="alert" [text]="running.error()!" /> }
+      @if (result(); as r) {
+        <p-message severity="success" [text]="summary()" />
+        @if (r.omitidos.length) {
+          <section aria-labelledby="skipped"><h2 id="skipped">{{ ui.SKIPPED }}</h2>
+            <ul>@for (o of r.omitidos; track o.contratoId) {
+              <li><a [routerLink]="['/financiamiento/contratos', o.contratoId]">{{ o.numero }}</a>: {{ o.motivo }}</li> }</ul>
+          </section>
+        }
       }
-    }
-    <section aria-labelledby="portion">
+    </section>
+    <section class="surface-panel" aria-labelledby="portion">
       <h2 id="portion">{{ ui.AS_OF }}</h2>
       <form class="page-toolbar" (submit)="$event.preventDefault(); load()">
         <input pInputText type="date" [formControl]="date" [attr.aria-label]="ui.AS_OF" />
@@ -75,7 +80,6 @@ export class DeudaPageComponent {
   readonly ui = DEUDA_UI;
   readonly loans = PRESTAMOS_UI;
   readonly portion = resource<PorcionDeuda>();
-  readonly running = command();
   readonly result = signal<CorridaDevengo | null>(null);
   readonly period = new FormControl(toIsoDay(new Date()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });
   readonly date = new FormControl(toIsoDay(new Date()), { nonNullable: true, validators: [Validators.required] });
@@ -84,6 +88,8 @@ export class DeudaPageComponent {
     const r = this.result();
     return r ? `${DEUDA_UI.ACCRUED(r.devengados, this.money.transform(r.importe))} ${DEUDA_UI.ALREADY(r.yaDevengados)}` : '';
   });
+
+  readonly running = command(['periodo'], this.period);
 
   constructor() {
     this.load();

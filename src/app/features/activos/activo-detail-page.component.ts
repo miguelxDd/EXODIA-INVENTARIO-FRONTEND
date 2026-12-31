@@ -37,48 +37,50 @@ export type AccionActivo = keyof typeof ACTIVOS_UI.ACTIONS;
           <p>{{ a.categoriaNombre }}</p></div>
         <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/activos/registro" />
       </div>
-      @if (a.estado === 'EN_SERVICIO') {
-        <div class="actions">
-          <p-button *appRequiere="'activos.activo.registrar'" [label]="ui.ACTIONS.mejoras.label" icon="pi pi-wrench" [outlined]="true"
-            (onClick)="open('mejoras')" />
-          <p-button *appRequiere="'activos.activo.trasladar'" [label]="ui.ACTIONS.traslados.label" icon="pi pi-arrow-right-arrow-left"
-            [outlined]="true" (onClick)="open('traslados')" />
-          @if (policy.data()?.permiteRevaluacion) {
-            <p-button appRequiereDeshabilitar="activos.activo.revalorar" [label]="ui.ACTIONS.revaluaciones.label" icon="pi pi-arrow-up"
-              [outlined]="true" (onClick)="open('revaluaciones')" />
-          }
-          @if (policy.data()?.permiteDeterioro) {
-            <p-button appRequiereDeshabilitar="activos.activo.revalorar" [label]="ui.ACTIONS.deterioros.label" icon="pi pi-arrow-down"
-              severity="warn" [outlined]="true" (onClick)="open('deterioros')" />
-          }
-          <p-button appRequiereDeshabilitar="activos.activo.dar_baja" [label]="ui.ACTIONS.bajas.label" icon="pi pi-sign-out"
-            severity="danger" [outlined]="true" (onClick)="open('bajas')" />
-        </div>
-      }
-      <dl class="facts">
-        <div><dt>{{ ui.COST }}</dt><dd>{{ a.costo | usd }}</dd></div>
-        <div><dt>{{ ui.DEPRECIATION }}</dt><dd>{{ a.depreciacionAcumulada | usd }}</dd></div>
-        @if (a.revaluacion) { <div><dt>{{ ui.REVALUATION }}</dt><dd>{{ a.revaluacion | usd }}</dd></div> }
-        @if (a.deterioro) { <div><dt>{{ ui.IMPAIRMENT }}</dt><dd>{{ a.deterioro | usd }}</dd></div> }
-        <div><dt>{{ ui.NET }}</dt><dd><strong>{{ a.valorNeto | usd }}</strong></dd></div>
-        <div><dt>{{ ui.RESIDUAL }}</dt><dd>{{ a.valorResidual | usd }}</dd></div>
-        <div><dt>{{ ui.MONTHS }}</dt><dd>{{ a.mesesDepreciados }} / {{ a.vidaUtilMeses }}</dd></div>
-        <div><dt>{{ ui.UNTIL }}</dt><dd>{{ a.depreciadoHasta ?? '—' }}</dd></div>
-        <div><dt>{{ ui.ACQUIRED }}</dt><dd>{{ a.fechaAdquisicion | isoDay }}</dd></div>
-        <div><dt>{{ ui.IN_SERVICE }}</dt><dd>{{ a.fechaServicio | isoDay }}</dd></div>
-        <div><dt>{{ ui.BRANCH }}</dt><dd>{{ branchName(a.sucursalId) }}</dd></div>
-        <div><dt>{{ ui.CUSTODIAN }}</dt><dd>{{ a.custodio ?? '—' }}</dd></div>
-        <div><dt>{{ ui.SERIAL }}</dt><dd>{{ a.serie ?? '—' }}</dd></div>
-        <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ a.documento ?? '—' }}</dd></div>
-        <div><dt>{{ ui.ORIGIN }}</dt><dd>{{ ui.ORIGINS[a.origen] }}</dd></div>
-        @if (a.fechaBaja) {
-          <div><dt>{{ ui.EXIT_DATE }}</dt><dd>{{ a.fechaBaja | isoDay }}</dd></div>
-          <div><dt>{{ ui.REASON }}</dt><dd>{{ a.motivoBaja }}</dd></div>
-          @if (a.precioVenta !== null) { <div><dt>{{ ui.PRICE }}</dt><dd>{{ a.precioVenta | usd }}</dd></div> }
-          <div><dt>{{ ui.RESULT }}</dt><dd>{{ a.resultado | usd }}</dd></div>
+      <section class="surface-panel">
+        @if (a.estado === 'EN_SERVICIO') {
+          <div class="actions">
+            <p-button *appRequiere="'activos.activo.registrar'" [label]="ui.ACTIONS.mejoras.label" icon="pi pi-wrench" [outlined]="true"
+              (onClick)="open('mejoras')" />
+            <p-button *appRequiere="'activos.activo.trasladar'" [label]="ui.ACTIONS.traslados.label" icon="pi pi-arrow-right-arrow-left"
+              [outlined]="true" (onClick)="open('traslados')" />
+            @if (policy.data()?.permiteRevaluacion) {
+              <p-button appRequiereDeshabilitar="activos.activo.revalorar" [label]="ui.ACTIONS.revaluaciones.label" icon="pi pi-arrow-up"
+                [outlined]="true" (onClick)="open('revaluaciones')" />
+            }
+            @if (policy.data()?.permiteDeterioro) {
+              <p-button appRequiereDeshabilitar="activos.activo.revalorar" [label]="ui.ACTIONS.deterioros.label" icon="pi pi-arrow-down"
+                severity="warn" [outlined]="true" (onClick)="open('deterioros')" />
+            }
+            <p-button appRequiereDeshabilitar="activos.activo.dar_baja" [label]="ui.ACTIONS.bajas.label" icon="pi pi-sign-out"
+              severity="danger" [outlined]="true" (onClick)="open('bajas')" />
+          </div>
         }
-      </dl>
-      <section aria-labelledby="hist">
+        <dl class="facts">
+          <div><dt>{{ ui.COST }}</dt><dd>{{ a.costo | usd }}</dd></div>
+          <div><dt>{{ ui.DEPRECIATION }}</dt><dd>{{ a.depreciacionAcumulada | usd }}</dd></div>
+          @if (a.revaluacion) { <div><dt>{{ ui.REVALUATION }}</dt><dd>{{ a.revaluacion | usd }}</dd></div> }
+          @if (a.deterioro) { <div><dt>{{ ui.IMPAIRMENT }}</dt><dd>{{ a.deterioro | usd }}</dd></div> }
+          <div><dt>{{ ui.NET }}</dt><dd><strong>{{ a.valorNeto | usd }}</strong></dd></div>
+          <div><dt>{{ ui.RESIDUAL }}</dt><dd>{{ a.valorResidual | usd }}</dd></div>
+          <div><dt>{{ ui.MONTHS }}</dt><dd>{{ a.mesesDepreciados }} / {{ a.vidaUtilMeses }}</dd></div>
+          <div><dt>{{ ui.UNTIL }}</dt><dd>{{ a.depreciadoHasta ?? '—' }}</dd></div>
+          <div><dt>{{ ui.ACQUIRED }}</dt><dd>{{ a.fechaAdquisicion | isoDay }}</dd></div>
+          <div><dt>{{ ui.IN_SERVICE }}</dt><dd>{{ a.fechaServicio | isoDay }}</dd></div>
+          <div><dt>{{ ui.BRANCH }}</dt><dd>{{ branchName(a.sucursalId) }}</dd></div>
+          <div><dt>{{ ui.CUSTODIAN }}</dt><dd>{{ a.custodio ?? '—' }}</dd></div>
+          <div><dt>{{ ui.SERIAL }}</dt><dd>{{ a.serie ?? '—' }}</dd></div>
+          <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ a.documento ?? '—' }}</dd></div>
+          <div><dt>{{ ui.ORIGIN }}</dt><dd>{{ ui.ORIGINS[a.origen] }}</dd></div>
+          @if (a.fechaBaja) {
+            <div><dt>{{ ui.EXIT_DATE }}</dt><dd>{{ a.fechaBaja | isoDay }}</dd></div>
+            <div><dt>{{ ui.REASON }}</dt><dd>{{ a.motivoBaja }}</dd></div>
+            @if (a.precioVenta !== null) { <div><dt>{{ ui.PRICE }}</dt><dd>{{ a.precioVenta | usd }}</dd></div> }
+            <div><dt>{{ ui.RESULT }}</dt><dd>{{ a.resultado | usd }}</dd></div>
+          }
+        </dl>
+      </section>
+      <section class="surface-panel" aria-labelledby="hist">
         <h2 id="hist">{{ ui.HISTORY }}</h2>
         @if (history.error()) { <app-load-error [message]="history.error()!" (retry)="load()" /> }
         <p-table [value]="history.data() ?? []" [loading]="history.loading()" styleClass="p-datatable-sm" [scrollable]="true">
@@ -97,7 +99,7 @@ export type AccionActivo = keyof typeof ACTIVOS_UI.ACTIONS;
           </ng-template>
         </p-table>
       </section>
-      <section aria-labelledby="dep">
+      <section class="surface-panel" aria-labelledby="dep">
         <h2 id="dep">{{ ui.DEPRECIATIONS }}</h2>
         <p-table [value]="depreciations.data() ?? []" [loading]="depreciations.loading()" styleClass="p-datatable-sm">
           <ng-template #header><tr><th>{{ ui.PERIOD }}</th><th class="num">{{ ui.AMOUNT }}</th><th class="num">{{ ui.NET }}</th></tr></ng-template>
@@ -110,7 +112,7 @@ export type AccionActivo = keyof typeof ACTIVOS_UI.ACTIONS;
       @if (action(); as current) {
         <app-data-dialog [visible]="true" (visibleChange)="action.set(null)" [heading]="ui.ACTIONS[current].label"
           [confirmLabel]="ui.ACTIONS[current].label" [help]="ui.ACTIONS[current].help" [fields]="fields()"
-          [danger]="current === 'bajas'" [busy]="acting.busy()" [error]="acting.error() ?? ''" (confirmed)="run($event)" />
+          [danger]="current === 'bajas'" [busy]="acting.busy()" [failure]="acting.failure()" (confirmed)="run($event)" />
       }
     } @else if (item.error()) {
       <app-load-error [message]="item.error()!" (retry)="load()" />
@@ -180,7 +182,7 @@ export class ActivoDetailPageComponent {
   }
 
   open(action: AccionActivo): void {
-    this.acting.error.set(null);
+    this.acting.reset();
     this.action.set(action);
   }
 
