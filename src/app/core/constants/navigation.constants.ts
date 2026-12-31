@@ -708,6 +708,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         requires: 'costos.rentabilidad.consultar',
         keywords: ['estándar', 'desviación', 'costo'],
       },
+      {
+        id: 'gestion-scenarios',
+        label: 'Planificación',
+        description: 'Escenarios con supuestos, proyección de estados y comparativo.',
+        path: '/planificacion',
+        icon: 'pi pi-chart-line',
+        featureKey: 'gestion.scenarios',
+        module: 'gestion',
+        requires: 'planificacion.escenario.consultar',
+        keywords: ['escenario', 'proyección', 'flujo de caja', 'kpi'],
+      },
     ],
   },
   {

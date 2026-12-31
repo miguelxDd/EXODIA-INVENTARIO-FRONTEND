@@ -124,6 +124,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/costos/costos.routes'),
       },
       {
+        path: 'planificacion',
+        canMatch: [permissionGuard('planificacion.escenario.consultar')],
+        loadChildren: () => import('./features/planificacion/planificacion.routes'),
+      },
+      {
         path: 'importacion',
         canMatch: [permissionGuard(...sectionActions('herramientas'))],
         loadChildren: () => import('./features/importacion/importacion.routes'),
