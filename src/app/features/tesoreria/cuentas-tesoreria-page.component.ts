@@ -28,7 +28,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     <p-toast />
     <div class="page-header">
       <div><h1>{{ ui.ACCOUNTS.TITLE }}</h1><p>{{ ui.ACCOUNTS.SUBTITLE }}</p></div>
-      <div class="actions surface-panel">
+      <div class="actions">
         <p-button appRequiereDeshabilitar="tesoreria.cuenta.gestionar" [label]="ui.ACCOUNTS.POLICY" icon="pi pi-sliders-h"
           severity="secondary" [outlined]="true" (onClick)="openPolicy()" />
         <p-button appRequiereDeshabilitar="tesoreria.cuenta.gestionar" [label]="ui.ACCOUNTS.NEW" icon="pi pi-plus" (onClick)="openAccount(null)" />

@@ -19,12 +19,13 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { notBlank } from '@shared/forms/form-validators';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 
 @Component({
   selector: 'app-lote-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule,
     TableModule, FormFieldComponent, LoadErrorComponent, IsoDayPipe, UsdPipe],
   styleUrl: '../../../shared/styles/money.scss',
   template: `
@@ -40,7 +41,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
           <input pInputText id="lote-descripcion" formControlName="descripcion" maxlength="250" />
         </app-form-field>
         <app-form-field [label]="ui.PLANNED" for="lote-fecha" [control]="form.controls.fechaPrevista" [error]="command.of('fechaPrevista')">
-          <p-datepicker inputId="lote-fecha" formControlName="fechaPrevista" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+          <p-datepicker appFechaInicial inputId="lote-fecha" formControlName="fechaPrevista" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
         </app-form-field>
       </div>
       <section class="surface-panel" aria-labelledby="lote-documentos">
