@@ -1,0 +1,81 @@
+<div class="action-buttons">
+  <p-button [label]="ui.PROPOSE" icon="pi pi-bolt" severity="secondary" [loading]="busy()"
+    appRequiereDeshabilitar="consolidacion.eliminacion.preparar" (onClick)="propose()" />
+  <p-button [label]="ui.NEW" icon="pi pi-plus" appRequiereDeshabilitar="consolidacion.eliminacion.preparar" (onClick)="open()" />
+</div>
+@if (actionError() && !creating()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
+@if (notice()) { <p-message severity="success" role="status" [text]="notice()!" /> }
+
+@if (differences().length) {
+  <h3>{{ ui.DIFFERENCES }}</h3>
+  <p>{{ ui.DIFFERENCES_HELP }}</p>
+  <ul>
+    @for (d of differences(); track $index) {
+      <li>{{ name(d.empresaId) }} - {{ name(d.contraparteId) }} · {{ d.tipo }} · {{ d.diferencia | currency: 'USD' }}</li>
+    }
+  </ul>
+}
+
+@if (loading()) {
+  <div class="loading-center" role="status"><p-progressSpinner /></div>
+} @else if (error()) {
+  <app-load-error [message]="error()!" (retry)="load()" />
+} @else {
+  @for (e of items(); track e.id) {
+    <section class="entry">
+      <header>
+        <h3>{{ readable(e.descripcion) }}</h3>
+        <p-tag [value]="states[e.estado]" [severity]="severity[e.estado]" />
+        <p-tag [value]="e.origen === 'AUTOMATICA' ? ui.AUTOMATIC : ui.MANUAL" severity="secondary" />
+        @if (e.desactualizada) { <p-tag [value]="ui.OUTDATED" severity="danger" /> }
+        @if (e.estado === 'PROPUESTA') {
+          <ng-container *appRequiere="'consolidacion.eliminacion.aprobar'">
+            <p-button [label]="ui.APPROVE" icon="pi pi-check" severity="success" [outlined]="true" (onClick)="resolve(e, 'aprobar')" />
+            <p-button [label]="ui.REJECT" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="resolve(e, 'rechazar')" />
+          </ng-container>
+        }
+      </header>
+      <p-table [value]="e.lineas" styleClass="p-datatable-sm" [scrollable]="true">
+        <ng-template #header>
+          <tr><th>{{ ui.ACCOUNT }}</th><th>{{ ui.CLASS }}</th><th class="num">{{ ui.DEBIT }}</th><th class="num">{{ ui.CREDIT }}</th></tr>
+        </ng-template>
+        <ng-template #body let-l>
+          <tr><td>{{ l.cuentaGrupo }}</td><td>{{ classLabel(l.clase) }}</td><td class="num">{{ l.debe | currency: 'USD' }}</td>
+            <td class="num">{{ l.haber | currency: 'USD' }}</td></tr>
+        </ng-template>
+      </p-table>
+    </section>
+  } @empty {
+    <p class="empty-msg">{{ ui.EMPTY }}</p>
+  }
+}
+
+<p-dialog [header]="ui.NEW" [visible]="creating()" (visibleChange)="creating.set($event)" [modal]="true" styleClass="dialog-lg">
+  <label class="form-field">{{ ui.DESCRIPTION }} <input pInputText [formControl]="description" maxlength="200" /></label>
+  @for (line of lines.controls; track line; let i = $index) {
+    <form class="line" [formGroup]="line" (ngSubmit)="save()">
+      <label>{{ ui.ACCOUNT }} <input pInputText formControlName="cuentaGrupo" maxlength="30" /></label>
+      <label>{{ ui.CLASS }}
+        <p-select formControlName="clase" [options]="classes" optionLabel="label" optionValue="value" appendTo="body" fluid
+          [ariaLabel]="ui.CLASS" />
+      </label>
+      <label>{{ ui.DEBIT }}
+        <p-inputnumber formControlName="debe" mode="currency" currency="USD" [min]="0" fluid [ariaLabel]="ui.DEBIT" />
+      </label>
+      <label>{{ ui.CREDIT }}
+        <p-inputnumber formControlName="haber" mode="currency" currency="USD" [min]="0" fluid [ariaLabel]="ui.CREDIT" />
+      </label>
+      @if (lines.length > 2) {
+        <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE_LINE(i + 1)"
+          (onClick)="lines.removeAt(i)" />
+      }
+    </form>
+  }
+  <p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [text]="true" (onClick)="addLine()" />
+  @if (!balanced()) { <p-message severity="info" [text]="ui.UNBALANCED" /> }
+  @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
+  <ng-template #footer>
+    <p-button type="button" [label]="labels.CANCEL" severity="secondary" [text]="true" (onClick)="creating.set(false)" />
+    <p-button type="button" [label]="labels.SAVE" [loading]="busy()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

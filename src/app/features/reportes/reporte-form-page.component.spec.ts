@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ReporteService, ScopeOptionsService } from '@core/services';
+import { ContabilidadService } from '@core/services/contabilidad.service';
 import { ReporteFormPageComponent } from './reporte-form-page.component';
 
 describe('ReporteFormPageComponent', () => {
@@ -46,5 +47,29 @@ describe('ReporteFormPageComponent', () => {
     expect(warehouses.calls.mostRecent().args[0]).toBe(2);
     expect(component.warehouseOptions().map(option => option.id)).toEqual([9]);
     expect(component.form.controls['bodegaId'].value).toBeNull();
+  });
+
+  it('asks for the book and the month with selectors, never with numbers', () => {
+    const report = {
+      codigo: 'libro-iva-compras', nombre: 'Libro de compras', permitido: true, formatos: ['PDF'], modulos: [],
+      parametros: [
+        { nombre: 'libroId', tipo: 'ENTERO', obligatorio: false },
+        { nombre: 'mes', tipo: 'ENTERO', obligatorio: true },
+      ],
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ReporteService, useValue: { catalogo: () => of([report]) } },
+        { provide: ScopeOptionsService, useValue: {} },
+        { provide: ContabilidadService, useValue: { libros: () => of([{ id: 1, codigo: 'PRI', nombre: 'Principal' }]) } },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ codigo: 'libro-iva-compras' })) } },
+      ],
+    });
+    TestBed.overrideComponent(ReporteFormPageComponent, { set: { template: '', imports: [] } });
+    const component = TestBed.createComponent(ReporteFormPageComponent).componentInstance;
+
+    expect(component.fields().map(f => f.kind)).toEqual(['book', 'month']);
+    expect(component.bookOptions()).toEqual([{ id: 1, label: 'PRI · Principal' }]);
   });
 });

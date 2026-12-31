@@ -1,6 +1,6 @@
 import { DatePipe, formatDate, isPlatformBrowser } from '@angular/common';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal, untracked,
+  ChangeDetectionStrategy, Component, DestroyRef, Injector, PLATFORM_ID, computed, effect, inject, signal, untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -11,10 +11,11 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
 import { Subscription, timer } from 'rxjs';
 import {
-  REFERENCE_UI, REPORTES_UI, REPORTE_FORMATO_LABELS, REPORTE_PARAMETRO_LABELS, TRABAJO_ESTADO_LABELS, TRABAJO_ESTADO_SEVERITY,
+  REFERENCE_UI, REPORTES_UI, REPORTE_FORMATO_LABELS, REPORTE_MESES, REPORTE_PARAMETRO_LABELS, TRABAJO_ESTADO_LABELS, TRABAJO_ESTADO_SEVERITY,
 } from '@core/constants';
 import { TrabajoReporte } from '@core/models';
 import { ProductoCacheService, ReporteService, ScopeOptionsService, SessionService, WarehouseCacheService } from '@core/services';
+import { ContabilidadService } from '@core/services/contabilidad.service';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { downloadBlob } from '@shared/utils/download-blob';
@@ -186,6 +187,8 @@ export class ReportesTrabajosPageComponent {
     })),
   })));
 
+  private readonly injector = inject(Injector);
+  private readonly bookNames = signal<ReadonlyMap<number, string> | null>(null);
   private request?: Subscription;
   private poll?: Subscription;
   private pollFailures = 0;
@@ -200,6 +203,7 @@ export class ReportesTrabajosPageComponent {
       if (ids.length > 0) this.products.ensure(ids);
       if (this.jobs().some(j => j.parametros['bodegaId'])) this.warehouses.loadBodegas();
       if (this.jobs().some(j => j.parametros['sucursalId'])) untracked(() => this.loadBranchNames());
+      if (this.jobs().some(j => j.parametros['libroId'])) untracked(() => this.loadBookNames());
     });
     this.load();
   }
@@ -294,6 +298,15 @@ export class ReportesTrabajosPageComponent {
     this.poll = timer(POLL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.fetch(true));
   }
 
+  private loadBookNames(): void {
+    if (this.bookNames()) return;
+    this.bookNames.set(new Map());
+    this.injector.get(ContabilidadService).libros().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: books => this.bookNames.set(new Map(books.map(b => [b.id, `${b.codigo} · ${b.nombre}`]))),
+      error: () => undefined,
+    });
+  }
+
   private loadBranchNames(): void {
     if (this.branchNames() || this.branchesLoading()) return;
     this.branchesLoading.set(true);
@@ -311,6 +324,8 @@ export class ReportesTrabajosPageComponent {
       return this.branchNames()?.get(Number(value))
         ?? (this.branchesLoading() ? REFERENCE_UI.LOADING : this.ui.BRANCH_UNAVAILABLE);
     }
+    if (name === 'libroId') return this.bookNames()?.get(Number(value)) ?? this.ui.BOOK_UNAVAILABLE;
+    if (name === 'mes') return REPORTE_MESES.find(m => m.value === Number(value))?.label ?? value;
     if (name === 'productoId') {
       const product = this.products.entries().get(Number(value));
       if (product) return `${product.sku} · ${product.nombre}`;
