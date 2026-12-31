@@ -28,108 +28,110 @@ type Vista = 'balanza' | 'mayor' | 'diario';
     SelectButtonModule, TableModule, LoadErrorComponent],
   template: `
     <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
-    <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="search()">
-      <p-selectbutton [options]="ui.VIEWS" formControlName="vista" optionLabel="label" optionValue="value" [allowEmpty]="false"
-        [attr.aria-label]="ui.VIEW" />
-      <p-select formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" [ariaLabel]="common.BOOK" />
-      @if (view() === 'mayor') {
-        <p-select formControlName="cuentaId" [options]="accountOptions()" optionLabel="label" optionValue="value" [filter]="true"
-          [placeholder]="ui.ACCOUNT" [ariaLabel]="ui.ACCOUNT" />
-      }
-      <label>{{ common.FROM }} <input pInputText type="date" formControlName="desde" /></label>
-      <label>{{ common.TO }} <input pInputText type="date" formControlName="hasta" /></label>
-      <p-button type="submit" [label]="common.APPLY" icon="pi pi-search" />
-    </form>
-    @if (hint()) { <p-message severity="info" [text]="hint()!" /> }
-
-    @if (view() === 'balanza') {
-      @if (balance.error()) { <app-load-error [message]="balance.error()!" (retry)="search()" /> }
-      @else {
-        <p-table [value]="balance.data()?.cuentas ?? []" [loading]="balance.loading()" styleClass="p-datatable-sm" [scrollable]="true">
-          <ng-template #header>
-            <tr><th>{{ ui.ACCOUNT }}</th><th class="num">{{ ui.OPENING }}</th><th class="num">{{ ui.DEBIT }}</th>
-              <th class="num">{{ ui.CREDIT }}</th><th class="num">{{ ui.CLOSING }}</th></tr>
-          </ng-template>
-          <ng-template #body let-row>
-            <tr>
-              <td>
-                @if (row.imputable) {
-                  <p-button [link]="true" [label]="row.codigo + ' · ' + row.nombre" [ariaLabel]="ui.OPEN_LEDGER(row.nombre)"
-                    [style]="{ padding: '0', textAlign: 'left' }" (onClick)="openLedger(row.cuentaId)" />
-                } @else { <strong>{{ row.codigo }} · {{ row.nombre }}</strong> }
-              </td>
-              <td class="num">{{ row.saldoInicial | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-              <td class="num">{{ row.debe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-              <td class="num">{{ row.haber | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-              <td class="num">{{ row.saldoFinal | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            </tr>
-          </ng-template>
-          <ng-template #footer>
-            @if (balance.data(); as b) {
-              <tr><td>{{ ui.TOTALS }}</td><td></td><td class="num">{{ b.totalDebe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-                <td class="num">{{ b.totalHaber | currency: 'USD' : 'symbol' : '1.2-2' }}</td><td></td></tr>
-            }
-          </ng-template>
-          <ng-template #emptymessage><tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-        </p-table>
-      }
-    } @else if (view() === 'mayor') {
-      @if (ledger.error()) { <app-load-error [message]="ledger.error()!" (retry)="search()" /> }
-      @else {
-        @if (ledger.data(); as m) {
-          <dl class="facts">
-            <div><dt>{{ ui.OPENING }}</dt><dd>{{ m.saldoInicial | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
-            <div><dt>{{ ui.CLOSING }}</dt><dd>{{ m.saldoFinal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
-          </dl>
+    <section class="surface-panel">
+      <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="search()">
+        <p-selectbutton [options]="ui.VIEWS" formControlName="vista" optionLabel="label" optionValue="value" [allowEmpty]="false"
+          [attr.aria-label]="ui.VIEW" />
+        <p-select formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" [ariaLabel]="common.BOOK" />
+        @if (view() === 'mayor') {
+          <p-select formControlName="cuentaId" [options]="accountOptions()" optionLabel="label" optionValue="value" [filter]="true"
+            [placeholder]="ui.ACCOUNT" [ariaLabel]="ui.ACCOUNT" />
         }
-        <p-table [value]="ledger.data()?.movimientos?.contenido ?? []" [loading]="ledger.loading()" [lazy]="true" (onLazyLoad)="page($event)"
-          [paginator]="(ledger.data()?.movimientos?.total ?? 0) > size" [rows]="size" [first]="first()"
-          [totalRecords]="ledger.data()?.movimientos?.total ?? 0" styleClass="p-datatable-sm" [scrollable]="true">
-          <ng-template #header>
-            <tr><th>{{ common.DATE }}</th><th>{{ ui.ENTRY }}</th><th>{{ ui.CONCEPT }}</th><th class="num">{{ ui.DEBIT }}</th>
-              <th class="num">{{ ui.CREDIT }}</th><th class="num">{{ ui.BALANCE }}</th></tr>
-          </ng-template>
-          <ng-template #body let-row>
-            <tr>
-              <td>{{ row.fechaContable | isoDate }}</td>
-              <td><a [routerLink]="['/contabilidad/partidas', row.partidaId]">{{ row.numero }}</a></td>
-              <td>{{ row.concepto }} @if (row.referencia) { <span class="muted block">{{ row.referencia }}</span> }</td>
-              <td class="num">{{ row.debe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-              <td class="num">{{ row.haber | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-              <td class="num">{{ row.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            </tr>
-          </ng-template>
-          <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-        </p-table>
-      }
-    } @else {
-      @if (journal.error()) { <app-load-error [message]="journal.error()!" (retry)="search()" /> }
-      @else {
-        <p-table [value]="journal.data()?.contenido ?? []" [loading]="journal.loading()" [lazy]="true" (onLazyLoad)="page($event)"
-          [paginator]="(journal.data()?.total ?? 0) > size" [rows]="size" [first]="first()" [totalRecords]="journal.data()?.total ?? 0"
-          styleClass="p-datatable-sm" [scrollable]="true">
-          <ng-template #header>
-            <tr><th>{{ ui.ACCOUNT }}</th><th class="num">{{ ui.DEBIT }}</th><th class="num">{{ ui.CREDIT }}</th></tr>
-          </ng-template>
-          <ng-template #body let-entry>
-            <tr>
-              <th colspan="3" scope="rowgroup">
-                <a [routerLink]="['/contabilidad/partidas', entry.cabecera.id]">{{ entry.cabecera.numero }}</a>
-                · {{ entry.cabecera.fechaContable | isoDate }} · {{ entry.cabecera.concepto }}
-              </th>
-            </tr>
-            @for (line of entry.lineas; track line.linea) {
+        <label>{{ common.FROM }} <input pInputText type="date" formControlName="desde" /></label>
+        <label>{{ common.TO }} <input pInputText type="date" formControlName="hasta" /></label>
+        <p-button type="submit" [label]="common.APPLY" icon="pi pi-search" />
+      </form>
+      @if (hint()) { <p-message severity="info" [text]="hint()!" /> }
+
+      @if (view() === 'balanza') {
+        @if (balance.error()) { <app-load-error [message]="balance.error()!" (retry)="search()" /> }
+        @else {
+          <p-table [value]="balance.data()?.cuentas ?? []" [loading]="balance.loading()" styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr><th>{{ ui.ACCOUNT }}</th><th class="num">{{ ui.OPENING }}</th><th class="num">{{ ui.DEBIT }}</th>
+                <th class="num">{{ ui.CREDIT }}</th><th class="num">{{ ui.CLOSING }}</th></tr>
+            </ng-template>
+            <ng-template #body let-row>
               <tr>
-                <td>{{ line.cuentaCodigo }} · {{ line.cuentaNombre }}</td>
-                <td class="num">@if (line.sentido === 'DEBE') { {{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }} }</td>
-                <td class="num">@if (line.sentido === 'HABER') { {{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }} }</td>
+                <td>
+                  @if (row.imputable) {
+                    <p-button [link]="true" [label]="row.codigo + ' · ' + row.nombre" [ariaLabel]="ui.OPEN_LEDGER(row.nombre)"
+                      [style]="{ padding: '0', textAlign: 'left' }" (onClick)="openLedger(row.cuentaId)" />
+                  } @else { <strong>{{ row.codigo }} · {{ row.nombre }}</strong> }
+                </td>
+                <td class="num">{{ row.saldoInicial | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.debe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.haber | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.saldoFinal | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
               </tr>
-            }
-          </ng-template>
-          <ng-template #emptymessage><tr><td colspan="3" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-        </p-table>
+            </ng-template>
+            <ng-template #footer>
+              @if (balance.data(); as b) {
+                <tr><td>{{ ui.TOTALS }}</td><td></td><td class="num">{{ b.totalDebe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                  <td class="num">{{ b.totalHaber | currency: 'USD' : 'symbol' : '1.2-2' }}</td><td></td></tr>
+              }
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+          </p-table>
+        }
+      } @else if (view() === 'mayor') {
+        @if (ledger.error()) { <app-load-error [message]="ledger.error()!" (retry)="search()" /> }
+        @else {
+          @if (ledger.data(); as m) {
+            <dl class="facts">
+              <div><dt>{{ ui.OPENING }}</dt><dd>{{ m.saldoInicial | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+              <div><dt>{{ ui.CLOSING }}</dt><dd>{{ m.saldoFinal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            </dl>
+          }
+          <p-table [value]="ledger.data()?.movimientos?.contenido ?? []" [loading]="ledger.loading()" [lazy]="true" (onLazyLoad)="page($event)"
+            [paginator]="(ledger.data()?.movimientos?.total ?? 0) > size" [rows]="size" [first]="first()"
+            [totalRecords]="ledger.data()?.movimientos?.total ?? 0" styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr><th>{{ common.DATE }}</th><th>{{ ui.ENTRY }}</th><th>{{ ui.CONCEPT }}</th><th class="num">{{ ui.DEBIT }}</th>
+                <th class="num">{{ ui.CREDIT }}</th><th class="num">{{ ui.BALANCE }}</th></tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr>
+                <td>{{ row.fechaContable | isoDate }}</td>
+                <td><a [routerLink]="['/contabilidad/partidas', row.partidaId]">{{ row.numero }}</a></td>
+                <td>{{ row.concepto }} @if (row.referencia) { <span class="muted block">{{ row.referencia }}</span> }</td>
+                <td class="num">{{ row.debe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.haber | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+          </p-table>
+        }
+      } @else {
+        @if (journal.error()) { <app-load-error [message]="journal.error()!" (retry)="search()" /> }
+        @else {
+          <p-table [value]="journal.data()?.contenido ?? []" [loading]="journal.loading()" [lazy]="true" (onLazyLoad)="page($event)"
+            [paginator]="(journal.data()?.total ?? 0) > size" [rows]="size" [first]="first()" [totalRecords]="journal.data()?.total ?? 0"
+            styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr><th>{{ ui.ACCOUNT }}</th><th class="num">{{ ui.DEBIT }}</th><th class="num">{{ ui.CREDIT }}</th></tr>
+            </ng-template>
+            <ng-template #body let-entry>
+              <tr>
+                <th colspan="3" scope="rowgroup">
+                  <a [routerLink]="['/contabilidad/partidas', entry.cabecera.id]">{{ entry.cabecera.numero }}</a>
+                  · {{ entry.cabecera.fechaContable | isoDate }} · {{ entry.cabecera.concepto }}
+                </th>
+              </tr>
+              @for (line of entry.lineas; track line.linea) {
+                <tr>
+                  <td>{{ line.cuentaCodigo }} · {{ line.cuentaNombre }}</td>
+                  <td class="num">@if (line.sentido === 'DEBE') { {{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }} }</td>
+                  <td class="num">@if (line.sentido === 'HABER') { {{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }} }</td>
+                </tr>
+              }
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="3" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+          </p-table>
+        }
       }
-    }
+    </section>
   `,
   styles: CONTA_STYLES,
 })

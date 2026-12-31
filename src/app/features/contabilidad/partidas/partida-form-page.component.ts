@@ -74,25 +74,25 @@ export function totals(lines: readonly { sentido: Sentido; importe: number | nul
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     } @else if (catalog.data()) {
       <form [formGroup]="form" (ngSubmit)="save()" class="form">
-        <div class="form-grid form-grid--3">
-          <app-form-field [label]="common.BOOK" for="libro" [control]="form.controls.libroId">
+        <div class="surface-panel form-grid form-grid--3">
+          <app-form-field [error]="saving.of('libroId')" [label]="common.BOOK" for="libro" [control]="form.controls.libroId">
             <p-select inputId="libro" formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" />
           </app-form-field>
-          <app-form-field [label]="common.DATE" for="fecha" [control]="form.controls.fechaContable">
+          <app-form-field [error]="saving.of('fechaContable')" [label]="common.DATE" for="fecha" [control]="form.controls.fechaContable">
             <input pInputText type="date" id="fecha" formControlName="fechaContable" />
           </app-form-field>
-          <app-form-field [label]="ui.TYPE" for="tipo">
+          <app-form-field [error]="saving.of('tipo')" [label]="ui.TYPE" for="tipo">
             <p-select inputId="tipo" formControlName="tipo" [options]="types" optionLabel="label" optionValue="value" />
           </app-form-field>
-          <app-form-field class="span-full" [label]="ui.CONCEPT" for="concepto" [control]="form.controls.concepto">
+          <app-form-field class="span-full" [error]="saving.of('concepto')" [label]="ui.CONCEPT" for="concepto" [control]="form.controls.concepto">
             <input pInputText id="concepto" formControlName="concepto" maxlength="250" />
           </app-form-field>
-          <app-form-field [label]="ui.REFERENCE" for="referencia">
+          <app-form-field [error]="saving.of('referencia')" [label]="ui.REFERENCE" for="referencia">
             <input pInputText id="referencia" formControlName="referencia" maxlength="100" />
           </app-form-field>
         </div>
 
-        <div class="form-lines" formArrayName="lineas">
+        <div class="surface-panel form-lines" formArrayName="lineas">
           <h2>{{ ui.LINES }}</h2>
           @for (line of lines.controls; track line; let i = $index) {
             <fieldset class="form-line" [formGroupName]="i">
@@ -103,42 +103,42 @@ export function totals(lines: readonly { sentido: Sentido; importe: number | nul
                   [disabled]="lines.length <= 2" (onClick)="removeLine(i)" />
               </div>
               <div class="form-grid form-grid--3">
-                <app-form-field [label]="ui.ACCOUNT" [for]="'cuenta' + i" [control]="line.controls.cuentaId">
+                <app-form-field [error]="saving.of('lineas.' + i + '.cuentaId')" [label]="ui.ACCOUNT" [for]="'cuenta' + i" [control]="line.controls.cuentaId">
                   <p-select [inputId]="'cuenta' + i" formControlName="cuentaId" [options]="accountOptions()" optionLabel="label"
                     optionValue="value" [filter]="true" appendTo="body" />
                 </app-form-field>
-                <app-form-field [label]="ui.SIDE" [for]="'sentido' + i">
+                <app-form-field [error]="saving.of('lineas.' + i + '.sentido')" [label]="ui.SIDE" [for]="'sentido' + i">
                   <p-select [inputId]="'sentido' + i" formControlName="sentido" [options]="sides" optionLabel="label" optionValue="value" appendTo="body" />
                 </app-form-field>
-                <app-form-field [label]="ui.AMOUNT" [for]="'importe' + i" [control]="line.controls.importe">
+                <app-form-field [error]="saving.of('lineas.' + i + '.importe')" [label]="ui.AMOUNT" [for]="'importe' + i" [control]="line.controls.importe">
                   <p-inputNumber [inputId]="'importe' + i" formControlName="importe" mode="currency" currency="USD" locale="en-US" />
                 </app-form-field>
-                <app-form-field [label]="ui.BRANCH" [for]="'sucursal' + i" [hint]="hint(line, 'requiereSucursal')">
+                <app-form-field [error]="saving.of('lineas.' + i + '.sucursalId')" [label]="ui.BRANCH" [for]="'sucursal' + i" [hint]="hint(line, 'requiereSucursal')">
                   <p-select [inputId]="'sucursal' + i" formControlName="sucursalId" [options]="branchOptions()" optionLabel="label"
                     optionValue="value" [showClear]="true" [placeholder]="ui.NONE" appendTo="body" />
                 </app-form-field>
-                <app-form-field [label]="ui.COST_CENTER" [for]="'centro' + i" [hint]="hint(line, 'requiereCentroCosto')">
+                <app-form-field [error]="saving.of('lineas.' + i + '.centroCostoId')" [label]="ui.COST_CENTER" [for]="'centro' + i" [hint]="hint(line, 'requiereCentroCosto')">
                   <p-select [inputId]="'centro' + i" formControlName="centroCostoId" [options]="centerOptions()" optionLabel="label"
                     optionValue="value" [showClear]="true" [placeholder]="ui.NONE" appendTo="body" />
                 </app-form-field>
-                <app-form-field [label]="ui.PROJECT" [for]="'proyecto' + i" [hint]="hint(line, 'requiereProyecto')">
+                <app-form-field [error]="saving.of('lineas.' + i + '.proyectoId')" [label]="ui.PROJECT" [for]="'proyecto' + i" [hint]="hint(line, 'requiereProyecto')">
                   <p-select [inputId]="'proyecto' + i" formControlName="proyectoId" [options]="projectOptions()" optionLabel="label"
                     optionValue="value" [showClear]="true" [placeholder]="ui.NONE" appendTo="body" />
                 </app-form-field>
-                <app-form-field [label]="ui.THIRD_PARTY" [for]="'tipoTercero' + i" [hint]="hint(line, 'requiereTercero')">
+                <app-form-field [error]="saving.of('lineas.' + i + '.terceroTipo')" [label]="ui.THIRD_PARTY" [for]="'tipoTercero' + i" [hint]="hint(line, 'requiereTercero')">
                   <p-select [inputId]="'tipoTercero' + i" formControlName="terceroTipo" [options]="thirdTypes" optionLabel="label"
                     optionValue="value" [showClear]="true" [placeholder]="ui.NONE" appendTo="body" (onChange)="clearThird(line)" />
                 </app-form-field>
                 @if (line.controls.terceroTipo.value === 'CLIENTE' || line.controls.terceroTipo.value === 'PROVEEDOR') {
-                  <app-form-field [label]="ui.THIRD_PARTY_NAME" [for]="'tercero' + i">
+                  <app-form-field [error]="saving.of('lineas.' + i + '.terceroId')" [label]="ui.THIRD_PARTY_NAME" [for]="'tercero' + i">
                     <app-tercero-picker [inputId]="'tercero' + i" formControlName="terceroId" [partyRole]="$any(line.controls.terceroTipo.value)" />
                   </app-form-field>
                 } @else if (line.controls.terceroTipo.value === 'OTRO') {
-                  <app-form-field [label]="ui.THIRD_PARTY_NAME" [for]="'nombre' + i">
+                  <app-form-field [error]="saving.of('lineas.' + i + '.terceroNombre')" [label]="ui.THIRD_PARTY_NAME" [for]="'nombre' + i">
                     <input pInputText [id]="'nombre' + i" formControlName="terceroNombre" maxlength="250" />
                   </app-form-field>
                 }
-                <app-form-field [label]="ui.MEMO" [for]="'glosa' + i">
+                <app-form-field [error]="saving.of('lineas.' + i + '.glosa')" [label]="ui.MEMO" [for]="'glosa' + i">
                   <input pInputText [id]="'glosa' + i" formControlName="glosa" maxlength="250" />
                 </app-form-field>
               </div>
@@ -180,7 +180,6 @@ export class PartidaFormPageComponent {
   readonly thirdTypes = PARTIDAS_UI.THIRD_TYPES;
   readonly catalog = resource<Catalog>();
   readonly entry = resource<Partida>();
-  readonly saving = command();
   private readonly version = signal<number | undefined>(undefined);
 
   readonly form = new FormGroup({
@@ -208,6 +207,10 @@ export class PartidaFormPageComponent {
   get lines(): FormArray<LineForm> {
     return this.form.controls.lineas;
   }
+
+  readonly saving = command([
+    'libroId', 'fechaContable', 'tipo', 'concepto', 'referencia', 'lineas.*.cuentaId', 'lineas.*.sentido', 'lineas.*.importe', 'lineas.*.sucursalId', 'lineas.*.centroCostoId', 'lineas.*.proyectoId', 'lineas.*.terceroTipo', 'lineas.*.terceroId', 'lineas.*.terceroNombre', 'lineas.*.glosa',
+  ], this.form);
 
   constructor() {
     this.load();
@@ -259,7 +262,7 @@ export class PartidaFormPageComponent {
     const names = unnamed.length
       ? forkJoin(unnamed.map(({ line }) => this.parties.obtenerPorId(line.terceroId!)))
       : of([]);
-    this.saving.error.set(null);
+    this.saving.reset();
     names.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: found => {
         found.forEach((party, i) => this.lines.at(unnamed[i].index).controls.terceroNombre.setValue(party.nombre));

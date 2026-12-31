@@ -36,48 +36,50 @@ import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
       <p-button *appRequiere="'tributacion.politica.registrar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
-    @if (validating.error()) { <p-message severity="error" role="alert" [text]="validating.error()!" /> }
-    @if (items.error()) {
-      <app-load-error [message]="items.error()!" (retry)="load()" />
-    } @else {
-      <p-table [value]="items.data() ?? []" [loading]="items.loading()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.CODE }}</th><th>{{ ui.RATE }}</th><th>{{ ui.MINIMUM }}</th><th>{{ ui.FROM }}</th><th>{{ ui.TO }}</th>
-            <th>{{ common.STATE }}</th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>{{ codeName(row) }}</td>
-            <td>{{ row.tasa | percent: '1.0-2' }}</td>
-            <td>{{ row.montoMinimo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td>{{ row.vigenteDesde | isoDate }}</td>
-            <td>{{ row.vigenteHasta | isoDate }}</td>
-            <td>
-              <p-tag [value]="stateName(row)" [severity]="row.estado === 'VALIDADA' ? 'success' : 'warn'" />
-              @if (row.validadaPor) { <span class="muted">{{ ui.VALIDATED_BY }} <app-usuario-nombre [id]="row.validadaPor" /></span> }
-              @if (row.estado === 'PENDIENTE') {
-                <p-button appRequiereDeshabilitar="tributacion.politica.validar" [label]="ui.VALIDATE" icon="pi pi-check" [text]="true"
-                  [ariaLabel]="ui.VALIDATE_LABEL(codeName(row))" [loading]="validating.busy()" (onClick)="validate(row)" />
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+    <section class="surface-panel">
+      @if (validating.error()) { <p-message severity="error" role="alert" [text]="validating.error()!" /> }
+      @if (items.error()) {
+        <app-load-error [message]="items.error()!" (retry)="load()" />
+      } @else {
+        <p-table [value]="items.data() ?? []" [loading]="items.loading()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.CODE }}</th><th>{{ ui.RATE }}</th><th>{{ ui.MINIMUM }}</th><th>{{ ui.FROM }}</th><th>{{ ui.TO }}</th>
+              <th>{{ common.STATE }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ codeName(row) }}</td>
+              <td>{{ row.tasa | percent: '1.0-2' }}</td>
+              <td>{{ row.montoMinimo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ row.vigenteDesde | isoDate }}</td>
+              <td>{{ row.vigenteHasta | isoDate }}</td>
+              <td>
+                <p-tag [value]="stateName(row)" [severity]="row.estado === 'VALIDADA' ? 'success' : 'warn'" />
+                @if (row.validadaPor) { <span class="muted">{{ ui.VALIDATED_BY }} <app-usuario-nombre [id]="row.validadaPor" /></span> }
+                @if (row.estado === 'PENDIENTE') {
+                  <p-button appRequiereDeshabilitar="tributacion.politica.validar" [label]="ui.VALIDATE" icon="pi pi-check" [text]="true"
+                    [ariaLabel]="ui.VALIDATE_LABEL(codeName(row))" [loading]="validating.busy()" (onClick)="validate(row)" />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
     <p-dialog [header]="ui.NEW" [(visible)]="visible" [modal]="true" styleClass="dialog-sm">
       <form [formGroup]="form" (ngSubmit)="save()" class="form">
         @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
-        <app-form-field [label]="ui.CODE" for="codigo" [control]="form.controls.codigo">
+        <app-form-field [error]="saving.of('codigo')" [label]="ui.CODE" for="codigo" [control]="form.controls.codigo">
           <p-select inputId="codigo" formControlName="codigo" [options]="codes" optionLabel="label" optionValue="value" appendTo="body" />
         </app-form-field>
-        <app-form-field [label]="ui.RATE" for="tasa" [control]="form.controls.tasa">
+        <app-form-field [error]="saving.of('tasa')" [label]="ui.RATE" for="tasa" [control]="form.controls.tasa">
           <p-inputNumber inputId="tasa" formControlName="tasa" [min]="0" [max]="100" [maxFractionDigits]="2" locale="en-US" />
         </app-form-field>
-        <app-form-field [label]="ui.MINIMUM" for="minimo">
+        <app-form-field [error]="saving.of('montoMinimo')" [label]="ui.MINIMUM" for="minimo">
           <p-inputNumber inputId="minimo" formControlName="montoMinimo" mode="currency" currency="USD" locale="en-US" [min]="0" />
         </app-form-field>
-        <app-form-field [label]="ui.FROM" for="desde" [control]="form.controls.vigenteDesde">
+        <app-form-field [error]="saving.of('vigenteDesde')" [label]="ui.FROM" for="desde" [control]="form.controls.vigenteDesde">
           <input pInputText type="date" id="desde" formControlName="vigenteDesde" />
         </app-form-field>
         <button type="submit" class="sr-only">{{ common.SAVE }}</button>
@@ -100,7 +102,6 @@ export class PoliticasPageComponent {
   readonly common = TRIBUTACION_UI;
   readonly codes = Object.entries(POLITICAS_IVA_UI.CODES).map(([value, label]) => ({ value, label }));
   readonly items = resource<PoliticaFiscal[]>();
-  readonly saving = command();
   readonly validating = command();
   readonly visible = signal(false);
   readonly form = new FormGroup({
@@ -109,6 +110,8 @@ export class PoliticasPageComponent {
     montoMinimo: new FormControl<number | null>(null),
     vigenteDesde: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
+
+  readonly saving = command(['codigo', 'tasa', 'montoMinimo', 'vigenteDesde'], this.form);
 
   constructor() {
     this.load();
@@ -123,7 +126,7 @@ export class PoliticasPageComponent {
 
   open(): void {
     this.form.reset();
-    this.saving.error.set(null);
+    this.saving.reset();
     this.visible.set(true);
   }
 

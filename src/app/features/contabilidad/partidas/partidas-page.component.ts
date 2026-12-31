@@ -29,42 +29,44 @@ import { CONTA_STYLES } from '../conta-styles';
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
       <p-button *appRequiere="'contabilidad.partida.crear'" [label]="ui.NEW" icon="pi pi-plus" routerLink="nueva" />
     </div>
-    <form class="page-toolbar" [formGroup]="filters">
-      <p-select formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="common.BOOK" [ariaLabel]="common.BOOK" />
-      <p-select formControlName="estado" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="common.STATE" [ariaLabel]="common.STATE" />
-      <p-select formControlName="cuentaId" [options]="accountOptions()" optionLabel="label" optionValue="value" [showClear]="true"
-        [filter]="true" [placeholder]="ui.ACCOUNT" [ariaLabel]="ui.ACCOUNT" />
-      <label>{{ common.FROM }} <input pInputText type="date" formControlName="desde" /></label>
-      <label>{{ common.TO }} <input pInputText type="date" formControlName="hasta" /></label>
-      <input pInputText type="search" formControlName="documento" [placeholder]="ui.DOCUMENT" [attr.aria-label]="ui.DOCUMENT" />
-    </form>
+    <section class="surface-panel">
+      <form class="page-toolbar" [formGroup]="filters">
+        <p-select formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="common.BOOK" [ariaLabel]="common.BOOK" />
+        <p-select formControlName="estado" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="common.STATE" [ariaLabel]="common.STATE" />
+        <p-select formControlName="cuentaId" [options]="accountOptions()" optionLabel="label" optionValue="value" [showClear]="true"
+          [filter]="true" [placeholder]="ui.ACCOUNT" [ariaLabel]="ui.ACCOUNT" />
+        <label>{{ common.FROM }} <input pInputText type="date" formControlName="desde" /></label>
+        <label>{{ common.TO }} <input pInputText type="date" formControlName="hasta" /></label>
+        <input pInputText type="search" formControlName="documento" [placeholder]="ui.DOCUMENT" [attr.aria-label]="ui.DOCUMENT" />
+      </form>
 
-    @if (entries.error()) {
-      <app-load-error [message]="entries.error()!" (retry)="load()" />
-    } @else {
-      <p-table [value]="entries.data()?.contenido ?? []" [loading]="entries.loading()" [lazy]="true" (onLazyLoad)="page($event)"
-        [paginator]="(entries.data()?.total ?? 0) > size" [rows]="size" [first]="first()" [totalRecords]="entries.data()?.total ?? 0"
-        styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.NUMBER }}</th><th>{{ common.DATE }}</th><th>{{ ui.CONCEPT }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.ORIGIN }}</th>
-            <th class="num">{{ ui.AMOUNT }}</th><th>{{ common.STATE }}</th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td><a [routerLink]="[row.id]">{{ row.numero ?? ui.DRAFT_TITLE }}</a></td>
-            <td>{{ row.fechaContable | isoDate }}</td>
-            <td>{{ row.concepto }} @if (row.referencia) { <span class="muted block">{{ row.referencia }}</span> }</td>
-            <td>{{ typeName(row) }}</td>
-            <td>{{ originName(row) }}</td>
-            <td class="num">{{ row.totalDebe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td><p-tag [value]="stateName(row)" [severity]="severity(row)" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+      @if (entries.error()) {
+        <app-load-error [message]="entries.error()!" (retry)="load()" />
+      } @else {
+        <p-table [value]="entries.data()?.contenido ?? []" [loading]="entries.loading()" [lazy]="true" (onLazyLoad)="page($event)"
+          [paginator]="(entries.data()?.total ?? 0) > size" [rows]="size" [first]="first()" [totalRecords]="entries.data()?.total ?? 0"
+          styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.NUMBER }}</th><th>{{ common.DATE }}</th><th>{{ ui.CONCEPT }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.ORIGIN }}</th>
+              <th class="num">{{ ui.AMOUNT }}</th><th>{{ common.STATE }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="[row.id]">{{ row.numero ?? ui.DRAFT_TITLE }}</a></td>
+              <td>{{ row.fechaContable | isoDate }}</td>
+              <td>{{ row.concepto }} @if (row.referencia) { <span class="muted block">{{ row.referencia }}</span> }</td>
+              <td>{{ typeName(row) }}</td>
+              <td>{{ originName(row) }}</td>
+              <td class="num">{{ row.totalDebe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td><p-tag [value]="stateName(row)" [severity]="severity(row)" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
   `,
   styles: CONTA_STYLES,
 })

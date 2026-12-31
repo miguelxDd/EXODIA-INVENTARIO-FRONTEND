@@ -5,6 +5,5 @@ export const CONTA_STYLES = `
   .facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
   .muted { color: var(--p-text-muted-color); font-size: 0.85rem; }
   .block { display: block; }
-  section { margin-block: 1.5rem; }
   h2 { font-size: 1.1rem; }
 `;

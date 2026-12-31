@@ -7,44 +7,46 @@
     </div>
     <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/financiamiento/contratos" />
   </div>
-  <div class="actions">
-    @if (c.estado === 'BORRADOR') {
-      <p-button appRequiereDeshabilitar="financiamiento.contrato.aprobar" [label]="ui.APPROVE" icon="pi pi-check"
-        [loading]="acting.busy()" (onClick)="approve()" />
-    }
-    @if (c.estado === 'APROBADO') {
-      <p-button *appRequiere="'financiamiento.desembolso.registrar'" [label]="ui.DISBURSE" icon="pi pi-wallet"
-        (onClick)="open('desembolso')" />
-    }
-    @if (c.estado === 'ACTIVO') {
-      <p-button *appRequiere="'financiamiento.pago.registrar'" [label]="ui.PAY" icon="pi pi-money-bill" (onClick)="open('pagos')" />
-      <p-button *appRequiere="'financiamiento.pago.registrar'" [label]="ui.PREPAY" icon="pi pi-forward" [outlined]="true"
-        (onClick)="open('pagos-anticipados')" />
-    }
-    @if (c.estado !== 'ANULADO') {
-      <p-button *appRequiere="'financiamiento.contrato.registrar'" [label]="ui.GUARANTEE" icon="pi pi-shield" severity="secondary"
-        [outlined]="true" (onClick)="open('garantias')" />
-    }
-    @if (c.estado === 'BORRADOR' || c.estado === 'APROBADO') {
-      <p-button *appRequiere="'financiamiento.contrato.registrar'" [label]="ui.VOID" icon="pi pi-times" severity="danger" [text]="true"
-        (onClick)="voiding.set(true)" />
-    }
-  </div>
-  @if (c.estado === 'BORRADOR') { <p-message severity="info" [text]="ui.APPROVE_HELP" /> }
-  @if (acting.error() && !action() && !voiding()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
-  <dl class="facts">
-    <div><dt>{{ ui.PRINCIPAL }}</dt><dd>{{ c.capital | usd }}</dd></div>
-    <div><dt>{{ ui.BALANCE }}</dt><dd><strong>{{ c.saldoCapital | usd }}</strong></dd></div>
-    <div><dt>{{ ui.RATE }}</dt><dd>{{ c.tasaAnual }} %</dd></div>
-    <div><dt>{{ ui.METHOD }}</dt><dd>{{ ui.METHODS[c.metodo] }}</dd></div>
-    <div><dt>{{ ui.TERM }}</dt><dd>{{ c.plazoMeses }}</dd></div>
-    <div><dt>{{ ui.SIGNED }}</dt><dd>{{ c.fechaFirma | isoDay }}</dd></div>
-    <div><dt>{{ ui.FIRST_DUE }}</dt><dd>{{ c.fechaPrimeraCuota | isoDay }}</dd></div>
-    @if (c.fechaDesembolso) { <div><dt>{{ ui.DISBURSED_ON }}</dt><dd>{{ c.fechaDesembolso | isoDay }}</dd></div> }
-    @if (c.motivoAnulacion) { <div><dt>{{ ui.VOID_REASON }}</dt><dd>{{ c.motivoAnulacion }}</dd></div> }
-  </dl>
+  <section class="surface-panel">
+    <div class="actions">
+      @if (c.estado === 'BORRADOR') {
+        <p-button appRequiereDeshabilitar="financiamiento.contrato.aprobar" [label]="ui.APPROVE" icon="pi pi-check"
+          [loading]="acting.busy()" (onClick)="approve()" />
+      }
+      @if (c.estado === 'APROBADO') {
+        <p-button *appRequiere="'financiamiento.desembolso.registrar'" [label]="ui.DISBURSE" icon="pi pi-wallet"
+          (onClick)="open('desembolso')" />
+      }
+      @if (c.estado === 'ACTIVO') {
+        <p-button *appRequiere="'financiamiento.pago.registrar'" [label]="ui.PAY" icon="pi pi-money-bill" (onClick)="open('pagos')" />
+        <p-button *appRequiere="'financiamiento.pago.registrar'" [label]="ui.PREPAY" icon="pi pi-forward" [outlined]="true"
+          (onClick)="open('pagos-anticipados')" />
+      }
+      @if (c.estado !== 'ANULADO') {
+        <p-button *appRequiere="'financiamiento.contrato.registrar'" [label]="ui.GUARANTEE" icon="pi pi-shield" severity="secondary"
+          [outlined]="true" (onClick)="open('garantias')" />
+      }
+      @if (c.estado === 'BORRADOR' || c.estado === 'APROBADO') {
+        <p-button *appRequiere="'financiamiento.contrato.registrar'" [label]="ui.VOID" icon="pi pi-times" severity="danger" [text]="true"
+          (onClick)="voiding.set(true)" />
+      }
+    </div>
+    @if (c.estado === 'BORRADOR') { <p-message severity="info" [text]="ui.APPROVE_HELP" /> }
+    @if (acting.error() && !action() && !voiding()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
+    <dl class="facts">
+      <div><dt>{{ ui.PRINCIPAL }}</dt><dd>{{ c.capital | usd }}</dd></div>
+      <div><dt>{{ ui.BALANCE }}</dt><dd><strong>{{ c.saldoCapital | usd }}</strong></dd></div>
+      <div><dt>{{ ui.RATE }}</dt><dd>{{ c.tasaAnual }} %</dd></div>
+      <div><dt>{{ ui.METHOD }}</dt><dd>{{ ui.METHODS[c.metodo] }}</dd></div>
+      <div><dt>{{ ui.TERM }}</dt><dd>{{ c.plazoMeses }}</dd></div>
+      <div><dt>{{ ui.SIGNED }}</dt><dd>{{ c.fechaFirma | isoDay }}</dd></div>
+      <div><dt>{{ ui.FIRST_DUE }}</dt><dd>{{ c.fechaPrimeraCuota | isoDay }}</dd></div>
+      @if (c.fechaDesembolso) { <div><dt>{{ ui.DISBURSED_ON }}</dt><dd>{{ c.fechaDesembolso | isoDay }}</dd></div> }
+      @if (c.motivoAnulacion) { <div><dt>{{ ui.VOID_REASON }}</dt><dd>{{ c.motivoAnulacion }}</dd></div> }
+    </dl>
+  </section>
 
-  <section aria-labelledby="schedule">
+  <section class="surface-panel" aria-labelledby="schedule">
     <h2 id="schedule">{{ ui.SCHEDULE_VERSION(c.cronogramaVersion) }}</h2>
     @if (schedule.error()) { <app-load-error [message]="schedule.error()!" (retry)="load()" /> }
     <p-table [value]="schedule.data() ?? []" [loading]="schedule.loading()" styleClass="p-datatable-sm" [scrollable]="true"
@@ -61,7 +63,7 @@
     </p-table>
   </section>
 
-  <section aria-labelledby="payments">
+  <section class="surface-panel" aria-labelledby="payments">
     <h2 id="payments">{{ ui.PAYMENTS }}</h2>
     <p-table [value]="payments.data() ?? []" [loading]="payments.loading()" styleClass="p-datatable-sm" [scrollable]="true">
       <ng-template #header>
@@ -77,7 +79,7 @@
     </p-table>
   </section>
 
-  <section aria-labelledby="accruals">
+  <section class="surface-panel" aria-labelledby="accruals">
     <h2 id="accruals">{{ ui.ACCRUALS }}</h2>
     <p-table [value]="accruals.data() ?? []" [loading]="accruals.loading()" styleClass="p-datatable-sm">
       <ng-template #header><tr><th>{{ ui.PERIOD }}</th><th>{{ ui.DATE }}</th><th class="num">{{ ui.AMOUNT }}</th></tr></ng-template>
@@ -86,7 +88,7 @@
     </p-table>
   </section>
 
-  <section aria-labelledby="guarantees">
+  <section class="surface-panel" aria-labelledby="guarantees">
     <h2 id="guarantees">{{ ui.GUARANTEES }}</h2>
     <p-table [value]="guarantees.data() ?? []" [loading]="guarantees.loading()" styleClass="p-datatable-sm" [scrollable]="true">
       <ng-template #header>
@@ -102,7 +104,7 @@
 
   @if (action(); as current) {
     <app-data-dialog [visible]="true" (visibleChange)="action.set(null)" [heading]="labels[current]" [confirmLabel]="labels[current]"
-      [help]="help()" [fields]="fields()" [busy]="acting.busy()" [error]="dialogError()" (confirmed)="run($event)" />
+      [help]="help()" [fields]="fields()" [busy]="acting.busy()" [error]="accountsError()" [failure]="acting.failure()" (confirmed)="run($event)" />
   }
   <app-motivo-dialog [(visible)]="voiding" [heading]="ui.VOID" [help]="ui.VOID_HELP" [confirmLabel]="ui.VOID" [maxLength]="250" [busy]="acting.busy()"
     [error]="acting.error() ?? ''" (confirmed)="voidContract($event)" />
