@@ -39,41 +39,43 @@ import { readFactData } from './hecho-datos';
       <p-button appRequiereDeshabilitar="contabilidad.posting.reprocesar" [label]="ui.REPROCESS_ALL" icon="pi pi-refresh"
         severity="secondary" [outlined]="true" [loading]="acting.busy()" (onClick)="reprocessAll()" />
     </div>
-    <form class="page-toolbar" [formGroup]="filters">
-      <p-select formControlName="estado" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.STATE" [ariaLabel]="ui.STATE" />
-      <p-select formControlName="motivo" [options]="reasonOptions" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.REASON" [ariaLabel]="ui.REASON" />
-      <input pInputText type="search" formControlName="tipoEvento" [placeholder]="ui.EVENT" [attr.aria-label]="ui.EVENT" />
-      <div class="form-check"><p-checkbox inputId="conflicto" formControlName="conflicto" [binary]="true" /><label for="conflicto">{{ ui.CONFLICT }}</label></div>
-    </form>
-    @if (acting.error() && !selected()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
+    <section class="surface-panel">
+      <form class="page-toolbar" [formGroup]="filters">
+        <p-select formControlName="estado" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.STATE" [ariaLabel]="ui.STATE" />
+        <p-select formControlName="motivo" [options]="reasonOptions" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.REASON" [ariaLabel]="ui.REASON" />
+        <input pInputText type="search" formControlName="tipoEvento" [placeholder]="ui.EVENT" [attr.aria-label]="ui.EVENT" />
+        <div class="form-check"><p-checkbox inputId="conflicto" formControlName="conflicto" [binary]="true" /><label for="conflicto">{{ ui.CONFLICT }}</label></div>
+      </form>
+      @if (acting.error() && !selected()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
 
-    @if (facts.error()) {
-      <app-load-error [message]="facts.error()!" (retry)="load()" />
-    } @else {
-      <p-table [value]="facts.data()?.contenido ?? []" [loading]="facts.loading()" [lazy]="true" (onLazyLoad)="page($event)"
-        [paginator]="(facts.data()?.total ?? 0) > size" [rows]="size" [first]="first()" [totalRecords]="facts.data()?.total ?? 0"
-        styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.DOCUMENT }}</th><th>{{ ui.EVENT }}</th><th>{{ ui.DATE }}</th><th>{{ ui.STATE }}</th><th>{{ ui.REASON }}</th>
-            <th><span class="sr-only">{{ common.ACTIONS }}</span></th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>{{ row.documentoNumero ?? ui.NO_DOCUMENT }}</td>
-            <td>{{ row.tipoEvento }}</td>
-            <td>{{ row.fechaContable | isoDate }}</td>
-            <td><p-tag [value]="stateName(row)" [severity]="severity(row)" />
-              @if (row.conflictos) { <p-tag [value]="ui.CONFLICT_TAG" severity="warn" /> }</td>
-            <td>{{ reasonName(row) }} @if (row.diagnostico) { <span class="muted block">{{ row.diagnostico }}</span> }</td>
-            <td class="num"><p-button icon="pi pi-eye" severity="secondary" [text]="true"
-              [ariaLabel]="ui.VIEW_DETAIL(row.documentoNumero ?? row.tipoEvento)" (onClick)="open(row)" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+      @if (facts.error()) {
+        <app-load-error [message]="facts.error()!" (retry)="load()" />
+      } @else {
+        <p-table [value]="facts.data()?.contenido ?? []" [loading]="facts.loading()" [lazy]="true" (onLazyLoad)="page($event)"
+          [paginator]="(facts.data()?.total ?? 0) > size" [rows]="size" [first]="first()" [totalRecords]="facts.data()?.total ?? 0"
+          styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.DOCUMENT }}</th><th>{{ ui.EVENT }}</th><th>{{ ui.DATE }}</th><th>{{ ui.STATE }}</th><th>{{ ui.REASON }}</th>
+              <th><span class="sr-only">{{ common.ACTIONS }}</span></th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.documentoNumero ?? ui.NO_DOCUMENT }}</td>
+              <td>{{ row.tipoEvento }}</td>
+              <td>{{ row.fechaContable | isoDate }}</td>
+              <td><p-tag [value]="stateName(row)" [severity]="severity(row)" />
+                @if (row.conflictos) { <p-tag [value]="ui.CONFLICT_TAG" severity="warn" /> }</td>
+              <td>{{ reasonName(row) }} @if (row.diagnostico) { <span class="muted block">{{ row.diagnostico }}</span> }</td>
+              <td class="num"><p-button icon="pi pi-eye" severity="secondary" [text]="true"
+                [ariaLabel]="ui.VIEW_DETAIL(row.documentoNumero ?? row.tipoEvento)" (onClick)="open(row)" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
 
     <p-dialog [header]="ui.DETAIL" [visible]="selected() !== null" (visibleChange)="selected.set(null)" [modal]="true" styleClass="dialog-md">
       @if (selected(); as fact) {

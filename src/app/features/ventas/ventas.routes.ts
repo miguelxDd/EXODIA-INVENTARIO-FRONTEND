@@ -137,5 +137,33 @@ export default [
       },
     ],
   },
+  {
+    path: 'aprobaciones',
+    canMatch: [permissionGuard('ventas.margen.autorizar', 'ventas.devolucion.aprobar', 'ventas.comision.aprobar')],
+    title: 'Aprobaciones de ventas | Exodia',
+    data: { navId: 'sales-approvals' },
+    loadComponent: () => import('./gestion/aprobaciones-page.component').then(m => m.AprobacionesPageComponent),
+  },
+  {
+    path: 'comisiones',
+    canMatch: [permissionGuard('ventas.comision.consultar', 'ventas.comision.consultar_propia')],
+    title: 'Comisiones | Exodia',
+    data: { navId: 'sales-commissions' },
+    loadComponent: () => import('./gestion/comisiones-page.component').then(m => m.ComisionesPageComponent),
+  },
+  {
+    path: 'conciliacion',
+    canMatch: [permissionGuard('ventas.conciliacion.consultar')],
+    title: 'Conciliación de ventas | Exodia',
+    data: { navId: 'sales-reconciliation' },
+    loadComponent: () => import('./gestion/conciliacion-ventas-page.component').then(m => m.ConciliacionVentasPageComponent),
+  },
+  {
+    path: 'configuracion',
+    canMatch: [permissionGuard('ventas.configuracion.consultar')],
+    title: 'Configuración de ventas | Exodia',
+    data: { navId: 'sales-settings' },
+    loadComponent: () => import('./gestion/configuracion-ventas-page.component').then(m => m.ConfiguracionVentasPageComponent),
+  },
   { path: '', redirectTo: 'ventas', pathMatch: 'full' as const },
 ] satisfies Routes;

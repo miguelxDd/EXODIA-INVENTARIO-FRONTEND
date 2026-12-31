@@ -24,7 +24,7 @@ import { longDateTime } from './venta-utils';
     ProductoLabelComponent, IsoDatePipe,
   ],
   template: `
-    <section aria-labelledby="ve-det-inventario">
+    <section class="surface-panel" aria-labelledby="ve-det-inventario">
       <h2 id="ve-det-inventario">{{ ui.TITLE }}</h2>
       @if (loading()) {
         <div class="loading" role="status">

@@ -1187,3 +1187,21 @@ button.requiere-bloqueado,
   cursor: not-allowed;
   opacity: var(--p-disabled-opacity, 0.6);
 }
+.surface-panel:empty { display: none; }
+.surface-panel > p-message { display: block; margin-bottom: var(--space-md); }
+.page-toolbar:has(> .form-field) { align-items: flex-end; }
+
+// ── Panels ──────────────────────────────────────────────────
+// Gana al margen que algunas hojas compartidas ponen a toda `section`.
+section.surface-panel:not([hidden]) { margin-block: 0; }
+section.surface-panel + section.surface-panel { margin-top: var(--space-lg); }
+p-message + section.surface-panel.surface-panel,
+app-load-error + section.surface-panel.surface-panel { margin-top: var(--space-md); }
+.surface-panel + .surface-panel { margin-top: var(--space-lg); }
+.form > .surface-panel + .surface-panel { margin-top: 0; }
+.surface-panel > :first-child { margin-top: 0; }
+.surface-panel > :first-child:is(h2, h3) { font-size: 1.05rem; }
+.surface-panel > :last-child { margin-bottom: 0; }
+.page-alert { display: block; margin-bottom: var(--space-md); }
+.surface-panel > .actions:empty { display: none; }
+.surface-panel > .actions:empty + * { margin-top: 0; }

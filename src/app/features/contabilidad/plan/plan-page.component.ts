@@ -42,68 +42,70 @@ const flag = () => new FormControl(false, { nonNullable: true });
         <p-button [label]="ui.NEW" icon="pi pi-plus" (onClick)="open(null)" />
       </div>
     </div>
-    <div class="page-toolbar">
-      <input pInputText type="search" size="32" [formControl]="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" />
-    </div>
+    <section class="surface-panel">
+      <div class="page-toolbar">
+        <input pInputText type="search" size="32" [formControl]="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" />
+      </div>
 
-    @if (accounts.error()) {
-      <app-load-error [message]="accounts.error()!" (retry)="load()" />
-    } @else {
-      <p-table [value]="rows()" [loading]="accounts.loading()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr>
-            <th>{{ ui.TITLE }}</th><th>{{ ui.CLASS }}</th><th>{{ ui.NATURE }}</th><th>{{ ui.REQUIRES }}</th>
-            <th>{{ common.STATE }}</th><th><span class="sr-only">{{ common.ACTIONS }}</span></th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td [style.padding-left.rem]="0.5 + row.nivel * 1.25">
-              @if (row.cuenta.imputable) { {{ row.label }} } @else { <strong>{{ row.label }}</strong> }
-              @if (row.control) { <span class="muted block">{{ ui.CONTROL }} {{ row.control }}</span> }
-            </td>
-            <td>{{ row.clase }}</td>
-            <td>{{ row.naturaleza }}</td>
-            <td>{{ row.requires }}</td>
-            <td><p-tag [value]="row.cuenta.activa ? common.ACTIVE : common.INACTIVE" [severity]="row.cuenta.activa ? 'success' : 'contrast'" /></td>
-            <td class="num">
-              <p-button *appRequiere="'contabilidad.plan.gestionar'" icon="pi pi-pencil" severity="secondary" [text]="true"
-                [ariaLabel]="ui.EDIT_TITLE(row.label)" (onClick)="open(row.cuenta)" />
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr><td colspan="6" class="empty-msg">{{ search.value ? ui.NO_MATCH : ui.EMPTY }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+      @if (accounts.error()) {
+        <app-load-error [message]="accounts.error()!" (retry)="load()" />
+      } @else {
+        <p-table [value]="rows()" [loading]="accounts.loading()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.TITLE }}</th><th>{{ ui.CLASS }}</th><th>{{ ui.NATURE }}</th><th>{{ ui.REQUIRES }}</th>
+              <th>{{ common.STATE }}</th><th><span class="sr-only">{{ common.ACTIONS }}</span></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td [style.padding-left.rem]="0.5 + row.nivel * 1.25">
+                @if (row.cuenta.imputable) { {{ row.label }} } @else { <strong>{{ row.label }}</strong> }
+                @if (row.control) { <span class="muted block">{{ ui.CONTROL }} {{ row.control }}</span> }
+              </td>
+              <td>{{ row.clase }}</td>
+              <td>{{ row.naturaleza }}</td>
+              <td>{{ row.requires }}</td>
+              <td><p-tag [value]="row.cuenta.activa ? common.ACTIVE : common.INACTIVE" [severity]="row.cuenta.activa ? 'success' : 'contrast'" /></td>
+              <td class="num">
+                <p-button *appRequiere="'contabilidad.plan.gestionar'" icon="pi pi-pencil" severity="secondary" [text]="true"
+                  [ariaLabel]="ui.EDIT_TITLE(row.label)" (onClick)="open(row.cuenta)" />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="6" class="empty-msg">{{ search.value ? ui.NO_MATCH : ui.EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
+    </section>
 
     <p-dialog [header]="editing() ? ui.EDIT_TITLE(editing()!.codigo) : ui.NEW" [(visible)]="visible" [modal]="true" styleClass="dialog-md">
       <form [formGroup]="form" (ngSubmit)="save()" class="form">
         @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
         <div class="form-grid">
           @if (!editing()) {
-            <app-form-field [label]="common.CODE" for="codigo" [control]="form.controls.codigo">
+            <app-form-field [error]="saving.of('codigo')" [label]="common.CODE" for="codigo" [control]="form.controls.codigo">
               <input pInputText id="codigo" formControlName="codigo" maxlength="30" />
             </app-form-field>
           }
-          <app-form-field [label]="common.NAME" for="nombre" [control]="form.controls.nombre">
+          <app-form-field [error]="saving.of('nombre')" [label]="common.NAME" for="nombre" [control]="form.controls.nombre">
             <input pInputText id="nombre" formControlName="nombre" maxlength="160" />
           </app-form-field>
           @if (!editing()) {
-            <app-form-field [label]="ui.CLASS" for="clase" [control]="form.controls.clase">
+            <app-form-field [error]="saving.of('clase')" [label]="ui.CLASS" for="clase" [control]="form.controls.clase">
               <p-select inputId="clase" formControlName="clase" [options]="classes" optionLabel="label" optionValue="value" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.NATURE" for="naturaleza">
+            <app-form-field [error]="saving.of('naturaleza')" [label]="ui.NATURE" for="naturaleza">
               <p-select inputId="naturaleza" formControlName="naturaleza" [options]="natures" optionLabel="label" optionValue="value"
                 [showClear]="true" [placeholder]="ui.NATURE_AUTO" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.PARENT" for="padre">
+            <app-form-field [error]="saving.of('padreId')" [label]="ui.PARENT" for="padre">
               <p-select inputId="padre" formControlName="padreId" [options]="parents()" optionLabel="label" optionValue="value"
                 [filter]="true" [showClear]="true" [placeholder]="ui.NO_PARENT" appendTo="body" />
             </app-form-field>
           }
-          <app-form-field [label]="ui.CONTROL" for="control">
+          <app-form-field [error]="saving.of('cuentaControl')" [label]="ui.CONTROL" for="control">
             <p-select inputId="control" formControlName="cuentaControl" [options]="auxiliaries" optionLabel="label" optionValue="value"
               [showClear]="true" [placeholder]="ui.NO_CONTROL" appendTo="body" />
           </app-form-field>
@@ -137,7 +139,7 @@ const flag = () => new FormControl(false, { nonNullable: true });
     <p-dialog [header]="ui.SEED_TITLE" [(visible)]="seedVisible" [modal]="true" styleClass="dialog-sm">
       <p>{{ ui.SEED_HELP }}</p>
       @if (seeding.error()) { <p-message severity="error" role="alert" [text]="seeding.error()!" /> }
-      <app-form-field [label]="ui.SEED_FROM" for="vigencia" [control]="seedFrom">
+      <app-form-field [error]="seeding.of('vigenteDesde')" [label]="ui.SEED_FROM" for="vigencia" [control]="seedFrom">
         <input pInputText type="date" id="vigencia" [formControl]="seedFrom" />
       </app-form-field>
       <ng-template #footer>
@@ -163,8 +165,6 @@ export class PlanPageComponent {
     { name: 'requiereProyecto', label: PLAN_UI.PROJECT }, { name: 'requiereSucursal', label: PLAN_UI.BRANCH },
   ] as const;
   readonly accounts = resource<CuentaContable[]>();
-  readonly saving = command();
-  readonly seeding = command();
   readonly visible = signal(false);
   readonly seedVisible = signal(false);
   readonly editing = signal<CuentaContable | null>(null);
@@ -201,6 +201,10 @@ export class PlanPageComponent {
     .filter(({ cuenta }) => !cuenta.imputable)
     .map(({ cuenta }) => ({ value: cuenta.id, label: accountLabel(cuenta) })));
 
+  readonly saving = command(['codigo', 'nombre', 'clase', 'naturaleza', 'padreId', 'cuentaControl'], this.form);
+
+  readonly seeding = command(['vigenteDesde'], this.seedFrom);
+
   constructor() {
     this.load();
   }
@@ -211,7 +215,7 @@ export class PlanPageComponent {
 
   open(account: CuentaContable | null): void {
     this.editing.set(account);
-    this.saving.error.set(null);
+    this.saving.reset();
     this.form.reset();
     if (account) this.form.patchValue(account);
     else this.form.controls.imputable.setValue(true);
@@ -223,7 +227,7 @@ export class PlanPageComponent {
   }
 
   openSeed(): void {
-    this.seeding.error.set(null);
+    this.seeding.reset();
     this.seedVisible.set(true);
   }
 

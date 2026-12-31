@@ -46,14 +46,16 @@ const date = () => new FormControl('', { nonNullable: true, validators: [Validat
     } @else if (books.loading() && !books.data()) {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     } @else if (!books.data()?.length) {
-      <p class="empty-msg">{{ common.NO_BOOKS }}</p>
+      <section class="surface-panel"><p class="empty-msg">{{ common.NO_BOOKS }}</p></section>
     } @else {
-      <div class="page-toolbar">
-        <label for="libro">{{ common.BOOK }}</label>
-        <p-select inputId="libro" [formControl]="book" [options]="bookOptions()" optionLabel="label" optionValue="value" />
-      </div>
+      <section class="surface-panel">
+        <div class="page-toolbar">
+          <label for="libro">{{ common.BOOK }}</label>
+          <p-select inputId="libro" [formControl]="book" [options]="bookOptions()" optionLabel="label" optionValue="value" />
+        </div>
+      </section>
       @if (content.error()) { <app-load-error [message]="content.error()!" (retry)="loadContent()" /> }
-      <section aria-labelledby="periodos">
+      <section class="surface-panel" aria-labelledby="periodos">
         <div class="page-toolbar">
           <h2 id="periodos">{{ ui.PERIODS }}</h2>
           <p-button *appRequiere="'contabilidad.libro.gestionar'" [label]="ui.NEW_PERIOD" icon="pi pi-plus" severity="secondary"
@@ -80,7 +82,7 @@ const date = () => new FormControl('', { nonNullable: true, validators: [Validat
           <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY_PERIODS }}</td></tr></ng-template>
         </p-table>
       </section>
-      <section aria-labelledby="ejercicios">
+      <section class="surface-panel" aria-labelledby="ejercicios">
         <div class="page-toolbar">
           <h2 id="ejercicios">{{ ui.YEARS }}</h2>
           <p-button *appRequiere="'contabilidad.libro.gestionar'" [label]="ui.NEW_YEAR" icon="pi pi-plus" severity="secondary"
@@ -99,10 +101,10 @@ const date = () => new FormControl('', { nonNullable: true, validators: [Validat
       @switch (dialog()) {
         @case ('book') {
           <form [formGroup]="bookForm" (ngSubmit)="save()" class="form">
-            <app-form-field [label]="common.CODE" for="codigo" [control]="bookForm.controls.codigo">
+            <app-form-field [error]="saving.of('codigo')" [label]="common.CODE" for="codigo" [control]="bookForm.controls.codigo">
               <input pInputText id="codigo" formControlName="codigo" maxlength="10" />
             </app-form-field>
-            <app-form-field [label]="common.NAME" for="nombre" [control]="bookForm.controls.nombre">
+            <app-form-field [error]="saving.of('nombre')" [label]="common.NAME" for="nombre" [control]="bookForm.controls.nombre">
               <input pInputText id="nombre" formControlName="nombre" maxlength="120" />
             </app-form-field>
             <button type="submit" class="sr-only">{{ common.SAVE }}</button>
@@ -110,13 +112,13 @@ const date = () => new FormControl('', { nonNullable: true, validators: [Validat
         }
         @case ('year') {
           <form [formGroup]="yearForm" (ngSubmit)="save()" class="form">
-            <app-form-field [label]="common.NAME" for="anio" [control]="yearForm.controls.nombre">
+            <app-form-field [error]="saving.of('nombre')" [label]="common.NAME" for="anio" [control]="yearForm.controls.nombre">
               <input pInputText id="anio" formControlName="nombre" maxlength="20" />
             </app-form-field>
-            <app-form-field [label]="ui.START" for="inicio" [control]="yearForm.controls.inicio">
+            <app-form-field [error]="saving.of('inicio')" [label]="ui.START" for="inicio" [control]="yearForm.controls.inicio">
               <input pInputText type="date" id="inicio" formControlName="inicio" />
             </app-form-field>
-            <app-form-field [label]="ui.END" for="fin" [control]="yearForm.controls.fin">
+            <app-form-field [error]="saving.of('fin')" [label]="ui.END" for="fin" [control]="yearForm.controls.fin">
               <input pInputText type="date" id="fin" formControlName="fin" />
             </app-form-field>
             <div class="form-check">
@@ -127,16 +129,16 @@ const date = () => new FormControl('', { nonNullable: true, validators: [Validat
         }
         @case ('period') {
           <form [formGroup]="periodForm" (ngSubmit)="save()" class="form">
-            <app-form-field [label]="ui.YEAR" for="ejercicio" [control]="periodForm.controls.ejercicioId">
+            <app-form-field [error]="saving.of('ejercicioId')" [label]="ui.YEAR" for="ejercicio" [control]="periodForm.controls.ejercicioId">
               <p-select inputId="ejercicio" formControlName="ejercicioId" [options]="years()" optionLabel="nombre" optionValue="id" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.NUMBER" for="numero" [control]="periodForm.controls.numero">
+            <app-form-field [error]="saving.of('numero')" [label]="ui.NUMBER" for="numero" [control]="periodForm.controls.numero">
               <p-inputNumber inputId="numero" formControlName="numero" [min]="1" [max]="99" />
             </app-form-field>
-            <app-form-field [label]="ui.START" for="pInicio" [control]="periodForm.controls.inicio">
+            <app-form-field [error]="saving.of('inicio')" [label]="ui.START" for="pInicio" [control]="periodForm.controls.inicio">
               <input pInputText type="date" id="pInicio" formControlName="inicio" />
             </app-form-field>
-            <app-form-field [label]="ui.END" for="pFin" [control]="periodForm.controls.fin">
+            <app-form-field [error]="saving.of('fin')" [label]="ui.END" for="pFin" [control]="periodForm.controls.fin">
               <input pInputText type="date" id="pFin" formControlName="fin" />
             </app-form-field>
             <button type="submit" class="sr-only">{{ common.SAVE }}</button>
@@ -159,7 +161,6 @@ export class LibrosPageComponent {
   readonly common = CONTA_UI;
   readonly books = resource<Libro[]>();
   readonly content = resource<[Ejercicio[], Periodo[]]>();
-  readonly saving = command();
   readonly book = new FormControl<number | null>(null);
   private readonly bookId = toSignal(this.book.valueChanges, { initialValue: null });
   readonly dialog = signal<Dialog | null>(null);
@@ -189,6 +190,10 @@ export class LibrosPageComponent {
     return dialog === 'book' ? this.ui.NEW_BOOK : dialog === 'year' ? this.ui.NEW_YEAR : this.ui.NEW_PERIOD;
   });
 
+  readonly saving = command([
+    'codigo', 'nombre', 'inicio', 'fin', 'ejercicioId', 'numero',
+  ], [this.bookForm, this.yearForm, this.periodForm]);
+
   constructor() {
     this.book.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.loadContent());
     this.loadBooks();
@@ -206,7 +211,7 @@ export class LibrosPageComponent {
   }
 
   open(dialog: Dialog): void {
-    this.saving.error.set(null);
+    this.saving.reset();
     this.bookForm.reset();
     this.yearForm.reset();
     this.periodForm.reset();

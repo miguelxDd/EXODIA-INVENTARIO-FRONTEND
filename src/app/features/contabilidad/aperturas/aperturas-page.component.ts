@@ -45,52 +45,54 @@ const split = () => new FormGroup({
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
       <p-button *appRequiere="'contabilidad.partida.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
-    @if (openings.error()) {
-      <app-load-error [message]="openings.error()!" (retry)="load()" />
-    } @else {
-      <p-table [value]="openings.data() ?? []" [loading]="openings.loading()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.AUXILIARY }}</th><th>{{ ui.CUT }}</th><th class="num">{{ ui.AUX_BALANCE }}</th><th class="num">{{ ui.LEDGER_BALANCE }}</th>
-            <th class="num">{{ ui.DIFFERENCE }}</th><th>{{ ui.ENTRY }}</th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>{{ auxiliaryName(row.auxiliar) }} <span class="muted block">{{ row.justificacion }}</span></td>
-            <td>{{ row.fechaCorte | isoDate }}</td>
-            <td class="num">{{ row.saldoAuxiliar | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td class="num">{{ row.saldoMayor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td class="num">{{ row.diferencia | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td>
-              @if (row.partidaId) { <a [routerLink]="['/contabilidad/partidas', row.partidaId]">{{ entryState(row) }}</a> }
-              @if (!row.vigente) { <p-tag [value]="ui.SUPERSEDED" severity="contrast" /> }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+    <section class="surface-panel">
+      @if (openings.error()) {
+        <app-load-error [message]="openings.error()!" (retry)="load()" />
+      } @else {
+        <p-table [value]="openings.data() ?? []" [loading]="openings.loading()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.AUXILIARY }}</th><th>{{ ui.CUT }}</th><th class="num">{{ ui.AUX_BALANCE }}</th><th class="num">{{ ui.LEDGER_BALANCE }}</th>
+              <th class="num">{{ ui.DIFFERENCE }}</th><th>{{ ui.ENTRY }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ auxiliaryName(row.auxiliar) }} <span class="muted block">{{ row.justificacion }}</span></td>
+              <td>{{ row.fechaCorte | isoDate }}</td>
+              <td class="num">{{ row.saldoAuxiliar | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td class="num">{{ row.saldoMayor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td class="num">{{ row.diferencia | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td>
+                @if (row.partidaId) { <a [routerLink]="['/contabilidad/partidas', row.partidaId]">{{ entryState(row) }}</a> }
+                @if (!row.vigente) { <p-tag [value]="ui.SUPERSEDED" severity="contrast" /> }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
 
     <p-dialog [header]="ui.NEW" [(visible)]="visible" [modal]="true" styleClass="dialog-lg">
       <form [formGroup]="form" (ngSubmit)="save()" class="form">
         @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
         <div class="form-grid">
-          <app-form-field [label]="common.BOOK" for="libro" [control]="form.controls.libroId">
+          <app-form-field [error]="saving.of('libroId')" [label]="common.BOOK" for="libro" [control]="form.controls.libroId">
             <p-select inputId="libro" formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.AUXILIARY" for="auxiliar" [control]="form.controls.auxiliar">
+          <app-form-field [error]="saving.of('auxiliar')" [label]="ui.AUXILIARY" for="auxiliar" [control]="form.controls.auxiliar">
             <p-select inputId="auxiliar" formControlName="auxiliar" [options]="auxiliaries" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.CUT" for="corte" [control]="form.controls.fechaCorte">
+          <app-form-field [error]="saving.of('fechaCorte')" [label]="ui.CUT" for="corte" [control]="form.controls.fechaCorte">
             <input pInputText type="date" id="corte" formControlName="fechaCorte" />
           </app-form-field>
-          <app-form-field [label]="ui.COUNTERPART" for="contra" [control]="form.controls.contrapartida">
+          <app-form-field [error]="saving.of('contrapartida')" [label]="ui.COUNTERPART" for="contra" [control]="form.controls.contrapartida">
             <p-select inputId="contra" formControlName="contrapartida" [options]="equityOptions()" optionLabel="label" optionValue="value"
               [filter]="true" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.DECLARED" for="declarado" [hint]="ui.DECLARED_HELP">
+          <app-form-field [error]="saving.of('saldoDeclarado')" [label]="ui.DECLARED" for="declarado" [hint]="ui.DECLARED_HELP">
             <p-inputNumber inputId="declarado" formControlName="saldoDeclarado" mode="currency" currency="USD" locale="en-US" />
           </app-form-field>
-          <app-form-field [label]="ui.JUSTIFICATION" for="justificacion" [control]="form.controls.justificacion">
+          <app-form-field [error]="saving.of('justificacion')" [label]="ui.JUSTIFICATION" for="justificacion" [control]="form.controls.justificacion">
             <input pInputText id="justificacion" formControlName="justificacion" maxlength="500" />
           </app-form-field>
         </div>
@@ -98,13 +100,21 @@ const split = () => new FormGroup({
           <legend>{{ ui.SPLIT }}</legend>
           <small class="field-hint">{{ ui.SPLIT_HELP }}</small>
           @for (row of form.controls.cuentas.controls; track row; let i = $index) {
-            <div class="page-toolbar" [formGroupName]="i">
-              <p-select formControlName="cuenta" [options]="controlOptions()" optionLabel="label" optionValue="value" [ariaLabel]="ui.ACCOUNT"
-                [placeholder]="ui.ACCOUNT" appendTo="body" />
-              <p-inputNumber formControlName="importe" mode="currency" currency="USD" locale="en-US" [ariaLabel]="ui.AMOUNT" [placeholder]="ui.AMOUNT" />
-              <input pInputText formControlName="terceroNombre" [placeholder]="ui.NAME" [attr.aria-label]="ui.NAME" />
-              <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE"
-                (onClick)="form.controls.cuentas.removeAt(i)" />
+            <div class="form-line" [formGroupName]="i">
+              <div class="form-grid form-grid--3">
+                <app-form-field [label]="ui.ACCOUNT" [for]="'cuenta' + i" [error]="saving.of('cuentas.' + i + '.cuenta')">
+                  <p-select [inputId]="'cuenta' + i" formControlName="cuenta" [options]="controlOptions()" optionLabel="label"
+                    optionValue="value" appendTo="body" />
+                </app-form-field>
+                <app-form-field [label]="ui.AMOUNT" [for]="'importe' + i" [error]="saving.of('cuentas.' + i + '.importe')">
+                  <p-inputNumber [inputId]="'importe' + i" formControlName="importe" mode="currency" currency="USD" locale="en-US" />
+                </app-form-field>
+                <app-form-field [label]="ui.NAME" [for]="'nombre' + i" [error]="saving.of('cuentas.' + i + '.terceroNombre')">
+                  <input pInputText [id]="'nombre' + i" formControlName="terceroNombre" />
+                </app-form-field>
+              </div>
+              <div><p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE"
+                (onClick)="form.controls.cuentas.removeAt(i)" /></div>
             </div>
           }
           <div><p-button type="button" [label]="ui.ADD_SPLIT" icon="pi pi-plus" severity="secondary" [text]="true" (onClick)="addSplit()" /></div>
@@ -131,7 +141,6 @@ export class AperturasPageComponent {
   readonly openings = resource<Apertura[]>();
   private readonly books = resource<Libro[]>();
   private readonly accounts = resource<CuentaContable[]>();
-  readonly saving = command();
   readonly visible = signal(false);
   readonly form = new FormGroup({
     libroId: new FormControl<number | null>(null, Validators.required),
@@ -150,6 +159,10 @@ export class AperturasPageComponent {
     .map(c => ({ value: c.codigo, label: accountLabel(c) })));
   readonly controlOptions = computed(() => this.postable().filter(c => c.cuentaControl === this.auxiliary())
     .map(c => ({ value: c.codigo, label: accountLabel(c) })));
+
+  readonly saving = command([
+    'libroId', 'auxiliar', 'fechaCorte', 'contrapartida', 'saldoDeclarado', 'justificacion', 'cuentas.*.cuenta', 'cuentas.*.importe', 'cuentas.*.terceroNombre',
+  ], this.form);
 
   constructor() {
     this.books.load(this.api.libros(), books =>
@@ -174,7 +187,7 @@ export class AperturasPageComponent {
     const book = this.form.controls.libroId.value;
     this.form.controls.cuentas.clear();
     this.form.reset({ libroId: book });
-    this.saving.error.set(null);
+    this.saving.reset();
     this.visible.set(true);
   }
 

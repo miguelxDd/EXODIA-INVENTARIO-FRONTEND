@@ -34,54 +34,58 @@ import { toIsoDate } from '../compras/ordenes/orden-utils';
       <p-button *appRequiere="'tributacion.liquidacion.calcular'" [label]="ui.SYNC" icon="pi pi-sync" severity="secondary"
         [outlined]="true" [loading]="syncing.busy()" (onClick)="sync()" />
     </div>
-    <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="load()">
-      <p-selectbutton [options]="ui.BOOKS" formControlName="libro" optionLabel="label" optionValue="value" [allowEmpty]="false"
-        [attr.aria-label]="ui.BOOK" />
-      <label>{{ common.PERIOD }} <input pInputText type="month" formControlName="periodo" /></label>
-      @if (versions().length > 1) {
-        <p-select formControlName="version" [options]="versions()" optionLabel="label" optionValue="value" [ariaLabel]="ui.VERSION" />
-      }
-      <p-button type="submit" [label]="ui.QUERY" icon="pi pi-search" />
-    </form>
-    @if (syncing.error()) { <p-message severity="error" role="alert" [text]="syncing.error()!" /> }
+    <section class="surface-panel">
+      <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="load()">
+        <p-selectbutton [options]="ui.BOOKS" formControlName="libro" optionLabel="label" optionValue="value" [allowEmpty]="false"
+          [attr.aria-label]="ui.BOOK" />
+        <label>{{ common.PERIOD }} <input pInputText type="month" formControlName="periodo" /></label>
+        @if (versions().length > 1) {
+          <p-select formControlName="version" [options]="versions()" optionLabel="label" optionValue="value" [ariaLabel]="ui.VERSION" />
+        }
+        <p-button type="submit" [label]="ui.QUERY" icon="pi pi-search" />
+      </form>
+      @if (syncing.error()) { <p-message severity="error" role="alert" [text]="syncing.error()!" /> }
+    </section>
 
     @if (book.error()) {
       <app-load-error [message]="book.error()!" (retry)="load()" />
     } @else {
-      @if (book.data()?.congelado) { <p-tag [value]="ui.FROZEN(book.data()!.version)" severity="info" icon="pi pi-lock" /> }
-      <p-table [value]="book.data()?.filas ?? []" [loading]="book.loading()" styleClass="p-datatable-sm" [scrollable]="true"
-        [paginator]="(book.data()?.filas?.length ?? 0) > 50" [rows]="50">
-        <ng-template #header>
-          <tr><th>{{ ui.DATE }}</th><th>{{ ui.DOCUMENT }}</th><th>{{ ui.THIRD_PARTY }}</th><th class="num">{{ ui.TAXED }}</th>
-            <th class="num">{{ ui.EXEMPT }}</th><th class="num">{{ ui.NOT_SUBJECT }}</th><th class="num">{{ ui.EXPORT }}</th>
-            <th class="num">{{ ui.VAT }}</th><th class="num">{{ ui.PERCEPTION }}</th><th class="num">{{ ui.WITHHELD }}</th>
-            <th class="num">{{ ui.TOTAL }}</th><th>{{ common.STATE }}</th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>{{ row.fecha | isoDate }}</td>
-            <td class="wide">{{ documentName(row) }} <span class="muted">{{ row.tipo }}</span></td>
-            <td>{{ row.terceroNombre }} @if (row.terceroNrc) { <span class="muted">{{ ui.NRC }} {{ row.terceroNrc }}</span> }</td>
-            @for (key of amounts; track key) { <td class="num">{{ row[key] | currency: 'USD' : 'symbol' : '1.2-2' }}</td> }
-            <td>
-              <p-tag [value]="stateName(row)" [severity]="severity(row)" />
-              @if (!row.deducible && filters.controls.libro.value === 'compras') { <p-tag [value]="ui.NOT_DEDUCTIBLE" severity="warn" /> }
-              @if (row.observacion) { <span class="muted">{{ row.observacion }}</span> }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #footer>
-          @if (book.data()?.filas?.length) {
-            <tr><td colspan="3">{{ ui.TOTALS }}</td>
-              @for (key of amounts; track key) { <td class="num">{{ book.data()!.totales[key] | currency: 'USD' : 'symbol' : '1.2-2' }}</td> }
-              <td></td></tr>
-          }
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="12" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
+      <section class="surface-panel">
+        @if (book.data()?.congelado) { <p-tag [value]="ui.FROZEN(book.data()!.version)" severity="info" icon="pi pi-lock" /> }
+        <p-table [value]="book.data()?.filas ?? []" [loading]="book.loading()" styleClass="p-datatable-sm" [scrollable]="true"
+          [paginator]="(book.data()?.filas?.length ?? 0) > 50" [rows]="50">
+          <ng-template #header>
+            <tr><th>{{ ui.DATE }}</th><th>{{ ui.DOCUMENT }}</th><th>{{ ui.THIRD_PARTY }}</th><th class="num">{{ ui.TAXED }}</th>
+              <th class="num">{{ ui.EXEMPT }}</th><th class="num">{{ ui.NOT_SUBJECT }}</th><th class="num">{{ ui.EXPORT }}</th>
+              <th class="num">{{ ui.VAT }}</th><th class="num">{{ ui.PERCEPTION }}</th><th class="num">{{ ui.WITHHELD }}</th>
+              <th class="num">{{ ui.TOTAL }}</th><th>{{ common.STATE }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.fecha | isoDate }}</td>
+              <td class="wide">{{ documentName(row) }} <span class="muted">{{ row.tipo }}</span></td>
+              <td>{{ row.terceroNombre }} @if (row.terceroNrc) { <span class="muted">{{ ui.NRC }} {{ row.terceroNrc }}</span> }</td>
+              @for (key of amounts; track key) { <td class="num">{{ row[key] | currency: 'USD' : 'symbol' : '1.2-2' }}</td> }
+              <td>
+                <p-tag [value]="stateName(row)" [severity]="severity(row)" />
+                @if (!row.deducible && filters.controls.libro.value === 'compras') { <p-tag [value]="ui.NOT_DEDUCTIBLE" severity="warn" /> }
+                @if (row.observacion) { <span class="muted">{{ row.observacion }}</span> }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #footer>
+            @if (book.data()?.filas?.length) {
+              <tr><td colspan="3">{{ ui.TOTALS }}</td>
+                @for (key of amounts; track key) { <td class="num">{{ book.data()!.totales[key] | currency: 'USD' : 'symbol' : '1.2-2' }}</td> }
+                <td></td></tr>
+            }
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="12" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      </section>
 
       @if (book.data()?.resumenDiario?.length) {
-        <section aria-labelledby="diario">
+        <section class="surface-panel" aria-labelledby="diario">
           <h2 id="diario">{{ ui.DAILY }}</h2>
           <p-table [value]="book.data()!.resumenDiario" styleClass="p-datatable-sm" [scrollable]="true">
             <ng-template #header>
@@ -104,7 +108,6 @@ import { toIsoDate } from '../compras/ordenes/orden-utils';
     .num { text-align: right; white-space: nowrap; }
     .muted { color: var(--p-text-muted-color); font-size: 0.85rem; display: block; }
     .wide { min-width: 13rem; overflow-wrap: anywhere; }
-    section { margin-top: 1.5rem; }
     h2 { font-size: 1.1rem; }
   `,
 })

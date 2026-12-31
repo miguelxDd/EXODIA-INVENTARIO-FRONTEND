@@ -23,61 +23,63 @@ import { CONTA_STYLES } from '../conta-styles';
     SelectButtonModule, LoadErrorComponent],
   template: `
     <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
-    <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="load()">
-      <p-selectbutton [options]="ui.VIEWS" formControlName="vista" optionLabel="label" optionValue="value" [allowEmpty]="false"
-        [attr.aria-label]="ui.VIEW" />
-      <p-select formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" [ariaLabel]="common.BOOK" />
-      @if (view() === 'balance') {
-        <label>{{ ui.CUT }} <input pInputText type="date" formControlName="hasta" /></label>
-        <label>{{ ui.COMPARE }} <input pInputText type="date" formControlName="comparativo" /></label>
-      } @else {
-        <label>{{ common.FROM }} <input pInputText type="date" formControlName="desde" /></label>
-        <label>{{ common.TO }} <input pInputText type="date" formControlName="hasta" /></label>
-        <label>{{ ui.COMPARE_FROM }} <input pInputText type="date" formControlName="comparativoDesde" /></label>
-        <label>{{ ui.COMPARE_TO }} <input pInputText type="date" formControlName="comparativo" /></label>
-      }
-      <p-button type="submit" [label]="common.APPLY" icon="pi pi-search" />
-    </form>
-    @if (hint()) { <p-message severity="info" [text]="hint()!" /> }
+    <section class="surface-panel">
+      <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="load()">
+        <p-selectbutton [options]="ui.VIEWS" formControlName="vista" optionLabel="label" optionValue="value" [allowEmpty]="false"
+          [attr.aria-label]="ui.VIEW" />
+        <p-select formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" [ariaLabel]="common.BOOK" />
+        @if (view() === 'balance') {
+          <label>{{ ui.CUT }} <input pInputText type="date" formControlName="hasta" /></label>
+          <label>{{ ui.COMPARE }} <input pInputText type="date" formControlName="comparativo" /></label>
+        } @else {
+          <label>{{ common.FROM }} <input pInputText type="date" formControlName="desde" /></label>
+          <label>{{ common.TO }} <input pInputText type="date" formControlName="hasta" /></label>
+          <label>{{ ui.COMPARE_FROM }} <input pInputText type="date" formControlName="comparativoDesde" /></label>
+          <label>{{ ui.COMPARE_TO }} <input pInputText type="date" formControlName="comparativo" /></label>
+        }
+        <p-button type="submit" [label]="common.APPLY" icon="pi pi-search" />
+      </form>
+      @if (hint()) { <p-message severity="info" [text]="hint()!" /> }
 
-    @if (statement.error()) {
-      <app-load-error [message]="statement.error()!" (retry)="load()" />
-    } @else if (statement.loading()) {
-      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
-    } @else if (statement.data(); as s) {
-      @if (s.preliminar) { <p-message severity="warn" [text]="ui.PRELIMINARY" /> }
-      @if (s.cuadra === true) { <p-message severity="success" [text]="ui.BALANCED" /> }
-      @if (s.cuadra === false) { <p-message severity="error" [text]="ui.UNBALANCED" /> }
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr><th scope="col">{{ ui.TITLE }}</th><th scope="col" class="num">{{ ui.AMOUNT }}</th>
-              @if (compared()) { <th scope="col" class="num">{{ ui.COMPARISON }}</th><th scope="col" class="num">{{ ui.VARIATION }}</th> }</tr>
-          </thead>
-          @for (section of s.secciones; track section.clase) {
-            <tbody>
-              <tr class="section"><th scope="rowgroup">{{ common.CLASSES[section.clase] }}</th>
-                <td class="num">{{ section.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-                @if (compared()) { <td class="num">{{ section.totalComparativo | currency: 'USD' : 'symbol' : '1.2-2' }}</td><td></td> }</tr>
-              @for (line of section.lineas; track line.cuentaId) {
-                <tr [class.group]="!line.imputable">
-                  <td [style.padding-left.rem]="line.nivel">{{ line.codigo }} · {{ line.nombre }}</td>
-                  <td class="num">{{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-                  @if (compared()) {
-                    <td class="num">{{ line.comparativo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-                    <td class="num">{{ line.variacion | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-                  }
-                </tr>
-              } @empty { <tr><td class="muted">{{ ui.EMPTY }}</td></tr> }
-            </tbody>
-          }
-          <tfoot>
-            <tr><th scope="row">{{ ui.RESULT }}</th><td class="num">{{ s.resultado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-              @if (compared()) { <td class="num">{{ s.resultadoComparativo | currency: 'USD' : 'symbol' : '1.2-2' }}</td><td></td> }</tr>
-          </tfoot>
-        </table>
-      </div>
-    }
+      @if (statement.error()) {
+        <app-load-error [message]="statement.error()!" (retry)="load()" />
+      } @else if (statement.loading()) {
+        <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+      } @else if (statement.data(); as s) {
+        @if (s.preliminar) { <p-message severity="warn" [text]="ui.PRELIMINARY" /> }
+        @if (s.cuadra === true) { <p-message severity="success" [text]="ui.BALANCED" /> }
+        @if (s.cuadra === false) { <p-message severity="error" [text]="ui.UNBALANCED" /> }
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">{{ ui.TITLE }}</th><th scope="col" class="num">{{ ui.AMOUNT }}</th>
+                @if (compared()) { <th scope="col" class="num">{{ ui.COMPARISON }}</th><th scope="col" class="num">{{ ui.VARIATION }}</th> }</tr>
+            </thead>
+            @for (section of s.secciones; track section.clase) {
+              <tbody>
+                <tr class="section"><th scope="rowgroup">{{ common.CLASSES[section.clase] }}</th>
+                  <td class="num">{{ section.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                  @if (compared()) { <td class="num">{{ section.totalComparativo | currency: 'USD' : 'symbol' : '1.2-2' }}</td><td></td> }</tr>
+                @for (line of section.lineas; track line.cuentaId) {
+                  <tr [class.group]="!line.imputable">
+                    <td [style.padding-left.rem]="line.nivel">{{ line.codigo }} · {{ line.nombre }}</td>
+                    <td class="num">{{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                    @if (compared()) {
+                      <td class="num">{{ line.comparativo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                      <td class="num">{{ line.variacion | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                    }
+                  </tr>
+                } @empty { <tr><td class="muted">{{ ui.EMPTY }}</td></tr> }
+              </tbody>
+            }
+            <tfoot>
+              <tr><th scope="row">{{ ui.RESULT }}</th><td class="num">{{ s.resultado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                @if (compared()) { <td class="num">{{ s.resultadoComparativo | currency: 'USD' : 'symbol' : '1.2-2' }}</td><td></td> }</tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    </section>
   `,
   styles: [CONTA_STYLES, `
     .scroll { overflow-x: auto; margin-top: 1rem; }

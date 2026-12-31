@@ -84,6 +84,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/finanzas/finanzas.routes'),
       },
       {
+        path: 'cajas',
+        canMatch: [permissionGuard(...sectionActions('cajas'))],
+        loadChildren: () => import('./features/cajas/cajas.routes'),
+      },
+      {
         path: 'tesoreria',
         canMatch: [permissionGuard(...sectionActions('tesoreria'))],
         loadChildren: () => import('./features/tesoreria/tesoreria.routes'),

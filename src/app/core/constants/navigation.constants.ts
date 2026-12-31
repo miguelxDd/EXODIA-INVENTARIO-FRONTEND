@@ -2,7 +2,8 @@ import type { AccionCodigo } from './acciones.generated';
 
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
   | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion'
-  | 'tesoreria';
+  | 'tesoreria'
+  | 'cajas';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -594,6 +595,50 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         requires: 'ventas.promocion.consultar',
         keywords: ['promoción', 'promocion', 'descuento', 'combo', 'cupón', 'oferta'],
       },
+      {
+        id: 'sales-approvals',
+        label: 'Aprobaciones',
+        description: 'Márgenes, devoluciones y comisiones que esperan a otra persona.',
+        path: '/ventas/aprobaciones',
+        icon: 'pi pi-check-square',
+        featureKey: 'sales.approvals',
+        module: 'ventas',
+        requires: ['ventas.margen.autorizar', 'ventas.devolucion.aprobar', 'ventas.comision.aprobar'],
+        keywords: ['aprobar', 'aprobación', 'margen', 'devolución', 'bandeja'],
+      },
+      {
+        id: 'sales-commissions',
+        label: 'Comisiones',
+        description: 'Reglas, liquidaciones y comisión de cada vendedor.',
+        path: '/ventas/comisiones',
+        icon: 'pi pi-wallet',
+        featureKey: 'sales.commissions',
+        module: 'ventas',
+        requires: ['ventas.comision.consultar', 'ventas.comision.consultar_propia'],
+        keywords: ['comisión', 'comision', 'vendedor', 'liquidación'],
+      },
+      {
+        id: 'sales-reconciliation',
+        label: 'Conciliación de ventas',
+        description: 'Ventas y cajas que no cuadran con inventario, Hacienda o cobros.',
+        path: '/ventas/conciliacion',
+        icon: 'pi pi-sync',
+        featureKey: 'sales.reconciliation',
+        module: 'ventas',
+        requires: 'ventas.conciliacion.consultar',
+        keywords: ['conciliación', 'diferencias', 'cuadre', 'caja'],
+      },
+      {
+        id: 'sales-settings',
+        label: 'Configuración de ventas',
+        description: 'Descuentos, margen mínimo, reservas, numeración y cobro.',
+        path: '/ventas/configuracion',
+        icon: 'pi pi-cog',
+        featureKey: 'sales.settings',
+        module: 'ventas',
+        requires: 'ventas.configuracion.consultar',
+        keywords: ['configuración', 'margen', 'descuento', 'numeración', 'reserva'],
+      },
     ],
   },
   {
@@ -686,6 +731,47 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'tesoreria',
         requires: 'tesoreria.conciliacion.gestionar',
         keywords: ['conciliación', 'extracto', 'banco'],
+      },
+    ],
+  },
+  {
+    id: 'cajas',
+    label: 'Cajas',
+    description: 'Turnos de caja, arqueo y caja chica.',
+    icon: 'pi pi-wallet',
+    items: [
+      {
+        id: 'cash-shift',
+        label: 'Mi turno',
+        description: 'Abrir, operar y cerrar la caja.',
+        path: '/cajas/mi-turno',
+        icon: 'pi pi-lock-open',
+        featureKey: 'cash.shift',
+        module: 'cajas',
+        requires: 'tesoreria.turno.operar',
+        keywords: ['caja', 'turno', 'arqueo', 'abrir caja'],
+      },
+      {
+        id: 'cash-shifts',
+        label: 'Turnos de caja',
+        description: 'Supervisión y diferencias de arqueo.',
+        path: '/cajas/turnos',
+        icon: 'pi pi-clock',
+        featureKey: 'cash.shifts',
+        module: 'cajas',
+        requires: ['tesoreria.turno.consultar', 'tesoreria.arqueo.aprobar'],
+        keywords: ['arqueo', 'diferencia', 'cajero'],
+      },
+      {
+        id: 'petty-cash',
+        label: 'Caja chica',
+        description: 'Fondos, vales y reposiciones.',
+        path: '/cajas/chica',
+        icon: 'pi pi-money-bill',
+        featureKey: 'cash.petty',
+        module: 'cajas',
+        requires: ['tesoreria.cajachica.consultar', 'tesoreria.cajachica.gestionar', 'tesoreria.cajachica.aprobar'],
+        keywords: ['vale', 'reposición', 'fondo'],
       },
     ],
   },

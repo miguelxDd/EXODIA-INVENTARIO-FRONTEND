@@ -479,6 +479,7 @@ export const VENTAS_DEVOLUCION_UI = {
   INTRO: 'La mercadería salió y no hay un documento válido. Si el cliente la devuelve, pide la devolución: otra persona la aprueba y Bodega la recibe.',
   REQUEST: 'Pedir devolución',
   DIALOG: (number: string): string => `Devolución de ${number}`,
+  NO_QUANTITY: 'Indica cuánto vuelve en al menos una línea.',
   DIALOG_HINT: 'Indica cuánto devuelve el cliente de cada línea. Deja en cero lo que conserva.',
   QUANTITY: 'Cantidad a devolver',
   HELD: 'Conserva',

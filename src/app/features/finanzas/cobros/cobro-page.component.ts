@@ -97,7 +97,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
         </p-table>
       </section>
       <app-data-dialog [(visible)]="visible" [heading]="heading()" [help]="help()" [confirmLabel]="confirmLabel()"
-        [danger]="dialog() === 'reverse'" [fields]="fields()" [busy]="command.busy()" [error]="command.error() || funds.error()"
+        [danger]="dialog() === 'reverse'" [fields]="fields()" [busy]="command.busy()" [failure]="command.failure()" [error]="command.error() || funds.error()"
         (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>

@@ -1,24 +1,22 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { debounceTime } from 'rxjs';
-import { COTIZACIONES_VENTA_UI,
+import {
   PROMOCIONES_UI, PROMOCION_SITUACION_LABELS, PROMOCION_SITUACION_SEVERITY, PROMOCION_TIPO_LABELS, VENTAS_UI,
 } from '@core/constants';
-import { NumeracionVentas, Promocion, TipoPromocion } from '@core/models';
-import { PromocionService, SessionService } from '@core/services';
+import { Promocion, TipoPromocion } from '@core/models';
+import { PromocionService } from '@core/services';
 import { UiError, serverDetail } from '../ventas/venta-utils';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
@@ -29,7 +27,7 @@ const PAGE_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [
-    ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, SelectButtonModule, TableModule,
+    ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, SelectModule, TableModule,
     TagModule, ToastModule, DatePipe, RequiereDeshabilitarDirective,
   ],
   template: `
@@ -90,49 +88,6 @@ const PAGE_SIZE = 20;
       </ng-template>
     </p-table>
 
-    @if (canConfigure()) {
-      <section class="limit" aria-labelledby="pr-limit">
-        <h2 id="pr-limit">{{ limitUi.TITLE }}</h2>
-        @switch (configState()) {
-          @case ('loading') { <p class="muted" role="status">{{ limitUi.LOADING }}</p> }
-          @case ('failed') {
-            <div class="stack" role="alert">
-              <p-message severity="error" [text]="limitUi.LOAD_ERROR" />
-              <div><p-button [label]="retry" icon="pi pi-refresh" severity="secondary" (onClick)="loadConfig()" /></div>
-            </div>
-          }
-          @default {
-            <div class="settings">
-              <div class="form-field">
-                <label for="pr-max">{{ limitUi.LABEL }}</label>
-                <p-inputNumber inputId="pr-max" ariaDescribedBy="pr-max-hint" [formControl]="limit" [min]="0" [max]="100" [maxFractionDigits]="2" />
-                <small class="muted" id="pr-max-hint">{{ limitUi.HINT }}</small>
-              </div>
-              <div class="form-field">
-                <label for="pr-days">{{ limitUi.DAYS_LABEL }}</label>
-                <p-inputNumber inputId="pr-days" ariaDescribedBy="pr-days-hint" [formControl]="days" [min]="1" [max]="90"
-                  [maxFractionDigits]="0" [useGrouping]="false" />
-                <small class="muted" id="pr-days-hint">{{ limitUi.DAYS_HINT }}</small>
-                @if (days.invalid && days.touched) { <small class="field-error" role="alert">{{ limitUi.DAYS_REQUIRED }}</small> }
-              </div>
-              <div class="form-field">
-                <label for="pr-quote-days">{{ quoteUi.VALIDITY_DAYS }}</label>
-                <p-inputNumber inputId="pr-quote-days" ariaDescribedBy="pr-quote-days-hint" [formControl]="quoteDays" [min]="1" [max]="365"
-                  [maxFractionDigits]="0" [useGrouping]="false" />
-                <small class="muted" id="pr-quote-days-hint">{{ quoteUi.VALIDITY_HINT }}</small>
-              </div>
-              <div class="form-field">
-                <span class="field-label" id="pr-numbering">{{ limitUi.NUMBERING_LABEL }}</span>
-                <p-selectButton [options]="numberingOptions" [formControl]="numbering" optionLabel="label" optionValue="value"
-                  [allowEmpty]="false" ariaLabelledBy="pr-numbering" />
-                <small class="muted" role="status">{{ limitUi.NUMBERING_HINT[numbering.value] }} {{ limitUi.NUMBERING_NOTE }}</small>
-              </div>
-            </div>
-            <div><p-button [label]="limitUi.SAVE" icon="pi pi-check" severity="secondary" [loading]="savingConfig()" (onClick)="saveConfig()" /></div>
-          }
-        }
-      </section>
-    }
   `,
   styles: `
     .filters { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
@@ -142,9 +97,6 @@ const PAGE_SIZE = 20;
     .num { text-align: right; white-space: nowrap; }
     .actions { white-space: nowrap; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
-    .limit { margin-top: 2rem; }
-    .limit h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
-    .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 28rem)); gap: 1rem; margin-bottom: 0.75rem; }
   `,
 })
 export class PromocionesListPageComponent {
@@ -152,11 +104,7 @@ export class PromocionesListPageComponent {
   private readonly promociones = inject(PromocionService);
   private readonly router = inject(Router);
   private readonly toast = inject(MessageService);
-  private readonly session = inject(SessionService);
-  readonly canConfigure = computed(() => this.session.can('ventas.configuracion.gestionar'));
-
   readonly ui = PROMOCIONES_UI.LIST;
-  readonly limitUi = PROMOCIONES_UI.LIMIT;
   readonly retry = VENTAS_UI.COMMON.RETRY;
   readonly typeLabels = PROMOCION_TIPO_LABELS;
   readonly types = (Object.keys(PROMOCION_TIPO_LABELS) as TipoPromocion[])
@@ -170,33 +118,10 @@ export class PromocionesListPageComponent {
   readonly loadError = signal<string | null>(null);
   readonly search = new FormControl('', { nonNullable: true });
   readonly type = new FormControl<TipoPromocion | null>(null);
-  readonly limit = new FormControl<number | null>(null);
-  readonly days = new FormControl<number | null>(null, Validators.required);
-  readonly quoteDays = new FormControl<number | null>(null);
-  readonly quoteUi = COTIZACIONES_VENTA_UI;
-  readonly numbering = new FormControl<NumeracionVentas>('EMPRESA', { nonNullable: true });
-  readonly numberingOptions = [...PROMOCIONES_UI.LIMIT.NUMBERING];
-  readonly configState = signal<'loading' | 'failed' | 'ready'>('loading');
-  readonly savingConfig = signal(false);
 
   constructor() {
     this.search.valueChanges.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.restart());
     this.type.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.restart());
-    if (this.canConfigure()) { this.loadConfig(); }
-  }
-
-  loadConfig(): void {
-    this.configState.set('loading');
-    this.promociones.configuracion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: config => {
-        this.limit.setValue(config.descuentoMaximo);
-        this.days.setValue(config.diasReserva);
-        this.quoteDays.setValue(config.diasVigenciaCotizacion ?? null);
-        this.numbering.setValue(config.numeracion ?? 'EMPRESA');
-        this.configState.set('ready');
-      },
-      error: () => this.configState.set('failed'),
-    });
   }
 
   onLazy(event: TableLazyLoadEvent): void {
@@ -234,20 +159,6 @@ export class PromocionesListPageComponent {
       error: (err: UiError) => {
         this.toast.add({ severity: 'error', summary: serverDetail(err) || this.ui.STATE_ERROR });
         this.load();
-      },
-    });
-  }
-
-  saveConfig(): void {
-    this.days.markAsTouched();
-    const days = this.days.value;
-    if (days === null) return;
-    this.savingConfig.set(true);
-    this.promociones.guardarConfiguracion(this.limit.value, days, this.numbering.value, this.quoteDays.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.savingConfig.set(false); this.toast.add({ severity: 'success', summary: this.limitUi.SAVED }); },
-      error: (err: UiError) => {
-        this.savingConfig.set(false);
-        this.toast.add({ severity: 'error', summary: serverDetail(err) || this.limitUi.ERROR });
       },
     });
   }
