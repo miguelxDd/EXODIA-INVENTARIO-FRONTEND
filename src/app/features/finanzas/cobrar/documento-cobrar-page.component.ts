@@ -31,7 +31,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     @if (error()) {
       <app-load-error [message]="error()" (retry)="resource.reload()" />
     } @else if (doc(); as d) {
-      <div class="actions">
+      <div class="actions surface-panel">
         @if (d.saldo > 0) {
           <p-button *appRequiere="'finanzas.cobro.registrar'" [label]="ui.COLLECT" icon="pi pi-money-bill"
             routerLink="/finanzas/cobros/nuevo" [queryParams]="{ clienteId: d.clienteId, documentoId: d.id }" />
@@ -39,7 +39,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         <p-button [label]="ui.STATEMENT" icon="pi pi-list" severity="secondary" [outlined]="true"
           [routerLink]="['/finanzas/clientes', d.clienteId]" />
       </div>
-      <dl class="facts">
+      <dl class="facts surface-panel">
         <div><dt>{{ ui.CLIENT }}</dt><dd>{{ d.clienteCodigo }} · {{ d.clienteNombre }}</dd></div>
         <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ d.numeroDocumento }}</dd></div>
         @if (d.ventaNumero) { <div><dt>{{ ui.SALE }}</dt><dd>{{ d.ventaNumero }}</dd></div> }
@@ -54,14 +54,14 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         <div><dt>{{ ui.BALANCE }}</dt><dd><strong>{{ d.saldo | usd }}</strong></dd></div>
         @if (d.motivoAnulacion) { <div><dt>{{ ui.CANCEL_REASON }}</dt><dd>{{ d.motivoAnulacion }}</dd></div> }
       </dl>
-      <section aria-labelledby="cxc-cuotas">
+      <section class="surface-panel" aria-labelledby="cxc-cuotas">
         <h2 id="cxc-cuotas">{{ ui.INSTALLMENTS }}</h2>
         <p-table [value]="d.cuotas" styleClass="p-datatable-sm">
           <ng-template #header><tr><th>{{ ui.DUE }}</th><th class="num">{{ ui.AMOUNT }}</th></tr></ng-template>
           <ng-template #body let-row><tr><td>{{ row.vencimiento | isoDay }}</td><td class="num">{{ row.importe | usd }}</td></tr></ng-template>
         </p-table>
       </section>
-      <section aria-labelledby="cxc-aplicaciones">
+      <section class="surface-panel" aria-labelledby="cxc-aplicaciones">
         <h2 id="cxc-aplicaciones">{{ ui.APPLICATIONS }}</h2>
         <p-table [value]="d.aplicaciones" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>

@@ -9,3 +9,4 @@
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .wrap { overflow-wrap: anywhere; }
 section { margin-top: 1.5rem; }
+.actions:empty { display: none; }

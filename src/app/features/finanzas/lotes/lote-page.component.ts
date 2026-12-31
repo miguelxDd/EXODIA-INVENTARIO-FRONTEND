@@ -45,7 +45,7 @@ type Dialog = 'cancel' | 'execute';
     } @else if (lot(); as l) {
       @if (command.error() && !visible()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
       @if (l.estado === 'PENDIENTE' && own()) { <p-message severity="info" [text]="ui.OWN" /> }
-      <div class="actions">
+      <div class="actions surface-panel">
         @if (l.estado === 'PENDIENTE' && !own()) {
           <p-button appRequiereDeshabilitar="finanzas.lote.aprobar" [label]="ui.APPROVE" icon="pi pi-check" [loading]="command.busy()"
             (onClick)="approve()" />
@@ -58,7 +58,7 @@ type Dialog = 'cancel' | 'execute';
             (onClick)="open('cancel')" />
         }
       </div>
-      <dl class="facts">
+      <dl class="facts surface-panel">
         <div><dt>{{ ui.DESCRIPTION }}</dt><dd>{{ l.descripcion }}</dd></div>
         <div><dt>{{ ui.PLANNED }}</dt><dd>{{ l.fechaPrevista | isoDay }}</dd></div>
         <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ l.total | usd }}</strong></dd></div>
@@ -66,6 +66,7 @@ type Dialog = 'cancel' | 'execute';
         @if (l.aprobadoPor) { <div><dt>{{ ui.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="l.aprobadoPor" /></dd></div> }
         @if (l.motivoCancelacion) { <div><dt>{{ ui.CANCEL_REASON }}</dt><dd>{{ l.motivoCancelacion }}</dd></div> }
       </dl>
+      <div class="surface-panel">
       <p-table [value]="l.detalle" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
           <tr><th>{{ ui.SUPPLIER }}</th><th>{{ ui.DOCUMENT }}</th><th class="num">{{ ui.AMOUNT }}</th><th></th></tr>
@@ -79,6 +80,7 @@ type Dialog = 'cancel' | 'execute';
           </tr>
         </ng-template>
       </p-table>
+      </div>
       <app-data-dialog [(visible)]="visible" [heading]="dialog() === 'cancel' ? ui.CANCEL : ui.EXECUTE"
         [help]="dialog() === 'cancel' ? ui.CANCEL_HELP : ui.EXECUTE_HELP" [danger]="dialog() === 'cancel'"
         [confirmLabel]="dialog() === 'cancel' ? ui.CANCEL : ui.EXECUTE" [fields]="fields()" [busy]="command.busy()"

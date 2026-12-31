@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -54,7 +54,7 @@ const cents = (value: number | null) => Math.round((value ?? 0) * 100);
       <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/finanzas/gastos" />
     </div>
     @if (command.error()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
-    <form class="form" [formGroup]="form" (ngSubmit)="save()">
+    <form class="form surface-panel" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-grid">
         <app-form-field class="span-full" [label]="ui.DESCRIPTION" for="ren-descripcion" [control]="form.controls.descripcion">
           <input pInputText id="ren-descripcion" formControlName="descripcion" maxlength="500" />
@@ -117,7 +117,7 @@ const cents = (value: number | null) => Math.round((value ?? 0) * 100);
           }
         </fieldset>
       }
-      <div class="actions">
+      <div class="actions surface-panel">
         <p-button type="button" [label]="ui.ADD_VOUCHER" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="add()" />
         <span aria-live="polite">{{ ui.PAID }}: <strong>{{ paid() | usd }}</strong></span>
       </div>
@@ -157,6 +157,7 @@ export class RendicionFormPageComponent {
 
   constructor() {
     this.funds.loadRegisters();
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
   }
 
   add(): void { this.vouchers.push(voucherGroup()); }

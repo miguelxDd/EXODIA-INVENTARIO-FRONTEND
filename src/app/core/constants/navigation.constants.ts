@@ -1,7 +1,8 @@
 import type { AccionCodigo } from './acciones.generated';
 
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
-  | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion';
+  | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion'
+  | 'tesoreria';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -637,6 +638,58 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
     ],
   },
   {
+    id: 'tesoreria',
+    label: 'Tesorería',
+    description: 'Cuentas, movimientos, transferencias y conciliación.',
+    icon: 'pi pi-building-columns',
+    items: [
+      {
+        id: 'treasury-accounts',
+        label: 'Cuentas financieras',
+        description: 'Bancos, caja general y adquirentes con su saldo.',
+        path: '/tesoreria/cuentas',
+        icon: 'pi pi-building-columns',
+        featureKey: 'treasury.accounts',
+        module: 'tesoreria',
+        requires: 'tesoreria.cuenta.consultar',
+        keywords: ['banco', 'cuenta', 'saldo', 'caja general'],
+      },
+      {
+        id: 'treasury-movements',
+        label: 'Movimientos',
+        description: 'Entradas y salidas de cada cuenta.',
+        path: '/tesoreria/movimientos',
+        icon: 'pi pi-list',
+        featureKey: 'treasury.movements',
+        module: 'tesoreria',
+        requires: ['tesoreria.movimiento.registrar', 'tesoreria.movimiento.aprobar'],
+        keywords: ['movimiento', 'egreso', 'ingreso', 'comisión'],
+      },
+      {
+        id: 'treasury-transfers',
+        label: 'Transferencias',
+        description: 'Dinero entre cuentas propias.',
+        path: '/tesoreria/transferencias',
+        icon: 'pi pi-arrow-right-arrow-left',
+        featureKey: 'treasury.transfers',
+        module: 'tesoreria',
+        requires: ['tesoreria.transferencia.registrar', 'tesoreria.transferencia.confirmar', 'tesoreria.movimiento.aprobar'],
+        keywords: ['transferencia', 'depósito'],
+      },
+      {
+        id: 'treasury-reconciliation',
+        label: 'Conciliación bancaria',
+        description: 'Extractos del banco contra lo registrado.',
+        path: '/tesoreria/conciliacion',
+        icon: 'pi pi-check-square',
+        featureKey: 'treasury.reconciliation',
+        module: 'tesoreria',
+        requires: 'tesoreria.conciliacion.gestionar',
+        keywords: ['conciliación', 'extracto', 'banco'],
+      },
+    ],
+  },
+  {
     id: 'gestion',
     label: 'Gestión financiera',
     description: 'Presupuestos, costos, proyecciones y estados consolidados.',
@@ -707,6 +760,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'gestion',
         requires: 'costos.rentabilidad.consultar',
         keywords: ['estándar', 'desviación', 'costo'],
+      },
+      {
+        id: 'gestion-scenarios',
+        label: 'Planificación',
+        description: 'Escenarios con supuestos, proyección de estados y comparativo.',
+        path: '/planificacion',
+        icon: 'pi pi-chart-line',
+        featureKey: 'gestion.scenarios',
+        module: 'gestion',
+        requires: 'planificacion.escenario.consultar',
+        keywords: ['escenario', 'proyección', 'flujo de caja', 'kpi'],
       },
     ],
   },
