@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,6 +17,8 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const BILLABLE = ['APROBADA', 'PARCIAL', 'RECIBIDA', 'CERRADA'];
 const MAX_DTE_BYTES = 300_000;
@@ -109,6 +111,9 @@ export class FacturaFormPageComponent {
 
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.orderControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => this.pick(id));
     const preset = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('ordenId')) || null;
@@ -167,6 +172,7 @@ export class FacturaFormPageComponent {
     this.invoices.registrar(request, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: invoice => void this.router.navigate(['/compras', 'facturas', invoice.id]),
       error: (err: UiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         // A rejected command keeps nothing: the corrected one is a new command.
         if (err.status && err.status < 500) this.idempotencyKey = crypto.randomUUID();

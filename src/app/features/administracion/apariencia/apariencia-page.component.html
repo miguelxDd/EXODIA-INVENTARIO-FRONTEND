@@ -35,14 +35,14 @@
       </div>
       @if (!usesBrand()) {
         <div class="form-grid">
-          <app-form-field [label]="ui.PRIMARY" for="appearance-primary" [control]="form.controls.colorPrimario" [hint]="ui.COLOR_HELP" [error]="showColorError('colorPrimario') ? ui.INVALID_COLOR : null">
+          <app-form-field [label]="ui.PRIMARY" for="appearance-primary" [control]="form.controls.colorPrimario" [hint]="ui.COLOR_HELP" [error]="fieldErrors.of('colorPrimario') ?? (showColorError('colorPrimario') ? ui.INVALID_COLOR : null)">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="primarySwatch()" [attr.aria-label]="ui.PRIMARY"
                 (input)="setColor('colorPrimario', $event)" />
               <input id="appearance-primary" pInputText formControlName="colorPrimario" maxlength="7" autocomplete="off" placeholder="#0F766E" />
             </div>
           </app-form-field>
-          <app-form-field [label]="ui.SECONDARY" for="appearance-secondary" [control]="form.controls.colorSecundario" [hint]="ui.COLOR_HELP" [error]="showColorError('colorSecundario') ? ui.INVALID_COLOR : null">
+          <app-form-field [label]="ui.SECONDARY" for="appearance-secondary" [control]="form.controls.colorSecundario" [hint]="ui.COLOR_HELP" [error]="fieldErrors.of('colorSecundario') ?? (showColorError('colorSecundario') ? ui.INVALID_COLOR : null)">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="secondarySwatch()" [attr.aria-label]="ui.SECONDARY"
                 (input)="setColor('colorSecundario', $event)" />
@@ -115,7 +115,7 @@
 
     <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_READER">
       <div class="form-grid">
-        <app-form-field [label]="ui.SUBSTITUTE" for="appearance-substitute" [hint]="ui.SUBSTITUTE_HELP">
+        <app-form-field [error]="fieldErrors.of('sustitutoGs1')" [label]="ui.SUBSTITUTE" for="appearance-substitute" [hint]="ui.SUBSTITUTE_HELP">
           <p-select inputId="appearance-substitute" formControlName="sustitutoGs1" [options]="substitutes"
             optionLabel="label" optionValue="value" appendTo="body" />
         </app-form-field>

@@ -9,7 +9,7 @@
   </div>
   <section class="surface-panel">
     <div class="actions">
-      @if (c.estado === 'BORRADOR') {
+      @if (c.estado === 'BORRADOR' && !own()) {
         <p-button appRequiereDeshabilitar="financiamiento.contrato.aprobar" [label]="ui.APPROVE" icon="pi pi-check"
           [loading]="acting.busy()" (onClick)="approve()" />
       }

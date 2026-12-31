@@ -7,81 +7,83 @@
   <p-button appRequiereDeshabilitar="configuracion.empresa.crear" [label]="ui.CREATE" icon="pi pi-plus" (onClick)="creating.set(true)" />
 </div>
 
-<div class="page-toolbar" role="search">
-  <label class="sr-only" for="plat-search">{{ ui.SEARCH }}</label>
-  <input id="plat-search" pInputText class="search" [formControl]="search" [placeholder]="ui.SEARCH" autocomplete="off" maxlength="100" />
-</div>
-
-@if (loading()) {
-  <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
-} @else if (loadError()) {
-  <div role="alert">
-    <p-message severity="error" [text]="loadError()" />
-    <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+<section class="surface-panel">
+  <div class="page-toolbar" role="search">
+    <label class="sr-only" for="plat-search">{{ ui.SEARCH }}</label>
+    <input id="plat-search" pInputText class="search" [formControl]="search" [placeholder]="ui.SEARCH" autocomplete="off" maxlength="100" />
   </div>
-} @else if (!companies().length) {
-  <p class="empty-msg">{{ ui.EMPTY }}</p>
-} @else {
-  <p-table class="wide" [value]="companies()" styleClass="p-datatable-sm">
-    <ng-template #header>
-      <tr>
-        <th>{{ ui.CODE }}</th>
-        <th>{{ ui.NAME }}</th>
-        <th>{{ ui.STATE }}</th>
-        <th>{{ ui.SETUP }}</th>
-        <th class="actions">{{ ui.ACTIONS }}</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-company>
-      <tr>
-        <td><code>{{ company.codigo }}</code></td>
-        <td class="wrap">
-          {{ company.razonSocial }}
-          @if (company.plataforma) { <p-tag [value]="ui.OWNER" severity="info" /> }
-          @if (company.nombreComercial) { <span class="muted">{{ company.nombreComercial }}</span> }
-        </td>
-        <td><p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" /></td>
-        <td>
+
+  @if (loading()) {
+    <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+  } @else if (loadError()) {
+    <div role="alert">
+      <p-message severity="error" [text]="loadError()" />
+      <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+    </div>
+  } @else if (!companies().length) {
+    <p class="empty-msg">{{ ui.EMPTY }}</p>
+  } @else {
+    <p-table class="wide" [value]="companies()" styleClass="p-datatable-sm">
+      <ng-template #header>
+        <tr>
+          <th>{{ ui.CODE }}</th>
+          <th>{{ ui.NAME }}</th>
+          <th>{{ ui.STATE }}</th>
+          <th>{{ ui.SETUP }}</th>
+          <th class="actions">{{ ui.ACTIONS }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-company>
+        <tr>
+          <td><code>{{ company.codigo }}</code></td>
+          <td class="wrap">
+            {{ company.razonSocial }}
+            @if (company.plataforma) { <p-tag [value]="ui.OWNER" severity="info" /> }
+            @if (company.nombreComercial) { <span class="muted">{{ company.nombreComercial }}</span> }
+          </td>
+          <td><p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" /></td>
+          <td>
+            @if (company.aprovisionamiento) {
+              <button type="button" class="setup" [attr.aria-label]="ui.SETUP_NAMED(company.razonSocial)" (click)="showProvisioning(company)">
+                <p-tag [value]="setupLabel(company.aprovisionamiento)" [severity]="setupSeverity(company.aprovisionamiento)" />
+              </button>
+            }
+          </td>
+          <td class="actions">
+            @if (!company.activa) {
+              <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <ul class="cards">
+      @for (company of companies(); track company.id) {
+        <li class="card">
+          <div class="card-head">
+            <strong class="wrap">{{ company.razonSocial }}</strong>
+            <p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" />
+          </div>
+          <p class="muted"><code>{{ company.codigo }}</code> @if (company.plataforma) { · {{ ui.OWNER }} }</p>
           @if (company.aprovisionamiento) {
             <button type="button" class="setup" [attr.aria-label]="ui.SETUP_NAMED(company.razonSocial)" (click)="showProvisioning(company)">
+              <span class="muted">{{ ui.SETUP }}</span>
               <p-tag [value]="setupLabel(company.aprovisionamiento)" [severity]="setupSeverity(company.aprovisionamiento)" />
             </button>
           }
-        </td>
-        <td class="actions">
           @if (!company.activa) {
             <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
           }
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+        </li>
+      }
+    </ul>
 
-  <ul class="cards">
-    @for (company of companies(); track company.id) {
-      <li class="card">
-        <div class="card-head">
-          <strong class="wrap">{{ company.razonSocial }}</strong>
-          <p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" />
-        </div>
-        <p class="muted"><code>{{ company.codigo }}</code> @if (company.plataforma) { · {{ ui.OWNER }} }</p>
-        @if (company.aprovisionamiento) {
-          <button type="button" class="setup" [attr.aria-label]="ui.SETUP_NAMED(company.razonSocial)" (click)="showProvisioning(company)">
-            <span class="muted">{{ ui.SETUP }}</span>
-            <p-tag [value]="setupLabel(company.aprovisionamiento)" [severity]="setupSeverity(company.aprovisionamiento)" />
-          </button>
-        }
-        @if (!company.activa) {
-          <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
-        }
-      </li>
+    @if (total() > pageSize) {
+      <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
     }
-  </ul>
-
-  @if (total() > pageSize) {
-    <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
   }
-}
+</section>
 
 @if (creating()) {
   <app-company-create-dialog (created)="onCreated($event)" (closed)="creating.set(false)" />

@@ -11,6 +11,7 @@ export {
   type AppNavigationSection,
 } from './navigation.constants';
 export { CATALOGO_UI, PRODUCT_IMAGE_RULES } from './catalogo.constants';
+export { CATEGORIAS_UI } from './catalogo.constants';
 export { PRESUPUESTOS_UI, PRESUPUESTO_ESTADO, PRESUPUESTO_SEVERITY, CONTROL_LABELS, COMPROMISO_ESTADO } from './presupuestos.constants';
 export { REPORTE_MESES } from './reportes.constants';
 export { METODO_CONSOLIDACION, ELIMINACION_ESTADO, ELIMINACION_SEVERITY, CLASE_CONSOLIDADA, TOTALES_CONSOLIDADOS, CONSOLIDACION_UI } from './consolidacion.constants';

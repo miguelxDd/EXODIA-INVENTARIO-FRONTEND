@@ -39,142 +39,144 @@ import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
       <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/solicitudes" />
     </div>
 
-    @if (notice()) { <div role="status"><p-message severity="success" [text]="notice()!" /></div> }
-    @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
+    <section class="surface-panel">
+      @if (notice()) { <div role="status"><p-message severity="success" [text]="notice()!" /></div> }
+      @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
 
-    @if (loading()) {
-      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
-    } @else if (request(); as r) {
-      <div class="stack">
-        <div class="actions">
-          <p-tag [value]="ui.STATES[r.estado]" [severity]="ui.SEVERITY[r.estado]" />
-          @if (r.estado === 'BORRADOR') {
-            <ng-container *appRequiere="'compras.solicitud.crear'">
-              <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" [outlined]="true"
-                [routerLink]="['/compras/solicitudes', r.id, 'editar']" />
-              <p-button [label]="ui.SEND" icon="pi pi-send" [loading]="acting()" (onClick)="send(r)" />
-            </ng-container>
-          }
-          @if (r.estado === 'ENVIADA' && !r.propia) {
-            <ng-container *appRequiere="'compras.solicitud.aprobar'">
-              <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="approve(r)" />
-              <p-button [label]="ui.REJECT" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="ask('reject')" />
-            </ng-container>
-          }
-          @if (r.estado === 'APROBADA' || r.estado === 'PARCIAL') {
-            <p-button *appRequiere="'compras.cotizacion.gestionar'" [label]="quoteLabel" icon="pi pi-list-check"
-              severity="secondary" [outlined]="true" routerLink="/compras/cotizaciones/nueva" [queryParams]="{ solicitudId: r.id }" />
-          }
-          @if (r.estado === 'BORRADOR' || r.estado === 'ENVIADA' || r.estado === 'APROBADA') {
-            <p-button *appRequiere="'compras.solicitud.crear'" [label]="ui.CANCEL" icon="pi pi-ban" severity="secondary"
-              [text]="true" (onClick)="ask('cancel')" />
-          }
-        </div>
-        @if (r.estado === 'ENVIADA' && r.propia) { <p-message severity="info" [text]="ui.OWN" /> }
-
-        @if (asking()) {
-          <div class="stack narrow">
-            <label class="field" for="sc-razon">{{ ui.FIELDS.REASON }}
-              <textarea pTextarea id="sc-razon" rows="2" maxlength="500" [(ngModel)]="reason"></textarea>
-            </label>
-            <div class="actions">
-              <p-button [label]="asking() === 'reject' ? ui.REJECT : ui.CANCEL" severity="danger" [loading]="acting()"
-                (onClick)="resolve(r)" />
-              <p-button [label]="ui.KEEP" severity="secondary" [text]="true" (onClick)="asking.set(null)" />
-            </div>
-          </div>
-        }
-
-        <dl class="summary">
-          <div><dt>{{ ui.FIELDS.BRANCH }}</dt><dd>{{ r.sucursalNombre ?? common.UNKNOWN_BRANCH }}</dd></div>
-          <div><dt>{{ ui.FIELDS.WAREHOUSE }}</dt><dd>
-            @if (r.bodegaId !== null) { <app-bodega-label [id]="r.bodegaId" /> } @else { {{ common.NO_VALUE }} }
-          </dd></div>
-          <div><dt>{{ ui.FIELDS.NEEDED }}</dt><dd>{{ r.fechaRequerida | isoDate }}</dd></div>
-          <div><dt>{{ ui.FIELDS.REQUESTED_BY }}</dt><dd><app-usuario-nombre [id]="r.creadoPor" /></dd></div>
-          @if (r.resueltaPor !== null) {
-            <div><dt>{{ ui.FIELDS.RESOLVED_BY }}</dt><dd><app-usuario-nombre [id]="r.resueltaPor" /></dd></div>
-          }
-          <div class="wide"><dt>{{ ui.FIELDS.REASON }}</dt><dd>{{ r.motivo }}</dd></div>
-          @if (r.motivoResolucion) {
-            <div class="wide"><dt>{{ ui.FIELDS.RESOLUTION }}</dt><dd>{{ r.motivoResolucion }}</dd></div>
-          }
-        </dl>
-
-        <section aria-labelledby="sc-lineas">
-          <h2 id="sc-lineas">{{ ui.LINES }}</h2>
-          <p-table [value]="r.lineas" styleClass="p-datatable-sm" [scrollable]="true">
-            <ng-template #header>
-              <tr>
-                <th>{{ ui.FIELDS.PRODUCT }}</th><th class="num">{{ ui.FIELDS.QUANTITY }}</th>
-                <th class="num">{{ ui.FIELDS.PENDING }}</th><th>{{ ui.FIELDS.SUGGESTED }}</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-line>
-              <tr>
-                <td><app-producto-label [id]="line.productoId" /></td>
-                <td class="num">{{ line.cantidad | number: '1.0-6' }} {{ line.unidadNombre }}</td>
-                <td class="num">{{ line.pendiente | number: '1.0-6' }}</td>
-                <td>
-                  @if (line.proveedorSugeridoId !== null) { <app-tercero-label [id]="line.proveedorSugeridoId" /> }
-                  @else { {{ common.NO_VALUE }} }
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </section>
-
-        @if (r.estado === 'APROBADA' || r.estado === 'PARCIAL') {
-          <form class="stack" *appRequiere="'compras.orden.crear'" (ngSubmit)="convert(r)" aria-labelledby="sc-convertir">
-            <div><h2 id="sc-convertir">{{ ui.CONVERT }}</h2><small class="muted">{{ ui.CONVERT_HINT }}</small></div>
-            <div class="grid">
-              <div class="field"><label for="sc-proveedor">{{ ui.SUPPLIER }}</label>
-                <app-tercero-picker inputId="sc-proveedor" partyRole="PROVEEDOR" name="proveedor" [(ngModel)]="supplier" />
-              </div>
-              <label class="field" for="sc-destino">{{ ui.FIELDS.WAREHOUSE }}
-                <p-select inputId="sc-destino" name="bodega" [options]="warehouses()" optionLabel="label" optionValue="id"
-                  [(ngModel)]="warehouse" [filter]="true" filterBy="label" appendTo="body" />
-              </label>
-              <label class="field" for="sc-emision">{{ ui.ISSUE_DATE }}
-                <p-datepicker inputId="sc-emision" name="emision" dateFormat="dd/mm/yy" [showIcon]="true" [(ngModel)]="issued"
-                  appendTo="body" />
-              </label>
-            </div>
-            @for (line of r.lineas; track line.id; let i = $index) {
-              @if (line.pendiente > 0) {
-                <div class="line">
-                  <span class="name"><app-producto-label [id]="line.productoId" /> <small class="muted">{{ line.unidadNombre }}</small></span>
-                  <label class="field">{{ ui.FIELDS.TO_ORDER }}
-                    <p-inputNumber [name]="'q' + line.id" [min]="0" [max]="line.pendiente" [maxFractionDigits]="6" [useGrouping]="false"
-                      [ngModel]="quantities[line.id] ?? null" (onInput)="quantities[line.id] = amount($event.value)" />
-                  </label>
-                  <label class="field">{{ ui.FIELDS.PRICE }}
-                    <p-inputNumber [name]="'p' + line.id" [min]="0" mode="currency" currency="USD" locale="en-US"
-                      [maxFractionDigits]="6" [minFractionDigits]="2" [ngModel]="prices[line.id] ?? null"
-                      (onInput)="prices[line.id] = amount($event.value)" />
-                  </label>
-                </div>
-              }
+      @if (loading()) {
+        <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+      } @else if (request(); as r) {
+        <div class="stack">
+          <div class="actions">
+            <p-tag [value]="ui.STATES[r.estado]" [severity]="ui.SEVERITY[r.estado]" />
+            @if (r.estado === 'BORRADOR') {
+              <ng-container *appRequiere="'compras.solicitud.crear'">
+                <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" [outlined]="true"
+                  [routerLink]="['/compras/solicitudes', r.id, 'editar']" />
+                <p-button [label]="ui.SEND" icon="pi pi-send" [loading]="acting()" (onClick)="send(r)" />
+              </ng-container>
             }
-            <div><p-button type="submit" [label]="ui.CONVERT" icon="pi pi-file-edit" [loading]="acting()" /></div>
-          </form>
-        }
+            @if (r.estado === 'ENVIADA' && !r.propia) {
+              <ng-container *appRequiere="'compras.solicitud.aprobar'">
+                <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="approve(r)" />
+                <p-button [label]="ui.REJECT" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="ask('reject')" />
+              </ng-container>
+            }
+            @if (r.estado === 'APROBADA' || r.estado === 'PARCIAL') {
+              <p-button *appRequiere="'compras.cotizacion.gestionar'" [label]="quoteLabel" icon="pi pi-list-check"
+                severity="secondary" [outlined]="true" routerLink="/compras/cotizaciones/nueva" [queryParams]="{ solicitudId: r.id }" />
+            }
+            @if (r.estado === 'BORRADOR' || r.estado === 'ENVIADA' || r.estado === 'APROBADA') {
+              <p-button *appRequiere="'compras.solicitud.crear'" [label]="ui.CANCEL" icon="pi pi-ban" severity="secondary"
+                [text]="true" (onClick)="ask('cancel')" />
+            }
+          </div>
+          @if (r.estado === 'ENVIADA' && r.propia) { <p-message severity="info" [text]="ui.OWN" /> }
 
-        <section aria-labelledby="sc-ordenes">
-          <h2 id="sc-ordenes">{{ ui.ORDERS }}</h2>
-          @if (r.ordenes.length) {
-            <ul class="orders">
-              @for (o of r.ordenes; track o.id) {
-                <li><a [routerLink]="['/compras/ordenes', o.id]">{{ o.numero }}</a> · <app-tercero-label [id]="o.proveedorId" />
-                  · {{ orderStates[o.estado] }}</li>
-              }
-            </ul>
-          } @else {
-            <p class="muted">{{ ui.NO_ORDERS }}</p>
+          @if (asking()) {
+            <div class="stack narrow">
+              <label class="field" for="sc-razon">{{ ui.FIELDS.REASON }}
+                <textarea pTextarea id="sc-razon" rows="2" maxlength="500" [(ngModel)]="reason"></textarea>
+              </label>
+              <div class="actions">
+                <p-button [label]="asking() === 'reject' ? ui.REJECT : ui.CANCEL" severity="danger" [loading]="acting()"
+                  (onClick)="resolve(r)" />
+                <p-button [label]="ui.KEEP" severity="secondary" [text]="true" (onClick)="asking.set(null)" />
+              </div>
+            </div>
           }
-        </section>
-      </div>
-    }
+
+          <dl class="summary">
+            <div><dt>{{ ui.FIELDS.BRANCH }}</dt><dd>{{ r.sucursalNombre ?? common.UNKNOWN_BRANCH }}</dd></div>
+            <div><dt>{{ ui.FIELDS.WAREHOUSE }}</dt><dd>
+              @if (r.bodegaId !== null) { <app-bodega-label [id]="r.bodegaId" /> } @else { {{ common.NO_VALUE }} }
+            </dd></div>
+            <div><dt>{{ ui.FIELDS.NEEDED }}</dt><dd>{{ r.fechaRequerida | isoDate }}</dd></div>
+            <div><dt>{{ ui.FIELDS.REQUESTED_BY }}</dt><dd><app-usuario-nombre [id]="r.creadoPor" /></dd></div>
+            @if (r.resueltaPor !== null) {
+              <div><dt>{{ ui.FIELDS.RESOLVED_BY }}</dt><dd><app-usuario-nombre [id]="r.resueltaPor" /></dd></div>
+            }
+            <div class="wide"><dt>{{ ui.FIELDS.REASON }}</dt><dd>{{ r.motivo }}</dd></div>
+            @if (r.motivoResolucion) {
+              <div class="wide"><dt>{{ ui.FIELDS.RESOLUTION }}</dt><dd>{{ r.motivoResolucion }}</dd></div>
+            }
+          </dl>
+
+          <section aria-labelledby="sc-lineas">
+            <h2 id="sc-lineas">{{ ui.LINES }}</h2>
+            <p-table [value]="r.lineas" styleClass="p-datatable-sm" [scrollable]="true">
+              <ng-template #header>
+                <tr>
+                  <th>{{ ui.FIELDS.PRODUCT }}</th><th class="num">{{ ui.FIELDS.QUANTITY }}</th>
+                  <th class="num">{{ ui.FIELDS.PENDING }}</th><th>{{ ui.FIELDS.SUGGESTED }}</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-line>
+                <tr>
+                  <td><app-producto-label [id]="line.productoId" /></td>
+                  <td class="num">{{ line.cantidad | number: '1.0-6' }} {{ line.unidadNombre }}</td>
+                  <td class="num">{{ line.pendiente | number: '1.0-6' }}</td>
+                  <td>
+                    @if (line.proveedorSugeridoId !== null) { <app-tercero-label [id]="line.proveedorSugeridoId" /> }
+                    @else { {{ common.NO_VALUE }} }
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </section>
+
+          @if (r.estado === 'APROBADA' || r.estado === 'PARCIAL') {
+            <form class="stack" *appRequiere="'compras.orden.crear'" (ngSubmit)="convert(r)" aria-labelledby="sc-convertir">
+              <div><h2 id="sc-convertir">{{ ui.CONVERT }}</h2><small class="muted">{{ ui.CONVERT_HINT }}</small></div>
+              <div class="grid">
+                <div class="field"><label for="sc-proveedor">{{ ui.SUPPLIER }}</label>
+                  <app-tercero-picker inputId="sc-proveedor" partyRole="PROVEEDOR" name="proveedor" [(ngModel)]="supplier" />
+                </div>
+                <label class="field" for="sc-destino">{{ ui.FIELDS.WAREHOUSE }}
+                  <p-select inputId="sc-destino" name="bodega" [options]="warehouses()" optionLabel="label" optionValue="id"
+                    [(ngModel)]="warehouse" [filter]="true" filterBy="label" appendTo="body" />
+                </label>
+                <label class="field" for="sc-emision">{{ ui.ISSUE_DATE }}
+                  <p-datepicker inputId="sc-emision" name="emision" dateFormat="dd/mm/yy" [showIcon]="true" [(ngModel)]="issued"
+                    appendTo="body" />
+                </label>
+              </div>
+              @for (line of r.lineas; track line.id; let i = $index) {
+                @if (line.pendiente > 0) {
+                  <div class="line">
+                    <span class="name"><app-producto-label [id]="line.productoId" /> <small class="muted">{{ line.unidadNombre }}</small></span>
+                    <label class="field">{{ ui.FIELDS.TO_ORDER }}
+                      <p-inputNumber [name]="'q' + line.id" [min]="0" [max]="line.pendiente" [maxFractionDigits]="6" [useGrouping]="false"
+                        [ngModel]="quantities[line.id] ?? null" (onInput)="quantities[line.id] = amount($event.value)" />
+                    </label>
+                    <label class="field">{{ ui.FIELDS.PRICE }}
+                      <p-inputNumber [name]="'p' + line.id" [min]="0" mode="currency" currency="USD" locale="en-US"
+                        [maxFractionDigits]="6" [minFractionDigits]="2" [ngModel]="prices[line.id] ?? null"
+                        (onInput)="prices[line.id] = amount($event.value)" />
+                    </label>
+                  </div>
+                }
+              }
+              <div><p-button type="submit" [label]="ui.CONVERT" icon="pi pi-file-edit" [loading]="acting()" /></div>
+            </form>
+          }
+
+          <section aria-labelledby="sc-ordenes">
+            <h2 id="sc-ordenes">{{ ui.ORDERS }}</h2>
+            @if (r.ordenes.length) {
+              <ul class="orders">
+                @for (o of r.ordenes; track o.id) {
+                  <li><a [routerLink]="['/compras/ordenes', o.id]">{{ o.numero }}</a> · <app-tercero-label [id]="o.proveedorId" />
+                    · {{ orderStates[o.estado] }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">{{ ui.NO_ORDERS }}</p>
+            }
+          </section>
+        </div>
+      }
+    </section>
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }

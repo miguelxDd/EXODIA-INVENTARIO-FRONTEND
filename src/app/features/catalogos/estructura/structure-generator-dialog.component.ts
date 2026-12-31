@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +18,8 @@ import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { MAX_GENERATION_LEVELS, allowedChildTypes, defaultChildType, isAllowedChild } from '@core/utils/structure-hierarchy';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const UI = ESTRUCTURA_UI.GENERATOR;
 
@@ -54,7 +56,7 @@ function newLevel(tipo: NodeType): LevelForm {
       <form class="form" [formGroup]="form" (ngSubmit)="simulate()">
         <p class="field-hint">{{ ui.INTRO }}</p>
 
-        <app-form-field [label]="ui.PARENT" for="gen-parent">
+        <app-form-field [error]="fieldErrors.of('padreId')" [label]="ui.PARENT" for="gen-parent">
           <app-structure-node-picker inputId="gen-parent" formControlName="padreId" [bodegaId]="bodegaId()" [onlyWithChildren]="true"
             [placeholder]="ui.PARENT_ROOT" (picked)="onParentPicked($event)" />
         </app-form-field>
@@ -69,20 +71,20 @@ function newLevel(tipo: NodeType): LevelForm {
                   [ariaLabel]="ui.REMOVE_LEVEL(i + 1)" [disabled]="levels.length === 1" (onClick)="removeLevel(i)" />
               </div>
               <div class="form-grid form-grid--3">
-                <app-form-field [label]="ui.TYPE" [for]="'gen-type-' + i" [control]="level.controls.tipo">
+                <app-form-field [error]="fieldErrors.of('tipo')" [label]="ui.TYPE" [for]="'gen-type-' + i" [control]="level.controls.tipo">
                   <p-select [inputId]="'gen-type-' + i" formControlName="tipo" [options]="levelOptions()[i]" optionLabel="label"
                     optionValue="value" appendTo="body" />
                 </app-form-field>
-                <app-form-field [label]="ui.COUNT" [for]="'gen-count-' + i" [control]="level.controls.cantidad">
+                <app-form-field [error]="fieldErrors.of('cantidad')" [label]="ui.COUNT" [for]="'gen-count-' + i" [control]="level.controls.cantidad">
                   <p-inputnumber [inputId]="'gen-count-' + i" formControlName="cantidad" [useGrouping]="false" [min]="1" [max]="1000" />
                 </app-form-field>
-                <app-form-field [label]="ui.PREFIX" [for]="'gen-prefix-' + i" [control]="level.controls.prefijo">
+                <app-form-field [error]="fieldErrors.of('prefijo')" [label]="ui.PREFIX" [for]="'gen-prefix-' + i" [control]="level.controls.prefijo">
                   <input [id]="'gen-prefix-' + i" pInputText formControlName="prefijo" maxlength="10" [placeholder]="ui.PREFIX_PLACEHOLDER" />
                 </app-form-field>
-                <app-form-field [label]="ui.FROM" [for]="'gen-from-' + i">
+                <app-form-field [error]="fieldErrors.of('desde')" [label]="ui.FROM" [for]="'gen-from-' + i">
                   <p-inputnumber [inputId]="'gen-from-' + i" formControlName="desde" [useGrouping]="false" [min]="0" placeholder="1" />
                 </app-form-field>
-                <app-form-field [label]="ui.DIGITS" [for]="'gen-digits-' + i">
+                <app-form-field [error]="fieldErrors.of('digitos')" [label]="ui.DIGITS" [for]="'gen-digits-' + i">
                   <p-inputnumber [inputId]="'gen-digits-' + i" formControlName="digitos" [useGrouping]="false" [min]="1" [max]="6" placeholder="2" />
                 </app-form-field>
               </div>
@@ -103,27 +105,27 @@ function newLevel(tipo: NodeType): LevelForm {
           <div class="level" formGroupName="ubicaciones">
             <strong>{{ ui.LOCATIONS }}</strong>
             <div class="form-grid form-grid--3">
-              <app-form-field [label]="ui.LOCATIONS_COUNT" for="gen-loc-count" [control]="form.controls.ubicaciones.controls.cantidad">
+              <app-form-field [error]="fieldErrors.of('cantidad')" [label]="ui.LOCATIONS_COUNT" for="gen-loc-count" [control]="form.controls.ubicaciones.controls.cantidad">
                 <p-inputnumber inputId="gen-loc-count" formControlName="cantidad" [useGrouping]="false" [min]="1" [max]="1000" />
               </app-form-field>
-              <app-form-field [label]="ui.PREFIX" for="gen-loc-prefix" [control]="form.controls.ubicaciones.controls.prefijo">
+              <app-form-field [error]="fieldErrors.of('prefijo')" [label]="ui.PREFIX" for="gen-loc-prefix" [control]="form.controls.ubicaciones.controls.prefijo">
                 <input id="gen-loc-prefix" pInputText formControlName="prefijo" maxlength="10" [placeholder]="ui.PREFIX_PLACEHOLDER" />
               </app-form-field>
-              <app-form-field [label]="ui.FROM" for="gen-loc-from">
+              <app-form-field [error]="fieldErrors.of('desde')" [label]="ui.FROM" for="gen-loc-from">
                 <p-inputnumber inputId="gen-loc-from" formControlName="desde" [useGrouping]="false" [min]="0" placeholder="1" />
               </app-form-field>
-              <app-form-field [label]="ui.DIGITS" for="gen-loc-digits">
+              <app-form-field [error]="fieldErrors.of('digitos')" [label]="ui.DIGITS" for="gen-loc-digits">
                 <p-inputnumber inputId="gen-loc-digits" formControlName="digitos" [useGrouping]="false" [min]="1" [max]="6" placeholder="2" />
               </app-form-field>
-              <app-form-field [label]="ui.LOCATION_TYPE" for="gen-loc-type">
+              <app-form-field [error]="fieldErrors.of('tipoUbicacion')" [label]="ui.LOCATION_TYPE" for="gen-loc-type">
                 <p-select inputId="gen-loc-type" formControlName="tipoUbicacion" [options]="locationTypes()" optionLabel="label" optionValue="value"
                   [showClear]="true" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.ZONE_TYPE" for="gen-loc-zone">
+              <app-form-field [error]="fieldErrors.of('tipoZona')" [label]="ui.ZONE_TYPE" for="gen-loc-zone">
                 <p-select inputId="gen-loc-zone" formControlName="tipoZona" [options]="zoneTypes()" optionLabel="label" optionValue="value"
                   [showClear]="true" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.ENVIRONMENT" for="gen-loc-env">
+              <app-form-field [error]="fieldErrors.of('ambiente')" [label]="ui.ENVIRONMENT" for="gen-loc-env">
                 <input id="gen-loc-env" pInputText formControlName="ambiente" maxlength="20" />
               </app-form-field>
             </div>
@@ -256,6 +258,9 @@ export class StructureGeneratorDialogComponent {
     return this.levels.length < MAX_GENERATION_LEVELS && allowedChildTypes(last).length > 0;
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.setup.ensure();
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
@@ -310,6 +315,7 @@ export class StructureGeneratorDialogComponent {
         }
       },
       error: (err: unknown) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.busy.set(null);
         this.error.set(codedErrorMessage(err, fallback, { 'INV-014': UI.CONFLICT_ERROR, 'INV-409': UI.IDEMPOTENCY_ERROR }));
       },

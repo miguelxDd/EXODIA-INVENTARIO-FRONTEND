@@ -12,6 +12,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { UiError, serverDetail } from './orden-utils';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 @Component({
   selector: 'app-orden-rechazar-dialog',
@@ -23,7 +24,7 @@ import { UiError, serverDetail } from './orden-utils';
       <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
         <p>{{ ui.REJECT_CONFIRM }}</p>
-        <app-form-field [label]="ui.REJECT_REASON" for="reject-reason" [control]="form.controls.motivo">
+        <app-form-field [error]="fieldErrors.of('motivo')" [label]="ui.REJECT_REASON" for="reject-reason" [control]="form.controls.motivo">
           <textarea pTextarea id="reject-reason" formControlName="motivo" rows="3" maxlength="500"></textarea>
         </app-form-field>
       </form>
@@ -52,6 +53,9 @@ export class OrdenRechazarDialogComponent {
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(500)] }),
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     effect(() => {
       if (!this.visible()) return;
@@ -79,6 +83,7 @@ export class OrdenRechazarDialogComponent {
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: order => this.finish(order),
         error: (err: UiError) => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           if (err.status === 409) {
             this.finish(null);
             return;

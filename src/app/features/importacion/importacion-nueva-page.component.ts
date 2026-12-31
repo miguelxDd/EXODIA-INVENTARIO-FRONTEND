@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -19,6 +19,8 @@ import { UiError, downloadBlob, formatBytes } from './importacion-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { forbiddenText } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const EXTENSIONS = ['.csv', '.txt', '.xlsx', '.json'];
@@ -53,7 +55,7 @@ type MappingRow = FormGroup<{ encabezado: FormControl<string>; campo: FormContro
     } @else {
       <form [formGroup]="form" (ngSubmit)="submit()" class="form wizard">
         <app-form-section [panel]="true" [level]="2" [heading]="ui.STEP_TYPE">
-          <app-form-field class="type-field" [label]="ui.TYPE_LABEL" for="tipo" [control]="form.controls.tipo">
+          <app-form-field [error]="fieldErrors.of('tipo')" class="type-field" [label]="ui.TYPE_LABEL" for="tipo" [control]="form.controls.tipo">
             <p-select inputId="tipo" formControlName="tipo" [options]="typeOptions()" optionLabel="label" optionValue="value"
               [placeholder]="ui.TYPE_PLACEHOLDER" appendTo="body" />
           </app-form-field>
@@ -117,14 +119,14 @@ type MappingRow = FormGroup<{ encabezado: FormControl<string>; campo: FormContro
           <h3>{{ ui.OPTIONS_TITLE }}</h3>
           <p class="field-hint">{{ ui.OPTIONS_HINT }}</p>
           <div class="form-grid form-grid--3">
-            <app-form-field [label]="ui.SEPARATOR" for="separador">
+            <app-form-field [error]="fieldErrors.of('separador')" [label]="ui.SEPARATOR" for="separador">
               <p-select inputId="separador" formControlName="separador" [options]="separators" optionLabel="label"
                 optionValue="value" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.SHEET" for="hoja">
+            <app-form-field [error]="fieldErrors.of('hoja')" [label]="ui.SHEET" for="hoja">
               <input id="hoja" pInputText formControlName="hoja" [placeholder]="ui.SHEET_PLACEHOLDER" maxlength="100" />
             </app-form-field>
-            <app-form-field [label]="ui.FORMAT" for="formato">
+            <app-form-field [error]="fieldErrors.of('formato')" [label]="ui.FORMAT" for="formato">
               <p-select inputId="formato" formControlName="formato" [options]="formats" optionLabel="label"
                 optionValue="value" appendTo="body" />
             </app-form-field>
@@ -211,6 +213,9 @@ export class ImportacionNuevaPageComponent {
   readonly selected = computed(() => this.types().find(t => t.tipo === this.selectedType()) ?? null);
   readonly fieldOptions = computed(() => (this.selected()?.columnas ?? []).map(c => ({ value: c.nombre, label: c.nombre })));
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.form.controls.tipo.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(tipo => {
       this.selectedType.set(tipo);
@@ -288,6 +293,7 @@ export class ImportacionNuevaPageComponent {
     this.importaciones.crear(file, tipo, options, key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: created => void this.router.navigate(['/importacion', created.id]),
       error: (err: UiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.submitting.set(false);
         this.submitError.set(this.submitMessage(err));
       },
