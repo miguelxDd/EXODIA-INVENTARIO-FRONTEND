@@ -1,5 +1,5 @@
 // Uso: @if (open()) { <app-move-container-dialog [row]="row" (moved)="..." (closed)="..." /> }; sin [row] se elige el contenedor con el lector.
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -13,19 +13,21 @@ import { ContenedorStockResponse, ScanScopeVerdict } from '@core/models';
 import { MovimientoService, ScanHandlerService, ScanScopeService, StockService } from '@core/services';
 import { InventoryScanService } from '@core/services/scan/inventory-scan.service';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { LocationLabelComponent } from '@shared/components/location-label/location-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { DestinationLocationComponent } from './destination-location.component';
-import { isMovable } from './movement-rules';
+import { MovementFieldErrors, isMovable, movementFieldErrors } from './movement-rules';
 
 @Component({
   selector: 'app-move-container-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, TextareaModule, ScanInputDirective,
-    ScanScopeBarComponent, LocationLabelComponent, ProductoLabelComponent, DestinationLocationComponent,
+    ScanScopeBarComponent, FormFieldComponent, LocationLabelComponent, ProductoLabelComponent, DestinationLocationComponent,
   ],
   template: `
     <p-dialog [header]="leavingStandby() ? ui.FROM_STANDBY_TITLE : ui.MOVE_TITLE" [visible]="true" (visibleChange)="closed.emit()"
@@ -49,29 +51,25 @@ import { isMovable } from './movement-rules';
               <app-location-label [bodegaId]="current.bodegaId" [ubicacionId]="current.ubicacionId" />
             </div>
           } @else {
-            <div class="form-field">
-              <label class="field-label" for="move-origin">{{ ui.ORIGIN }}</label>
+            <app-form-field [label]="ui.ORIGIN" for="move-origin" [error]="originError()">
               <div class="origin">
                 <input pInputText id="move-origin" [formControl]="code" [placeholder]="ui.ORIGIN_PLACEHOLDER" autocomplete="off"
                   scanInput (scanned)="find($event)" (keydown.enter)="$event.preventDefault(); find(code.value)" />
                 <p-button type="button" icon="pi pi-search" severity="secondary" [ariaLabel]="ui.ORIGIN_SEARCH" [loading]="finding()"
                   (onClick)="find(code.value)" />
               </div>
-              @if (originError()) { <small class="field-error" role="alert">{{ originError() }}</small> }
-            </div>
+            </app-form-field>
           }
 
-          <div class="form-field">
-            <label class="field-label" for="move-destination">{{ ui.DESTINATION }}</label>
+          <app-form-field [label]="ui.DESTINATION" for="move-destination"
+            [error]="missingDestination() ? ui.DESTINATION_REQUIRED : (rejected().ubicacionId ?? null)">
             <app-destination-location [control]="form.controls.ubicacionId" [bodegaId]="container()?.bodegaId ?? null"
               [excludedId]="container()?.ubicacionId" [operativeOnly]="leavingStandby()" />
-            @if (missingDestination()) { <small class="field-error" role="alert">{{ ui.DESTINATION_REQUIRED }}</small> }
-          </div>
+          </app-form-field>
 
-          <div class="form-field">
-            <label class="field-label" for="move-comments">{{ ui.COMMENTS }}</label>
+          <app-form-field [label]="ui.COMMENTS" for="move-comments" [error]="rejected().comentarios ?? null">
             <textarea pTextarea id="move-comments" formControlName="comentarios" rows="2" maxlength="500"></textarea>
-          </div>
+          </app-form-field>
         </div>
         <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.SUBMIT_MOVE }}</button>
       </form>
@@ -88,6 +86,7 @@ import { isMovable } from './movement-rules';
 })
 export class MoveContainerDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly movements = inject(MovimientoService);
   private readonly stock = inject(StockService);
   private readonly lecturas = inject(InventoryScanService);
@@ -106,6 +105,7 @@ export class MoveContainerDialogComponent {
   readonly error = signal<string | null>(null);
   readonly originError = signal<string | null>(null);
   readonly missingDestination = signal(false);
+  readonly rejected = signal<MovementFieldErrors>({});
   readonly code = new FormControl('', { nonNullable: true });
   private readonly destination = viewChild(DestinationLocationComponent);
 
@@ -117,6 +117,7 @@ export class MoveContainerDialogComponent {
   constructor() {
     this.scopes.bind({ handle: code => this.onScan(code) });
     this.form.controls.ubicacionId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.missingDestination.set(false));
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.rejected.set({}));
   }
 
   find(value: string): void {
@@ -147,6 +148,7 @@ export class MoveContainerDialogComponent {
     }
     this.saving.set(true);
     this.error.set(null);
+    this.rejected.set({});
     const request = { ubicacionDestinoId, comentarios: this.form.controls.comentarios.value.trim() || undefined };
     const call = this.leavingStandby()
       ? this.movements.sacarDeStandby(container.contenedorId, request)
@@ -155,7 +157,11 @@ export class MoveContainerDialogComponent {
       next: () => this.moved.emit(container.codigoBarras),
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(codedErrorMessage(err, MOVEMENT_UI.MOVE_ERROR));
+        const message = codedErrorMessage(err, MOVEMENT_UI.MOVE_ERROR);
+        const fields = movementFieldErrors(err, message);
+        this.rejected.set(fields);
+        if (Object.keys(fields).length) focusFirstError(this.injector);
+        else this.error.set(message);
       },
     });
   }

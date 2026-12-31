@@ -132,6 +132,7 @@ export const ACCIONES = {
   'finanzas.cobro.revertir': { nombre: 'Revertir cobros' },
   'finanzas.credito.autorizar': { nombre: 'Autorizar crédito excedido o en mora' },
   'finanzas.credito.gestionar': { nombre: 'Configurar límites y reglas de crédito' },
+  'finanzas.credito.revocar': { nombre: 'Revocar autorizaciones de crédito' },
   'finanzas.documento.bloquear': { nombre: 'Retener y liberar documentos por pagar' },
   'finanzas.documento.consultar': { nombre: 'Consultar cuentas por pagar' },
   'finanzas.gasto.aprobar': { nombre: 'Aprobar anticipos y rendiciones' },
