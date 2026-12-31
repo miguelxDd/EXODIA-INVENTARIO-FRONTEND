@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   ExistenciaProducto, FiscalVenta, CalculoCorreccion, CorreccionFiscalRequest, LineaCorreccionRequest, TipoDocumentoVenta, IncidenciaResumen, CalculoVenta, CalculoVentaRequest, InventarioVenta, LoteDisponible, PrecioVenta, PrecioVentaAlta, PrecioVentaCambio, PreparacionLinea, PreparacionLineaFiltros, PrintFormat,
-  Venta, DevolucionVenta, DevolucionPorRecibir, InvalidacionVentaRequest, VentaRequest, VentaResumen, VentasFiltros, VentasPagina,
+  Venta, DevolucionVenta, DevolucionPorRecibir, InvalidacionVentaRequest, VentaRequest, VentaResumen, VentasFiltros, VentasPagina, PersonaAnulacion,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 import { DteService } from './dte.service';
@@ -87,6 +87,12 @@ export class VentaService extends BaseApiService {
 
   resolverDevolucion(id: number, devolucionId: number, accion: 'aprobar' | 'rechazar' | 'anular'): Observable<DevolucionVenta> {
     return this.postCommand<DevolucionVenta>(`${API.VENTAS}/${id}/devoluciones/${devolucionId}/${accion}`, {}, crypto.randomUUID());
+  }
+
+  ajustarDocumento(
+    id: number, devolucionId: number, personas?: { responsable: PersonaAnulacion; solicitante: PersonaAnulacion },
+  ): Observable<DevolucionVenta> {
+    return this.post<DevolucionVenta>(`${API.VENTAS}/${id}/devoluciones/${devolucionId}/resolver`, personas ?? {});
   }
 
   cerrarSinDocumento(id: number, motivo: string): Observable<Venta> {
