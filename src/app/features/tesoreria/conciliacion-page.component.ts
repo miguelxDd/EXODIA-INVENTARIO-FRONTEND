@@ -62,18 +62,18 @@ const MAX_CONTENT = 500_000;
         @if (command.error()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
         <form class="form" [formGroup]="form" (ngSubmit)="import()">
           <div class="form-grid">
-            <app-form-field [label]="ui.NAME" for="ext-nombre" [control]="form.controls.nombre">
+            <app-form-field [label]="ui.NAME" for="ext-nombre" [control]="form.controls.nombre" [error]="command.of('nombre')">
               <input pInputText id="ext-nombre" formControlName="nombre" maxlength="150" />
             </app-form-field>
             <app-form-field [label]="ui.RECONCILIATION.FILE" for="ext-archivo" [required]="true"
-              [error]="localError()">
+              [error]="localError() || command.of('contenido')">
               <input id="ext-archivo" type="file" accept=".csv,text/csv,text/plain" (change)="choose($event)" />
             </app-form-field>
-            <app-form-field [label]="ui.RECONCILIATION.OPENING" for="ext-inicial" [control]="form.controls.saldoInicial"
+            <app-form-field [label]="ui.RECONCILIATION.OPENING" for="ext-inicial" [control]="form.controls.saldoInicial" [error]="command.of('saldoInicial')"
              >
               <p-inputnumber inputId="ext-inicial" formControlName="saldoInicial" mode="currency" currency="USD" locale="en-US" />
             </app-form-field>
-            <app-form-field [label]="ui.RECONCILIATION.CLOSING" for="ext-final" [control]="form.controls.saldoFinal"
+            <app-form-field [label]="ui.RECONCILIATION.CLOSING" for="ext-final" [control]="form.controls.saldoFinal" [error]="command.of('saldoFinal')"
              >
               <p-inputnumber inputId="ext-final" formControlName="saldoFinal" mode="currency" currency="USD" locale="en-US" />
             </app-form-field>
@@ -90,8 +90,7 @@ export class ConciliacionPageComponent {
 
   readonly funds = inject(FundsLookup);
   readonly ui = TESORERIA_UI;
-  readonly command = injectCommand();
-  readonly localError = signal('');
+    readonly localError = signal('');
   private readonly injector = inject(Injector);
   private content = '';
   readonly account = new FormControl<number | null>(null);
@@ -102,6 +101,7 @@ export class ConciliacionPageComponent {
     saldoInicial: new FormControl<number | null>(null),
     saldoFinal: new FormControl<number | null>(null),
   });
+  readonly command = injectCommand(['nombre', 'saldoInicial', 'saldoFinal', 'contenido'], this.form);
   readonly resource = rxResource({ params: () => this.accountId() ?? undefined, stream: ({ params }) => this.api.extractos(params) });
   readonly rows = computed(() => this.resource.hasValue() ? this.resource.value() : []);
   readonly error = computed(() => resourceError(this.resource, this.ui.LOAD_ERROR));
@@ -109,7 +109,6 @@ export class ConciliacionPageComponent {
   constructor() {
     this.funds.loadAccounts();
     this.account.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
   }
 
   day(value: string): string { return value.slice(0, 10).split('-').reverse().join('/'); }

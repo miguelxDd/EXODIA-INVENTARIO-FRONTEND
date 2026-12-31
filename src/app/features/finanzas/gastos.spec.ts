@@ -55,4 +55,20 @@ describe('Gastos y viáticos', () => {
     expect(write.request.body.comprobantes[0]).toEqual(jasmine.objectContaining({ tipo: 'DTE_COMPRA', iva: 0, neto: 10 }));
     expect(write.request.headers.get('Idempotency-Key')).toBeTruthy();
   });
+
+  it('shows a server rejection under the field it names', async () => {
+    const page = await mountPage(RendicionFormPageComponent, { '/gastos/anticipos': pageOf([]), '/sucursales': [] });
+    page.component.form.controls.descripcion.setValue('Viaje');
+    page.component.vouchers.at(0).patchValue({
+      numeroDocumento: 'F-1', proveedorDocumento: '0614', proveedorNombre: 'Hotel', descripcion: 'Noche', neto: 10,
+    });
+    page.component.save();
+    const [write] = await page.settle();
+    write.flush({ codigo: 'COM-001', mensaje: 'Datos no válidos', errores: [{ campo: 'comprobantes[0].neto', mensaje: 'Neto excedido' }] },
+      { status: 400, statusText: 'Bad Request' });
+    await page.settle();
+
+    expect(page.component.command.of('comprobantes.0.neto')).toBe('Neto excedido');
+    expect(page.text()).toContain('Neto excedido');
+  });
 });
