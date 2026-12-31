@@ -47,6 +47,7 @@ export * from './dinero.model';
 export * from './cobrar.model';
 export * from './gastos.model';
 export * from './tesoreria.model';
+export * from './cajas.model';
 export * from './ventas.model';
 export * from './importacion.model';
 export * from './facturacion.model';

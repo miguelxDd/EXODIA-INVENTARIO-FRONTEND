@@ -2,7 +2,8 @@ import type { AccionCodigo } from './acciones.generated';
 
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
   | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion'
-  | 'tesoreria';
+  | 'tesoreria'
+  | 'cajas';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -686,6 +687,47 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'tesoreria',
         requires: 'tesoreria.conciliacion.gestionar',
         keywords: ['conciliación', 'extracto', 'banco'],
+      },
+    ],
+  },
+  {
+    id: 'cajas',
+    label: 'Cajas',
+    description: 'Turnos de caja, arqueo y caja chica.',
+    icon: 'pi pi-wallet',
+    items: [
+      {
+        id: 'cash-shift',
+        label: 'Mi turno',
+        description: 'Abrir, operar y cerrar la caja.',
+        path: '/cajas/mi-turno',
+        icon: 'pi pi-lock-open',
+        featureKey: 'cash.shift',
+        module: 'cajas',
+        requires: 'tesoreria.turno.operar',
+        keywords: ['caja', 'turno', 'arqueo', 'abrir caja'],
+      },
+      {
+        id: 'cash-shifts',
+        label: 'Turnos de caja',
+        description: 'Supervisión y diferencias de arqueo.',
+        path: '/cajas/turnos',
+        icon: 'pi pi-clock',
+        featureKey: 'cash.shifts',
+        module: 'cajas',
+        requires: ['tesoreria.turno.consultar', 'tesoreria.arqueo.aprobar'],
+        keywords: ['arqueo', 'diferencia', 'cajero'],
+      },
+      {
+        id: 'petty-cash',
+        label: 'Caja chica',
+        description: 'Fondos, vales y reposiciones.',
+        path: '/cajas/chica',
+        icon: 'pi pi-money-bill',
+        featureKey: 'cash.petty',
+        module: 'cajas',
+        requires: ['tesoreria.cajachica.consultar', 'tesoreria.cajachica.gestionar', 'tesoreria.cajachica.aprobar'],
+        keywords: ['vale', 'reposición', 'fondo'],
       },
     ],
   },
