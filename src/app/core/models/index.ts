@@ -49,6 +49,7 @@ export * from './gastos.model';
 export * from './tesoreria.model';
 export * from './cajas.model';
 export * from './recaudacion.model';
+export * from './cuadre.model';
 export * from './ventas.model';
 export * from './importacion.model';
 export * from './facturacion.model';

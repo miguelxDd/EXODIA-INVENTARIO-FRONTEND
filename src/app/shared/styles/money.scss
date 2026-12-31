@@ -10,5 +10,4 @@
 .wrap { overflow-wrap: anywhere; }
 section { margin-top: 1.5rem; }
 .actions:empty { display: none; }
-.surface-panel > h2:first-child,
-.surface-panel > :first-child > h2:first-child { margin-top: 0; }
+.surface-panel + section.surface-panel { margin-top: var(--space-lg); }
