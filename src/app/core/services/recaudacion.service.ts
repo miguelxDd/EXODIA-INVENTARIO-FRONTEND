@@ -46,8 +46,8 @@ export class RecaudacionService extends BaseApiService {
     return this.post(`${this.base}/intenciones/${id}/cancelar`, {});
   }
 
-  reembolsos(): Observable<Reembolso[]> {
-    return this.get(`${this.base}/reembolsos`);
+  reembolsos(pagina: number, tamano: number): Observable<PaginaDinero<Reembolso>> {
+    return this.get(`${this.base}/reembolsos`, { pagina, tamano });
   }
 
   pedirReembolso(body: object, key: string): Observable<unknown> {
@@ -66,8 +66,8 @@ export class RecaudacionService extends BaseApiService {
     return this.post(`${this.base}/reembolsos/${id}/consultar-estado`, {});
   }
 
-  liquidaciones(): Observable<LiquidacionAdquirente[]> {
-    return this.get(`${this.base}/liquidaciones`);
+  liquidaciones(pagina: number, tamano: number): Observable<PaginaDinero<LiquidacionAdquirente>> {
+    return this.get(`${this.base}/liquidaciones`, { pagina, tamano });
   }
 
   liquidar(cuentaProveedorId: number, key: string): Observable<unknown> {

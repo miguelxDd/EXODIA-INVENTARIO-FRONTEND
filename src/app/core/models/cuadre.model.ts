@@ -10,6 +10,8 @@ export interface DiferenciaCuadre {
   estado: EstadoDiferenciaCuadre;
   propuesta?: string | null;
   justificacion?: string | null;
+  propuestoPor?: number | null;
+  puedeAprobar: boolean;
 }
 
 export interface Cuadre {
@@ -22,5 +24,7 @@ export interface Cuadre {
   revision: number;
   totalA: number;
   totalB: number;
+  ejecutadoPor?: number | null;
+  puedeCerrar: boolean;
   diferencias: DiferenciaCuadre[];
 }

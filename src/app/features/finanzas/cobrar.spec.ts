@@ -46,7 +46,7 @@ describe('Cuentas por cobrar', () => {
   it('saves the credit line with the version it read', async () => {
     const page = await mountPage(ClienteCreditoPageComponent, {
       '/clientes/9/credito': credito, '/clientes/9/estado-cuenta': { codigo: 'C-9', nombre: 'Cliente Uno', saldo: -5, movimientos: [] },
-      '/terceros/9': { numDocumento: 'C-9', nombre: 'Cliente Uno' },
+      '/terceros/9': { numDocumento: 'C-9', nombre: 'Cliente Uno' }, '/autorizaciones': [],
     }, { params: { clienteId: '9' } });
     expect(page.text()).toContain('A favor del cliente');
 
@@ -60,7 +60,7 @@ describe('Cuentas por cobrar', () => {
   it('authorizes an excess for the sale with the client of Catálogo', async () => {
     const page = await mountPage(ClienteCreditoPageComponent, {
       '/clientes/9/credito': credito, '/clientes/9/estado-cuenta': { saldo: 0, movimientos: [] },
-      '/terceros/9': { numDocumento: 'C-9', nombre: 'Cliente Uno' },
+      '/terceros/9': { numDocumento: 'C-9', nombre: 'Cliente Uno' }, '/autorizaciones': [],
     }, { params: { clienteId: '9' } });
 
     page.component.open('authorize');
@@ -68,6 +68,24 @@ describe('Cuentas por cobrar', () => {
     const [write] = await page.settle();
 
     expect(write.request.body.cliente).toEqual({ id: 9, codigo: 'C-9', nombre: 'Cliente Uno' });
+  });
+
+  it('lists the credit authorizations and revokes one with a reason', async () => {
+    const authorization = { id: 7, referencia: 'PE-000001', importeMaximo: 25, motivo: 'Cliente antiguo', autorizadoPor: 2,
+      autorizadoEn: '2026-12-31T10:00:00Z', vigente: true };
+    const page = await mountPage(ClienteCreditoPageComponent, {
+      '/clientes/9/credito': credito, '/clientes/9/estado-cuenta': { saldo: 0, movimientos: [] },
+      '/terceros/9': { numDocumento: 'C-9', nombre: 'Cliente Uno' }, '/autorizaciones': [authorization], '/usuarios': [],
+    }, { params: { clienteId: '9' } });
+    expect(page.text()).toContain('PE-000001');
+    expect(page.text()).toContain('no deshace lo ya reservado');
+
+    page.component.revoke(authorization as never);
+    page.component.confirm({ motivo: 'Se anuló el pedido' });
+    const [write] = await page.settle();
+
+    expect(write.request.url).toContain('/autorizaciones/7/revocar');
+    expect(write.request.body).toEqual({ motivo: 'Se anuló el pedido' });
   });
 
   it('opens the company policy', async () => {

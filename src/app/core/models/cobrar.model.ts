@@ -99,6 +99,13 @@ export interface Autorizacion {
   id: number;
   referencia: string;
   importeMaximo: number;
+  motivo: string;
+  autorizadoPor: number;
+  autorizadoEn: string;
+  vigente: boolean;
+  revocadaPor?: number | null;
+  revocadaEn?: string | null;
+  motivoRevocacion?: string | null;
 }
 
 export interface EstadoCuentaCliente {
