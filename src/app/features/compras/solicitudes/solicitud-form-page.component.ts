@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -20,6 +20,9 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
 import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ordenes/orden-utils';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -42,7 +45,7 @@ const newLine = (): LineForm => new FormGroup({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, MessageModule,
     ProgressSpinnerModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
-    UnidadPickerComponent],
+    UnidadPickerComponent, FormFieldComponent],
   template: `
     <div class="page-header">
       <div><h1>{{ requestId === null ? ui.NEW_TITLE : ui.EDIT_TITLE }}</h1></div>
@@ -58,44 +61,48 @@ const newLine = (): LineForm => new FormGroup({
         <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
           <div class="grid">
             @if (branches().length > 1) {
-              <label class="field" for="sc-sucursal">{{ ui.FIELDS.BRANCH }}
+              <app-form-field class="field" [label]="ui.FIELDS.BRANCH" for="sc-sucursal" [error]="fieldErrors.of('sucursalId')">
                 <p-select inputId="sc-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
                   optionValue="id" appendTo="body" />
-              </label>
+              </app-form-field>
             }
-            <label class="field" for="sc-bodega">{{ ui.FIELDS.WAREHOUSE }}
+            <app-form-field class="field" [label]="ui.FIELDS.WAREHOUSE" for="sc-bodega" [error]="fieldErrors.of('bodegaId')">
               <p-select inputId="sc-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
                 optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
-            </label>
-            <label class="field" for="sc-fecha">{{ ui.FIELDS.NEEDED }}
+            </app-form-field>
+            <app-form-field class="field" [label]="ui.FIELDS.NEEDED" for="sc-fecha" [error]="fieldErrors.of('fechaRequerida')">
               <p-datepicker inputId="sc-fecha" formControlName="fechaRequerida" dateFormat="dd/mm/yy" [showIcon]="true"
                 [showClear]="true" appendTo="body" />
-            </label>
+            </app-form-field>
           </div>
-          <label class="field" for="sc-motivo">{{ ui.FIELDS.REASON }}
+          <app-form-field class="field" [label]="ui.FIELDS.REASON" for="sc-motivo" [error]="fieldErrors.of('motivo')">
             <textarea pTextarea id="sc-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
-          </label>
+          </app-form-field>
 
           <h2>{{ ui.LINES }}</h2>
           <div formArrayName="lineas" class="stack">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <div class="field product"><label [for]="'sc-prod-' + i">{{ ui.FIELDS.PRODUCT }}</label>
+                <app-form-field class="field product" [label]="ui.FIELDS.PRODUCT" [for]="'sc-prod-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.productoId')">
                   <app-producto-picker formControlName="productoId" [inputId]="'sc-prod-' + i" />
-                </div>
-                <div class="field"><label [for]="'sc-uni-' + i">{{ ui.FIELDS.UNIT }}</label>
+                </app-form-field>
+                <app-form-field class="field" [label]="ui.FIELDS.UNIT" [for]="'sc-uni-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.unidadId')">
                   @if (line.controls.productoId.value !== null) {
                     <app-unidad-picker [inputId]="'sc-uni-' + i" [productoId]="line.controls.productoId.value" uso="compra"
                       [cantidad]="line.controls.cantidad.value" [initial]="initial(line)" (selectionChange)="onUnit(line, $event)" />
                   }
-                </div>
-                <div class="field"><label [for]="'sc-cant-' + i">{{ ui.FIELDS.QUANTITY }}</label>
+                </app-form-field>
+                <app-form-field class="field" [label]="ui.FIELDS.QUANTITY" [for]="'sc-cant-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.cantidad')">
                   <p-inputNumber [inputId]="'sc-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0" [maxFractionDigits]="4"
                     [useGrouping]="false" />
-                </div>
-                <div class="field product"><label [for]="'sc-prov-' + i">{{ ui.FIELDS.SUGGESTED }}</label>
+                </app-form-field>
+                <app-form-field class="field product" [label]="ui.FIELDS.SUGGESTED" [for]="'sc-prov-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.proveedorSugeridoId')">
                   <app-tercero-picker formControlName="proveedorSugeridoId" partyRole="PROVEEDOR" [inputId]="'sc-prov-' + i" />
-                </div>
+                </app-form-field>
                 <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                   [ariaLabel]="ui.REMOVE_LINE(i + 1)" [disabled]="lines.length === 1" (onClick)="lines.removeAt(i)" />
               </div>
@@ -148,6 +155,9 @@ export class SolicitudFormPageComponent {
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(500)] }),
     lineas: new FormArray<LineForm>([]),
   });
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
 
@@ -204,6 +214,7 @@ export class SolicitudFormPageComponent {
     command.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => void this.router.navigate(['/compras/solicitudes', saved.id], { state: { notice: this.ui.SAVED } }),
       error: (err: UiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         if (err.status && err.status < 500) this.idempotencyKey = crypto.randomUUID();
         this.error.set(serverDetail(err) || this.ui.ACTION_ERROR);
         this.saving.set(false);

@@ -172,7 +172,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             @for (view of lineViews(); track view.line; let i = $index) {
               @let line = view.line;
               <div class="line" [formGroupName]="i">
-                <app-form-field class="product" [label]="ui.PRODUCT" [for]="'oc-prod-' + i" [control]="line.controls.productoId">
+                <app-form-field [error]="errors.of('lineas.' + i + '.productoId')" class="product" [label]="ui.PRODUCT" [for]="'oc-prod-' + i" [control]="line.controls.productoId">
                   <app-producto-picker formControlName="productoId" [inputId]="'oc-prod-' + i" />
                 </app-form-field>
                 <div class="form-field">
@@ -184,10 +184,10 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
                     <input pInputText class="unit" [id]="'oc-uni-' + i" [value]="ui.UNIT_PENDING" readonly />
                   }
                 </div>
-                <app-form-field [label]="ui.QUANTITY" [for]="'oc-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
+                <app-form-field [error]="errors.of('lineas.' + i + '.cantidad')" [label]="ui.QUANTITY" [for]="'oc-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
                   <p-inputNumber [inputId]="'oc-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
                 </app-form-field>
-                <app-form-field [label]="view.priceLabel" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
+                <app-form-field [error]="errors.of('lineas.' + i + '.precioUnitario')" [label]="view.priceLabel" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
                   <p-inputNumber [inputId]="'oc-precio-' + i" formControlName="precioUnitario" [min]="0"
                     mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
                 </app-form-field>
@@ -195,11 +195,11 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
                   <span class="label">{{ ui.SUBTOTAL }}</span>
                   <strong>{{ view.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
                 </div>
-                <app-form-field class="discount" [label]="charges.LINE_DISCOUNT" [for]="'oc-desc-' + i" [control]="line.controls.descuento">
+                <app-form-field [error]="errors.of('lineas.' + i + '.descuento')" class="discount" [label]="charges.LINE_DISCOUNT" [for]="'oc-desc-' + i" [control]="line.controls.descuento">
                   <p-inputNumber [inputId]="'oc-desc-' + i" formControlName="descuento" [min]="0" mode="currency" currency="USD" locale="en-US" />
                 </app-form-field>
                 @if (needsWeight()) {
-                  <app-form-field class="weight" [label]="charges.LINE_WEIGHT" [for]="'oc-peso-' + i" [control]="line.controls.peso"
+                  <app-form-field [error]="errors.of('lineas.' + i + '.peso')" class="weight" [label]="charges.LINE_WEIGHT" [for]="'oc-peso-' + i" [control]="line.controls.peso"
                     [error]="submitted() && line.controls.peso.value === null ? charges.WEIGHT_NEEDED : null">
                     <p-inputNumber [inputId]="'oc-peso-' + i" formControlName="peso" [min]="0" [maxFractionDigits]="6" [useGrouping]="false" />
                   </app-form-field>
