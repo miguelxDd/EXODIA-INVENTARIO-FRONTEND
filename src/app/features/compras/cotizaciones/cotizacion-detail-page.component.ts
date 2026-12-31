@@ -22,6 +22,7 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ordenes/orden-utils';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 interface Answer {
   supplier: number | null;
@@ -39,7 +40,7 @@ interface Answer {
 @Component({
   selector: 'app-cotizacion-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DecimalPipe, FormsModule, RouterLink, ButtonModule, CheckboxModule, DatePickerModule,
+  imports: [CurrencyPipe, DecimalPipe, FormsModule, RouterLink, ButtonModule, CheckboxModule, DatePickerModule, FechaInicialDirective,
     InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, TagModule,
     ProductoLabelComponent, TerceroLabelComponent, TerceroPickerComponent, RequiereDirective],
   template: `
@@ -79,10 +80,10 @@ interface Answer {
                 </div>
                 <label class="field">{{ ui.FIELDS.REFERENCE }}<input pInputText name="referencia" maxlength="60" [(ngModel)]="a.reference" /></label>
                 <label class="field">{{ ui.FIELDS.OFFER_DATE }}
-                  <p-datepicker name="fecha" dateFormat="dd/mm/yy" [(ngModel)]="a.date" appendTo="body" />
+                  <p-datepicker appFechaInicial name="fecha" dateFormat="dd/mm/yy" [(ngModel)]="a.date" appendTo="body" />
                 </label>
                 <label class="field">{{ ui.FIELDS.VALID_UNTIL }}
-                  <p-datepicker name="vigencia" dateFormat="dd/mm/yy" [(ngModel)]="a.until" [showClear]="true" appendTo="body" />
+                  <p-datepicker appFechaInicial name="vigencia" dateFormat="dd/mm/yy" [(ngModel)]="a.until" [showClear]="true" appendTo="body" />
                 </label>
                 <label class="field">{{ ui.FIELDS.DELIVERY_DAYS }}<p-inputNumber name="plazo" [min]="0" [(ngModel)]="a.delivery" [inputStyle]="{ width: '100%' }" /></label>
                 <label class="field">{{ ui.FIELDS.CREDIT_DAYS }}<p-inputNumber name="credito" [min]="0" [(ngModel)]="a.credit" [inputStyle]="{ width: '100%' }" /></label>
@@ -186,7 +187,7 @@ interface Answer {
                   [filter]="true" filterBy="label" appendTo="body" />
               </label>
               <label class="field">{{ ui.FIELDS.ISSUE_DATE }}
-                <p-datepicker name="emision" dateFormat="dd/mm/yy" [(ngModel)]="issued" appendTo="body" />
+                <p-datepicker appFechaInicial name="emision" dateFormat="dd/mm/yy" [(ngModel)]="issued" appendTo="body" />
               </label>
               <div class="end"><p-button type="submit" [label]="ui.AWARD" icon="pi pi-check-square" [loading]="acting()" /></div>
             </form>

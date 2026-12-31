@@ -27,12 +27,13 @@ import { notBlank } from '@shared/forms/form-validators';
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { toIsoDate } from '../reportes/reportes-utils';
 import { command } from '@shared/utils/resource';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 @Component({
   selector: 'app-escenarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ReferenciasStore],
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, DialogModule, InputTextModule, MessageModule,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule, InputTextModule, MessageModule,
     SelectModule, TableModule, TagModule, FormFieldComponent, LoadErrorComponent, RequiereDirective],
   template: `
     <div class="page-header">
@@ -81,7 +82,7 @@ import { command } from '@shared/utils/resource';
             <p-select inputId="sc-book" formControlName="libroId" [options]="refs.libroOptions()" optionLabel="label" optionValue="value" appendTo="body" fluid />
           </app-form-field>
           <app-form-field [label]="ui.CUTOFF" for="sc-cutoff" [control]="form.controls.corte" [error]="saving.of('corte')">
-            <p-datepicker inputId="sc-cutoff" formControlName="corte" dateFormat="dd/mm/yy" [maxDate]="today" [showIcon]="true" appendTo="body" fluid />
+            <p-datepicker appFechaInicial inputId="sc-cutoff" formControlName="corte" dateFormat="dd/mm/yy" [maxDate]="today" [showIcon]="true" appendTo="body" fluid />
           </app-form-field>
           <app-form-field [label]="ui.BASE_MONTHS" for="sc-base" [control]="form.controls.mesesBase" [hint]="ui.BASE_MONTHS_HINT" [error]="saving.of('mesesBase')">
             <input pInputText id="sc-base" type="number" min="1" max="12" formControlName="mesesBase" />

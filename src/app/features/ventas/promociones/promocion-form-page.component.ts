@@ -31,6 +31,7 @@ import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { toPromocionRequest } from './promocion-utils';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 const SHOWN_FIELDS = [
   'nombre', 'tipo', 'codigoCupon', 'descripcion', 'porcentaje', 'monto', 'minimoVenta', 'lleva', 'paga', 'precio', 'categoriaIds',
@@ -58,7 +59,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
   selector: 'app-promocion-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, InputNumberModule, InputTextModule,
+    ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule,
     MessageModule, MultiSelectModule, ProgressSpinnerModule, SelectModule, TextareaModule, CurrencyPipe,
     FormFieldComponent, FormSectionComponent, ProductoLabelComponent, ProductoPickerComponent, TerceroPickerComponent,
     RequiereDeshabilitarDirective,
@@ -216,10 +217,10 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_WHEN">
           <div class="form-grid form-grid--3">
             <app-form-field [label]="ui.VALID_FROM" for="pm-inicio" [control]="form.controls.vigenteDesde" [error]="fields.of('vigenteDesde')">
-              <p-datepicker inputId="pm-inicio" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showTime]="true" [showIcon]="true" appendTo="body" />
+              <p-datepicker appFechaInicial inputId="pm-inicio" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showTime]="true" [showIcon]="true" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="ui.VALID_TO" for="pm-fin" [control]="form.controls.vigenteHasta" [error]="fields.of('vigenteHasta')">
-              <p-datepicker inputId="pm-fin" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showTime]="true" [showIcon]="true" [showClear]="true" appendTo="body" />
+              <p-datepicker appFechaInicial inputId="pm-fin" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showTime]="true" [showIcon]="true" [showClear]="true" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="ui.DAYS" for="pm-dias" [control]="form.controls.diasSemana" [error]="fields.of('diasSemana')">
               <p-multiSelect inputId="pm-dias" formControlName="diasSemana" [options]="days" optionLabel="label" optionValue="value" [placeholder]="ui.DAYS_ALL" appendTo="body" />

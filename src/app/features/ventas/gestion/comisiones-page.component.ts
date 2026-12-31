@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { UiError, errorText, toIsoDate } from '../ventas/venta-utils';
 import { ReglaComisionDialogComponent } from './regla-comision-dialog.component';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 type Tab = 'rules' | 'settlements' | 'mine';
 
@@ -26,7 +27,7 @@ type Tab = 'rules' | 'settlements' | 'mine';
   selector: 'app-comisiones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [CurrencyPipe, DecimalPipe, FormsModule, ButtonModule, ConfirmDialogModule, DatePickerModule, DialogModule, MessageModule,
+  imports: [CurrencyPipe, DecimalPipe, FormsModule, ButtonModule, ConfirmDialogModule, DatePickerModule, FechaInicialDirective, DialogModule, MessageModule,
     TableModule, TabsModule, TagModule, LoadErrorComponent, RequiereDirective, RequiereDeshabilitarDirective, ReglaComisionDialogComponent],
   template: `
     <div class="page-header"><h1>{{ ui.TITLE }}</h1></div>
@@ -70,7 +71,7 @@ type Tab = 'rules' | 'settlements' | 'mine';
         <p-tabpanel value="settlements">
           <div class="page-toolbar">
             <label for="com-periodo">{{ ui.PERIOD }}</label>
-            <p-datepicker inputId="com-periodo" view="month" dateFormat="mm/yy" [ngModel]="period()" (ngModelChange)="period.set($event)" />
+            <p-datepicker appFechaInicial inputId="com-periodo" view="month" dateFormat="mm/yy" [ngModel]="period()" (ngModelChange)="period.set($event)" />
             <p-button *appRequiere="'ventas.comision.gestionar'" [label]="ui.CALCULATE" icon="pi pi-calculator" [loading]="busy()"
               [disabled]="!period()" (onClick)="calculate()" />
           </div>

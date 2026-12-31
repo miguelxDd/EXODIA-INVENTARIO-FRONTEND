@@ -16,6 +16,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { UiError, errorText, toIsoDate } from '../ventas/venta-utils';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 const DAY = 86_400_000;
 const RECEIVABLE = 'SIN_CUENTA_POR_COBRAR';
@@ -23,7 +24,7 @@ const RECEIVABLE = 'SIN_CUENTA_POR_COBRAR';
 @Component({
   selector: 'app-conciliacion-ventas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, FormsModule, RouterLink, ButtonModule, DatePickerModule, MessageModule, TableModule, TabsModule, TagModule,
+  imports: [CurrencyPipe, FormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, MessageModule, TableModule, TabsModule, TagModule,
     LoadErrorComponent, RequiereDirective, TerceroLabelComponent],
   template: `
     <div class="page-header">
@@ -93,9 +94,9 @@ const RECEIVABLE = 'SIN_CUENTA_POR_COBRAR';
         <p-tabpanel value="cash">
           <div class="page-toolbar">
             <label for="cc-desde">{{ ui.FROM }}</label>
-            <p-datepicker inputId="cc-desde" dateFormat="dd/mm/yy" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+            <p-datepicker appFechaInicial inputId="cc-desde" dateFormat="dd/mm/yy" [ngModel]="from()" (ngModelChange)="from.set($event)" />
             <label for="cc-hasta">{{ ui.TO }}</label>
-            <p-datepicker inputId="cc-hasta" dateFormat="dd/mm/yy" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+            <p-datepicker appFechaInicial inputId="cc-hasta" dateFormat="dd/mm/yy" [ngModel]="to()" (ngModelChange)="to.set($event)" />
             <p-button [label]="ui.CONSULT" icon="pi pi-search" [loading]="cashLoading()" [disabled]="!rangeValid()" (onClick)="loadCash()" />
           </div>
           @if (tooLong()) { <p-message severity="warn" [text]="ui.RANGE_TOO_LONG" role="alert" /> }

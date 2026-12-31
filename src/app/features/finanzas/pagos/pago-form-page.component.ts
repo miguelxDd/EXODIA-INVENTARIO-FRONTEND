@@ -20,11 +20,12 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 @Component({
   selector: 'app-pago-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule,
+  imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule,
     InputTextModule, MessageModule, SelectModule, TableModule, FormFieldComponent, CheckboxModule, TerceroPickerComponent],
   providers: [FundsLookup],
   templateUrl: './pago-form-page.component.html',

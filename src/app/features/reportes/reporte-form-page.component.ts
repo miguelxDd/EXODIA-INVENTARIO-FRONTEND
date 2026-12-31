@@ -27,6 +27,7 @@ import { forbiddenText } from '@core/utils/api-error';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
 import { ServerFieldErrors } from '@core/utils/server-field-errors';
 import { errorText } from '@shared/utils/resource';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 type FieldKind = 'date' | 'product' | 'branch' | 'warehouse' | 'book' | 'month' | 'number';
 
@@ -51,7 +52,7 @@ function toField(parameter: ReporteParametro): Field {
   selector: 'app-reporte-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, MessageModule,
+    ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, MessageModule,
     ProgressSpinnerModule, SelectModule, FormFieldComponent, FormSectionComponent, ProductoPickerComponent,
   ],
   template: `
@@ -89,7 +90,7 @@ function toField(parameter: ReporteParametro): Field {
                     ?? rejected.of('parametros[' + field.name + ']')">
                   @switch (field.kind) {
                     @case ('date') {
-                      <p-datepicker [inputId]="'param-' + field.name" [formControlName]="field.name" dateFormat="dd/mm/yy"
+                      <p-datepicker appFechaInicial [inputId]="'param-' + field.name" [formControlName]="field.name" dateFormat="dd/mm/yy"
                         [placeholder]="ui.DATE_PLACEHOLDER" [showIcon]="true" [showClear]="true" appendTo="body" fluid />
                     }
                     @case ('product') {

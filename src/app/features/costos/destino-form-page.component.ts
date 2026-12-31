@@ -26,6 +26,7 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { command } from '@shared/utils/resource';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
   (Object.keys(labels) as T[]).map(value => ({ value, label: labels[value] }));
@@ -33,7 +34,7 @@ const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
 @Component({
   selector: 'app-destino-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule,
     MessageModule, MultiSelectModule, SelectModule, FormFieldComponent, LoadErrorComponent, TerceroPickerComponent],
   template: `
     <div class="page-header">
@@ -50,7 +51,7 @@ const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
           <input pInputText id="cost-number" formControlName="numero" maxlength="40" />
         </app-form-field>
         <app-form-field [label]="ui.DATE" for="cost-date" [control]="form.controls.fecha" [error]="saving.of('fecha')">
-          <p-datepicker inputId="cost-date" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
+          <p-datepicker appFechaInicial inputId="cost-date" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="ui.SUPPLIER" for="cost-supplier" [control]="form.controls.proveedorId" [error]="saving.of('proveedorId')">
           <app-tercero-picker inputId="cost-supplier" formControlName="proveedorId" partyRole="PROVEEDOR" />

@@ -18,6 +18,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { errorText } from '@shared/utils/resource';
+import { FechaInicialDirective } from '../../directives/fecha-inicial.directive';
 
 export type DataValue = string | number | boolean | Date | null;
 export type DataValues = Record<string, DataValue>;
@@ -42,7 +43,7 @@ export interface DataField {
 @Component({
   selector: 'app-data-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, FechaInicialDirective, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TextareaModule, FormFieldComponent],
   template: `
     <p-dialog [header]="heading()" [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="dialog-sm">
@@ -77,7 +78,7 @@ export interface DataField {
                     appendTo="body" />
                 }
                 @case ('date') {
-                  <p-datepicker [inputId]="'data-' + field.key" [formControlName]="field.key" dateFormat="dd/mm/yy"
+                  <p-datepicker appFechaInicial [inputId]="'data-' + field.key" [formControlName]="field.key" dateFormat="dd/mm/yy"
                     [showIcon]="true" appendTo="body" />
                 }
                 @default {

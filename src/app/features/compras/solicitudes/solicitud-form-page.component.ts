@@ -23,6 +23,7 @@ import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ordenes/orden-
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -43,7 +44,7 @@ const newLine = (): LineForm => new FormGroup({
 @Component({
   selector: 'app-solicitud-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, MessageModule,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, MessageModule,
     ProgressSpinnerModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
     UnidadPickerComponent, FormFieldComponent],
   template: `
@@ -71,7 +72,7 @@ const newLine = (): LineForm => new FormGroup({
                 optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
             </app-form-field>
             <app-form-field class="field" [label]="ui.FIELDS.NEEDED" for="sc-fecha" [error]="fieldErrors.of('fechaRequerida')">
-              <p-datepicker inputId="sc-fecha" formControlName="fechaRequerida" dateFormat="dd/mm/yy" [showIcon]="true"
+              <p-datepicker appFechaInicial inputId="sc-fecha" formControlName="fechaRequerida" dateFormat="dd/mm/yy" [showIcon]="true"
                 [showClear]="true" appendTo="body" />
             </app-form-field>
           </div>

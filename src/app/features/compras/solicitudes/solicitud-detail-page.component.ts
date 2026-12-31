@@ -25,11 +25,12 @@ import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuari
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from '../ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 @Component({
   selector: 'app-solicitud-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, FormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule,
+  imports: [DecimalPipe, FormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule,
     MessageModule, ProgressSpinnerModule, SelectModule, TableModule, TagModule, TextareaModule, BodegaLabelComponent,
     ProductoLabelComponent, TerceroLabelComponent, TerceroPickerComponent, UsuarioNombreComponent, RequiereDirective,
     IsoDatePipe],
@@ -137,7 +138,7 @@ import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
                     [(ngModel)]="warehouse" [filter]="true" filterBy="label" appendTo="body" />
                 </label>
                 <label class="field" for="sc-emision">{{ ui.ISSUE_DATE }}
-                  <p-datepicker inputId="sc-emision" name="emision" dateFormat="dd/mm/yy" [showIcon]="true" [(ngModel)]="issued"
+                  <p-datepicker appFechaInicial inputId="sc-emision" name="emision" dateFormat="dd/mm/yy" [showIcon]="true" [(ngModel)]="issued"
                     appendTo="body" />
                 </label>
               </div>

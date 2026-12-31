@@ -22,12 +22,13 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { rangeError } from './rango';
 import { toIsoDate } from '../reportes/reportes-utils';
 import { command } from '@shared/utils/resource';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 @Component({
   selector: 'app-desviaciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule,
+  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule,
     MessageModule, TableModule, ToastModule, FormFieldComponent, LoadErrorComponent, ProductoPickerComponent, ProductoLabelComponent],
   template: `
     <p-toast />
@@ -36,10 +37,10 @@ import { command } from '@shared/utils/resource';
     <form class="form" [formGroup]="range" (ngSubmit)="query()">
       <div class="form-grid form-grid--3">
         <app-form-field [label]="margins.FROM" for="dev-from">
-          <p-datepicker inputId="dev-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
+          <p-datepicker appFechaInicial inputId="dev-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="margins.TO" for="dev-to" [error]="rangeMessage()">
-          <p-datepicker inputId="dev-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
+          <p-datepicker appFechaInicial inputId="dev-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
       </div>
       <p-button type="submit" [label]="margins.QUERY" icon="pi pi-search" [loading]="loading()" />
@@ -77,7 +78,7 @@ import { command } from '@shared/utils/resource';
             <app-producto-picker inputId="std-product" formControlName="productoId" />
           </app-form-field>
           <app-form-field [label]="ui.FROM_DATE" for="std-date" [control]="standard.controls.vigenteDesde" [error]="saving.of('vigenteDesde')">
-            <p-datepicker inputId="std-date" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
+            <p-datepicker appFechaInicial inputId="std-date" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
           </app-form-field>
           <app-form-field [label]="ui.COST" for="std-cost" [control]="standard.controls.costo" [error]="saving.of('costo')">
             <p-inputnumber inputId="std-cost" formControlName="costo" mode="decimal" [minFractionDigits]="2"

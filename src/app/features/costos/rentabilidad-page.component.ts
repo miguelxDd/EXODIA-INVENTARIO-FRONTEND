@@ -19,12 +19,13 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { rangeError } from './rango';
 import { toIsoDate } from '../reportes/reportes-utils';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 @Component({
   selector: 'app-rentabilidad-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, ReferenciasStore],
-  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, ButtonModule, DatePickerModule, MessageModule, SelectModule,
+  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, MessageModule, SelectModule,
     TableModule, ToastModule, FormFieldComponent, LoadErrorComponent, RequiereDeshabilitarDirective],
   template: `
     <p-toast />
@@ -33,10 +34,10 @@ import { toIsoDate } from '../reportes/reportes-utils';
     <form class="surface-panel form" [formGroup]="form" (ngSubmit)="query()">
       <div class="form-grid form-grid--4">
         <app-form-field [label]="ui.FROM" for="rent-from">
-          <p-datepicker inputId="rent-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
+          <p-datepicker appFechaInicial inputId="rent-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="ui.TO" for="rent-to" [error]="rangeMessage()">
-          <p-datepicker inputId="rent-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
+          <p-datepicker appFechaInicial inputId="rent-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="ui.GROUP" for="rent-group">
           <p-select inputId="rent-group" formControlName="agrupar" [options]="groups" optionLabel="label" optionValue="value" appendTo="body" fluid />
