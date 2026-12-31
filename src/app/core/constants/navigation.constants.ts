@@ -508,6 +508,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         requires: 'finanzas.documento.consultar',
         keywords: ['lote', 'pago masivo', 'aprobación', 'proveedor'],
       },
+      {
+        id: 'finance-expenses',
+        label: 'Gastos y viáticos',
+        description: 'Anticipos a empleados y rendiciones.',
+        path: '/finanzas/gastos',
+        icon: 'pi pi-briefcase',
+        featureKey: 'finance.expenses',
+        module: 'finanzas',
+        requires: 'finanzas.gasto.solicitar',
+        keywords: ['gastos', 'viáticos', 'anticipo', 'rendición', 'comprobante'],
+      },
     ],
   },
   {

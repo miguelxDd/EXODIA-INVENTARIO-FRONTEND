@@ -109,5 +109,33 @@ export default [
     canMatch: [permissionGuard('finanzas.documento.consultar')],
     loadComponent: () => import('./lotes/lote-page.component').then(m => m.LotePageComponent),
   },
+  {
+    path: 'gastos',
+    title: 'Gastos y viáticos | Exodia',
+    data: { navId: 'finance-expenses' },
+    canMatch: [permissionGuard('finanzas.gasto.solicitar')],
+    loadComponent: () => import('./gastos/gastos-page.component').then(m => m.GastosPageComponent),
+  },
+  {
+    path: 'gastos/anticipos/:id',
+    title: 'Anticipo | Exodia',
+    data: { navId: 'finance-expenses' },
+    canMatch: [permissionGuard('finanzas.gasto.solicitar')],
+    loadComponent: () => import('./gastos/anticipo-page.component').then(m => m.AnticipoPageComponent),
+  },
+  {
+    path: 'gastos/rendiciones/nueva',
+    title: 'Rendir gastos | Exodia',
+    data: { navId: 'finance-expenses' },
+    canMatch: [permissionGuard('finanzas.gasto.solicitar')],
+    loadComponent: () => import('./gastos/rendicion-form-page.component').then(m => m.RendicionFormPageComponent),
+  },
+  {
+    path: 'gastos/rendiciones/:id',
+    title: 'Rendición | Exodia',
+    data: { navId: 'finance-expenses' },
+    canMatch: [permissionGuard('finanzas.gasto.solicitar')],
+    loadComponent: () => import('./gastos/rendicion-page.component').then(m => m.RendicionPageComponent),
+  },
   { path: '', redirectTo: 'cuentas-por-pagar', pathMatch: 'full' as const },
 ] satisfies Routes;
