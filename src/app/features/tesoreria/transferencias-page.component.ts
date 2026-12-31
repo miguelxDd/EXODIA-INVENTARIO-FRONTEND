@@ -60,7 +60,7 @@ type Action = 'new' | 'reject' | 'confirm';
             <td class="wrap">{{ row.concepto }} @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }</td>
             <td class="num">{{ row.importe | usd }}</td>
             <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
-            <td class="cell-actions">
+            <td><div class="cell-actions">
               @if (row.estado === 'PENDIENTE_APROBACION') {
                 @if (row.registradaPor === me()) {
                   <span class="muted">{{ ui.OWN }}</span>
@@ -74,7 +74,7 @@ type Action = 'new' | 'reject' | 'confirm';
                 <p-button appRequiereDeshabilitar="tesoreria.transferencia.confirmar" [label]="ui.TRANSFERS.CONFIRM" size="small"
                   (onClick)="open('confirm', row)" />
               }
-            </td>
+            </div></td>
           </tr>
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="8" class="empty">{{ ui.TRANSFERS.EMPTY }}</td></tr></ng-template>

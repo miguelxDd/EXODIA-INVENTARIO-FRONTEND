@@ -47,6 +47,7 @@ export const TESORERIA_UI = {
     PENDING: (count: number) => `${count} sin conciliar`, AUTO: 'Conciliar automáticamente', MATCHED: 'Conciliación terminada.',
     DESCRIPTION: 'Descripción', MATCH: 'Conciliación', UNMATCHED: 'Sin conciliar',
     MATCHES: { AUTOMATICA: 'Automática', MANUAL: 'Manual', AJUSTE: 'Ajuste' } as const,
+    PENDING_ADJUSTMENT: 'Ajuste por aprobar',
     LINK: (row: number) => `Conciliar la línea ${row}`, UNLINK: (row: number) => `Deshacer la línea ${row}`,
     ADJUST: (row: number) => `Proponer ajuste de la línea ${row}`, PROPOSED: 'Ajuste propuesto: queda por aprobar en Movimientos.',
     MOVEMENT: 'Movimiento registrado', ONLY_BOOKS: 'Registrado pero no está en el banco',

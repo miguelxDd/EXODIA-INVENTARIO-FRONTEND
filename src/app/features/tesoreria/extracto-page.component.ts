@@ -52,8 +52,9 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
             <td>{{ row.fecha | isoDay }}</td>
             <td class="wrap">{{ row.descripcion }} <span class="muted">{{ row.referencia }}</span></td>
             <td class="num">{{ row.importe | usd }}</td>
-            <td><p-tag [value]="matchName(row.coincidencia)" [severity]="row.coincidencia ? 'success' : 'warn'" /></td>
-            <td class="cell-actions">
+            <td><p-tag [value]="row.propuestaId && !row.coincidencia ? ui.RECONCILIATION.PENDING_ADJUSTMENT : matchName(row.coincidencia)"
+              [severity]="row.coincidencia ? 'success' : 'warn'" /></td>
+            <td><div class="cell-actions">
               @if (row.coincidencia) {
                 <p-button *appRequiere="'tesoreria.conciliacion.gestionar'" icon="pi pi-times" severity="secondary" [text]="true"
                   [ariaLabel]="ui.RECONCILIATION.UNLINK(row.fila)" (onClick)="unlink(row)" />
@@ -63,7 +64,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
                 <p-button *appRequiere="'tesoreria.conciliacion.gestionar'" icon="pi pi-plus-circle" [text]="true" severity="secondary"
                   [ariaLabel]="ui.RECONCILIATION.ADJUST(row.fila)" (onClick)="open('adjust', row)" />
               }
-            </td>
+            </div></td>
           </tr>
         </ng-template>
       </p-table>

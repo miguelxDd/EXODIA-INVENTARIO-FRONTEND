@@ -58,11 +58,11 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
             <td>{{ row.banco }} @if (row.ultimosDigitos) { <span class="muted">···· {{ row.ultimosDigitos }}</span> }</td>
             <td class="num">{{ row.saldo | usd }}</td>
             <td><p-tag [value]="row.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="row.activa ? 'success' : 'contrast'" /></td>
-            <td class="cell-actions">
+            <td><div class="cell-actions">
               <p-button icon="pi pi-eye" [text]="true" severity="secondary" [ariaLabel]="ui.ACCOUNTS.DETAIL(row.codigo)" (onClick)="showBalance(row)" />
               <p-button appRequiereDeshabilitar="tesoreria.cuenta.gestionar" icon="pi pi-pencil" [text]="true" severity="secondary"
                 [ariaLabel]="ui.ACCOUNTS.EDIT(row.codigo)" (onClick)="openAccount(row)" />
-            </td>
+            </div></td>
           </tr>
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="6" class="empty">{{ ui.ACCOUNTS.EMPTY }}</td></tr></ng-template>

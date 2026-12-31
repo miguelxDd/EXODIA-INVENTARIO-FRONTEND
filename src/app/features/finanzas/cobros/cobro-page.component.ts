@@ -85,12 +85,12 @@ type Dialog = 'apply' | 'refund' | 'reverse';
                 <span class="muted">{{ row.numeroDocumento }}</span></td>
               <td class="num">{{ row.importe | usd }}</td>
               <td>{{ row.revertida ? reversedLabel : activeLabel }}</td>
-              <td class="cell-actions">
+              <td><div class="cell-actions">
                 @if (!row.revertida && p.estado === 'APLICADO') {
                   <p-button *appRequiere="'finanzas.cobro.revertir'" icon="pi pi-times" severity="danger" [text]="true"
                     [ariaLabel]="ui.REVERT_APPLICATION + ' ' + row.referencia" [loading]="command.busy()" (onClick)="unapply(row.id)" />
                 }
-              </td>
+              </div></td>
             </tr>
           </ng-template>
           <ng-template #emptymessage><tr><td colspan="4" class="empty">{{ noApplications }}</td></tr></ng-template>

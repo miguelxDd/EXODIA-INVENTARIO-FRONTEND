@@ -63,7 +63,7 @@ type Action = 'new' | 'reject' | 'revert';
             </td>
             <td class="num">{{ (row.sentido === 'SALIDA' ? -row.importe : row.importe) | usd }}</td>
             <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
-            <td class="cell-actions">
+            <td><div class="cell-actions">
               @if (row.estado === 'PENDIENTE_APROBACION') {
                 @if (row.registradoPor === me()) {
                   <span class="muted">{{ ui.OWN }}</span>
@@ -77,7 +77,7 @@ type Action = 'new' | 'reject' | 'revert';
                 <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.MOVEMENTS.REVERT" size="small"
                   severity="secondary" [text]="true" (onClick)="open('revert', row)" />
               }
-            </td>
+            </div></td>
           </tr>
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.MOVEMENTS.EMPTY }}</td></tr></ng-template>
