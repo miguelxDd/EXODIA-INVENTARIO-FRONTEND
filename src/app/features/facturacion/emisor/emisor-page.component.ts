@@ -25,6 +25,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
 import { svAddressControls } from '@shared/forms/sv-address';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type IssuerForm = FormGroup<{
   nit: FormControl<string>;
@@ -129,6 +130,9 @@ export class EmisorPageComponent implements OnInit {
     { initialValue: false },
   );
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form, this.credentialsForm]);
+
   constructor() {
     effect(() => {
       const editable = this.canManage();
@@ -185,6 +189,7 @@ export class EmisorPageComponent implements OnInit {
           this.messages.add({ severity: 'success', summary: this.ui.TITLE, detail: id ? this.ui.UPDATE_OK : this.ui.CREATE_OK });
         },
         error: (err: { userMessage?: string; codigoError?: string | null }) => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.saving.set(false);
           this.credentialsMissing.set(isCredentialsMissing(err));
           this.saveError.set(err.userMessage || this.ui.SAVE_ERROR);
@@ -227,6 +232,7 @@ export class EmisorPageComponent implements OnInit {
         error: (err: { userMessage?: string }) => {
           this.sendingCredentials.set(false);
           this.clearCredentials();
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.credentialsError.set(err.userMessage || this.ui.CREDENTIALS_ERROR);
         },
       });

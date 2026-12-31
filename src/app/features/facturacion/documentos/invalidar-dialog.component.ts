@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
@@ -22,6 +22,8 @@ type PersonGroup = FormGroup<{
 
 import { CredentialsNoticeComponent, isCredentialsMissing } from '../credentials-notice.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 @Component({
   selector: 'app-invalidar-dialog',
@@ -46,15 +48,15 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
           <p-message class="form-alert" severity="error" [text]="error()" />
         }
         <div class="form-grid">
-          <app-form-field [label]="ui.CANCEL_TYPE" for="inv-type">
+          <app-form-field [error]="fieldErrors.of('tipoAnulacion')" [label]="ui.CANCEL_TYPE" for="inv-type">
             <p-select inputId="inv-type" formControlName="tipoAnulacion" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
           @if (needsReplacement()) {
-            <app-form-field [label]="ui.REPLACEMENT_CODE" for="inv-replacement" [control]="form.controls.codigoGeneracionR" [required]="true" [error]="showError('codigoGeneracionR') ? form_.REQUIRED : null">
+            <app-form-field [label]="ui.REPLACEMENT_CODE" for="inv-replacement" [control]="form.controls.codigoGeneracionR" [required]="true" [error]="fieldErrors.of('codigoGeneracionR') ?? (showError('codigoGeneracionR') ? form_.REQUIRED : null)">
               <input id="inv-replacement" pInputText formControlName="codigoGeneracionR" autocomplete="off" />
             </app-form-field>
           }
-          <app-form-field class="span-full" [label]="ui.CANCEL_REASON" for="inv-reason">
+          <app-form-field [error]="fieldErrors.of('motivoAnulacion')" class="span-full" [label]="ui.CANCEL_REASON" for="inv-reason">
             <textarea id="inv-reason" pTextarea rows="2" formControlName="motivoAnulacion"></textarea>
           </app-form-field>
         </div>
@@ -62,13 +64,13 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
           <fieldset class="form-fieldset" [formGroupName]="person.key">
             <legend>{{ person.label }}</legend>
             <div class="form-grid">
-              <app-form-field class="span-full" [label]="ui.PERSON_NAME" [for]="person.key + '-name'" [control]="form.get(person.key + '.nombre')">
+              <app-form-field [error]="fieldErrors.of('nombre')" class="span-full" [label]="ui.PERSON_NAME" [for]="person.key + '-name'" [control]="form.get(person.key + '.nombre')">
                 <input [id]="person.key + '-name'" pInputText formControlName="nombre" autocomplete="off" />
               </app-form-field>
-              <app-form-field [label]="ui.PERSON_DOC_TYPE" [for]="person.key + '-type'">
+              <app-form-field [error]="fieldErrors.of('tipoDocumento')" [label]="ui.PERSON_DOC_TYPE" [for]="person.key + '-type'">
                 <p-select [inputId]="person.key + '-type'" formControlName="tipoDocumento" [options]="docTypes" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.PERSON_DOC_NUMBER" [for]="person.key + '-number'" [control]="form.get(person.key + '.numDocumento')">
+              <app-form-field [error]="fieldErrors.of('numDocumento')" [label]="ui.PERSON_DOC_NUMBER" [for]="person.key + '-number'" [control]="form.get(person.key + '.numDocumento')">
                 <input [id]="person.key + '-number'" pInputText formControlName="numDocumento" autocomplete="off" />
               </app-form-field>
             </div>
@@ -116,6 +118,9 @@ export class InvalidarDialogComponent {
   private readonly typeValue = toSignal(
     this.form.controls.tipoAnulacion.valueChanges.pipe(startWith(2), map(v => v)), { initialValue: 2 });
   protected readonly needsReplacement = computed(() => this.typeValue() === 1);
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     effect(() => {
@@ -187,6 +192,7 @@ export class InvalidarDialogComponent {
           this.invalidated.emit(result);
         },
         error: (err: { status?: number; userMessage?: string; codigoError?: string | null }) => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.credentialsMissing.set(isCredentialsMissing(err));
           this.saving.set(false);
           this.error.set(err.status === 409 && !isCredentialsMissing(err) ? this.ui.INVALIDATE_CONFLICT : err.userMessage || this.ui.INVALIDATE_ERROR);
