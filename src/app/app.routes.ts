@@ -80,8 +80,23 @@ export const routes: Routes = [
       },
       {
         path: 'finanzas',
-        canMatch: [permissionGuard('finanzas.documento.consultar')],
+        canMatch: [permissionGuard(...sectionActions('finanzas'))],
         loadChildren: () => import('./features/finanzas/finanzas.routes'),
+      },
+      {
+        path: 'contabilidad',
+        canMatch: [permissionGuard(...sectionActions('contabilidad'))],
+        loadChildren: () => import('./features/contabilidad/contabilidad.routes'),
+      },
+      {
+        path: 'tributacion',
+        canMatch: [permissionGuard(...sectionActions('tributacion'))],
+        loadChildren: () => import('./features/tributacion/tributacion.routes'),
+      },
+      {
+        path: 'activos',
+        canMatch: [permissionGuard(...sectionActions('activos'))],
+        loadChildren: () => import('./features/activos/activos.routes'),
       },
       {
         path: 'ventas',
@@ -92,6 +107,16 @@ export const routes: Routes = [
         path: 'facturacion',
         canMatch: [permissionGuard('facturacion.dte.listar', 'facturacion.receptor.consultar', 'facturacion.emisor.consultar')],
         loadChildren: () => import('./features/facturacion/facturacion.routes'),
+      },
+      {
+        path: 'presupuestos',
+        canMatch: [permissionGuard('presupuestos.presupuesto.consultar')],
+        loadChildren: () => import('./features/presupuestos/presupuestos.routes'),
+      },
+      {
+        path: 'costos',
+        canMatch: [permissionGuard('costos.destino.consultar', 'costos.rentabilidad.consultar')],
+        loadChildren: () => import('./features/costos/costos.routes'),
       },
       {
         path: 'importacion',
