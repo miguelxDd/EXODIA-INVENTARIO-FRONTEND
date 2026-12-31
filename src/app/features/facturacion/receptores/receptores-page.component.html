@@ -9,52 +9,54 @@
   <p-button *appRequiere="'facturacion.receptor.gestionar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openNew()" />
 </div>
 
-<form class="page-toolbar" role="search" (submit)="$event.preventDefault(); runSearch()">
-  <div class="form-field">
-    <label for="receptor-search">{{ ui.SEARCH_LABEL }}</label>
-    <input id="receptor-search" pInputText [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER" autocomplete="off" />
-  </div>
-  <p-button type="submit" [label]="ui.SEARCH" icon="pi pi-search" severity="secondary" [outlined]="true" />
-  @if (searching()) {
-    <p-button [label]="ui.CLEAR_SEARCH" icon="pi pi-times" [text]="true" (onClick)="clearSearch()" />
-  }
-</form>
+<section class="surface-panel">
+  <form class="page-toolbar" role="search" (submit)="$event.preventDefault(); runSearch()">
+    <div class="form-field">
+      <label for="receptor-search">{{ ui.SEARCH_LABEL }}</label>
+      <input id="receptor-search" pInputText [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER" autocomplete="off" />
+    </div>
+    <p-button type="submit" [label]="ui.SEARCH" icon="pi pi-search" severity="secondary" [outlined]="true" />
+    @if (searching()) {
+      <p-button [label]="ui.CLEAR_SEARCH" icon="pi pi-times" [text]="true" (onClick)="clearSearch()" />
+    }
+  </form>
 
-@if (error()) {
-  <p-message severity="error" [text]="error()" />
-  <p-button [label]="ui.RETRY" icon="pi pi-refresh" (onClick)="reload()" />
-} @else {
-  <p-table [value]="rows()" [lazy]="true" [paginator]="true" [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onLazyLoad)="onLazyLoad($event)" [loading]="loading()" [rowHover]="true" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '44rem' }">
-    <ng-template #header>
-      <tr>
-        <th>{{ ui.COL_NAME }}</th>
-        <th>{{ ui.COL_DOCUMENT }}</th>
-        <th>{{ ui.COL_NRC }}</th>
-        <th>{{ ui.COL_EMAIL }}</th>
-        <th>{{ ui.COL_PHONE }}</th>
-        <th class="actions-col"><span class="sr-only">{{ ui.ACTIONS }}</span></th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-r>
-      <tr>
-        <td>{{ r.nombre }}</td>
-        <td>{{ r.numDocumento || '-' }}</td>
-        <td>{{ r.nrc || '-' }}</td>
-        <td>{{ r.correo || '-' }}</td>
-        <td>{{ r.telefono || '-' }}</td>
-        <td>
-          <div class="actions" *appRequiere="'facturacion.receptor.gestionar'">
-            <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="ui.EDIT" (onClick)="openEdit(r)" />
-            <p-button icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [ariaLabel]="ui.DELETE" (onClick)="confirmDelete(r)" />
-          </div>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr><td colspan="6" class="muted">{{ searching() ? ui.EMPTY_SEARCH : ui.EMPTY }}</td></tr>
-    </ng-template>
-  </p-table>
-}
+  @if (error()) {
+    <p-message severity="error" [text]="error()" />
+    <p-button [label]="ui.RETRY" icon="pi pi-refresh" (onClick)="reload()" />
+  } @else {
+    <p-table [value]="rows()" [lazy]="true" [paginator]="true" [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onLazyLoad)="onLazyLoad($event)" [loading]="loading()" [rowHover]="true" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '44rem' }">
+      <ng-template #header>
+        <tr>
+          <th>{{ ui.COL_NAME }}</th>
+          <th>{{ ui.COL_DOCUMENT }}</th>
+          <th>{{ ui.COL_NRC }}</th>
+          <th>{{ ui.COL_EMAIL }}</th>
+          <th>{{ ui.COL_PHONE }}</th>
+          <th class="actions-col"><span class="sr-only">{{ ui.ACTIONS }}</span></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-r>
+        <tr>
+          <td>{{ r.nombre }}</td>
+          <td>{{ r.numDocumento || '-' }}</td>
+          <td>{{ r.nrc || '-' }}</td>
+          <td>{{ r.correo || '-' }}</td>
+          <td>{{ r.telefono || '-' }}</td>
+          <td>
+            <div class="actions" *appRequiere="'facturacion.receptor.gestionar'">
+              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [ariaLabel]="ui.EDIT" (onClick)="openEdit(r)" />
+              <p-button icon="pi pi-ban" [text]="true" [rounded]="true" severity="danger" [ariaLabel]="ui.DELETE" (onClick)="confirmDelete(r)" />
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="6" class="muted">{{ searching() ? ui.EMPTY_SEARCH : ui.EMPTY }}</td></tr>
+      </ng-template>
+    </p-table>
+  }
+</section>
 
 <p-dialog
   [header]="editingId() ? ui.EDIT_TITLE : ui.NEW_TITLE"
@@ -68,29 +70,29 @@
     @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
     <app-form-section [heading]="ui.SECTIONS.IDENTITY">
       <div class="form-grid">
-        <app-form-field [label]="ui.F_DOC_TYPE" for="r-doctype">
+        <app-form-field [error]="fieldErrors.of('tipoDocumento')" [label]="ui.F_DOC_TYPE" for="r-doctype">
           <p-select inputId="r-doctype" formControlName="tipoDocumento" [options]="docTypes" optionLabel="label" optionValue="value" appendTo="body" />
         </app-form-field>
-        <app-form-field [label]="ui.F_DOC_NUMBER" for="r-docnum" [control]="form.controls.numDocumento" [error]="documentError ? documentMessage : null">
+        <app-form-field [label]="ui.F_DOC_NUMBER" for="r-docnum" [control]="form.controls.numDocumento" [error]="fieldErrors.of('numDocumento') ?? (documentError ? documentMessage : null)">
           <input id="r-docnum" pInputText formControlName="numDocumento" autocomplete="off" />
         </app-form-field>
-        <app-form-field class="span-full" [label]="ui.F_NAME" for="r-name" [control]="form.controls.nombre">
+        <app-form-field [error]="fieldErrors.of('nombre')" class="span-full" [label]="ui.F_NAME" for="r-name" [control]="form.controls.nombre">
           <input id="r-name" pInputText formControlName="nombre" maxlength="250" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_TRADE_NAME" for="r-trade" [control]="form.controls.nombreComercial">
+        <app-form-field [error]="fieldErrors.of('nombreComercial')" [label]="ui.F_TRADE_NAME" for="r-trade" [control]="form.controls.nombreComercial">
           <input id="r-trade" pInputText formControlName="nombreComercial" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_NRC" for="r-nrc" [control]="form.controls.nrc" [hint]="ui.NRC_HINT">
+        <app-form-field [error]="fieldErrors.of('nrc')" [label]="ui.F_NRC" for="r-nrc" [control]="form.controls.nrc" [hint]="ui.NRC_HINT">
           <input id="r-nrc" pInputText formControlName="nrc" autocomplete="off" />
         </app-form-field>
       </div>
     </app-form-section>
     <app-form-section [heading]="ui.SECTIONS.ADDRESS">
       <div class="form-grid">
-        <app-form-field [label]="ui.F_ACTIVITY_CODE" for="r-activity" [control]="form.controls.codActividad">
+        <app-form-field [error]="fieldErrors.of('codActividad')" [label]="ui.F_ACTIVITY_CODE" for="r-activity" [control]="form.controls.codActividad">
           <input id="r-activity" pInputText formControlName="codActividad" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_ACTIVITY_DESC" for="r-activity-desc" [control]="form.controls.descActividad">
+        <app-form-field [error]="fieldErrors.of('descActividad')" [label]="ui.F_ACTIVITY_DESC" for="r-activity-desc" [control]="form.controls.descActividad">
           <input id="r-activity-desc" pInputText formControlName="descActividad" autocomplete="off" />
         </app-form-field>
       </div>
@@ -98,10 +100,10 @@
     </app-form-section>
     <app-form-section [heading]="ui.SECTIONS.CONTACT">
       <div class="form-grid">
-        <app-form-field [label]="ui.F_PHONE" for="r-phone" [control]="form.controls.telefono">
+        <app-form-field [error]="fieldErrors.of('telefono')" [label]="ui.F_PHONE" for="r-phone" [control]="form.controls.telefono">
           <input id="r-phone" pInputText formControlName="telefono" autocomplete="off" type="tel" />
         </app-form-field>
-        <app-form-field [label]="ui.F_EMAIL" for="r-email" [control]="form.controls.correo">
+        <app-form-field [error]="fieldErrors.of('correo')" [label]="ui.F_EMAIL" for="r-email" [control]="form.controls.correo">
           <input id="r-email" pInputText formControlName="correo" autocomplete="off" type="email" />
         </app-form-field>
       </div>

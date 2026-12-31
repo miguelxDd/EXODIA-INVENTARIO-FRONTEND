@@ -27,37 +27,39 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
       <p-button [label]="ui.REFRESH" icon="pi pi-refresh" severity="secondary" [text]="true" [loading]="loading()" (onClick)="load()" />
     </div>
 
-    @if (error()) {
-      <div role="alert"><p-message severity="error" [text]="error()!" /></div>
-    } @else {
-      <p-table [value]="orders()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr>
-            <th>{{ ui.COLUMNS.NUMBER }}</th>
-            <th>{{ ui.COLUMNS.SUPPLIER }}</th>
-            <th>{{ ui.COLUMNS.BRANCH }}</th>
-            <th>{{ ui.COLUMNS.ISSUE_DATE }}</th>
-            <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
-            <th>{{ ui.COLUMNS.LEVEL }}</th>
-            <th>{{ ui.COLUMNS.CREATED_BY }}</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-order>
-          <tr>
-            <td><a [routerLink]="['/compras/ordenes', order.id]">{{ order.numero }}</a></td>
-            <td><app-tercero-label [id]="order.proveedorId" /></td>
-            <td>{{ order.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</td>
-            <td>{{ order.fechaEmision | isoDate }}</td>
-            <td class="num">{{ order.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td>{{ ui.LEVEL_OF(order.nivel, order.niveles) }} · {{ order.nivelNombre }}</td>
-            <td><app-usuario-nombre [id]="order.creadoPor" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+    <section class="surface-panel">
+      @if (error()) {
+        <div role="alert"><p-message severity="error" [text]="error()!" /></div>
+      } @else {
+        <p-table [value]="orders()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.COLUMNS.NUMBER }}</th>
+              <th>{{ ui.COLUMNS.SUPPLIER }}</th>
+              <th>{{ ui.COLUMNS.BRANCH }}</th>
+              <th>{{ ui.COLUMNS.ISSUE_DATE }}</th>
+              <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
+              <th>{{ ui.COLUMNS.LEVEL }}</th>
+              <th>{{ ui.COLUMNS.CREATED_BY }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-order>
+            <tr>
+              <td><a [routerLink]="['/compras/ordenes', order.id]">{{ order.numero }}</a></td>
+              <td><app-tercero-label [id]="order.proveedorId" /></td>
+              <td>{{ order.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</td>
+              <td>{{ order.fechaEmision | isoDate }}</td>
+              <td class="num">{{ order.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ ui.LEVEL_OF(order.nivel, order.niveles) }} · {{ order.nivelNombre }}</td>
+              <td><app-usuario-nombre [id]="order.creadoPor" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
+    </section>
   `,
   styles: `
     .num { text-align: right; white-space: nowrap; }

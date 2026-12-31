@@ -11,7 +11,7 @@ import { ToastModule } from 'primeng/toast';
 import { Observable, map } from 'rxjs';
 import { PRESTAMOS_UI } from '@core/constants';
 import { ContratoPrestamo, CuentaFinanciera, CuotaPrestamo, DevengoInteres, GarantiaPrestamo, PagoPrestamo } from '@core/models';
-import { FinanciamientoService, TesoreriaService } from '@core/services';
+import { FinanciamientoService, TesoreriaService, SessionService } from '@core/services';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { DataDialogComponent, DataField, DataValues } from '@shared/components/data-dialog/data-dialog.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
@@ -47,6 +47,8 @@ export class ContratoDetailPageComponent {
   readonly guarantees = resource<GarantiaPrestamo[]>();
   private readonly accounts = resource<CuentaFinanciera[]>();
   private readonly treasury = inject(TesoreriaService);
+  private readonly session = inject(SessionService);
+  readonly own = computed(() => this.item.data()?.creadoPor === this.session.userId());
   readonly acting = command();
   readonly action = signal<AccionContrato | null>(null);
   readonly voiding = signal(false);

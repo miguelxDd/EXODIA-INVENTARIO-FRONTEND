@@ -104,6 +104,8 @@ export interface ProductoRequest {
   tipo?: TipoProducto;
   categoriaInventario?: CategoriaInventario;
   unidadMedidaMh?: number | null;
+  /** 0 removes the commercial category; leaving it out keeps it. */
+  categoriaId?: number;
 }
 
 export interface ProductoResponse extends FichaAuditoria {
@@ -121,6 +123,8 @@ export interface ProductoResponse extends FichaAuditoria {
   categoriaInventario?: CategoriaInventario;
   unidadMedidaMh?: number | null;
   imagen?: ProductoImagen | null;
+  categoriaId?: number | null;
+  categoriaNombre?: string | null;
   // Only in lookups by code, when the code belongs to a presentation.
   presentacion?: { id: number; nombre: string; factor: number; activo: boolean; gtin14?: string | null };
   presentacionId?: number;
@@ -166,6 +170,24 @@ export interface TerceroResponse extends FichaAuditoria {
 }
 
 export interface EstadoRequest {
+  activo: boolean;
+  version: number;
+}
+
+export interface CategoriaRequest {
+  codigo: string;
+  nombre: string;
+  padreId?: number | null;
+}
+
+export interface CategoriaResponse {
+  id: number;
+  padreId: number | null;
+  codigo: string;
+  nombre: string;
+  /** Names from the root, separated by «/». */
+  ruta: string;
+  nivel: number;
   activo: boolean;
   version: number;
 }

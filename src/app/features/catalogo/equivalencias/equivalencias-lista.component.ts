@@ -20,6 +20,7 @@ import { forbiddenText, serverMessage } from '@core/utils/api-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { ruleSentence, samePair, unitName } from './equivalencia-rule';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -110,21 +111,21 @@ const distinctUnits = (group: AbstractControl): ValidationErrors | null => {
         <h3>{{ editing() ? ui.EDIT_TITLE : ui.ADD_TITLE }}</h3>
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
         <div class="form-grid">
-          <app-form-field [label]="ui.FIELDS.FROM" for="rule-from" [control]="form.controls.unidadOrigenId"
+          <app-form-field [error]="fieldErrors.of('unidadOrigenId')" [label]="ui.FIELDS.FROM" for="rule-from" [control]="form.controls.unidadOrigenId"
             [hint]="editing() ? ui.UNITS_LOCKED : null">
             <p-select inputId="rule-from" formControlName="unidadOrigenId" [options]="unitOptions()" optionLabel="label"
               optionValue="value" [filter]="true" [placeholder]="ui.PLACEHOLDER" appendTo="body" />
           </app-form-field>
           <app-form-field [label]="ui.FIELDS.TO" for="rule-to" [control]="form.controls.unidadDestinoId"
-            [error]="sameUnit() ? ui.SAME_UNIT : null">
+            [error]="fieldErrors.of('unidadDestinoId') ?? (sameUnit() ? ui.SAME_UNIT : null)">
             <p-select inputId="rule-to" formControlName="unidadDestinoId" [options]="unitOptions()" optionLabel="label"
               optionValue="value" [filter]="true" [placeholder]="ui.PLACEHOLDER" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.FIELDS.OPERATION" for="rule-operation" [hint]="ui.OPERATION_HINT[operation()]">
+          <app-form-field [error]="fieldErrors.of('operacion')" [label]="ui.FIELDS.OPERATION" for="rule-operation" [hint]="ui.OPERATION_HINT[operation()]">
             <p-selectButton id="rule-operation" formControlName="operacion" [options]="operations" optionLabel="label"
               optionValue="value" [allowEmpty]="false" [ariaLabel]="ui.FIELDS.OPERATION" />
           </app-form-field>
-          <app-form-field [label]="ui.FIELDS.FACTOR" for="rule-factor" [control]="form.controls.factor" [hint]="ui.FACTOR_HINT">
+          <app-form-field [error]="fieldErrors.of('factor')" [label]="ui.FIELDS.FACTOR" for="rule-factor" [control]="form.controls.factor" [hint]="ui.FACTOR_HINT">
             <p-inputnumber inputId="rule-factor" formControlName="factor" [min]="0" [maxFractionDigits]="6" locale="en-US" />
           </app-form-field>
         </div>
@@ -229,6 +230,9 @@ export class EquivalenciasListaComponent {
   private lastSubmitted = '';
   private readonly requests = new Subject<void>();
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.requests.pipe(
       tap(() => { this.loading.set(true); this.loadError.set(null); }),
@@ -296,6 +300,7 @@ export class EquivalenciasListaComponent {
         this.load();
       },
       error: (err: ApiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         const message = this.describe(err, this.ui.SAVE_ERROR);
         // A stale version only clears by reading the rule again.
@@ -331,6 +336,7 @@ export class EquivalenciasListaComponent {
         this.load();
       },
       error: (err: ApiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.toast.add({ severity: 'error', summary: this.ui.STATE_ERROR, detail: this.describe(err, ''), life: 10000 });
         this.reset();
         this.load();

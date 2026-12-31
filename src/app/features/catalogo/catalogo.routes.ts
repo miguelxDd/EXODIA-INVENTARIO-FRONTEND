@@ -18,6 +18,13 @@ export default [
     loadComponent: () => import('./productos/cambio-unidad/cambio-unidad-page.component').then(m => m.CambioUnidadPageComponent),
   },
   {
+    path: 'categorias',
+    title: 'Categorías | Exodia',
+    data: { navId: 'catalog-categories' },
+    canMatch: [permissionGuard(...CATALOGO_PANTALLAS.categorias)],
+    loadComponent: () => import('./categorias/categorias-page.component').then(m => m.CategoriasPageComponent),
+  },
+  {
     path: 'terceros',
     title: 'Clientes y proveedores | Exodia',
     data: { navId: 'catalog-parties' },

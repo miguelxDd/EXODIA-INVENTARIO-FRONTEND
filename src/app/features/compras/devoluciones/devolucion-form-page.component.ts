@@ -31,55 +31,57 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
         [routerLink]="['/compras/ordenes', orderId]" />
     </div>
 
-    @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
+    <section class="surface-panel">
+      @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
 
-    @if (loading()) {
-      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
-    } @else if (!receipts().length) {
-      <p-message severity="info" [text]="ui.NOTHING" />
-    } @else {
-      <form class="stack" (ngSubmit)="save()">
-        <label class="field" for="dev-recepcion">{{ ui.RECEIPT }}
-          <p-select inputId="dev-recepcion" name="recepcion" [options]="options()" optionValue="value" optionLabel="label"
-            [ngModel]="receiptId()" (ngModelChange)="pick($event)" appendTo="body" />
-        </label>
+      @if (loading()) {
+        <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+      } @else if (!receipts().length) {
+        <p-message severity="info" [text]="ui.NOTHING" />
+      } @else {
+        <form class="stack" (ngSubmit)="save()">
+          <label class="field" for="dev-recepcion">{{ ui.RECEIPT }}
+            <p-select inputId="dev-recepcion" name="recepcion" [options]="options()" optionValue="value" optionLabel="label"
+              [ngModel]="receiptId()" (ngModelChange)="pick($event)" appendTo="body" />
+          </label>
 
-        <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
-          <ng-template #header>
-            <tr>
-              <th>{{ ui.FIELDS.PRODUCT }}</th><th class="num">{{ ui.FIELDS.RECEIVED }}</th>
-              <th class="num">{{ ui.FIELDS.RETURNED }}</th><th class="num">{{ ui.FIELDS.AVAILABLE }}</th>
-              <th>{{ ui.FIELDS.TO_RETURN }}</th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-row let-i="rowIndex">
-            <tr>
-              <td><app-producto-label [id]="row.productoId" /> <small class="muted">{{ units.baseName(row.productoId) }}</small></td>
-              <td class="num">{{ row.recibida | number: '1.0-6' }}</td>
-              <td class="num">{{ row.devuelta | number: '1.0-6' }}</td>
-              <td class="num">{{ row.disponible | number: '1.0-6' }}</td>
-              <td>
-                <p-inputNumber [name]="'q' + row.lineaRecepcionId" [min]="0" [max]="row.disponible" [maxFractionDigits]="6"
-                  [ngModel]="quantities()[row.lineaRecepcionId] ?? null"
-                  (onInput)="set(row.lineaRecepcionId, $event.value)" [ariaLabel]="ui.QUANTITY_ARIA(i + 1)" inputStyleClass="qty" />
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
+          <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr>
+                <th>{{ ui.FIELDS.PRODUCT }}</th><th class="num">{{ ui.FIELDS.RECEIVED }}</th>
+                <th class="num">{{ ui.FIELDS.RETURNED }}</th><th class="num">{{ ui.FIELDS.AVAILABLE }}</th>
+                <th>{{ ui.FIELDS.TO_RETURN }}</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row let-i="rowIndex">
+              <tr>
+                <td><app-producto-label [id]="row.productoId" /> <small class="muted">{{ units.baseName(row.productoId) }}</small></td>
+                <td class="num">{{ row.recibida | number: '1.0-6' }}</td>
+                <td class="num">{{ row.devuelta | number: '1.0-6' }}</td>
+                <td class="num">{{ row.disponible | number: '1.0-6' }}</td>
+                <td>
+                  <p-inputNumber [name]="'q' + row.lineaRecepcionId" [min]="0" [max]="row.disponible" [maxFractionDigits]="6"
+                    [ngModel]="quantities()[row.lineaRecepcionId] ?? null"
+                    (onInput)="set(row.lineaRecepcionId, $event.value)" [ariaLabel]="ui.QUANTITY_ARIA(i + 1)" inputStyleClass="qty" />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
 
-        <label class="field" for="dev-motivo">{{ ui.FIELDS.REASON }}
-          <textarea pTextarea id="dev-motivo" name="motivo" rows="2" maxlength="500" [ngModel]="reason()"
-            (ngModelChange)="reason.set($event)" required></textarea>
-        </label>
-        <div>
-          <label class="check"><p-checkbox name="reposicion" [binary]="true" [ngModel]="replacement()"
-            (ngModelChange)="replacement.set($event)" /> {{ ui.FIELDS.REPLACEMENT }}</label>
-          <small class="muted block">{{ ui.REPLACEMENT_HINT }}</small>
-        </div>
-        @if (invalid()) { <p-message severity="error" role="alert" [text]="invalid()!" /> }
-        <div><p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" /></div>
-      </form>
-    }
+          <label class="field" for="dev-motivo">{{ ui.FIELDS.REASON }}
+            <textarea pTextarea id="dev-motivo" name="motivo" rows="2" maxlength="500" [ngModel]="reason()"
+              (ngModelChange)="reason.set($event)" required></textarea>
+          </label>
+          <div>
+            <label class="check"><p-checkbox name="reposicion" [binary]="true" [ngModel]="replacement()"
+              (ngModelChange)="replacement.set($event)" /> {{ ui.FIELDS.REPLACEMENT }}</label>
+            <small class="muted block">{{ ui.REPLACEMENT_HINT }}</small>
+          </div>
+          @if (invalid()) { <p-message severity="error" role="alert" [text]="invalid()!" /> }
+          <div><p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" /></div>
+        </form>
+      }
+    </section>
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }

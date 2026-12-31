@@ -21,6 +21,7 @@ import { WarehouseDefaultsComponent } from './warehouse-defaults.component';
 import { WarehouseTypesComponent } from './warehouse-types.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const TABS = ['exits', 'expiry', 'codes', 'approval', 'types', 'defaults'] as const;
 type Tab = typeof TABS[number];
@@ -83,6 +84,9 @@ export class InventorySettingsPageComponent {
     return this.form.hasError('criticalOverAlert');
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.load();
   }
@@ -125,6 +129,7 @@ export class InventorySettingsPageComponent {
         this.notice.set({ severity: 'success', text: INVENTORY_SETTINGS_UI.SAVED });
       },
       error: (err: unknown) => {
+    if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.notice.set({ severity: 'error', text: codedErrorMessage(err, INVENTORY_SETTINGS_UI.SAVE_ERROR) });
       },

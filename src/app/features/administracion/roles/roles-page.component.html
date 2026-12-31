@@ -9,78 +9,80 @@
   <p-button [label]="ui.NEW" icon="pi pi-plus" appRequiereDeshabilitar="accesos.rol.gestionar" (onClick)="create()" />
 </div>
 
-<div class="page-toolbar">
-  <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [ariaLabel]="ui.SEARCH"
-    [value]="search()" (input)="onSearch($event)" />
-  <label class="inactive">
-    <input type="checkbox" [checked]="showInactive()" (change)="onShowInactive($event)" />
-    <span>{{ ui.SHOW_INACTIVE }}</span>
-  </label>
-</div>
-
-@if (loading()) {
-  <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner strokeWidth="3" /></div>
-} @else if (loadError()) {
-  <div role="alert">
-    <p-message severity="error" [text]="loadError()" />
-    <p-button class="retry" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+<section class="surface-panel">
+  <div class="page-toolbar">
+    <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [ariaLabel]="ui.SEARCH"
+      [value]="search()" (input)="onSearch($event)" />
+    <label class="inactive">
+      <input type="checkbox" [checked]="showInactive()" (change)="onShowInactive($event)" />
+      <span>{{ ui.SHOW_INACTIVE }}</span>
+    </label>
   </div>
-} @else {
-  @for (group of groups(); track group.type) {
-    <section class="group">
-      <h2>{{ group.title }}</h2>
-      <p class="field-hint">{{ group.help }}</p>
-      <p-table [value]="group.rows" styleClass="p-datatable-sm" [rowHover]="true" [scrollable]="true">
-        <ng-template #header>
-          <tr>
-            <th>{{ ui.COLUMNS.name }}</th>
-            <th>{{ ui.COLUMNS.type }}</th>
-            <th>{{ ui.COLUMNS.state }}</th>
-            <th>{{ ui.COLUMNS.actions }}</th>
-            <th>{{ ui.COLUMNS.users }}</th>
-            <th>{{ ui.COLUMNS.modified }}</th>
-            <th><span class="sr-only">{{ ui.COLUMNS.options }}</span></th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-r>
-          <tr>
-            <td class="name">
-              <a [routerLink]="['/administracion/roles', r.id]">
-                @if (r.tipo === 'SISTEMA') { <i class="pi pi-lock" aria-hidden="true"></i> }
-                {{ r.nombre }}
-              </a>
-              @if (r.descripcion) { <span class="field-hint">{{ r.descripcion }}</span> }
-              @if (!r.asignable && r.activo) { <span class="field-hint">{{ ui.NOT_ASSIGNABLE }}</span> }
-            </td>
-            <td><p-tag [value]="r.typeLabel" severity="secondary" /></td>
-            <td><p-tag [value]="r.stateLabel" [severity]="r.activo ? 'success' : 'warn'" /></td>
-            <td>{{ r.acciones }}</td>
-            <td>{{ r.usuarios }}</td>
-            <td>{{ r.modificadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
-            <td class="options">
-              <div class="action-buttons">
-                <p-button [icon]="r.canChange ? 'pi pi-pencil' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="secondary"
-                  [ariaLabel]="ui.ACTION_ON(r.canChange ? ui.EDIT : ui.VIEW, r.nombre)" [routerLink]="['/administracion/roles', r.id]" />
-                <p-button icon="pi pi-copy" [text]="true" [rounded]="true" severity="secondary"
-                  appRequiereDeshabilitar="accesos.rol.gestionar" [requiereAyuda]="ui.COPY"
-                  [ariaLabel]="ui.ACTION_ON(ui.COPY, r.nombre)" (onClick)="copy(r)" />
-                @if (r.tipo === 'EMPRESA') {
-                  <p-button [icon]="r.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
-                    [severity]="r.activo ? 'danger' : 'success'" appRequiereDeshabilitar="accesos.rol.gestionar"
-                    [requiereAyuda]="r.activo ? (r.usuarios ? ui.IN_USE : ui.DEACTIVATE) : ui.REACTIVATE"
-                    [ariaLabel]="ui.ACTION_ON(r.activo ? ui.DEACTIVATE : ui.REACTIVATE, r.nombre)"
-                    [disabled]="(r.activo && r.usuarios > 0) || busyId() === r.id" [loading]="busyId() === r.id"
-                    (onClick)="confirmState(r)" />
-                }
-              </div>
-              @if (r.tipo === 'EMPRESA' && r.activo && r.usuarios > 0) { <span class="field-hint in-use">{{ ui.IN_USE }}</span> }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr><td colspan="7" class="empty-msg">{{ group.emptyText }}</td></tr>
-        </ng-template>
-      </p-table>
-    </section>
+
+  @if (loading()) {
+    <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner strokeWidth="3" /></div>
+  } @else if (loadError()) {
+    <div role="alert">
+      <p-message severity="error" [text]="loadError()" />
+      <p-button class="retry" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+    </div>
+  } @else {
+    @for (group of groups(); track group.type) {
+      <section class="group">
+        <h2>{{ group.title }}</h2>
+        <p class="field-hint">{{ group.help }}</p>
+        <p-table [value]="group.rows" styleClass="p-datatable-sm" [rowHover]="true" [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.COLUMNS.name }}</th>
+              <th>{{ ui.COLUMNS.type }}</th>
+              <th>{{ ui.COLUMNS.state }}</th>
+              <th>{{ ui.COLUMNS.actions }}</th>
+              <th>{{ ui.COLUMNS.users }}</th>
+              <th>{{ ui.COLUMNS.modified }}</th>
+              <th><span class="sr-only">{{ ui.COLUMNS.options }}</span></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-r>
+            <tr>
+              <td class="name">
+                <a [routerLink]="['/administracion/roles', r.id]">
+                  @if (r.tipo === 'SISTEMA') { <i class="pi pi-lock" aria-hidden="true"></i> }
+                  {{ r.nombre }}
+                </a>
+                @if (r.descripcion) { <span class="field-hint">{{ r.descripcion }}</span> }
+                @if (!r.asignable && r.activo) { <span class="field-hint">{{ ui.NOT_ASSIGNABLE }}</span> }
+              </td>
+              <td><p-tag [value]="r.typeLabel" severity="secondary" /></td>
+              <td><p-tag [value]="r.stateLabel" [severity]="r.activo ? 'success' : 'warn'" /></td>
+              <td>{{ r.acciones }}</td>
+              <td>{{ r.usuarios }}</td>
+              <td>{{ r.modificadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td class="options">
+                <div class="action-buttons">
+                  <p-button [icon]="r.canChange ? 'pi pi-pencil' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="secondary"
+                    [ariaLabel]="ui.ACTION_ON(r.canChange ? ui.EDIT : ui.VIEW, r.nombre)" [routerLink]="['/administracion/roles', r.id]" />
+                  <p-button icon="pi pi-copy" [text]="true" [rounded]="true" severity="secondary"
+                    appRequiereDeshabilitar="accesos.rol.gestionar" [requiereAyuda]="ui.COPY"
+                    [ariaLabel]="ui.ACTION_ON(ui.COPY, r.nombre)" (onClick)="copy(r)" />
+                  @if (r.tipo === 'EMPRESA') {
+                    <p-button [icon]="r.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
+                      [severity]="r.activo ? 'danger' : 'success'" appRequiereDeshabilitar="accesos.rol.gestionar"
+                      [requiereAyuda]="r.activo ? (r.usuarios ? ui.IN_USE : ui.DEACTIVATE) : ui.REACTIVATE"
+                      [ariaLabel]="ui.ACTION_ON(r.activo ? ui.DEACTIVATE : ui.REACTIVATE, r.nombre)"
+                      [disabled]="(r.activo && r.usuarios > 0) || busyId() === r.id" [loading]="busyId() === r.id"
+                      (onClick)="confirmState(r)" />
+                  }
+                </div>
+                @if (r.tipo === 'EMPRESA' && r.activo && r.usuarios > 0) { <span class="field-hint in-use">{{ ui.IN_USE }}</span> }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="7" class="empty-msg">{{ group.emptyText }}</td></tr>
+          </ng-template>
+        </p-table>
+      </section>
+    }
   }
-}
+</section>

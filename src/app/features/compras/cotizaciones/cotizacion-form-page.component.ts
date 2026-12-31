@@ -46,68 +46,70 @@ const newLine = (): LineForm => new FormGroup({
       <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/cotizaciones" />
     </div>
 
-    @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
+    <section class="surface-panel">
+      @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
 
-    <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div class="grid">
-        @if (!requestId && branches().length > 1) {
-          <label class="field" for="co-sucursal">{{ ui.FIELDS.BRANCH }}
-            <p-select inputId="co-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
-              optionValue="id" appendTo="body" />
+      <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="grid">
+          @if (!requestId && branches().length > 1) {
+            <label class="field" for="co-sucursal">{{ ui.FIELDS.BRANCH }}
+              <p-select inputId="co-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
+                optionValue="id" appendTo="body" />
+            </label>
+          }
+          <label class="field" for="co-bodega">{{ ui.FIELDS.WAREHOUSE }}
+            <p-select inputId="co-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
+              optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
           </label>
-        }
-        <label class="field" for="co-bodega">{{ ui.FIELDS.WAREHOUSE }}
-          <p-select inputId="co-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
-            optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
+        </div>
+        <label class="field" for="co-motivo">{{ ui.FIELDS.REASON }}
+          <textarea pTextarea id="co-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
         </label>
-      </div>
-      <label class="field" for="co-motivo">{{ ui.FIELDS.REASON }}
-        <textarea pTextarea id="co-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
-      </label>
 
-      <h2>{{ ui.FIELDS.SUPPLIERS }}</h2>
-      <div formArrayName="proveedores" class="stack">
-        @for (supplier of suppliers.controls; track supplier; let i = $index) {
-          <div class="line">
-            <div class="field grow"><app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [inputId]="'co-prov-' + i" /></div>
-            <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
-              [ariaLabel]="ui.REMOVE(i + 1)" [disabled]="suppliers.length === 1" (onClick)="suppliers.removeAt(i)" />
-          </div>
-        }
-      </div>
-      <div><p-button type="button" [label]="ui.ADD_SUPPLIER" icon="pi pi-plus" severity="secondary" [outlined]="true"
-        size="small" (onClick)="addSupplier()" /></div>
-
-      @if (!requestId) {
-        <h2>{{ ui.LINES }}</h2>
-        <div formArrayName="lineas" class="stack">
-          @for (line of lines.controls; track line; let i = $index) {
-            <div class="line" [formGroupName]="i">
-              <div class="field grow"><label [for]="'co-prod-' + i">{{ ui.FIELDS.PRODUCT }}</label>
-                <app-producto-picker formControlName="productoId" [inputId]="'co-prod-' + i" />
-              </div>
-              <div class="field"><label [for]="'co-uni-' + i">{{ ui.FIELDS.UNIT }}</label>
-                @if (line.controls.productoId.value !== null) {
-                  <app-unidad-picker [inputId]="'co-uni-' + i" [productoId]="line.controls.productoId.value" uso="compra"
-                    [cantidad]="line.controls.cantidad.value" (selectionChange)="onUnit(line, $event)" />
-                }
-              </div>
-              <div class="field"><label [for]="'co-cant-' + i">{{ ui.FIELDS.QUANTITY }}</label>
-                <p-inputNumber [inputId]="'co-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0"
-                  [maxFractionDigits]="4" [useGrouping]="false" />
-              </div>
+        <h2>{{ ui.FIELDS.SUPPLIERS }}</h2>
+        <div formArrayName="proveedores" class="stack">
+          @for (supplier of suppliers.controls; track supplier; let i = $index) {
+            <div class="line">
+              <div class="field grow"><app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [inputId]="'co-prov-' + i" /></div>
               <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
-                [ariaLabel]="ui.REMOVE(i + 1)" [disabled]="lines.length === 1" (onClick)="lines.removeAt(i)" />
+                [ariaLabel]="ui.REMOVE(i + 1)" [disabled]="suppliers.length === 1" (onClick)="suppliers.removeAt(i)" />
             </div>
           }
         </div>
-        <div><p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true"
-          size="small" (onClick)="addLine()" /></div>
-      }
+        <div><p-button type="button" [label]="ui.ADD_SUPPLIER" icon="pi pi-plus" severity="secondary" [outlined]="true"
+          size="small" (onClick)="addSupplier()" /></div>
 
-      @if (invalid()) { <p-message severity="error" role="alert" [text]="invalid()!" /> }
-      <div><p-button type="submit" [label]="ui.SAVE" icon="pi pi-send" [loading]="saving()" /></div>
-    </form>
+        @if (!requestId) {
+          <h2>{{ ui.LINES }}</h2>
+          <div formArrayName="lineas" class="stack">
+            @for (line of lines.controls; track line; let i = $index) {
+              <div class="line" [formGroupName]="i">
+                <div class="field grow"><label [for]="'co-prod-' + i">{{ ui.FIELDS.PRODUCT }}</label>
+                  <app-producto-picker formControlName="productoId" [inputId]="'co-prod-' + i" />
+                </div>
+                <div class="field"><label [for]="'co-uni-' + i">{{ ui.FIELDS.UNIT }}</label>
+                  @if (line.controls.productoId.value !== null) {
+                    <app-unidad-picker [inputId]="'co-uni-' + i" [productoId]="line.controls.productoId.value" uso="compra"
+                      [cantidad]="line.controls.cantidad.value" (selectionChange)="onUnit(line, $event)" />
+                  }
+                </div>
+                <div class="field"><label [for]="'co-cant-' + i">{{ ui.FIELDS.QUANTITY }}</label>
+                  <p-inputNumber [inputId]="'co-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0"
+                    [maxFractionDigits]="4" [useGrouping]="false" />
+                </div>
+                <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                  [ariaLabel]="ui.REMOVE(i + 1)" [disabled]="lines.length === 1" (onClick)="lines.removeAt(i)" />
+              </div>
+            }
+          </div>
+          <div><p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true"
+            size="small" (onClick)="addLine()" /></div>
+        }
+
+        @if (invalid()) { <p-message severity="error" role="alert" [text]="invalid()!" /> }
+        <div><p-button type="submit" [label]="ui.SAVE" icon="pi pi-send" [loading]="saving()" /></div>
+      </form>
+    </section>
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }

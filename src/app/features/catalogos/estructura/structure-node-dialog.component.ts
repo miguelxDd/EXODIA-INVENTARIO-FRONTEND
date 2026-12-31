@@ -14,6 +14,7 @@ import { codedErrorMessage } from '@core/utils/inventario-errors';
 import { allowedChildTypes } from '@core/utils/structure-hierarchy';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = ESTRUCTURA_UI.NODE_DIALOG;
 
@@ -37,26 +38,26 @@ type NodeForm = FormGroup<{
         @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
         <div class="form-grid">
           @if (!node()) {
-            <app-form-field [label]="ui.TYPE" for="node-type" [control]="form.controls.tipo">
+            <app-form-field [error]="fieldErrors.of('tipo')" [label]="ui.TYPE" for="node-type" [control]="form.controls.tipo">
               <p-select inputId="node-type" formControlName="tipo" [options]="typeOptions()" optionLabel="label" optionValue="value"
                 appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.SEGMENT" for="node-segment" [control]="form.controls.segmento" [hint]="ui.SEGMENT_HELP"
+            <app-form-field [error]="fieldErrors.of('segmento')" [label]="ui.SEGMENT" for="node-segment" [control]="form.controls.segmento" [hint]="ui.SEGMENT_HELP"
               [messages]="segmentMessages">
               <input id="node-segment" pInputText formControlName="segmento" maxlength="20" [placeholder]="ui.SEGMENT_PLACEHOLDER" />
             </app-form-field>
           } @else {
             <p class="span-full field-hint">{{ ui.CODE_FIXED }}</p>
           }
-          <app-form-field class="span-full" [label]="ui.NAME" for="node-name" [control]="form.controls.nombre"
+          <app-form-field [error]="fieldErrors.of('nombre')" class="span-full" [label]="ui.NAME" for="node-name" [control]="form.controls.nombre"
             [hint]="node() ? null : ui.NAME_HELP">
             <input id="node-name" pInputText formControlName="nombre" maxlength="200" />
           </app-form-field>
-          <app-form-field [label]="ui.BARCODE" for="node-barcode" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HELP"
+          <app-form-field [error]="fieldErrors.of('codigoBarras')" [label]="ui.BARCODE" for="node-barcode" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HELP"
             [messages]="barcodeMessages">
             <input id="node-barcode" pInputText formControlName="codigoBarras" maxlength="100" />
           </app-form-field>
-          <app-form-field [label]="ui.ORDER" for="node-order">
+          <app-form-field [error]="fieldErrors.of('orden')" [label]="ui.ORDER" for="node-order">
             <p-inputnumber inputId="node-order" formControlName="orden" [useGrouping]="false" [min]="0" />
           </app-form-field>
         </div>
@@ -105,6 +106,9 @@ export class StructureNodeDialogComponent {
     return UI.CREATE_TITLE(this.parent()?.codigo ?? null);
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     effect(() => {
       if (this.visible()) untracked(() => this.reset());
@@ -147,6 +151,7 @@ export class StructureNodeDialogComponent {
         this.saved.emit(result);
       },
       error: (err: unknown) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         const failure = err as { codigoError?: string | null };
         if (node && failure.codigoError === 'INV-008') this.stale.emit();

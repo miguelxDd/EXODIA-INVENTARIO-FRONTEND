@@ -1,6 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, output, signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +16,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { adminErrorMessage } from '../admin-errors';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = ADMINISTRACION_UI.PLATFORM.WIZARD;
 const USER_PATTERN = /^[A-Za-z0-9_.@-]+$/;
@@ -44,25 +43,25 @@ const required = (max: number, value = '') =>
         @case (0) {
           <form class="form" [formGroup]="company" (ngSubmit)="next()" novalidate>
             <div class="form-grid">
-              <app-form-field [label]="ui.FIELDS.codigo" for="alta-codigo" [control]="company.controls.codigo" [hint]="ui.CODE_HELP">
+              <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.FIELDS.codigo" for="alta-codigo" [control]="company.controls.codigo" [hint]="ui.CODE_HELP">
                 <input pInputText id="alta-codigo" formControlName="codigo" maxlength="20" autocomplete="off" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.razonSocial" for="alta-razon" [control]="company.controls.razonSocial">
+              <app-form-field [error]="fieldErrors.of('razonSocial')" [label]="ui.FIELDS.razonSocial" for="alta-razon" [control]="company.controls.razonSocial">
                 <input pInputText id="alta-razon" formControlName="razonSocial" maxlength="250" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.nombreComercial" for="alta-comercial" [control]="company.controls.nombreComercial">
+              <app-form-field [error]="fieldErrors.of('nombreComercial')" [label]="ui.FIELDS.nombreComercial" for="alta-comercial" [control]="company.controls.nombreComercial">
                 <input pInputText id="alta-comercial" formControlName="nombreComercial" maxlength="250" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.nit" for="alta-nit" [control]="company.controls.nit">
+              <app-form-field [error]="fieldErrors.of('nit')" [label]="ui.FIELDS.nit" for="alta-nit" [control]="company.controls.nit">
                 <input pInputText id="alta-nit" formControlName="nit" maxlength="20" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.nrc" for="alta-nrc" [control]="company.controls.nrc">
+              <app-form-field [error]="fieldErrors.of('nrc')" [label]="ui.FIELDS.nrc" for="alta-nrc" [control]="company.controls.nrc">
                 <input pInputText id="alta-nrc" formControlName="nrc" maxlength="20" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.telefono" for="alta-telefono" [control]="company.controls.telefono">
+              <app-form-field [error]="fieldErrors.of('telefono')" [label]="ui.FIELDS.telefono" for="alta-telefono" [control]="company.controls.telefono">
                 <input pInputText id="alta-telefono" formControlName="telefono" maxlength="30" />
               </app-form-field>
-              <app-form-field class="span-full" [label]="ui.FIELDS.correo" for="alta-correo" [control]="company.controls.correo"
+              <app-form-field [error]="fieldErrors.of('correo')" class="span-full" [label]="ui.FIELDS.correo" for="alta-correo" [control]="company.controls.correo"
                 [messages]="{ email: ui.EMAIL_INVALID }">
                 <input pInputText id="alta-correo" type="email" formControlName="correo" maxlength="150" />
               </app-form-field>
@@ -77,11 +76,11 @@ const required = (max: number, value = '') =>
               <span>{{ ui.WITH_ADMIN }}</span>
             </label>
             @if (withAdmin()) {
-              <app-form-field [label]="ui.FIELDS.usuario" for="alta-usuario" [control]="admin.controls.usuario"
+              <app-form-field [error]="fieldErrors.of('usuario')" [label]="ui.FIELDS.usuario" for="alta-usuario" [control]="admin.controls.usuario"
                 [hint]="ui.USER_HELP" [messages]="{ pattern: ui.USER_PATTERN }">
                 <input pInputText id="alta-usuario" formControlName="usuario" maxlength="120" autocomplete="off" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.adminCorreo" for="alta-admin-correo" [control]="admin.controls.correo"
+              <app-form-field [error]="fieldErrors.of('correo')" [label]="ui.FIELDS.adminCorreo" for="alta-admin-correo" [control]="admin.controls.correo"
                 [hint]="ui.EMAIL_HELP" [messages]="{ email: ui.EMAIL_INVALID }">
                 <input pInputText id="alta-admin-correo" type="email" formControlName="correo" maxlength="254" autocomplete="off" />
               </app-form-field>
@@ -95,10 +94,10 @@ const required = (max: number, value = '') =>
           <form class="form" [formGroup]="start" (ngSubmit)="next()" novalidate>
             <h3>{{ ui.WAREHOUSE }}</h3>
             <div class="form-grid">
-              <app-form-field [label]="ui.FIELDS.bodegaCodigo" for="alta-bod-codigo" [control]="start.controls.bodegaCodigo">
+              <app-form-field [error]="fieldErrors.of('bodegaCodigo')" [label]="ui.FIELDS.bodegaCodigo" for="alta-bod-codigo" [control]="start.controls.bodegaCodigo">
                 <input pInputText id="alta-bod-codigo" formControlName="bodegaCodigo" maxlength="30" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.bodegaNombre" for="alta-bod-nombre" [control]="start.controls.bodegaNombre">
+              <app-form-field [error]="fieldErrors.of('bodegaNombre')" [label]="ui.FIELDS.bodegaNombre" for="alta-bod-nombre" [control]="start.controls.bodegaNombre">
                 <input pInputText id="alta-bod-nombre" formControlName="bodegaNombre" maxlength="200" />
               </app-form-field>
             </div>
@@ -192,6 +191,9 @@ export class CompanyCreateDialogComponent {
     ];
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.company, this.admin, this.start]);
+
   constructor() {
     this.admin.controls.crear.valueChanges.pipe(takeUntilDestroyed()).subscribe(crear => {
       this.withAdmin.set(crear);
@@ -232,6 +234,7 @@ export class CompanyCreateDialogComponent {
         this.created.emit({ id, name: request.razonSocial });
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         if (readApiError(error).codigo === 'CFG-030') {
           this.step.set(0);

@@ -27,44 +27,46 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
   template: `
     <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
 
-    <div class="filters">
-      <div class="field"><label for="pr-producto">{{ ui.PRODUCT }}</label>
-        <app-producto-picker [formControl]="product" inputId="pr-producto" />
+    <section class="surface-panel">
+      <div class="filters">
+        <div class="field"><label for="pr-producto">{{ ui.PRODUCT }}</label>
+          <app-producto-picker [formControl]="product" inputId="pr-producto" />
+        </div>
+        <div class="field"><label for="pr-proveedor">{{ ui.SUPPLIER }}</label>
+          <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" inputId="pr-proveedor" />
+        </div>
+        <form class="tolerance" *appRequiere="'compras.politica.gestionar'" (ngSubmit)="save()">
+          <label class="field">{{ ui.TOLERANCE }}
+            <p-inputNumber name="tolerancia" [min]="0" [max]="1000" [maxFractionDigits]="2" [(ngModel)]="tolerance" />
+          </label>
+          <p-button type="submit" [label]="ui.SAVE" severity="secondary" />
+        </form>
       </div>
-      <div class="field"><label for="pr-proveedor">{{ ui.SUPPLIER }}</label>
-        <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" inputId="pr-proveedor" />
-      </div>
-      <form class="tolerance" *appRequiere="'compras.politica.gestionar'" (ngSubmit)="save()">
-        <label class="field">{{ ui.TOLERANCE }}
-          <p-inputNumber name="tolerancia" [min]="0" [max]="1000" [maxFractionDigits]="2" [(ngModel)]="tolerance" />
-        </label>
-        <p-button type="submit" [label]="ui.SAVE" severity="secondary" />
-      </form>
-    </div>
 
-    @if (notice()) { <div role="status"><p-message severity="success" [text]="notice()!" /></div> }
-    @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
+      @if (notice()) { <div role="status"><p-message severity="success" [text]="notice()!" /></div> }
+      @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
 
-    <p-table [value]="prices()" styleClass="p-datatable-sm" [scrollable]="true" [paginator]="prices().length > 20" [rows]="20">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.DATE }}</th><th>{{ ui.PRODUCT }}</th><th>{{ ui.SUPPLIER }}</th><th>{{ ui.SOURCE }}</th>
-          <th>{{ ui.DOCUMENT }}</th><th class="num">{{ ui.PRICE }}</th><th class="num">{{ ui.COST }}</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td>{{ row.fecha | isoDate }}</td>
-          <td><app-producto-label [id]="row.productoId" /></td>
-          <td><app-tercero-label [id]="row.proveedorId" /></td>
-          <td>{{ ui.SOURCES[source(row.fuente)] }}</td>
-          <td>{{ row.documentoNumero }}</td>
-          <td class="num">{{ row.precioBase | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
-          <td class="num">{{ row.costoBase | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-    </p-table>
+      <p-table [value]="prices()" styleClass="p-datatable-sm" [scrollable]="true" [paginator]="prices().length > 20" [rows]="20">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.DATE }}</th><th>{{ ui.PRODUCT }}</th><th>{{ ui.SUPPLIER }}</th><th>{{ ui.SOURCE }}</th>
+            <th>{{ ui.DOCUMENT }}</th><th class="num">{{ ui.PRICE }}</th><th class="num">{{ ui.COST }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>{{ row.fecha | isoDate }}</td>
+            <td><app-producto-label [id]="row.productoId" /></td>
+            <td><app-tercero-label [id]="row.proveedorId" /></td>
+            <td>{{ ui.SOURCES[source(row.fuente)] }}</td>
+            <td>{{ row.documentoNumero }}</td>
+            <td class="num">{{ row.precioBase | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
+            <td class="num">{{ row.costoBase | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+      </p-table>
+    </section>
   `,
   styles: `
     .filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1rem; }

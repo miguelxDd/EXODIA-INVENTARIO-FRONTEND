@@ -34,6 +34,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { trimmedPattern } from '@shared/forms/form-validators';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type CreateForm = FormGroup<{
   usuario: FormControl<string>;
@@ -185,6 +186,9 @@ export class UsuariosPageComponent implements OnInit {
       : '';
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.createForm]);
+
   ngOnInit(): void {
     const narrow = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 768px)') : null;
     if (narrow) {
@@ -317,6 +321,7 @@ export class UsuariosPageComponent implements OnInit {
           this.messages.add({ severity: 'success', summary: this.ui.CREATE.SUCCESS, life: 4000 });
         },
         error: error => {
+          if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
           this.createError.set(roleErrorMessage(error, this.ui.CREATE.ERROR, this.ui.CREATE.CONFLICT));
           this.creating.set(false);
         },

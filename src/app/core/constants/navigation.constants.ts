@@ -3,13 +3,15 @@ import type { AccionCodigo } from './acciones.generated';
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
   | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion'
   | 'tesoreria'
-  | 'cajas';
+  | 'cajas'
+  | 'pagos';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
   productos: ['catalogo.producto.crear', 'catalogo.producto.editar', 'catalogo.producto.cambiar_estado', 'catalogo.cambio_unidad.consultar'],
   terceros: ['catalogo.tercero.crear', 'catalogo.tercero.editar', 'catalogo.tercero.cambiar_estado', 'catalogo.cambio_unidad.consultar'],
   unidades: ['catalogo.unidad.gestionar', 'catalogo.cambio_unidad.consultar'],
+  categorias: ['catalogo.categoria.gestionar'],
 } as const satisfies Record<string, readonly AccionCodigo[]>;
 
 export interface AppNavigationItem {
@@ -295,6 +297,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'catalogo',
         requires: CATALOGO_PANTALLAS.productos,
         keywords: ['sku', 'articulo', 'producto', 'iva'],
+      },
+      {
+        id: 'catalog-categories',
+        label: 'Categorías',
+        description: 'Árbol comercial de los productos.',
+        path: '/catalogo/categorias',
+        icon: 'pi pi-sitemap',
+        featureKey: 'catalog.categories',
+        module: 'catalogo',
+        requires: CATALOGO_PANTALLAS.categorias,
+        keywords: ['categoria', 'familia', 'clasificacion', 'grupo'],
       },
       {
         id: 'catalog-parties',
@@ -772,6 +785,69 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'cajas',
         requires: ['tesoreria.cajachica.consultar', 'tesoreria.cajachica.gestionar', 'tesoreria.cajachica.aprobar'],
         keywords: ['vale', 'reposición', 'fondo'],
+      },
+    ],
+  },
+  {
+    id: 'pagos',
+    label: 'Pagos',
+    description: 'Cobros, reembolsos y liquidaciones del adquirente.',
+    icon: 'pi pi-credit-card',
+    items: [
+      {
+        id: 'collect-intents',
+        label: 'Cobros',
+        description: 'Tarjeta y transferencia.',
+        path: '/pagos/cobros',
+        icon: 'pi pi-credit-card',
+        featureKey: 'collect.intents',
+        module: 'pagos',
+        requires: 'pagos.intencion.consultar',
+        keywords: ['cobro', 'tarjeta', 'transferencia'],
+      },
+      {
+        id: 'collect-refunds',
+        label: 'Reembolsos',
+        description: 'Pedir y aprobar devoluciones de dinero.',
+        path: '/pagos/reembolsos',
+        icon: 'pi pi-replay',
+        featureKey: 'collect.refunds',
+        module: 'pagos',
+        requires: 'pagos.intencion.consultar',
+        keywords: ['devolver', 'reembolso'],
+      },
+      {
+        id: 'collect-settlements',
+        label: 'Liquidaciones',
+        description: 'Depósitos del adquirente.',
+        path: '/pagos/liquidaciones',
+        icon: 'pi pi-wallet',
+        featureKey: 'collect.settlements',
+        module: 'pagos',
+        requires: 'pagos.liquidacion.consultar',
+        keywords: ['adquirente', 'comisión'],
+      },
+      {
+        id: 'collect-disputes',
+        label: 'Contracargos',
+        description: 'Contracargos y avisos en revisión.',
+        path: '/pagos/contracargos',
+        icon: 'pi pi-exclamation-triangle',
+        featureKey: 'collect.disputes',
+        module: 'pagos',
+        requires: 'pagos.disputa.consultar',
+        keywords: ['disputa', 'aviso'],
+      },
+      {
+        id: 'collect-accounts',
+        label: 'Cuentas de proveedor',
+        description: 'Cuentas de liquidación.',
+        path: '/pagos/cuentas',
+        icon: 'pi pi-building-columns',
+        featureKey: 'collect.accounts',
+        module: 'pagos',
+        requires: 'pagos.cuenta.consultar',
+        keywords: ['proveedor de pago'],
       },
     ],
   },
