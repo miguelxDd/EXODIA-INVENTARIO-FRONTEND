@@ -20,6 +20,7 @@ export { COBRAR_UI, CREDITO_UI, COBROS_UI } from './cobrar.constants';
 export { GASTOS_UI } from './gastos.constants';
 export { TESORERIA_UI } from './tesoreria.constants';
 export { CAJAS_UI } from './cajas.constants';
+export { RECAUDACION_UI } from './recaudacion.constants';
 export { COSTOS_UI, TIPO_COSTO, BASE_REPARTO, COSTO_ESTADO, COSTO_SEVERITY, AGRUPACION } from './costos.constants';
 export { COMPRAS_UI, ORDEN_ESTADO_LABELS, ORDEN_ESTADO_SEVERITY, FACTURA_UI, FACTURA_SEVERITY, TOLERANCIAS_UI, DEVOLUCION_UI, SOLICITUD_UI, COTIZACION_UI, PRECIO_UI } from './compras.constants';
 export { IMPORTACION_UI, IMPORTACION_TIPO_LABELS, IMPORTACION_TIPO_REQUISITOS, IMPORTACION_ESTADO_LABELS, IMPORTACION_ESTADO_SEVERITY, FILA_ESTADO_LABELS, FILA_ESTADO_SEVERITY, TIPO_DATO_LABELS } from './importacion.constants';
