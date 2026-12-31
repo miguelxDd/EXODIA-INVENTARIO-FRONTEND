@@ -93,13 +93,19 @@ import { establishmentName, ruleField } from './registers';
         }
         @if (s.estado === 'BORRADOR' && checkFailed()) { <small class="muted" role="status">{{ lineUi.CHECK_ERROR }}</small> }
 
+        @if (s.estado === 'BORRADOR' && s.pedidoId) {
+          <p-message severity="info" [text]="fromOrderText" />
+        }
+
         <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
           @if (s.estado === 'BORRADOR') {
             @if (!s.pedidoId) {
               <p-button *appRequiere="'ventas.venta.editar'" [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
             }
-            <p-button *appRequiere="'ventas.venta.confirmar'" [label]="ui.CONFIRM" icon="pi pi-check" [loading]="acting() === 'confirmar'"
-              [disabled]="acting() !== null || checking() || blockers().length > 0" (onClick)="ask('confirmar')" />
+            @if (!s.pedidoId) {
+              <p-button *appRequiere="'ventas.venta.confirmar'" [label]="ui.CONFIRM" icon="pi pi-check" [loading]="acting() === 'confirmar'"
+                [disabled]="acting() !== null || checking() || blockers().length > 0" (onClick)="ask('confirmar')" />
+            }
           }
           @if (s.estado === 'CONFIRMADA') {
             <p-button *appRequiere="'ventas.venta.despachar'" [label]="ui.DISPATCH" icon="pi pi-truck" [loading]="acting() === 'despachar'"
@@ -287,6 +293,7 @@ import { establishmentName, ruleField } from './registers';
 export class VentaDetailPageComponent {
   readonly quoteLabel = COTIZACIONES_VENTA_UI.FROM_QUOTE;
   readonly orderLabel = PEDIDOS_VENTA_UI.ENTRY_LABEL;
+  readonly fromOrderText = PEDIDOS_VENTA_UI.FINISH_FROM_ORDER;
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
   private readonly productCache = inject(ProductoCacheService);

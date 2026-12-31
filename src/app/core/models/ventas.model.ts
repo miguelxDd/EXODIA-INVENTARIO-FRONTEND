@@ -64,6 +64,9 @@ export interface LineaVenta {
 }
 
 export interface Venta extends VentaResumen {
+  condicion?: CondicionVenta;
+  cxcError?: string | null;
+  vendedorId?: number | null;
   cotizacionId?: number | null;
   cotizacionNumero?: string | null;
   pedidoId?: number | null;
@@ -115,6 +118,8 @@ export interface DevolucionPorRecibir {
 
 export type EstadoDevolucionVenta = 'SOLICITADA' | 'APROBADA' | 'RECIBIDA' | 'RECHAZADA' | 'ANULADA';
 
+export type EfectoFiscalDevolucion = 'NOTA_CREDITO' | 'REEMPLAZO' | 'RESCISION';
+
 export interface DevolucionVenta {
   id: number;
   numero: string;
@@ -123,6 +128,8 @@ export interface DevolucionVenta {
   lineas: { lineaId: number; cantidad: number }[];
   creadoEn: string;
   recepcionConfirmada: boolean;
+  efectoPendiente?: boolean;
+  efectoFiscal?: EfectoFiscalDevolucion | null;
 }
 
 export type ReservaEstadoVenta = 'APARTADA' | 'EN_DUDA';
