@@ -39,7 +39,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
 
     </div>
     <app-data-dialog [(visible)]="visible" [heading]="ui.POLICY_TITLE" [confirmLabel]="ui.SAVE" [fields]="fields()"
-      [busy]="command.busy()" [error]="command.error()" (confirmed)="save($event)" />
+      [busy]="command.busy()" [failure]="command.failure()" [error]="command.error()" (confirmed)="save($event)" />
   `,
 })
 export class CreditoPageComponent {

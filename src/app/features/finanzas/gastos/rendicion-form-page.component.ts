@@ -56,14 +56,14 @@ const cents = (value: number | null) => Math.round((value ?? 0) * 100);
     @if (command.error()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
     <form class="form surface-panel" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-grid">
-        <app-form-field class="span-full" [label]="ui.DESCRIPTION" for="ren-descripcion" [control]="form.controls.descripcion">
+        <app-form-field class="span-full" [label]="ui.DESCRIPTION" for="ren-descripcion" [control]="form.controls.descripcion" [error]="command.of('descripcion')">
           <input pInputText id="ren-descripcion" formControlName="descripcion" maxlength="500" />
         </app-form-field>
-        <app-form-field [label]="ui.ADVANCE" for="ren-anticipo" [control]="form.controls.anticipoId">
+        <app-form-field [label]="ui.ADVANCE" for="ren-anticipo" [control]="form.controls.anticipoId" [error]="command.of('anticipoId')">
           <p-select inputId="ren-anticipo" formControlName="anticipoId" [options]="advanceOptions()" optionLabel="label"
             optionValue="value" [showClear]="true" [placeholder]="ui.NO_ADVANCE" appendTo="body" />
         </app-form-field>
-        <app-form-field [label]="ui.BRANCH" for="ren-sucursal" [control]="form.controls.sucursalId">
+        <app-form-field [label]="ui.BRANCH" for="ren-sucursal" [control]="form.controls.sucursalId" [error]="command.of('sucursalId')">
           <p-select inputId="ren-sucursal" formControlName="sucursalId" [options]="$any(funds.branches())" optionLabel="label"
             optionValue="value" [showClear]="true" appendTo="body" />
         </app-form-field>
@@ -72,40 +72,40 @@ const cents = (value: number | null) => Math.round((value ?? 0) * 100);
         <fieldset [formGroup]="voucher">
           <legend>{{ ui.VOUCHER(i + 1) }}</legend>
           <div class="form-grid form-grid--3">
-            <app-form-field [label]="ui.DOC_TYPE" [for]="'v-tipo-' + i" [control]="voucher.controls.tipoDte">
+            <app-form-field [label]="ui.DOC_TYPE" [for]="'v-tipo-' + i" [control]="voucher.controls.tipoDte" [error]="command.of('comprobantes.' + i + '.tipoDte')">
               <p-select [inputId]="'v-tipo-' + i" formControlName="tipoDte" [options]="types" optionLabel="label" optionValue="value"
                 appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.DOC_NUMBER" [for]="'v-numero-' + i" [control]="voucher.controls.numeroDocumento">
+            <app-form-field [label]="ui.DOC_NUMBER" [for]="'v-numero-' + i" [control]="voucher.controls.numeroDocumento" [error]="command.of('comprobantes.' + i + '.numeroDocumento')">
               <input pInputText [id]="'v-numero-' + i" formControlName="numeroDocumento" maxlength="60" />
             </app-form-field>
-            <app-form-field [label]="ui.CODE" [for]="'v-codigo-' + i" [control]="voucher.controls.codigoGeneracion">
+            <app-form-field [label]="ui.CODE" [for]="'v-codigo-' + i" [control]="voucher.controls.codigoGeneracion" [error]="command.of('comprobantes.' + i + '.codigoGeneracion')">
               <input pInputText [id]="'v-codigo-' + i" formControlName="codigoGeneracion" maxlength="36" />
             </app-form-field>
-            <app-form-field [label]="ui.DATE" [for]="'v-fecha-' + i" [control]="voucher.controls.fecha">
+            <app-form-field [label]="ui.DATE" [for]="'v-fecha-' + i" [control]="voucher.controls.fecha" [error]="command.of('comprobantes.' + i + '.fecha')">
               <p-datepicker [inputId]="'v-fecha-' + i" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true"
                 [maxDate]="today" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.SUPPLIER_DOC" [for]="'v-nit-' + i" [control]="voucher.controls.proveedorDocumento">
+            <app-form-field [label]="ui.SUPPLIER_DOC" [for]="'v-nit-' + i" [control]="voucher.controls.proveedorDocumento" [error]="command.of('comprobantes.' + i + '.proveedorDocumento')">
               <input pInputText [id]="'v-nit-' + i" formControlName="proveedorDocumento" maxlength="30" />
             </app-form-field>
-            <app-form-field [label]="ui.SUPPLIER_NAME" [for]="'v-prov-' + i" [control]="voucher.controls.proveedorNombre">
+            <app-form-field [label]="ui.SUPPLIER_NAME" [for]="'v-prov-' + i" [control]="voucher.controls.proveedorNombre" [error]="command.of('comprobantes.' + i + '.proveedorNombre')">
               <input pInputText [id]="'v-prov-' + i" formControlName="proveedorNombre" maxlength="200" />
             </app-form-field>
-            <app-form-field [label]="ui.CONCEPT" [for]="'v-concepto-' + i" [control]="voucher.controls.concepto">
+            <app-form-field [label]="ui.CONCEPT" [for]="'v-concepto-' + i" [control]="voucher.controls.concepto" [error]="command.of('comprobantes.' + i + '.concepto')">
               <p-select [inputId]="'v-concepto-' + i" formControlName="concepto" [options]="concepts" optionLabel="label"
                 optionValue="value" appendTo="body" />
             </app-form-field>
-            <app-form-field class="span-full" [label]="ui.DETAIL" [for]="'v-detalle-' + i" [control]="voucher.controls.descripcion">
+            <app-form-field class="span-full" [label]="ui.DETAIL" [for]="'v-detalle-' + i" [control]="voucher.controls.descripcion" [error]="command.of('comprobantes.' + i + '.descripcion')">
               <input pInputText [id]="'v-detalle-' + i" formControlName="descripcion" maxlength="250" />
             </app-form-field>
-            <app-form-field [label]="ui.NET" [for]="'v-neto-' + i" [control]="voucher.controls.neto">
+            <app-form-field [label]="ui.NET" [for]="'v-neto-' + i" [control]="voucher.controls.neto" [error]="command.of('comprobantes.' + i + '.neto')">
               <p-inputnumber [inputId]="'v-neto-' + i" formControlName="neto" mode="currency" currency="USD" locale="en-US" [min]="0" />
             </app-form-field>
-            <app-form-field [label]="ui.VAT" [for]="'v-iva-' + i" [control]="voucher.controls.iva" [hint]="ui.VAT_HINT">
+            <app-form-field [label]="ui.VAT" [for]="'v-iva-' + i" [control]="voucher.controls.iva" [error]="command.of('comprobantes.' + i + '.iva')" [hint]="ui.VAT_HINT">
               <p-inputnumber [inputId]="'v-iva-' + i" formControlName="iva" mode="currency" currency="USD" locale="en-US" [min]="0" />
             </app-form-field>
-            <app-form-field [label]="ui.WITHHELD" [for]="'v-renta-' + i" [control]="voucher.controls.rentaRetenida"
+            <app-form-field [label]="ui.WITHHELD" [for]="'v-renta-' + i" [control]="voucher.controls.rentaRetenida" [error]="command.of('comprobantes.' + i + '.rentaRetenida')"
               [hint]="ui.WITHHELD_HINT">
               <p-inputnumber [inputId]="'v-renta-' + i" formControlName="rentaRetenida" mode="currency" currency="USD" locale="en-US"
                 [min]="0" />
@@ -136,14 +136,14 @@ export class RendicionFormPageComponent {
   readonly types = [...GASTOS_UI.TYPES];
   readonly concepts = Object.entries(GASTOS_UI.CONCEPTS).map(([value, label]) => ({ value, label }));
   readonly today = new Date();
-  readonly command = injectCommand();
-  readonly vouchers = new FormArray<VoucherGroup>([voucherGroup()]);
+    readonly vouchers = new FormArray<VoucherGroup>([voucherGroup()]);
   readonly form = new FormGroup({
     descripcion: text(500),
     anticipoId: new FormControl<number | null>(null),
     sucursalId: new FormControl<number | null>(null),
     comprobantes: this.vouchers,
   });
+  readonly command = injectCommand(['descripcion', 'anticipoId', 'sucursalId', 'comprobantes.*.tipoDte', 'comprobantes.*.numeroDocumento', 'comprobantes.*.codigoGeneracion', 'comprobantes.*.fecha', 'comprobantes.*.proveedorDocumento', 'comprobantes.*.proveedorNombre', 'comprobantes.*.concepto', 'comprobantes.*.descripcion', 'comprobantes.*.neto', 'comprobantes.*.iva', 'comprobantes.*.rentaRetenida'], this.form);
   private readonly value = toSignal(this.vouchers.valueChanges);
 
   private readonly delivered = rxResource({ stream: () => this.api.anticipos('ENTREGADO', 0, 100) });
@@ -157,7 +157,6 @@ export class RendicionFormPageComponent {
 
   constructor() {
     this.funds.loadRegisters();
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
   }
 
   add(): void { this.vouchers.push(voucherGroup()); }
