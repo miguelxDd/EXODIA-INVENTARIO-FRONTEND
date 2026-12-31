@@ -71,6 +71,7 @@ export const API = {
   DESPACHO_DEVOLUCIONES: '/api/v1/inventario/devoluciones-proveedor',
 
   CONTABILIDAD: '/api/v1',
+  TRIBUTACION: '/api/v1/tributacion',
 
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
   PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
