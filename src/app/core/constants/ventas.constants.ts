@@ -343,6 +343,8 @@ export const VENTAS_UI = {
     RESERVE_AGAIN: 'Volver a apartar',
     DONE_RESERVE: 'Mercadería apartada.',
     CONFIRM_REJECTED: 'No se confirmó la venta.',
+    MARGIN_HINT: 'La venta queda en borrador hasta que alguien con permiso apruebe el margen en la bandeja de aprobaciones.',
+    GO_APPROVALS: 'Ir a la bandeja de aprobaciones',
     CONFIRM_UNAVAILABLE: 'Inventario u otro servicio necesario no respondió: la venta no se confirmó y no se da por apartada ninguna mercadería. Espera un momento y reintenta; no se apartará dos veces.',
     RELEASE_UNAVAILABLE: 'Inventario no respondió y no se pudo liberar lo apartado, así que la venta no cambió. Inténtalo de nuevo en unos instantes.',
     FISCAL_TITLE: 'Resultado fiscal',

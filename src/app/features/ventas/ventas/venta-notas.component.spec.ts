@@ -48,10 +48,18 @@ describe('VentaNotasComponent', () => {
   it('refunds a credit note from the register only in cash', () => {
     const component = render({ tipoDocumento: '03', condicion: 'CONTADO', puntoVenta: { id: 2 } as Venta['puntoVenta'] }, [credit], 5);
     expect(component.rows()[0].refundable).toBeTrue();
+    let moved = 0;
+    component.moved.subscribe(() => moved++);
     component.openRefund(credit);
     component.reason.set('Devolvió la mercadería');
     component.refund();
     expect(caja.reintegrarNota).toHaveBeenCalledWith(7, 4, { formaPago: 'EFECTIVO', puntoVentaId: 2, motivo: 'Devolvió la mercadería' });
+    expect(moved).toBe(1);
+  });
+
+  it('never offers a second refund of a note', () => {
+    const done = { ...credit, reintegrado: true, reintegroImporte: 5 };
+    expect(render({ condicion: 'CONTADO' }, [done], 5).rows()[0].refundable).toBeFalse();
   });
 
   it('never offers to refund a credit sale', () => {

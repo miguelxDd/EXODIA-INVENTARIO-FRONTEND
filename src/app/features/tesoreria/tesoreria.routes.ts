@@ -37,5 +37,19 @@ export default [
     canMatch: [permissionGuard('tesoreria.conciliacion.gestionar')],
     loadComponent: () => import('./extracto-page.component').then(m => m.ExtractoPageComponent),
   },
+  {
+    path: 'cuadres',
+    title: 'Cuadres | Exodia',
+    data: { navId: 'treasury-matching' },
+    canMatch: [permissionGuard('tesoreria.cuadre.consultar')],
+    loadComponent: () => import('./cuadres-page.component').then(m => m.CuadresPageComponent),
+  },
+  {
+    path: 'cuadres/:id',
+    title: 'Cuadre | Exodia',
+    data: { navId: 'treasury-matching' },
+    canMatch: [permissionGuard('tesoreria.cuadre.consultar')],
+    loadComponent: () => import('./cuadre-page.component').then(m => m.CuadrePageComponent),
+  },
   { path: '', redirectTo: 'cuentas', pathMatch: 'full' as const },
 ] satisfies Routes;

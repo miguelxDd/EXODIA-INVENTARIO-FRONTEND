@@ -1194,11 +1194,11 @@ button.requiere-bloqueado,
 // ── Panels ──────────────────────────────────────────────────
 // Gana al margen que algunas hojas compartidas ponen a toda `section`.
 section.surface-panel:not([hidden]) { margin-block: 0; }
-section.surface-panel + section.surface-panel { margin-top: var(--space-lg); }
-p-message + section.surface-panel.surface-panel,
-app-load-error + section.surface-panel.surface-panel { margin-top: var(--space-md); }
-.surface-panel + .surface-panel { margin-top: var(--space-lg); }
-.form > .surface-panel + .surface-panel { margin-top: 0; }
+// El espaciado entre paneles no depende de si cada uno es `div`, `section` u otro elemento.
+.surface-panel + .surface-panel.surface-panel:not([hidden]) { margin-top: var(--space-lg); }
+p-message + .surface-panel.surface-panel:not([hidden]),
+app-load-error + .surface-panel.surface-panel:not([hidden]) { margin-top: var(--space-md); }
+.form > .surface-panel + .surface-panel.surface-panel:not([hidden]) { margin-top: 0; }
 .surface-panel > :first-child { margin-top: 0; }
 .surface-panel > :first-child:is(h2, h3) { font-size: 1.05rem; }
 .surface-panel > :last-child { margin-bottom: 0; }

@@ -756,6 +756,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         requires: 'tesoreria.conciliacion.gestionar',
         keywords: ['conciliación', 'extracto', 'banco'],
       },
+      {
+        id: 'treasury-matching',
+        label: 'Cuadres',
+        description: 'Adquirente y auxiliares contra Tesorería.',
+        path: '/tesoreria/cuadres',
+        icon: 'pi pi-check-square',
+        featureKey: 'treasury.matching',
+        module: 'tesoreria',
+        requires: 'tesoreria.cuadre.consultar',
+        keywords: ['cuadre', 'adquirente', 'auxiliares', 'diferencias'],
+      },
     ],
   },
   {

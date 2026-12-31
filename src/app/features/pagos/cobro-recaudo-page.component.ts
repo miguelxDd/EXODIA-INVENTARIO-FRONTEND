@@ -70,7 +70,7 @@ type Action = 'charge' | 'refund';
         <h2 id="intentos">{{ ui.INTENTS.ATTEMPTS }}</h2>
         <p-table [value]="i.intentos" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header><tr><th>{{ ui.NUMBER }}</th><th>{{ ui.STATE }}</th><th>{{ ui.REASON }}</th></tr></ng-template>
-          <ng-template #body let-row><tr><td>{{ row.numero }}</td><td>{{ row.estado }}</td><td class="wrap">{{ row.motivo ?? '—' }}</td></tr></ng-template>
+          <ng-template #body let-row><tr><td>{{ row.numero }}</td><td>{{ text(ui.INTENTS.ATTEMPT_STATES, row.estado) }}</td><td class="wrap">{{ row.motivo ?? '—' }}</td></tr></ng-template>
           <ng-template #emptymessage><tr><td colspan="3" class="empty">{{ ui.INTENTS.NO_ATTEMPTS }}</td></tr></ng-template>
         </p-table>
       </section>
@@ -80,8 +80,8 @@ type Action = 'charge' | 'refund';
           <ng-template #header><tr><th>{{ ui.DATE }}</th><th>{{ ui.TYPE }}</th><th class="num">{{ ui.AMOUNT }}</th>
             <th>{{ ui.INTENTS.TREASURY }}</th></tr></ng-template>
           <ng-template #body let-row>
-            <tr><td>{{ row.fecha }}</td><td>{{ row.tipo }}</td><td class="num">{{ row.importe | usd }}</td>
-              <td class="wrap">{{ row.tesoreria }} <span class="muted">{{ row.errorTesoreria }}</span></td></tr>
+            <tr><td>{{ row.fecha }}</td><td>{{ text(ui.INTENTS.OPERATION_TYPES, row.tipo) }}</td><td class="num">{{ row.importe | usd }}</td>
+              <td class="wrap">{{ text(ui.INTENTS.TREASURY_STATES, row.tesoreria) }} <span class="muted">{{ row.errorTesoreria }}</span></td></tr>
           </ng-template>
           <ng-template #emptymessage><tr><td colspan="4" class="empty">{{ ui.INTENTS.NO_OPERATIONS }}</td></tr></ng-template>
         </p-table>
@@ -116,6 +116,10 @@ export class CobroRecaudoPageComponent {
       { key: 'importe', label: this.ui.AMOUNT, type: 'money', required: true, min: 0.01, max: this.refundable() },
       { key: 'motivo', label: this.ui.REASON, type: 'textarea', required: true, maxLength: 250 },
     ]);
+
+  text(map: Readonly<Record<string, string>>, value: unknown): string {
+    return map[value as string] ?? String(value);
+  }
 
   open(action: Action): void {
     this.action.set(action);

@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -25,6 +25,10 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { establishmentName } from '../ventas/registers';
 import { UiError, serverDetail } from '../ventas/venta-utils';
+import { FORM_UI } from '@core/constants/form.constants';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
 
@@ -34,7 +38,7 @@ type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
   providers: [MessageService],
   imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, ProgressSpinnerModule, TableModule,
     TagModule, TextareaModule, ToastModule, CurrencyPipe, DecimalPipe, IsoDatePipe, BodegaLabelComponent, ProductoLabelComponent,
-    TerceroLabelComponent],
+    TerceroLabelComponent, FormFieldComponent],
   template: `
     <p-toast />
     <div class="page-header">
@@ -94,7 +98,7 @@ type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
           }
         </div>
 
-        <dl class="summary">
+        <dl class="summary surface-panel">
           <div><dt>{{ ui.COLUMNS.CUSTOMER }}</dt><dd><app-tercero-label [id]="q.clienteId" /></dd></div>
           <div><dt>{{ ui.COLUMNS.DATE }}</dt><dd>{{ q.fecha | isoDate }}</dd></div>
           <div><dt>{{ ui.VALID_UNTIL }}</dt><dd>{{ q.vigenteHasta | isoDate }}</dd></div>
@@ -107,6 +111,7 @@ type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ q.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
 
+        <section class="surface-panel" [attr.aria-label]="ui.PRODUCT">
         <p-table [value]="q.lineas" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
             <tr>
@@ -144,9 +149,10 @@ type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
           }
           <div class="grand"><dt>{{ ui.TOTAL }}</dt><dd>{{ q.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
         </dl>
+        </section>
 
         @if (q.revisiones.length) {
-          <section>
+          <section class="surface-panel">
             <h2>{{ ui.HISTORY }}</h2>
             <ul>
               @for (rev of q.revisiones; track rev.revision) {
@@ -158,20 +164,23 @@ type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
       </div>
 
       <p-dialog [header]="dialogTitle()" [visible]="dialog() !== null" (visibleChange)="dialog.set(null)" [modal]="true" [style]="{ width: 'min(32rem, 95vw)' }">
+        @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
         @if (dialog() === 'aceptar') {
           <p class="muted">{{ ui.ACCEPT_HINT }}</p>
           @for (line of q.lineas; track line.id; let i = $index) {
             <div class="accept-row">
-              <label [for]="'cot-acepta-' + i"><app-producto-label [id]="line.productoId" /></label>
-              <p-inputNumber [inputId]="'cot-acepta-' + i" [formControl]="quantities()[i]" [min]="0" [max]="line.cantidad"
-                [maxFractionDigits]="4" [useGrouping]="false" />
+              <app-producto-label [id]="line.productoId" />
+              <app-form-field [label]="ui.QUANTITY" [for]="'cot-acepta-' + i" [error]="fields.of('lineas.' + i + '.cantidad')">
+                <p-inputNumber [inputId]="'cot-acepta-' + i" [formControl]="quantities()[i]" [min]="0" [max]="line.cantidad"
+                  [maxFractionDigits]="4" [useGrouping]="false" />
+              </app-form-field>
             </div>
           }
         } @else {
-          <label for="cot-motivo">{{ ui.REASON }}</label>
-          <textarea id="cot-motivo" pTextarea [formControl]="reason" rows="3" maxlength="500" class="full"></textarea>
+          <app-form-field [label]="ui.REASON" for="cot-motivo" [required]="true" [error]="reasonError()">
+            <textarea id="cot-motivo" pTextarea [formControl]="reason" rows="3" maxlength="500" class="full"></textarea>
+          </app-form-field>
         }
-        @if (dialogError()) { <small class="field-error" role="alert">{{ dialogError() }}</small> }
         <ng-template #footer>
           <p-button [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
           <p-button [label]="ui.CONFIRM" [loading]="acting() !== null" (onClick)="submitDialog()" />
@@ -226,6 +235,9 @@ export class CotizacionDetailPageComponent {
   readonly dialog = signal<Dialog>(null);
   readonly dialogError = signal<string | null>(null);
   readonly reason = new FormControl('', { nonNullable: true });
+  private readonly injector = inject(Injector);
+  readonly fields = serverFieldErrors([this.reason]);
+  private readonly tried = signal(false);
   readonly quantities = signal<FormControl<number | null>[]>([]);
 
   readonly manages = computed(() => this.session.can('ventas.cotizacion.gestionar'));
@@ -287,12 +299,15 @@ export class CotizacionDetailPageComponent {
   openAccept(): void {
     this.quantities.set(this.quote()!.lineas.map(l => new FormControl<number | null>(l.cantidad)));
     this.dialogError.set(null);
+    this.fields.clear();
     this.dialog.set('aceptar');
   }
 
   openReason(dialog: 'rechazar' | 'anular'): void {
     this.reason.reset('');
     this.dialogError.set(null);
+    this.tried.set(false);
+    this.fields.clear();
     this.dialog.set(dialog);
   }
 
@@ -306,8 +321,12 @@ export class CotizacionDetailPageComponent {
       return;
     }
     const motivo = this.reason.value.trim();
-    if (!motivo) { this.dialogError.set(this.ui.REASON_REQUIRED); return; }
+    if (!motivo) { this.tried.set(true); focusFirstError(this.injector); return; }
     this.run(action, { motivo });
+  }
+
+  reasonError(): string | null {
+    return this.fields.of('motivo') ?? (this.tried() && !this.reason.value.trim() ? this.ui.REASON_REQUIRED : null);
   }
 
   run(action: AccionCotizacionVenta, body: unknown = {}): void {
@@ -330,7 +349,10 @@ export class CotizacionDetailPageComponent {
         const detail = serverDetail(err);
         const message = err.status === 403 ? forbiddenText(err, detail || this.common.FORBIDDEN_HINT)
           : detail || (err.userMessage ?? this.ui.LOAD_ERROR);
-        if (this.dialog()) { this.dialogError.set(message); } else { this.actionError.set(message); }
+        if (!this.dialog()) { this.actionError.set(message); return; }
+        const shown = this.fields.show(err) && (this.dialog() === 'aceptar' || this.fields.of('motivo') !== null);
+        this.dialogError.set(shown ? FORM_UI.ERRORS.CHECK_FIELDS : message);
+        if (shown) focusFirstError(this.injector);
       },
     });
   }

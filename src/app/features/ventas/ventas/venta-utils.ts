@@ -32,6 +32,8 @@ export const estimateTotals = (type: TipoDocumentoVenta, amounts: readonly numbe
   return { subtotal: sum, iva, total: round2(sum + iva) };
 };
 
+export const MARGIN_CODE = 'VEN-MAR-001';
+
 export const errorText = (err: UiError, fallback: string): string => {
   const detail = serverDetail(err);
   if (err.status === 403) return forbiddenText(err, detail || VENTAS_UI.COMMON.FORBIDDEN_HINT);

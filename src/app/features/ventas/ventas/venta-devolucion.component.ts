@@ -18,7 +18,7 @@ import { forbiddenText } from '@core/utils/api-error';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { Observable, Subscription } from 'rxjs';
-import { PersonaAnulacionFieldsComponent, completePerson, emptyPerson } from './persona-anulacion-fields.component';
+import { PERSON_FIELDS, PersonaAnulacionFieldsComponent, completePerson, emptyPerson } from './persona-anulacion-fields.component';
 import { FORM_UI } from '@core/constants/form.constants';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { command } from '@shared/utils/resource';
@@ -125,13 +125,15 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
       <p-dialog [header]="ui.RESOLVE_TITLE(target.numero)" [visible]="true" (visibleChange)="resolving.set(null)" [modal]="true" styleClass="dialog-md">
         <div class="stack">
           <p class="muted">{{ ui.RESOLVE_HINT }}</p>
-          @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
-          <app-persona-anulacion-fields prefix="dv-responsable" [heading]="ui.RESPONSIBLE" [(person)]="responsible" />
-          <app-persona-anulacion-fields prefix="dv-solicitante" [heading]="ui.APPLICANT" [(person)]="applicant" />
+          @if (resolveSave.error()) { <p-message severity="error" [text]="resolveSave.error()!" role="alert" /> }
+          <app-persona-anulacion-fields prefix="dv-responsable" path="responsable" [heading]="ui.RESPONSIBLE" [person]="responsible()"
+            (personChange)="person(responsible, $event)" [tried]="tried()" [serverError]="resolveSave.of" />
+          <app-persona-anulacion-fields prefix="dv-solicitante" path="solicitante" [heading]="ui.APPLICANT" [person]="applicant()"
+            (personChange)="person(applicant, $event)" [tried]="tried()" [serverError]="resolveSave.of" />
         </div>
         <ng-template #footer>
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="resolving.set(null)" />
-          <p-button type="button" [label]="ui.RESOLVE" [loading]="sending()" [disabled]="!peopleReady()" (onClick)="submitResolution()" />
+          <p-button type="button" [label]="ui.RESOLVE" [loading]="resolveSave.busy()" (onClick)="submitResolution()" />
         </ng-template>
       </p-dialog>
     }
@@ -181,18 +183,18 @@ export class VentaDevolucionComponent {
   readonly returns = signal<readonly DevolucionVenta[]>([]);
   readonly loadError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
-  readonly dialogError = signal<string | null>(null);
   readonly sending = signal(false);
   readonly requestSave = command(['motivo']);
   readonly closeSave = command(['motivo']);
-  private readonly tried = signal(false);
+  readonly resolveSave = command(PERSON_FIELDS);
+  readonly tried = signal(false);
   readonly requesting = signal(false);
   readonly closing = signal(false);
   readonly reason = signal('');
   readonly resolving = signal<{ id: number; numero: string } | null>(null);
   readonly responsible = signal<PersonaAnulacion>(emptyPerson());
   readonly applicant = signal<PersonaAnulacion>(emptyPerson());
-  readonly peopleReady = computed(() => !this.sending() && completePerson(this.responsible()) && completePerson(this.applicant()));
+  readonly peopleReady = computed(() => completePerson(this.responsible()) && completePerson(this.applicant()));
   readonly draft = signal<readonly { lineaId: number; productoId: number; max: number; cantidad: number }[]>([]);
   private key = '';
   private request?: Subscription;
@@ -302,7 +304,8 @@ export class VentaDevolucionComponent {
     if (this.sale().tipoDocumento === '01') {
       this.responsible.set(emptyPerson());
       this.applicant.set(emptyPerson());
-      this.dialogError.set(null);
+      this.tried.set(false);
+      this.resolveSave.reset();
       this.resolving.set(row);
       return;
     }
@@ -316,25 +319,39 @@ export class VentaDevolucionComponent {
     });
   }
 
-  submitResolution(): void {
-    const target = this.resolving();
-    if (target && this.peopleReady()) this.adjust(target.id, { responsable: this.responsible(), solicitante: this.applicant() });
+  person(target: typeof this.responsible, value: PersonaAnulacion): void {
+    target.set(value);
+    this.resolveSave.reset();
   }
 
-  private adjust(returnId: number, people?: { responsable: PersonaAnulacion; solicitante: PersonaAnulacion }): void {
+  submitResolution(): void {
+    const target = this.resolving();
+    if (!target) return;
+    if (!this.peopleReady()) {
+      this.tried.set(true);
+      focusFirstError(this.injector);
+      return;
+    }
+    const people = { responsable: this.responsible(), solicitante: this.applicant() };
+    this.resolveSave.run(this.ventas.ajustarDocumento(this.sale().id, target.id, people), () => {
+      this.resolving.set(null);
+      this.stale.emit();
+      this.load();
+    }, () => this.load());
+  }
+
+  private adjust(returnId: number): void {
     this.sending.set(true);
     this.error.set(null);
-    this.dialogError.set(null);
-    this.ventas.ajustarDocumento(this.sale().id, returnId, people).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.ventas.ajustarDocumento(this.sale().id, returnId, undefined).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.sending.set(false);
-        this.resolving.set(null);
         this.stale.emit();
         this.load();
       },
       error: (err: UiError) => {
         this.sending.set(false);
-        (this.resolving() ? this.dialogError : this.error).set(this.message(err, this.ui.ERROR));
+        this.error.set(this.message(err, this.ui.ERROR));
         this.load();
       },
     });

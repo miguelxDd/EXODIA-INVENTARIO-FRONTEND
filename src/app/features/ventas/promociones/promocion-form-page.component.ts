@@ -26,9 +26,18 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UiError, serverDetail } from '../ventas/venta-utils';
+import { showFieldErrors } from '../field-errors';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { toPromocionRequest } from './promocion-utils';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+
+const SHOWN_FIELDS = [
+  'nombre', 'tipo', 'codigoCupon', 'descripcion', 'porcentaje', 'monto', 'minimoVenta', 'lleva', 'paga', 'precio', 'categoriaIds',
+  'vigenteDesde', 'vigenteHasta', 'diasSemana', 'bodegaId', 'clienteId', 'tipoDocumento', 'prioridad', 'limiteUsos',
+  'limiteUsosCliente', 'escalones.*.desde', 'escalones.*.porcentaje', 'combo.*.productoId', 'combo.*.cantidad', 'productoIds.*',
+];
+const SAMPLE_FIELDS = ['lineas.*.productoId', 'lineas.*.cantidad', 'lineas.*.precioUnitario'];
 
 const product = (id: number | null = null) => new FormControl<number | null>(id);
 const component = (productoId: number | null = null, cantidad: number | null = 1) => new FormGroup({
@@ -76,16 +85,16 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
 
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_RULE">
           <div class="form-grid form-grid--3">
-            <app-form-field [label]="ui.NAME" for="pm-nombre" [control]="form.controls.nombre">
+            <app-form-field [label]="ui.NAME" for="pm-nombre" [control]="form.controls.nombre" [error]="fields.of('nombre')">
               <input pInputText id="pm-nombre" formControlName="nombre" maxlength="120" />
             </app-form-field>
-            <app-form-field [label]="ui.TYPE" for="pm-tipo" [control]="form.controls.tipo">
+            <app-form-field [label]="ui.TYPE" for="pm-tipo" [control]="form.controls.tipo" [error]="fields.of('tipo')">
               <p-select inputId="pm-tipo" formControlName="tipo" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.COUPON" for="pm-cupon" [control]="form.controls.codigoCupon" [hint]="ui.COUPON_HINT">
+            <app-form-field [label]="ui.COUPON" for="pm-cupon" [control]="form.controls.codigoCupon" [error]="fields.of('codigoCupon')" [hint]="ui.COUPON_HINT">
               <input pInputText id="pm-cupon" formControlName="codigoCupon" maxlength="30" autocomplete="off" />
             </app-form-field>
-            <app-form-field class="span-full" [label]="ui.DESCRIPTION" for="pm-desc" [control]="form.controls.descripcion">
+            <app-form-field class="span-full" [label]="ui.DESCRIPTION" for="pm-desc" [control]="form.controls.descripcion" [error]="fields.of('descripcion')">
               <textarea id="pm-desc" pTextarea formControlName="descripcion" rows="2" maxlength="500"></textarea>
             </app-form-field>
           </div>
@@ -93,37 +102,37 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
           @switch (type()) {
             @case ('PORCENTAJE') {
               <div class="form-grid form-grid--3">
-                <app-form-field [label]="ui.PERCENT" for="pm-porcentaje" [control]="form.controls.porcentaje">
+                <app-form-field [label]="ui.PERCENT" for="pm-porcentaje" [control]="form.controls.porcentaje" [error]="fields.of('porcentaje')">
                   <p-inputNumber inputId="pm-porcentaje" formControlName="porcentaje" [min]="0" [max]="100" [maxFractionDigits]="2" suffix=" %" />
                 </app-form-field>
               </div>
             }
             @case ('MONTO') {
               <div class="form-grid form-grid--3">
-                <app-form-field [label]="ui.AMOUNT_UNIT" for="pm-monto" [control]="form.controls.monto">
+                <app-form-field [label]="ui.AMOUNT_UNIT" for="pm-monto" [control]="form.controls.monto" [error]="fields.of('monto')">
                   <p-inputNumber inputId="pm-monto" formControlName="monto" mode="currency" currency="USD" locale="en-US" [min]="0" [maxFractionDigits]="6" />
                 </app-form-field>
               </div>
             }
             @case ('TOTAL_VENTA') {
               <div class="form-grid form-grid--3">
-                <app-form-field [label]="ui.PERCENT" for="pm-porcentaje" [control]="form.controls.porcentaje" [hint]="ui.TOTAL_HINT">
+                <app-form-field [label]="ui.PERCENT" for="pm-porcentaje" [control]="form.controls.porcentaje" [error]="fields.of('porcentaje')" [hint]="ui.TOTAL_HINT">
                   <p-inputNumber inputId="pm-porcentaje" formControlName="porcentaje" [min]="0" [max]="100" [maxFractionDigits]="2" suffix=" %" />
                 </app-form-field>
-                <app-form-field [label]="ui.AMOUNT_TOTAL" for="pm-monto" [control]="form.controls.monto">
+                <app-form-field [label]="ui.AMOUNT_TOTAL" for="pm-monto" [control]="form.controls.monto" [error]="fields.of('monto')">
                   <p-inputNumber inputId="pm-monto" formControlName="monto" mode="currency" currency="USD" locale="en-US" [min]="0" />
                 </app-form-field>
-                <app-form-field [label]="ui.MINIMUM" for="pm-minimo" [control]="form.controls.minimoVenta">
+                <app-form-field [label]="ui.MINIMUM" for="pm-minimo" [control]="form.controls.minimoVenta" [error]="fields.of('minimoVenta')">
                   <p-inputNumber inputId="pm-minimo" formControlName="minimoVenta" mode="currency" currency="USD" locale="en-US" [min]="0" />
                 </app-form-field>
               </div>
             }
             @case ('NXM') {
               <div class="form-grid form-grid--3">
-                <app-form-field [label]="ui.TAKE" for="pm-lleva" [control]="form.controls.lleva">
+                <app-form-field [label]="ui.TAKE" for="pm-lleva" [control]="form.controls.lleva" [error]="fields.of('lleva')">
                   <p-inputNumber inputId="pm-lleva" formControlName="lleva" [min]="2" [maxFractionDigits]="0" />
                 </app-form-field>
-                <app-form-field [label]="ui.PAY" for="pm-paga" [control]="form.controls.paga">
+                <app-form-field [label]="ui.PAY" for="pm-paga" [control]="form.controls.paga" [error]="fields.of('paga')">
                   <p-inputNumber inputId="pm-paga" formControlName="paga" [min]="1" [maxFractionDigits]="0" />
                 </app-form-field>
               </div>
@@ -133,14 +142,14 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
                 <legend>{{ ui.TIERS }}</legend>
                 @for (row of form.controls.escalones.controls; track row; let i = $index) {
                   <div class="row" [formGroupName]="i">
-                    <div class="form-field">
-                      <label [for]="'pm-desde-' + i">{{ ui.FROM_QUANTITY }}</label>
+                    <app-form-field [label]="ui.FROM_QUANTITY" [for]="'pm-desde-' + i" [control]="row.controls.desde"
+                      [error]="fields.of('escalones.' + i + '.desde')">
                       <p-inputNumber [inputId]="'pm-desde-' + i" formControlName="desde" [min]="0" [maxFractionDigits]="4" />
-                    </div>
-                    <div class="form-field">
-                      <label [for]="'pm-pct-' + i">{{ ui.PERCENT }}</label>
+                    </app-form-field>
+                    <app-form-field [label]="ui.PERCENT" [for]="'pm-pct-' + i" [control]="row.controls.porcentaje"
+                      [error]="fields.of('escalones.' + i + '.porcentaje')">
                       <p-inputNumber [inputId]="'pm-pct-' + i" formControlName="porcentaje" [min]="0" [max]="100" [maxFractionDigits]="2" suffix=" %" />
-                    </div>
+                    </app-form-field>
                     <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE" (onClick)="form.controls.escalones.removeAt(i)" />
                   </div>
                 }
@@ -153,21 +162,21 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
                 <small class="muted">{{ ui.COMBO_HINT }}</small>
                 @for (row of form.controls.combo.controls; track row; let i = $index) {
                   <div class="row" [formGroupName]="i">
-                    <div class="form-field grow">
-                      <label [for]="'pm-combo-' + i">{{ ui.PRODUCT }}</label>
+                    <app-form-field class="grow" [label]="ui.PRODUCT" [for]="'pm-combo-' + i" [control]="row.controls.productoId"
+                      [error]="fields.of('combo.' + i + '.productoId')">
                       <app-producto-picker formControlName="productoId" [inputId]="'pm-combo-' + i" />
-                    </div>
-                    <div class="form-field">
-                      <label [for]="'pm-cant-' + i">{{ ui.QUANTITY }}</label>
+                    </app-form-field>
+                    <app-form-field [label]="ui.QUANTITY" [for]="'pm-cant-' + i" [control]="row.controls.cantidad"
+                      [error]="fields.of('combo.' + i + '.cantidad')">
                       <p-inputNumber [inputId]="'pm-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" />
-                    </div>
+                    </app-form-field>
                     <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE" (onClick)="form.controls.combo.removeAt(i)" />
                   </div>
                 }
                 <div><p-button type="button" [label]="ui.ADD_PRODUCT" icon="pi pi-plus" severity="secondary" [outlined]="true" size="small" (onClick)="addComponent()" /></div>
               </fieldset>
               <div class="form-grid form-grid--3">
-                <app-form-field [label]="ui.COMBO_PRICE" for="pm-precio" [control]="form.controls.precio">
+                <app-form-field [label]="ui.COMBO_PRICE" for="pm-precio" [control]="form.controls.precio" [error]="fields.of('precio')">
                   <p-inputNumber inputId="pm-precio" formControlName="precio" mode="currency" currency="USD" locale="en-US" [min]="0" [maxFractionDigits]="6" />
                 </app-form-field>
               </div>
@@ -182,7 +191,7 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
           }
 
           @if (type() !== 'COMBO') {
-            <app-form-field [label]="ui.CATEGORIES" for="pm-categorias" [control]="form.controls.categorias"
+            <app-form-field [label]="ui.CATEGORIES" for="pm-categorias" [control]="form.controls.categorias" [error]="fields.of('categoriaIds')"
               [hint]="canSeeCategories() ? ui.CATEGORIES_HINT : ui.CATEGORIES_UNAVAILABLE">
               <p-multiSelect inputId="pm-categorias" formControlName="categorias" [options]="categories()" optionLabel="label" optionValue="id"
                 [filter]="true" appendTo="body" />
@@ -192,10 +201,10 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
               <small class="muted">{{ ui.PRODUCTS_HINT }}</small>
               @for (row of form.controls.productos.controls; track row; let i = $index) {
                 <div class="row">
-                  <div class="form-field grow">
-                    <label [for]="'pm-prod-' + i" class="sr-only">{{ ui.PRODUCT }} {{ i + 1 }}</label>
+                  <app-form-field class="grow" [label]="ui.PRODUCT + ' ' + (i + 1)" [for]="'pm-prod-' + i" [control]="row"
+                    [error]="fields.of('productoIds.' + i)">
                     <app-producto-picker [formControlName]="i" [inputId]="'pm-prod-' + i" />
-                  </div>
+                  </app-form-field>
                   <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE" (onClick)="form.controls.productos.removeAt(i)" />
                 </div>
               }
@@ -206,31 +215,31 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
 
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_WHEN">
           <div class="form-grid form-grid--3">
-            <app-form-field [label]="ui.VALID_FROM" for="pm-inicio" [control]="form.controls.vigenteDesde">
+            <app-form-field [label]="ui.VALID_FROM" for="pm-inicio" [control]="form.controls.vigenteDesde" [error]="fields.of('vigenteDesde')">
               <p-datepicker inputId="pm-inicio" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showTime]="true" [showIcon]="true" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.VALID_TO" for="pm-fin" [control]="form.controls.vigenteHasta">
+            <app-form-field [label]="ui.VALID_TO" for="pm-fin" [control]="form.controls.vigenteHasta" [error]="fields.of('vigenteHasta')">
               <p-datepicker inputId="pm-fin" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showTime]="true" [showIcon]="true" [showClear]="true" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.DAYS" for="pm-dias" [control]="form.controls.diasSemana">
+            <app-form-field [label]="ui.DAYS" for="pm-dias" [control]="form.controls.diasSemana" [error]="fields.of('diasSemana')">
               <p-multiSelect inputId="pm-dias" formControlName="diasSemana" [options]="days" optionLabel="label" optionValue="value" [placeholder]="ui.DAYS_ALL" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.WAREHOUSE" for="pm-bodega" [control]="form.controls.bodegaId">
+            <app-form-field [label]="ui.WAREHOUSE" for="pm-bodega" [control]="form.controls.bodegaId" [error]="fields.of('bodegaId')">
               <p-select inputId="pm-bodega" formControlName="bodegaId" [options]="warehouseOptions()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.WAREHOUSE_ALL" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.CUSTOMER" for="pm-cliente" [control]="form.controls.clienteId">
+            <app-form-field [label]="ui.CUSTOMER" for="pm-cliente" [control]="form.controls.clienteId" [error]="fields.of('clienteId')">
               <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" inputId="pm-cliente" />
             </app-form-field>
-            <app-form-field [label]="ui.DOCUMENT" for="pm-documento" [control]="form.controls.tipoDocumento">
+            <app-form-field [label]="ui.DOCUMENT" for="pm-documento" [control]="form.controls.tipoDocumento" [error]="fields.of('tipoDocumento')">
               <p-select inputId="pm-documento" formControlName="tipoDocumento" [options]="documents" optionLabel="label" optionValue="value" [showClear]="true" [placeholder]="ui.DOCUMENT_ALL" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.PRIORITY" for="pm-prioridad" [control]="form.controls.prioridad" [hint]="ui.PRIORITY_HINT">
+            <app-form-field [label]="ui.PRIORITY" for="pm-prioridad" [control]="form.controls.prioridad" [error]="fields.of('prioridad')" [hint]="ui.PRIORITY_HINT">
               <p-inputNumber inputId="pm-prioridad" formControlName="prioridad" [min]="0" [max]="1000" [maxFractionDigits]="0" />
             </app-form-field>
-            <app-form-field [label]="ui.LIMIT_TOTAL" for="pm-limite" [control]="form.controls.limiteUsos">
+            <app-form-field [label]="ui.LIMIT_TOTAL" for="pm-limite" [control]="form.controls.limiteUsos" [error]="fields.of('limiteUsos')">
               <p-inputNumber inputId="pm-limite" formControlName="limiteUsos" [min]="1" [maxFractionDigits]="0" />
             </app-form-field>
-            <app-form-field [label]="ui.LIMIT_CUSTOMER" for="pm-limite-cliente" [control]="form.controls.limiteUsosCliente">
+            <app-form-field [label]="ui.LIMIT_CUSTOMER" for="pm-limite-cliente" [control]="form.controls.limiteUsosCliente" [error]="fields.of('limiteUsosCliente')">
               <p-inputNumber inputId="pm-limite-cliente" formControlName="limiteUsosCliente" [min]="1" [maxFractionDigits]="0" />
             </app-form-field>
           </div>
@@ -246,25 +255,21 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
 
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_PREVIEW" [description]="ui.PREVIEW_HINT">
           <div [formGroup]="preview">
-            <div class="form-field doc">
-              <label for="pm-ejemplo-doc">{{ ui.PREVIEW_DOCUMENT }}</label>
+            <app-form-field class="doc" [label]="ui.PREVIEW_DOCUMENT" for="pm-ejemplo-doc">
               <p-select inputId="pm-ejemplo-doc" formControlName="tipoDocumento" [options]="documents" optionLabel="label" optionValue="value" appendTo="body" />
-            </div>
+            </app-form-field>
             <div formArrayName="lineas" class="rows">
               @for (row of samples.controls; track row; let i = $index) {
                 <div class="row" [formGroupName]="i">
-                  <div class="form-field grow">
-                    <label [for]="'pm-ej-' + i">{{ ui.PRODUCT }}</label>
+                  <app-form-field class="grow" [label]="ui.PRODUCT" [for]="'pm-ej-' + i" [error]="sampleFields.of('lineas.' + i + '.productoId')">
                     <app-producto-picker formControlName="productoId" [inputId]="'pm-ej-' + i" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'pm-ejc-' + i">{{ ui.QUANTITY }}</label>
+                  </app-form-field>
+                  <app-form-field [label]="ui.QUANTITY" [for]="'pm-ejc-' + i" [error]="sampleFields.of('lineas.' + i + '.cantidad')">
                     <p-inputNumber [inputId]="'pm-ejc-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" />
-                  </div>
-                  <div class="form-field">
-                    <label [for]="'pm-ejp-' + i">{{ ui.PREVIEW_PRICE }}</label>
+                  </app-form-field>
+                  <app-form-field [label]="ui.PREVIEW_PRICE" [for]="'pm-ejp-' + i" [error]="sampleFields.of('lineas.' + i + '.precioUnitario')">
                     <p-inputNumber [inputId]="'pm-ejp-' + i" formControlName="precio" mode="currency" currency="USD" locale="en-US" [min]="0" [maxFractionDigits]="6" />
-                  </div>
+                  </app-form-field>
                   <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE" (onClick)="samples.removeAt(i)" />
                 </div>
               }
@@ -377,6 +382,9 @@ export class PromocionFormPageComponent {
   });
   get samples() { return this.preview.controls.lineas; }
 
+  readonly fields = serverFieldErrors([this.form]);
+  readonly sampleFields = serverFieldErrors([this.preview]);
+
   private readonly selected = toSignal(
     this.form.controls.tipo.valueChanges.pipe(startWith(null), map(() => this.form.controls.tipo.value)),
     { initialValue: this.form.controls.tipo.value },
@@ -432,6 +440,8 @@ export class PromocionFormPageComponent {
 
   simulate(): void {
     this.previewError.set(null);
+    this.fields.clear();
+    this.sampleFields.clear();
     this.result.set(null);
     const lines = this.samples.getRawValue()
       .filter(l => l.productoId !== null && !!l.cantidad && l.precio !== null)
@@ -451,7 +461,10 @@ export class PromocionFormPageComponent {
       next: result => { this.simulating.set(false); this.result.set(result); },
       error: (err: UiError) => {
         this.simulating.set(false);
-        this.previewError.set(serverDetail(err) || (err.userMessage ?? this.ui.PREVIEW_ERROR));
+        const rule = showFieldErrors(this.fields, err, SHOWN_FIELDS, /^(promocion\.)?(parametros\.)?/);
+        const sample = showFieldErrors(this.sampleFields, err, SAMPLE_FIELDS);
+        this.previewError.set(rule ?? sample ?? (serverDetail(err) || (err.userMessage ?? this.ui.PREVIEW_ERROR)));
+        if (rule || sample) focusFirstError(this.injector);
       },
     });
   }
@@ -484,6 +497,7 @@ export class PromocionFormPageComponent {
       this.idempotencyKey = crypto.randomUUID();
       this.lastSubmitted = body;
     }
+    this.fields.clear();
     const call = this.current
       ? this.promociones.actualizar(this.current.id, this.current.version, request)
       : this.promociones.crear(request, this.idempotencyKey);
@@ -492,7 +506,9 @@ export class PromocionFormPageComponent {
       next: () => { this.saving.set(false); this.back(); },
       error: (err: UiError) => {
         this.saving.set(false);
-        this.saveError.set(serverDetail(err) || (err.userMessage ?? this.ui.SAVE_ERROR));
+        const banner = showFieldErrors(this.fields, err, SHOWN_FIELDS, /^parametros\./);
+        this.saveError.set(banner ?? (serverDetail(err) || (err.userMessage ?? this.ui.SAVE_ERROR)));
+        if (banner) focusFirstError(this.injector);
       },
     });
   }

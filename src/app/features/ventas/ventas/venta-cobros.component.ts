@@ -86,6 +86,7 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
             <p-message severity="error" [text]="paying.error()!" role="alert" />
             @if (noShift()) { <small class="muted">{{ ui.OPEN_SHIFT }} <a *appRequiere="'tesoreria.turno.operar'" class="link" routerLink="/cajas/mi-turno">{{ ui.GO_SHIFT }}</a></small> }
           }
+          @if (check(); as status) { <p-message severity="info" [text]="status" role="status" /> }
           <app-form-field [label]="ui.FORM" for="co-forma" [error]="paying.of('forma')">
             <p-select inputId="co-forma" [options]="forms" optionLabel="label" optionValue="value" appendTo="body" [ngModel]="form()"
               (ngModelChange)="form.set($event)" />
@@ -107,7 +108,7 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
         </div>
         <ng-template #footer>
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="charging.set(false)" />
-          <p-button type="button" [label]="ui.SEND" [loading]="paying.busy()" (onClick)="charge()" />
+          <p-button type="button" [label]="ui.SEND" [loading]="paying.busy() || verifying()" (onClick)="charge()" />
         </ng-template>
       </p-dialog>
     }
@@ -160,6 +161,9 @@ export class VentaCobrosComponent {
   readonly state = signal<CobrosVenta | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly noShift = signal(false);
+  /** What is known about a charge whose answer was lost; nothing can be sent while it is being read. */
+  readonly check = signal<string | null>(null);
+  readonly verifying = signal(false);
   readonly notice = signal<string | null>(null);
   readonly paying = command(['forma', 'importe', 'token', 'referencia']);
   readonly refunds = command(['motivo']);
@@ -211,6 +215,7 @@ export class VentaCobrosComponent {
         this.paying.reset();
         this.refunds.reset();
         this.noShift.set(false);
+        this.check.set(null);
       });
     });
     effect(() => {
@@ -219,12 +224,20 @@ export class VentaCobrosComponent {
     });
   }
 
-  load(): void {
+  load(loaded?: (state: CobrosVenta) => void): void {
     this.request?.unsubscribe();
     this.loadError.set(null);
     this.request = this.caja.cobros(this.sale().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: state => this.state.set(state),
-      error: (err: UiError) => this.loadError.set(errorText(err, this.ui.LOAD_ERROR)),
+      next: state => {
+        this.state.set(state);
+        this.verifying.set(false);
+        loaded?.(state);
+      },
+      error: (err: UiError) => {
+        this.verifying.set(false);
+        this.check.set(null);
+        this.loadError.set(errorText(err, this.ui.LOAD_ERROR));
+      },
     });
   }
 
@@ -238,7 +251,7 @@ export class VentaCobrosComponent {
   }
 
   charge(): void {
-    if (this.paying.busy()) return;
+    if (this.paying.busy() || this.verifying()) return;
     if (!this.chargeReady()) {
       this.tried.set(true);
       focusFirstError(this.injector);
@@ -253,12 +266,33 @@ export class VentaCobrosComponent {
     };
     const body = JSON.stringify(request);
     if (body !== this.keyBody) { this.keyBody = body; this.key = crypto.randomUUID(); }
+    this.check.set(null);
+    const before = new Set(this.state()?.cobros.map(c => c.id));
     this.send(this.paying, this.caja.cobrar(this.sale().id, request, this.key), result => {
-      this.charging.set(false);
-      this.keyBody = '';
-      const pending = result.cobros.some(c => c.estado === 'PENDIENTE');
-      this.notice.set(pending ? (form === 'TARJETA' ? this.ui.CARD_PENDING : this.ui.PENDING_NOTICE) : this.ui.DONE);
+      this.finish(result.cobros.some(c => c.estado === 'PENDIENTE'), form);
+    }, () => this.verify(before, form));
+  }
+
+  // The charge may exist even though its answer was lost, so it is read again before offering anything.
+  private verify(before: ReadonlySet<number>, form: FormaCobroVenta): void {
+    this.verifying.set(true);
+    this.check.set(this.ui.VERIFYING);
+    this.load(state => {
+      const made = state.cobros.find(c => !before.has(c.id));
+      if (!made || made.estado === 'RECHAZADO') {
+        this.check.set(made ? made.error : this.ui.NOT_REGISTERED);
+        return;
+      }
+      this.check.set(null);
+      this.finish(made.estado === 'PENDIENTE', form);
+      this.charged.emit();
     });
+  }
+
+  private finish(pending: boolean, form: FormaCobroVenta): void {
+    this.charging.set(false);
+    this.keyBody = '';
+    this.notice.set(pending ? (form === 'TARJETA' ? this.ui.CARD_PENDING : this.ui.PENDING_NOTICE) : this.ui.DONE);
   }
 
   openRefund(payment: CobroVenta & { formLabel: string }): void {
@@ -281,7 +315,9 @@ export class VentaCobrosComponent {
     });
   }
 
-  private send(action: ReturnType<typeof command>, request: Observable<CobrosVenta>, done: (result: CobrosVenta) => void): void {
+  private send(
+    action: ReturnType<typeof command>, request: Observable<CobrosVenta>, done: (result: CobrosVenta) => void, lost?: () => void,
+  ): void {
     this.noShift.set(false);
     action.run(request, result => {
       this.state.set(result);
@@ -290,13 +326,15 @@ export class VentaCobrosComponent {
     }, (reason: unknown) => {
       const err = reason as UiError;
       this.noShift.set(err.status === 409 && serverDetail(err).startsWith('Caja'));
-      this.load();
+      if (lost && [0, 502, 503, 504].includes(err.status)) lost();
+      else this.load();
     });
   }
 
   private reset(): void {
     this.tried.set(false);
     this.noShift.set(false);
+    this.check.set(null);
     this.paying.reset();
     this.refunds.reset();
   }

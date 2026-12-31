@@ -16,6 +16,11 @@ export const RECAUDACION_UI = {
     NO_OPERATIONS: 'Sin operaciones.', APPLIED: 'Aplicación en CxC',
     STATES: { CREADA: 'Creado', PENDIENTE: 'Pendiente', DESCONOCIDA: 'Sin confirmar', RECHAZADA: 'Rechazado', CANCELADA: 'Cancelado',
       CAPTURADA: 'Cobrado', LIQUIDADA: 'Liquidado' } as Readonly<Record<EstadoIntencion, string>>,
+    ATTEMPT_STATES: { EN_PROCESO: 'En proceso', APROBADO: 'Aprobado', RECHAZADO: 'Rechazado', PENDIENTE: 'Pendiente',
+      DESCONOCIDO: 'Sin confirmar' } as Readonly<Record<string, string>>,
+    OPERATION_TYPES: { CAPTURA: 'Captura', REEMBOLSO: 'Reembolso', CONTRACARGO: 'Contracargo',
+      REVERSO_CONTRACARGO: 'Reverso de contracargo' } as Readonly<Record<string, string>>,
+    TREASURY_STATES: { PENDIENTE: 'Pendiente de registrar', REGISTRADA: 'Registrada' } as Readonly<Record<string, string>>,
     TOKENS: [
       { value: 'tok_sim_aprobado', label: 'Aprobada' }, { value: 'tok_sim_rechazado', label: 'Rechazada' },
       { value: 'tok_sim_pendiente', label: 'Queda pendiente' }, { value: 'tok_sim_timeout', label: 'Sin respuesta (se registra)' },
