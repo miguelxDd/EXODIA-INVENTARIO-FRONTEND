@@ -233,10 +233,10 @@ import { establishmentName, ruleField } from './registers';
         }
 
         @if (showNotes()) {
-          <app-venta-notas [sale]="s" />
+          <app-venta-notas [sale]="s" (moved)="refresh()" />
         }
         @if (showPayments()) {
-          <app-venta-cobros [sale]="s" />
+          <app-venta-cobros [sale]="s" (charged)="refresh()" />
         }
 
         @if (s.respaldoEstado === 'PENDIENTE') {

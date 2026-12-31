@@ -150,7 +150,7 @@ export class ReglaComisionDialogComponent implements OnInit {
         desde: fromIsoDate(rule.desde), hasta: rule.hasta ? fromIsoDate(rule.hasta) : null, activa: rule.activa,
       });
     }
-    this.usuarios.list(0, 200).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.usuarios.list(0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: users => this.sellers.set(users.map(u => ({ id: u.usuarioId, label: u.nombre ? `${u.nombre} · ${u.usuario}` : u.usuario }))),
       error: () => this.sellers.set([]),
     });

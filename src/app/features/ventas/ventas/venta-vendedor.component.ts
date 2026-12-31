@@ -67,7 +67,7 @@ export class VentaVendedorComponent {
     this.saving.reset();
     this.editing.set(true);
     this.loading.set(true);
-    this.usuarios.list(0, 200).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.usuarios.list(0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: users => {
         this.users.set(users.filter(u => u.activo).map(u => ({ id: u.usuarioId, label: u.nombre ? `${u.nombre} · ${u.usuario}` : u.usuario })));
         this.loading.set(false);
