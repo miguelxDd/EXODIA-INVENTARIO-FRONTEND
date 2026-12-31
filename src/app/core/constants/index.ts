@@ -57,3 +57,4 @@ export * from './roles.constants';
 export * from './contabilidad.constants';
 export * from './tributacion.constants';
 export * from './activos.constants';
+export * from './financiamiento.constants';

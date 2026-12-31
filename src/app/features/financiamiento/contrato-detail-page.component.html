@@ -1,0 +1,113 @@
+<p-toast />
+@if (item.data(); as c) {
+  <div class="page-header">
+    <div>
+      <h1>{{ c.numero }} · {{ c.prestamistaNombre }} <p-tag [value]="ui.STATES[c.estado]" [severity]="ui.SEVERITY[c.estado]" /></h1>
+      @if (c.referenciaContrato) { <p>{{ c.referenciaContrato }}</p> }
+    </div>
+    <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/financiamiento/contratos" />
+  </div>
+  <div class="actions">
+    @if (c.estado === 'BORRADOR') {
+      <p-button appRequiereDeshabilitar="financiamiento.contrato.aprobar" [label]="ui.APPROVE" icon="pi pi-check"
+        [loading]="acting.busy()" (onClick)="approve()" />
+    }
+    @if (c.estado === 'APROBADO') {
+      <p-button *appRequiere="'financiamiento.desembolso.registrar'" [label]="ui.DISBURSE" icon="pi pi-wallet"
+        (onClick)="open('desembolso')" />
+    }
+    @if (c.estado === 'ACTIVO') {
+      <p-button *appRequiere="'financiamiento.pago.registrar'" [label]="ui.PAY" icon="pi pi-money-bill" (onClick)="open('pagos')" />
+      <p-button *appRequiere="'financiamiento.pago.registrar'" [label]="ui.PREPAY" icon="pi pi-forward" [outlined]="true"
+        (onClick)="open('pagos-anticipados')" />
+    }
+    @if (c.estado !== 'ANULADO') {
+      <p-button *appRequiere="'financiamiento.contrato.registrar'" [label]="ui.GUARANTEE" icon="pi pi-shield" severity="secondary"
+        [outlined]="true" (onClick)="open('garantias')" />
+    }
+    @if (c.estado === 'BORRADOR' || c.estado === 'APROBADO') {
+      <p-button *appRequiere="'financiamiento.contrato.registrar'" [label]="ui.VOID" icon="pi pi-times" severity="danger" [text]="true"
+        (onClick)="voiding.set(true)" />
+    }
+  </div>
+  @if (c.estado === 'BORRADOR') { <p-message severity="info" [text]="ui.APPROVE_HELP" /> }
+  @if (acting.error() && !action() && !voiding()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
+  <dl class="facts">
+    <div><dt>{{ ui.PRINCIPAL }}</dt><dd>{{ c.capital | usd }}</dd></div>
+    <div><dt>{{ ui.BALANCE }}</dt><dd><strong>{{ c.saldoCapital | usd }}</strong></dd></div>
+    <div><dt>{{ ui.RATE }}</dt><dd>{{ c.tasaAnual }} %</dd></div>
+    <div><dt>{{ ui.METHOD }}</dt><dd>{{ ui.METHODS[c.metodo] }}</dd></div>
+    <div><dt>{{ ui.TERM }}</dt><dd>{{ c.plazoMeses }}</dd></div>
+    <div><dt>{{ ui.SIGNED }}</dt><dd>{{ c.fechaFirma | isoDay }}</dd></div>
+    <div><dt>{{ ui.FIRST_DUE }}</dt><dd>{{ c.fechaPrimeraCuota | isoDay }}</dd></div>
+    @if (c.fechaDesembolso) { <div><dt>{{ ui.DISBURSED_ON }}</dt><dd>{{ c.fechaDesembolso | isoDay }}</dd></div> }
+    @if (c.motivoAnulacion) { <div><dt>{{ ui.VOID_REASON }}</dt><dd>{{ c.motivoAnulacion }}</dd></div> }
+  </dl>
+
+  <section aria-labelledby="schedule">
+    <h2 id="schedule">{{ ui.SCHEDULE_VERSION(c.cronogramaVersion) }}</h2>
+    @if (schedule.error()) { <app-load-error [message]="schedule.error()!" (retry)="load()" /> }
+    <p-table [value]="schedule.data() ?? []" [loading]="schedule.loading()" styleClass="p-datatable-sm" [scrollable]="true"
+      [paginator]="(schedule.data()?.length ?? 0) > 36" [rows]="36">
+      <ng-template #header>
+        <tr><th>{{ ui.INSTALLMENT }}</th><th>{{ ui.DUE }}</th><th class="num">{{ ui.OPENING }}</th><th class="num">{{ ui.PRINCIPAL }}</th>
+          <th class="num">{{ ui.INTEREST }}</th><th class="num">{{ ui.CLOSING }}</th><th>{{ ui.STATE }}</th></tr>
+      </ng-template>
+      <ng-template #body let-q>
+        <tr><td>{{ q.numero }}</td><td>{{ q.vence | isoDay }}</td><td class="num">{{ q.saldoInicial | usd }}</td>
+          <td class="num">{{ q.capital | usd }}</td><td class="num">{{ q.interes | usd }}</td><td class="num">{{ q.saldoFinal | usd }}</td>
+          <td>{{ stateName(q) }} @if (q.pagadaEl) { <span class="muted">{{ q.pagadaEl | isoDay }}</span> }</td></tr>
+      </ng-template>
+    </p-table>
+  </section>
+
+  <section aria-labelledby="payments">
+    <h2 id="payments">{{ ui.PAYMENTS }}</h2>
+    <p-table [value]="payments.data() ?? []" [loading]="payments.loading()" styleClass="p-datatable-sm" [scrollable]="true">
+      <ng-template #header>
+        <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.TYPE }}</th><th class="num">{{ ui.PRINCIPAL }}</th>
+          <th class="num">{{ ui.INTEREST }}</th><th class="num">{{ ui.TOTAL }}</th><th>{{ ui.BANK_REF }}</th></tr>
+      </ng-template>
+      <ng-template #body let-p>
+        <tr><td>{{ p.numero }}</td><td>{{ p.fecha | isoDay }}</td><td>{{ paymentType(p) }} {{ p.cuotaNumero }}</td>
+          <td class="num">{{ p.capital | usd }}</td><td class="num">{{ p.interes | usd }}</td><td class="num">{{ p.total | usd }}</td>
+          <td class="wrap">{{ p.referenciaBancaria }}</td></tr>
+      </ng-template>
+      <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.NO_PAYMENTS }}</td></tr></ng-template>
+    </p-table>
+  </section>
+
+  <section aria-labelledby="accruals">
+    <h2 id="accruals">{{ ui.ACCRUALS }}</h2>
+    <p-table [value]="accruals.data() ?? []" [loading]="accruals.loading()" styleClass="p-datatable-sm">
+      <ng-template #header><tr><th>{{ ui.PERIOD }}</th><th>{{ ui.DATE }}</th><th class="num">{{ ui.AMOUNT }}</th></tr></ng-template>
+      <ng-template #body let-a><tr><td>{{ a.periodo }}</td><td>{{ a.fecha | isoDay }}</td><td class="num">{{ a.importe | usd }}</td></tr></ng-template>
+      <ng-template #emptymessage><tr><td colspan="3" class="empty">{{ ui.NO_ACCRUALS }}</td></tr></ng-template>
+    </p-table>
+  </section>
+
+  <section aria-labelledby="guarantees">
+    <h2 id="guarantees">{{ ui.GUARANTEES }}</h2>
+    <p-table [value]="guarantees.data() ?? []" [loading]="guarantees.loading()" styleClass="p-datatable-sm" [scrollable]="true">
+      <ng-template #header>
+        <tr><th>{{ ui.TYPE }}</th><th>{{ ui.DESCRIPTION }}</th><th class="num">{{ ui.VALUE }}</th><th>{{ ui.VALID_UNTIL }}</th></tr>
+      </ng-template>
+      <ng-template #body let-g>
+        <tr><td>{{ guaranteeType(g) }}</td><td class="wrap">{{ g.descripcion }}</td><td class="num">{{ g.valor | usd }}</td>
+          <td>{{ g.vigenteHasta | isoDay }}</td></tr>
+      </ng-template>
+      <ng-template #emptymessage><tr><td colspan="4" class="empty">{{ ui.NO_GUARANTEES }}</td></tr></ng-template>
+    </p-table>
+  </section>
+
+  @if (action(); as current) {
+    <app-data-dialog [visible]="true" (visibleChange)="action.set(null)" [heading]="labels[current]" [confirmLabel]="labels[current]"
+      [help]="help()" [fields]="fields()" [busy]="acting.busy()" [error]="dialogError()" (confirmed)="run($event)" />
+  }
+  <app-motivo-dialog [(visible)]="voiding" [heading]="ui.VOID" [help]="ui.VOID_HELP" [confirmLabel]="ui.VOID" [maxLength]="250" [busy]="acting.busy()"
+    [error]="acting.error() ?? ''" (confirmed)="voidContract($event)" />
+} @else if (item.error()) {
+  <app-load-error [message]="item.error()!" (retry)="load()" />
+} @else {
+  <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+}

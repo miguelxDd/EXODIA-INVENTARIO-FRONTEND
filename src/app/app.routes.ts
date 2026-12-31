@@ -99,6 +99,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/activos/activos.routes'),
       },
       {
+        path: 'financiamiento',
+        canMatch: [permissionGuard(...sectionActions('financiamiento'))],
+        loadChildren: () => import('./features/financiamiento/financiamiento.routes'),
+      },
+      {
         path: 'ventas',
         canMatch: [permissionGuard(...sectionActions('ventas'))],
         loadChildren: () => import('./features/ventas/ventas.routes'),
