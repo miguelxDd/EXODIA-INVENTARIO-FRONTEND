@@ -250,6 +250,7 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
     .search-input { width: min(22rem, 100%); }
     .actions-col { width: 6rem; text-align: right; white-space: nowrap; }
     .image-col { width: 3.5rem; }
+    :host ::ng-deep .p-datatable-table :is(th, td) { padding-inline: 0.35rem; font-size: 0.875rem; }
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }
     code { font-size: 0.85em; background: var(--p-content-hover-background); color: var(--p-text-color); padding: 0.15em 0.4em; border-radius: 4px; }
     .note { margin-bottom: 1rem; }

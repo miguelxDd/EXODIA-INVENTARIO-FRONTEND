@@ -40,7 +40,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
           <p-select inputId="send-group" formControlName="grupo" [options]="groups()" optionLabel="nombre" optionValue="id" fluid />
         </app-form-field>
         <app-form-field [label]="ui.BOOK" for="send-book" [control]="form.controls.libro" [error]="sending.of('libroId')">
-          <p-select inputId="send-book" formControlName="libro" [options]="refs.libroOptions()" optionLabel="label" optionValue="value"
+          <p-select inputId="send-book" [ariaLabel]="ui.BOOK" formControlName="libro" [options]="refs.libroOptions()" optionLabel="label" optionValue="value"
             [filter]="true" fluid />
         </app-form-field>
         <app-form-field [label]="labels.PERIOD" for="send-period" [control]="form.controls.periodo" [error]="sending.of('periodo')">

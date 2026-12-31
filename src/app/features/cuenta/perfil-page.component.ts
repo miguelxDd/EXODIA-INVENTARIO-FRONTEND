@@ -32,7 +32,7 @@ const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
     <app-account-nav />
 
     @if (account(); as me) {
-      <section class="account-panel" aria-labelledby="name-title">
+      <section class="surface-panel" aria-labelledby="name-title">
         <h2 id="name-title">{{ ui.USER }}: {{ me.usuario }}</h2>
         <form class="form" (submit)="$event.preventDefault(); saveName()" novalidate>
           <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.NAME" for="account-name" [control]="name">
@@ -44,7 +44,7 @@ const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
         </form>
       </section>
 
-      <section class="account-panel" aria-labelledby="email-title">
+      <section class="surface-panel" aria-labelledby="email-title">
         <h2 id="email-title">{{ ui.EMAIL_SECTION }}</h2>
         <p class="field-hint">{{ ui.EMAIL_SECTION_HELP }}</p>
         <p class="account-actions">

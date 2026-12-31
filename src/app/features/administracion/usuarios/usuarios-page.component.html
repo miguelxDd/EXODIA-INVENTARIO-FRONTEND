@@ -53,9 +53,8 @@
           </td>
           <td class="roles-cell">
             <span class="chips">
-              @if (u.administrator) { <p-tag [value]="ui.ADMIN" severity="info" /> }
-              @for (role of u.roles.slice(0, 3); track role.id) {
-                <p-tag [value]="role.nombre" severity="secondary" />
+              @for (role of u.chips.slice(0, 3); track role.id) {
+                <p-tag [value]="role.label" [severity]="role.administrator ? 'info' : 'secondary'" />
               } @empty {
                 <span class="muted">{{ userUi.NO_ROLES }}</span>
               }

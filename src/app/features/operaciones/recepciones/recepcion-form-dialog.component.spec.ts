@@ -45,7 +45,7 @@ describe('RecepcionFormDialogComponent', () => {
     line.controls.precioUnitario.setValue(99);
     expect(component['buildRequest']().lineas[0].precioUnitario).toBeUndefined();
     expect(component.balanceOf(line)).toBe(48);
-    expect(component.balanceHint(line)).toContain('2 Caja ×24 = 48 Unidad');
+    expect(component.balanceHint(line)).toContain('2 Cajas ×24 = 48 Unidades');
   });
 
   it('suggests the destination of the order without replacing a warehouse chosen by the user', () => {
@@ -105,7 +105,7 @@ describe('RecepcionFormDialogComponent', () => {
     component['addScanned'](product);
     component['addScanned']({ ...product, presentacion: undefined });
 
-    expect(first.text).toBe('CLAV-2: +1 Caja ×24 (24 Unidad). Cantidad: 24.');
+    expect(first.text).toBe('CLAV-2: +1 Caja ×24 (24 Unidades). Cantidad: 24.');
     expect(component.lines.length).toBe(1);
     expect(component.lines.at(0).getRawValue().unidadId).toBe(2);
     expect(component.lines.at(0).getRawValue().cantidad).toBe(49);

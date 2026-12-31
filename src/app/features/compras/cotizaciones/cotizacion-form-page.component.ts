@@ -55,17 +55,17 @@ const newLine = (): LineForm => new FormGroup({
       <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="grid">
           @if (!requestId && branches().length > 1) {
-            <app-form-field class="field" [label]="ui.FIELDS.BRANCH" for="co-sucursal" [error]="fieldErrors.of('sucursalId')">
+            <app-form-field class="field" [label]="ui.FIELDS.BRANCH" for="co-sucursal" [control]="form.controls.sucursalId" [error]="fieldErrors.of('sucursalId')">
               <p-select inputId="co-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
                 optionValue="id" appendTo="body" />
             </app-form-field>
           }
-          <app-form-field class="field" [label]="ui.FIELDS.WAREHOUSE" for="co-bodega" [error]="fieldErrors.of('bodegaId')">
+          <app-form-field class="field" [label]="ui.FIELDS.WAREHOUSE" for="co-bodega" [control]="form.controls.bodegaId" [error]="fieldErrors.of('bodegaId')">
             <p-select inputId="co-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
               optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
           </app-form-field>
         </div>
-        <app-form-field class="field" [label]="ui.FIELDS.REASON" for="co-motivo" [error]="fieldErrors.of('motivo')">
+        <app-form-field class="field" [label]="ui.FIELDS.REASON" for="co-motivo" [control]="form.controls.motivo" [error]="fieldErrors.of('motivo')">
           <textarea pTextarea id="co-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
         </app-form-field>
 
@@ -74,7 +74,8 @@ const newLine = (): LineForm => new FormGroup({
           @for (supplier of suppliers.controls; track supplier; let i = $index) {
             <div class="line">
               <app-form-field class="field grow" [label]="ui.FIELDS.SUPPLIERS" [for]="'co-prov-' + i"
-                [error]="fieldErrors.of('proveedores.' + i)">
+                [control]="supplier"
+                [error]="fieldErrors.of('proveedores.' + i) ?? (i === 0 ? supplierMissing() : null)">
                 <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [inputId]="'co-prov-' + i" />
               </app-form-field>
               <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
@@ -90,7 +91,7 @@ const newLine = (): LineForm => new FormGroup({
           <div formArrayName="lineas" class="stack">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <app-form-field class="field grow" [label]="ui.FIELDS.PRODUCT" [for]="'co-prod-' + i"
+                <app-form-field class="field grow" [label]="ui.FIELDS.PRODUCT" [for]="'co-prod-' + i" [control]="line.controls.productoId"
                   [error]="fieldErrors.of('lineas.' + i + '.productoId')">
                   <app-producto-picker formControlName="productoId" [inputId]="'co-prod-' + i" />
                 </app-form-field>
@@ -101,7 +102,7 @@ const newLine = (): LineForm => new FormGroup({
                       [cantidad]="line.controls.cantidad.value" (selectionChange)="onUnit(line, $event)" />
                   }
                 </app-form-field>
-                <app-form-field class="field" [label]="ui.FIELDS.QUANTITY" [for]="'co-cant-' + i"
+                <app-form-field class="field" [label]="ui.FIELDS.QUANTITY" [for]="'co-cant-' + i" [control]="line.controls.cantidad" [messages]="{ min: ui.QUANTITY_POSITIVE }"
                   [error]="fieldErrors.of('lineas.' + i + '.cantidad')">
                   <p-inputNumber [inputId]="'co-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0"
                     [maxFractionDigits]="4" [useGrouping]="false" />
@@ -149,11 +150,12 @@ export class CotizacionFormPageComponent {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly invalid = signal<string | null>(null);
+  readonly supplierMissing = signal<string | null>(null);
 
   readonly form = new FormGroup({
     sucursalId: new FormControl<number | null>(null),
     bodegaId: new FormControl<number | null>(null),
-    motivo: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
+    motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)] }),
     proveedores: new FormArray<FormControl<number | null>>([]),
     lineas: new FormArray<LineForm>([]),
   });
@@ -175,6 +177,7 @@ export class CotizacionFormPageComponent {
     });
     this.addSupplier();
     this.addSupplier();
+    this.suppliers.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.supplierMissing.set(null));
     if (this.requestId) {
       inject(SolicitudCompraService).obtener(this.requestId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: request => {
@@ -215,8 +218,14 @@ export class CotizacionFormPageComponent {
     const v = this.form.getRawValue();
     const suppliers = [...new Set(v.proveedores.filter((id): id is number => id !== null))];
     const products = v.lineas.map(l => l.productoId);
-    const problem = !v.motivo.trim() || !suppliers.length || this.lines.invalid ? this.ui.REQUIRED
-      : new Set(products).size !== products.length ? this.ui.DUPLICATED : null;
+    this.supplierMissing.set(suppliers.length ? null : this.ui.SUPPLIER_REQUIRED);
+    if (this.form.invalid || !suppliers.length) {
+      this.form.markAllAsTouched();
+      this.invalid.set(null);
+      focusFirstError(this.fieldInjector);
+      return;
+    }
+    const problem = new Set(products).size !== products.length ? this.ui.DUPLICATED : null;
     this.invalid.set(problem);
     if (problem) return;
     const sent = suppliers.map(id => v.proveedores.indexOf(id));

@@ -31,7 +31,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
           <input pInputText id="password-next" type="password" formControlName="next"
             autocomplete="new-password" minlength="15" maxlength="256" />
         </app-form-field>
-        <app-form-field [label]="ui.PASSWORD_CONFIRM" for="password-confirm" [control]="form.controls.confirm">
+        <app-form-field [label]="ui.PASSWORD_CONFIRM" for="password-confirm" [control]="form.controls.confirm" [error]="mismatch()">
           <input pInputText id="password-confirm" type="password" formControlName="confirm"
             autocomplete="new-password" maxlength="256" />
         </app-form-field>
@@ -40,7 +40,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
         }
         <div class="form-actions">
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="close()" />
-          <p-button type="submit" [label]="ui.PASSWORD_SAVE" [loading]="saving()" [disabled]="form.invalid" />
+          <p-button type="submit" [label]="ui.PASSWORD_SAVE" [loading]="saving()" />
         </div>
       </form>
     </p-dialog>
@@ -52,6 +52,7 @@ export class ChangePasswordDialogComponent {
   readonly visible = model(false);
   readonly saving = signal(false);
   readonly error = signal('');
+  readonly mismatch = signal<string | null>(null);
   readonly form = new FormGroup({
     current: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     next: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(15)] }),
@@ -62,9 +63,11 @@ export class ChangePasswordDialogComponent {
 
   async submit(): Promise<void> {
     const { current, next, confirm } = this.form.getRawValue();
-    if (this.form.invalid || this.saving()) return;
-    if (next !== confirm) {
-      this.error.set(this.ui.PASSWORD_MISMATCH);
+    if (this.saving()) return;
+    this.mismatch.set(this.form.valid && next !== confirm ? this.ui.PASSWORD_MISMATCH : null);
+    if (this.form.invalid || next !== confirm) {
+      this.form.markAllAsTouched();
+      focusFirstError(this.fieldInjector);
       return;
     }
     this.saving.set(true);
@@ -83,6 +86,7 @@ export class ChangePasswordDialogComponent {
   close(): void {
     this.form.reset();
     this.error.set('');
+    this.mismatch.set(null);
     this.visible.set(false);
   }
 }
@@ -113,7 +117,7 @@ export class ChangePasswordDialogComponent {
         }
         <div class="form-actions">
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="close()" />
-          <p-button type="submit" [label]="ui.SWITCH_SUBMIT" [loading]="saving()" [disabled]="form.invalid" />
+          <p-button type="submit" [label]="ui.SWITCH_SUBMIT" [loading]="saving()" />
         </div>
       </form>
       }
@@ -122,6 +126,7 @@ export class ChangePasswordDialogComponent {
 })
 export class SwitchCompanyDialogComponent {
   readonly session = inject(SessionService);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   readonly ui = SHELL_UI;
   readonly visible = model(false);
@@ -156,7 +161,12 @@ export class SwitchCompanyDialogComponent {
 
   async submit(): Promise<void> {
     const { company, password } = this.form.getRawValue();
-    if (this.form.invalid || company === null || this.saving()) return;
+    if (this.saving()) return;
+    if (this.form.invalid || company === null) {
+      this.form.markAllAsTouched();
+      focusFirstError(this.injector);
+      return;
+    }
     this.saving.set(true);
     const success = await this.session.login(this.session.username(), password, company);
     this.saving.set(false);

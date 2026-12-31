@@ -39,7 +39,7 @@ interface SessionCard extends SesionAbiertaResponse {
       <p-message severity="error" [text]="loadError()" />
       <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
     } @else {
-      <section class="account-panel" [attr.aria-label]="ui.SESSIONS_TITLE">
+      <section class="surface-panel" [attr.aria-label]="ui.SESSIONS_TITLE">
         @if (cards().length) {
           <ul class="device-list">
             @for (item of cards(); track item.id) {

@@ -27,7 +27,7 @@ import { scopeSummary } from '../alcance/scope-summary';
 import { adminErrorMessage } from '../admin-errors';
 import { roleErrorMessage } from '../roles/role-errors';
 import { AccessPreviewComponent } from './access-preview.component';
-import { isAdministrator } from './access-summary';
+import { isAdministrator, roleChips } from './access-summary';
 import { RolePickerComponent, type RoleOption } from './role-picker.component';
 import { UserSecurityDialogComponent } from './user-security-dialog.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
@@ -142,6 +142,7 @@ export class UsuariosPageComponent implements OnInit {
         ...u,
         self: u.usuario.toLowerCase() === me,
         administrator: isAdministrator(u),
+        chips: roleChips(u.roles ?? [], ROLES_UI.TYPES),
         restricted: !isOpenScope(u.alcance),
         scopeLines: scopeSummary(u.alcance, structure),
       }));

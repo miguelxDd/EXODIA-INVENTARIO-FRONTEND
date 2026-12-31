@@ -17,8 +17,21 @@ export interface CantidadCapturada {
   readonly cantidadBase?: number | null;
 }
 
+// Codes such as «UND» stay as they are; names agree with the quantity.
+const pluralWord = (word: string): string => {
+  if (word === word.toUpperCase() || /[sx]$/i.test(word)) return word;
+  if (/z$/i.test(word)) return `${word.slice(0, -1)}ces`;
+  if (/ón$/i.test(word)) return `${word.slice(0, -2)}ones`;
+  return /[aeiouáéó]$/i.test(word) ? `${word}s` : `${word}es`;
+};
+
+export const unitName = (quantity: number, unit: string): string => quantity === 1 ? unit : unit
+  .split(' ')
+  .map((word, i) => i === 0 || /^(cuadrad[oa]|cúbic[oa]|lineal|corta|larga)$/i.test(word) ? pluralWord(word) : word)
+  .join(' ');
+
 export const quantityText = (quantity: number, unit: string | null | undefined): string =>
-  [formatQuantity(quantity), unit].filter(Boolean).join(' ');
+  [formatQuantity(quantity), unit && unitName(quantity, unit)].filter(Boolean).join(' ');
 
 // Null when the captured unit is already the base one: there is nothing to translate.
 export const baseEquivalence = (line: CantidadCapturada, baseName: string | null): string | null =>

@@ -31,6 +31,7 @@ const UI = INVENTARIO_UI.CONTEOS;
 const FORM = INVENTARIO_UI.FORM;
 
 type Mode = 'SCOPE' | 'MANUAL';
+type ScopeField = 'tipo' | 'bodega' | 'product' | 'item';
 
 const NODE_TYPES: readonly ScopeType[] = ['ZONA', 'PASILLO', 'ESTANTE', 'NIVEL'];
 const LOT_PAGE = 100;
@@ -92,35 +93,35 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
               </div>
             </app-form-field>
             <div class="form-grid">
-              <app-form-field [label]="ui.SCOPE_TYPE" for="ct-tipo" [error]="errors.of('tipo')">
+              <app-form-field [label]="ui.SCOPE_TYPE" for="ct-tipo" [error]="errors.of('tipo') ?? missingAt('tipo')">
                 <p-select inputId="ct-tipo" formControlName="scopeType" [options]="types" optionLabel="label" optionValue="value"
                   [placeholder]="ui.SCOPE_TYPE_PLACEHOLDER" appendTo="body" />
               </app-form-field>
               @if (needsWarehouse()) {
-                <app-form-field [label]="form_.BODEGA" for="ct-bodega" [error]="errors.of('bodegaId')">
+                <app-form-field [label]="form_.BODEGA" for="ct-bodega" [error]="errors.of('bodegaId') ?? missingAt('bodega')">
                   <p-select inputId="ct-bodega" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" [filter]="true" filterBy="label" optionLabel="label" optionValue="id"
                     [placeholder]="form_.BODEGA_PLACEHOLDER" [loading]="warehouses.bodegasLoading()" [emptyMessage]="form_.NO_BODEGAS" appendTo="body" />
                 </app-form-field>
               }
               @if (isNodeType()) {
-                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-nodo" [error]="errors.of('id')">
+                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-nodo" [error]="errors.of('id') ?? missingAt('item')">
                   <app-structure-node-picker inputId="ct-nodo" formControlName="nodeId" [bodegaId]="warehouseId()" [nodeType]="scopeType()" />
                 </app-form-field>
               }
               @if (scopeType() === 'UBICACION') {
-                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-ubicacion" [error]="errors.of('id')">
+                <app-form-field [label]="ui.SCOPE_ITEM" for="ct-ubicacion" [error]="errors.of('id') ?? missingAt('item')">
                   <app-destination-location inputId="ct-ubicacion" [control]="form.controls.locationId" [bodegaId]="warehouseId()"
                     [label]="ui.SCOPE_ITEM" [placeholder]="ui.SCOPE_LOCATION_PLACEHOLDER" [needsWarehouse]="ui.SCOPE_LOCATION_PLACEHOLDER"
                     [emptyText]="ui.SCOPE_NO_LOCATIONS" />
                 </app-form-field>
               }
               @if (canReadCatalog && (scopeType() === 'PRODUCTO' || scopeType() === 'LOTE')) {
-                <app-form-field [label]="scopeType() === 'LOTE' ? ui.SCOPE_LOT_PRODUCT : ui.SCOPE_ITEM" for="ct-producto" [error]="errors.of('id')">
+                <app-form-field [label]="scopeType() === 'LOTE' ? ui.SCOPE_LOT_PRODUCT : ui.SCOPE_ITEM" for="ct-producto" [error]="errors.of('id') ?? missingAt('product')">
                   <app-producto-picker inputId="ct-producto" formControlName="productId" />
                 </app-form-field>
               }
               @if (scopeType() === 'LOTE') {
-                <app-form-field [label]="ui.SCOPE_LOT" for="ct-lote" [error]="errors.of('id')">
+                <app-form-field [label]="ui.SCOPE_LOT" for="ct-lote" [error]="errors.of('id') ?? missingAt('item')">
                   <p-select inputId="ct-lote" formControlName="lotId" [options]="lots()" optionLabel="numeroLote" optionValue="id" [filter]="true"
                     filterBy="numeroLote" (onFilter)="searchLots($event.filter)" [placeholder]="ui.SCOPE_LOT_PLACEHOLDER" [emptyMessage]="ui.SCOPE_LOT_EMPTY" appendTo="body" />
                 </app-form-field>
@@ -188,6 +189,7 @@ export class ConteoFormDialogComponent {
   readonly chosen = signal<ChosenScope | null>(null);
   readonly loadingScope = signal(false);
   readonly scopeError = signal<string | null>(null);
+  private readonly scopeMissing = signal<{ at: ScopeField; message: string } | null>(null);
   readonly lots = signal<LoteResponse[]>([]);
 
   readonly form = this.fb.group({
@@ -211,6 +213,7 @@ export class ConteoFormDialogComponent {
   readonly needsWarehouse = computed(() => this.isNodeType() || this.scopeType() === 'UBICACION' || this.scopeType() === 'BODEGA');
   constructor() {
     const controls = this.form.controls;
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.scopeMissing.set(null));
     this.queries.pipe(
       tap(() => { this.chosen.set(null); this.scopeError.set(null); this.submitError.set(null); }),
       switchMap(query => query === null ? of(null) : this.lookUp(query)),
@@ -288,7 +291,8 @@ export class ConteoFormDialogComponent {
     }
     const scope = this.chosen();
     if (!manual && (!scope || scope.containers === 0)) {
-      this.submitError.set(scope ? UI.SCOPE_EMPTY(scope.title) : UI.SCOPE_REQUIRED);
+      this.scopeMissing.set({ at: this.pendingField(), message: scope ? UI.SCOPE_EMPTY(scope.title) : UI.SCOPE_REQUIRED });
+      focusFirstError(this.injector);
       return;
     }
     const v = this.form.getRawValue();
@@ -318,8 +322,24 @@ export class ConteoFormDialogComponent {
     });
   }
 
+  missingAt(field: ScopeField): string | null {
+    const missing = this.scopeMissing();
+    return missing?.at === field ? missing.message : null;
+  }
+
+  private pendingField(): ScopeField {
+    const { scopeType, bodegaId, productId } = this.form.getRawValue();
+    if (!scopeType) return 'tipo';
+    if (this.needsWarehouse() && bodegaId === null) return 'bodega';
+    if (scopeType === 'BODEGA') return 'bodega';
+    if (scopeType === 'PRODUCTO') return this.canReadCatalog ? 'product' : 'tipo';
+    if (scopeType === 'LOTE' && productId === null) return this.canReadCatalog ? 'product' : 'item';
+    return 'item';
+  }
+
   private open(): void {
     this.submission.reset();
+    this.scopeMissing.set(null);
     this.form.reset();
     this.queries.next(null);
     this.lots.set([]);

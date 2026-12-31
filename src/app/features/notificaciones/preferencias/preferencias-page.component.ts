@@ -38,6 +38,7 @@ const keyOf = (item: Pick<Preferencia, 'tipoEvento' | 'canal'>) => `${item.tipoE
     } @else if (!events().length) {
       <p class="empty-msg">{{ ui.EMPTY }}</p>
     } @else {
+      <section class="surface-panel">
       <ul class="events">
         @for (event of events(); track event.code) {
           <li>
@@ -52,6 +53,7 @@ const keyOf = (item: Pick<Preferencia, 'tipoEvento' | 'canal'>) => `${item.tipoE
           </li>
         }
       </ul>
+      </section>
       @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()" /> }
       @if (saved()) { <p-message severity="success" role="status" [text]="ui.SAVED" /> }
       <div class="actions">
@@ -60,11 +62,10 @@ const keyOf = (item: Pick<Preferencia, 'tipoEvento' | 'canal'>) => `${item.tipoE
     }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; gap: 0.75rem; max-width: 48rem; }
+    :host { display: flex; flex-direction: column; gap: 0.75rem; }
     .page-header a { color: var(--p-primary-color); font-weight: 600; }
     .hint { margin: 0; color: var(--p-text-muted-color); font-size: 0.875rem; }
-    .events { margin: 0; padding: 0; list-style: none; background: var(--panel-background); border: 1px solid var(--panel-border);
-      border-radius: var(--radius-sm); }
+    .events { margin: 0; padding: 0; list-style: none; }
     li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.875rem 1rem; }
     li + li { border-top: 1px solid var(--p-content-border-color); }
     .name { flex: 1 1 14rem; font-weight: 600; }

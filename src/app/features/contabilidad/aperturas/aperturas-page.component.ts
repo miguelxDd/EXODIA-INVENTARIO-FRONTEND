@@ -80,7 +80,7 @@ const split = () => new FormGroup({
             <p-select inputId="libro" formControlName="libroId" [options]="bookOptions()" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
           <app-form-field [error]="saving.of('auxiliar')" [label]="ui.AUXILIARY" for="auxiliar" [control]="form.controls.auxiliar">
-            <p-select inputId="auxiliar" formControlName="auxiliar" [options]="auxiliaries" optionLabel="label" optionValue="value" appendTo="body" />
+            <p-select inputId="auxiliar" [ariaLabel]="ui.AUXILIARY" formControlName="auxiliar" [options]="auxiliaries" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
           <app-form-field [error]="saving.of('fechaCorte')" [label]="ui.CUT" for="corte" [control]="form.controls.fechaCorte">
             <input pInputText type="date" id="corte" formControlName="fechaCorte" />

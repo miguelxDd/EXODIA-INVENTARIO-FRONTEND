@@ -13,7 +13,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { forkJoin, map, of } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { CIERRE_UI, CONTA_UI, LIBROS_UI, PARTIDAS_UI } from '@core/constants';
 import { Auxiliar, FotoCierre, MovimientoHistorial, Periodo, ValidacionCierre } from '@core/models';
 import { ContabilidadService, PasoPeriodo, SessionService } from '@core/services';
@@ -93,7 +93,7 @@ interface Cierre {
           <form *appRequiere="'contabilidad.periodo.cerrar'" class="form" [formGroup]="checkpoint" (ngSubmit)="takeCheckpoint()">
             <div class="form-grid form-grid--3">
               <app-form-field [error]="acting.of('auxiliar')" [label]="ui.AUXILIARY" for="auxiliar" [control]="checkpoint.controls.auxiliar">
-                <p-select inputId="auxiliar" formControlName="auxiliar" [options]="auxiliaries" optionLabel="label" optionValue="value" />
+                <p-select inputId="auxiliar" [ariaLabel]="ui.AUXILIARY" formControlName="auxiliar" [options]="auxiliaries" optionLabel="label" optionValue="value" />
               </app-form-field>
               <app-form-field [error]="acting.of('saldoDeclarado')" [label]="ui.DECLARED" for="declarado" [hint]="ui.DECLARED_HELP">
                 <p-inputNumber inputId="declarado" formControlName="saldoDeclarado" mode="currency" currency="USD" locale="en-US" />
@@ -216,7 +216,7 @@ export class CierrePageComponent {
 
   load(): void {
     this.state.load(forkJoin({
-      periodo: this.api.periodos(this.bookId).pipe(map(periods => {
+      periodo: this.book().pipe(switchMap(book => this.api.periodos(book)), map(periods => {
         const period = periods.find(p => p.id === this.id);
         if (!period) throw { status: 404, error: { mensaje: CIERRE_UI.NOT_FOUND } };
         return period;
@@ -225,6 +225,12 @@ export class CierrePageComponent {
       historial: this.api.historialPeriodo(this.id),
       fotos: this.session.can('contabilidad.reporte.consultar') ? this.api.cierres(this.id) : of([]),
     }));
+  }
+
+  // A link without ?libro reads the main book.
+  private book(): Observable<number> {
+    return this.bookId ? of(this.bookId)
+      : this.api.libros().pipe(map(books => (books.find(b => b.principal) ?? books[0])?.id ?? 0));
   }
 
   takeCheckpoint(): void {

@@ -75,7 +75,7 @@ import { MovementFieldErrors, isMovable, movementFieldErrors } from './movement-
       </form>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" [text]="true" severity="secondary" (onClick)="closed.emit()" />
-        <p-button type="button" [label]="ui.SUBMIT_MOVE" icon="pi pi-check" [loading]="saving()" [disabled]="!container()" (onClick)="submit()" />
+        <p-button type="button" [label]="ui.SUBMIT_MOVE" icon="pi pi-check" [loading]="saving()" (onClick)="submit()" />
       </ng-template>
     </p-dialog>
   `,
@@ -141,9 +141,15 @@ export class MoveContainerDialogComponent {
   submit(): void {
     const container = this.container();
     const ubicacionDestinoId = this.form.controls.ubicacionId.value;
-    if (!container || this.saving()) return;
+    if (this.saving()) return;
+    if (!container) {
+      this.originError.set(MOVEMENT_UI.ORIGIN_REQUIRED);
+      focusFirstError(this.injector);
+      return;
+    }
     if (ubicacionDestinoId == null) {
       this.missingDestination.set(true);
+      focusFirstError(this.injector);
       return;
     }
     this.saving.set(true);
