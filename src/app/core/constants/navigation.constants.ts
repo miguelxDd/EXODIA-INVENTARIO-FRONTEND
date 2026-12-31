@@ -1,7 +1,7 @@
 import type { AccionCodigo } from './acciones.generated';
 
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
-  | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento';
+  | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -567,6 +567,47 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'facturacion',
         requires: 'facturacion.emisor.consultar',
         keywords: ['emisor', 'credenciales', 'hacienda', 'certificado'],
+      },
+    ],
+  },
+  {
+    id: 'gestion',
+    label: 'Gestión financiera',
+    description: 'Presupuestos, costos, proyecciones y estados consolidados.',
+    icon: 'pi pi-chart-pie',
+    items: [
+      {
+        id: 'gestion-budgets',
+        label: 'Presupuestos',
+        description: 'Versiones por cuenta y mes, con aprobación y ejecución contra el mayor.',
+        path: '/presupuestos',
+        icon: 'pi pi-wallet',
+        featureKey: 'gestion.budgets',
+        module: 'gestion',
+        requires: 'presupuestos.presupuesto.consultar',
+        keywords: ['presupuesto', 'versión', 'ejecución', 'desviación'],
+      },
+      {
+        id: 'gestion-budget-available',
+        label: 'Disponible y compromisos',
+        description: 'Cuánto queda por cuenta y mes y qué órdenes lo tienen reservado.',
+        path: '/presupuestos/disponible',
+        icon: 'pi pi-gauge',
+        featureKey: 'gestion.budget-available',
+        module: 'gestion',
+        requires: 'presupuestos.presupuesto.consultar',
+        keywords: ['disponible', 'compromiso', 'reserva', 'saldo'],
+      },
+      {
+        id: 'gestion-budget-policy',
+        label: 'Control presupuestario',
+        description: 'Si excederse bloquea o avisa y a qué cuenta van las compras.',
+        path: '/presupuestos/control',
+        icon: 'pi pi-shield',
+        featureKey: 'gestion.budget-policy',
+        module: 'gestion',
+        requires: 'presupuestos.politica.gestionar',
+        keywords: ['política', 'bloquear', 'aviso', 'hard', 'soft'],
       },
     ],
   },
