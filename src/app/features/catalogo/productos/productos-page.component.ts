@@ -96,6 +96,11 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
       <div class="page-toolbar">
         <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER"
           [attr.aria-label]="common.SEARCH" class="search-input" />
+        @if (canSeeCategories) {
+          <p-select [options]="categoryFilterOptions()" [formControl]="categoryFilter" optionLabel="ruta" optionValue="id"
+            [filter]="true" filterBy="ruta" [showClear]="true" [placeholder]="ui.CATEGORY_FILTER" [ariaLabel]="ui.CATEGORY_FILTER"
+            appendTo="body" />
+        }
         <p-selectButton [options]="statusOptions" [formControl]="status" optionLabel="label" optionValue="value"
           [allowEmpty]="false" [ariaLabel]="ui.COLUMNS.STATUS" />
       </div>
@@ -310,12 +315,14 @@ export class ProductosPageComponent {
   private readonly commercial = signal<CategoriaResponse[]>([]);
   readonly categoriesError = signal(false);
   // An inactive category stays visible on the products that already have it.
+  readonly categoryFilterOptions = this.commercial.asReadonly();
   readonly categoryOptions = computed(() => this.commercial().filter(c => c.activo || c.id === this.editing()?.categoriaId));
   readonly mhError = signal(false);
   readonly mhUnits = computed(() => (this.mh()?.catalogo ?? []).map(u => ({ codigo: u.codigo, label: `${u.codigo} · ${u.nombre}` })));
 
   readonly search = new FormControl('', { nonNullable: true });
   readonly status = new FormControl(true, { nonNullable: true });
+  readonly categoryFilter = new FormControl<number | null>(null);
   readonly form: ProductoForm = new FormGroup({
     sku: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(SKU_PATTERN)] }),
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(250)] }),
@@ -344,8 +351,10 @@ export class ProductosPageComponent {
     this.search.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reload());
     this.status.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    this.categoryFilter.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.loadUnits();
     this.loadMhUnits();
+    this.loadCategories();
     this.form.controls.unidadBaseId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(unit => this.fillMhUnit(unit));
     this.form.controls.kit.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(kit => this.lockTracking(kit));
@@ -453,6 +462,7 @@ export class ProductosPageComponent {
       switchMap(() => this.productos.listar({
       texto: this.search.value.trim(),
       activo: this.status.value,
+      categoriaId: this.categoryFilter.value,
       pagina: Math.floor(this.first() / PAGE_SIZE),
       tamano: PAGE_SIZE,
     }).pipe(

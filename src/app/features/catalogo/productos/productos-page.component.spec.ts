@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CATALOGO_UI } from '@core/constants';
 import { ProductoResponse } from '@core/models';
-import { CatalogoMhService, ProductoImagenService, ProductoService, SessionService, UnidadService } from '@core/services';
+import { CatalogoMhService, CategoriaService, ProductoImagenService, ProductoService, SessionService, UnidadService } from '@core/services';
 import { imageFile } from './imagen/imagen.testing';
 import { ProductoImagenEditorComponent } from './imagen/producto-imagen-editor.component';
 import { ProductosPageComponent } from './productos-page.component';
@@ -32,6 +32,7 @@ describe('ProductosPageComponent images', () => {
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
         { provide: ProductoService, useValue: productos },
         { provide: ProductoImagenService, useValue: uploads },
+        { provide: CategoriaService, useValue: { listar: () => of([{ id: 4, ruta: 'Ferretería', activo: true }]) } },
         { provide: UnidadService, useValue: { listar: () => of([{ id: 1, codigo: 'U', nombre: 'Unidad' }]) } },
         { provide: CatalogoMhService, useValue: { unidades: () => of({ catalogo: [], equivalencias: [] }) } },
         { provide: SessionService, useValue: { can: () => admin } },
@@ -63,6 +64,17 @@ describe('ProductosPageComponent images', () => {
     expect(page.dialogVisible()).toBeTrue();
     expect(page.editing()?.id).toBe(9);
     expect(page.saveError()).toBe(CATALOGO_UI.IMAGE.SAVED_WITHOUT_IMAGE);
+  });
+
+  it('should offer the categories to filter before any form is opened', () => {
+    expect(create().componentInstance.categoryFilterOptions().map(c => c.id)).toEqual([4]);
+  });
+
+  it('should ask for the products of the chosen category', () => {
+    const component = create().componentInstance;
+    productos.listar.calls.reset();
+    component.categoryFilter.setValue(4);
+    expect(productos.listar.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ categoriaId: 4, pagina: 0 }));
   });
 
   it('should save without image and close', () => {

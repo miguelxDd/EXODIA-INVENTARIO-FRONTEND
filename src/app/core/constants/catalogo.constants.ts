@@ -71,6 +71,7 @@ export const CATALOGO_UI = {
     NEW_TITLE: 'Nuevo producto',
     EDIT_TITLE: 'Editar producto',
     SEARCH_PLACEHOLDER: 'Buscar por SKU, nombre o código de barras',
+    CATEGORY_FILTER: 'Todas las categorías',
     EMPTY: 'No hay productos que coincidan con la búsqueda.',
     EMPTY_HINT: 'Prueba con otro texto o crea el primer producto.',
     LOAD_ERROR: 'No se pudo cargar la lista de productos. Revisa tu conexión e inténtalo de nuevo.',
