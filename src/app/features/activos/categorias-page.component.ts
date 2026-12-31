@@ -28,25 +28,27 @@ import { command, resource } from '@shared/utils/resource';
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
       <p-button *appRequiere="'activos.categoria.gestionar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open(null)" />
     </div>
-    @if (items.error()) {
-      <app-load-error [message]="items.error()!" (retry)="load()" />
-    } @else {
-      <p-table [value]="items.data() ?? []" [loading]="items.loading()" styleClass="p-datatable-sm">
-        <ng-template #header>
-          <tr><th>{{ assets.CODE }}</th><th>{{ assets.NAME }}</th><th class="num">{{ assets.LIFE }}</th><th class="num">{{ ui.RESIDUAL }}</th>
-            <th>{{ assets.STATE }}</th><th></th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr><td>{{ row.codigo }}</td><td class="wrap">{{ row.nombre }}</td><td class="num">{{ row.vidaUtilMeses }}</td>
-            <td class="num">{{ row.residualPorcentaje }} %</td>
-            <td><p-tag [value]="row.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="row.activa ? 'success' : 'contrast'" /></td>
-            <td><p-button *appRequiere="'activos.categoria.gestionar'" icon="pi pi-pencil" [text]="true" [rounded]="true"
-              [ariaLabel]="ui.EDIT_LABEL(row.nombre)" (onClick)="open(row)" /></td></tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="6" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
-    <section aria-labelledby="policy">
+    <section class="surface-panel">
+      @if (items.error()) {
+        <app-load-error [message]="items.error()!" (retry)="load()" />
+      } @else {
+        <p-table [value]="items.data() ?? []" [loading]="items.loading()" styleClass="p-datatable-sm">
+          <ng-template #header>
+            <tr><th>{{ assets.CODE }}</th><th>{{ assets.NAME }}</th><th class="num">{{ assets.LIFE }}</th><th class="num">{{ ui.RESIDUAL }}</th>
+              <th>{{ assets.STATE }}</th><th></th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr><td>{{ row.codigo }}</td><td class="wrap">{{ row.nombre }}</td><td class="num">{{ row.vidaUtilMeses }}</td>
+              <td class="num">{{ row.residualPorcentaje }} %</td>
+              <td><p-tag [value]="row.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="row.activa ? 'success' : 'contrast'" /></td>
+              <td><p-button *appRequiere="'activos.categoria.gestionar'" icon="pi pi-pencil" [text]="true" [rounded]="true"
+                [ariaLabel]="ui.EDIT_LABEL(row.nombre)" (onClick)="open(row)" /></td></tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="6" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
+    <section class="surface-panel" aria-labelledby="policy">
       <h2 id="policy">{{ ui.POLICY }}</h2>
       @if (policyError()) { <p-message severity="error" role="alert" [text]="policyError()!" /> }
       @if (policy.data(); as p) {
@@ -61,7 +63,7 @@ import { command, resource } from '@shared/utils/resource';
       }
     </section>
     <app-data-dialog [(visible)]="editing" [heading]="current() ? ui.EDIT : ui.NEW" [confirmLabel]="assets.SAVE" [fields]="fields()"
-      [busy]="saving.busy()" [error]="saving.error() ?? ''" (confirmed)="save($event)" />
+      [busy]="saving.busy()" [failure]="saving.failure()" (confirmed)="save($event)" />
   `,
 })
 export class CategoriasPageComponent {
@@ -102,7 +104,7 @@ export class CategoriasPageComponent {
   }
 
   open(row: CategoriaActivo | null): void {
-    this.saving.error.set(null);
+    this.saving.reset();
     this.current.set(row);
     this.editing.set(true);
   }

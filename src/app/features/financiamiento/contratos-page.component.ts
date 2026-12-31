@@ -30,33 +30,35 @@ const PAGE_SIZE = 20;
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
       <p-button *appRequiere="'financiamiento.contrato.registrar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
-    <div class="page-toolbar">
-      <p-select [formControl]="state" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.STATE" [ariaLabel]="ui.STATE" />
-    </div>
-    @if (items.error()) {
-      <app-load-error [message]="items.error()!" (retry)="load(page())" />
-    } @else {
-      <p-table [value]="items.data()?.contenido ?? []" [lazy]="true" (onLazyLoad)="paginate($event)" [paginator]="true" [rows]="size"
-        [first]="page() * size" [totalRecords]="items.data()?.totalElementos ?? 0" [loading]="items.loading()"
-        styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.LENDER }}</th><th class="num">{{ ui.PRINCIPAL }}</th><th class="num">{{ ui.BALANCE }}</th>
-            <th>{{ ui.FIRST_DUE }}</th><th>{{ ui.STATE }}</th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td><a [routerLink]="[row.id]">{{ row.numero }}</a></td><td class="wrap">{{ row.prestamistaNombre }}</td>
-            <td class="num">{{ row.capital | usd }}</td><td class="num">{{ row.saldoCapital | usd }}</td>
-            <td>{{ row.fechaPrimeraCuota | isoDay }}</td>
-            <td><p-tag [value]="stateName(row)" [severity]="severity(row)" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="6" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+    <section class="surface-panel">
+      <div class="page-toolbar">
+        <p-select [formControl]="state" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.STATE" [ariaLabel]="ui.STATE" />
+      </div>
+      @if (items.error()) {
+        <app-load-error [message]="items.error()!" (retry)="load(page())" />
+      } @else {
+        <p-table [value]="items.data()?.contenido ?? []" [lazy]="true" (onLazyLoad)="paginate($event)" [paginator]="true" [rows]="size"
+          [first]="page() * size" [totalRecords]="items.data()?.totalElementos ?? 0" [loading]="items.loading()"
+          styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.LENDER }}</th><th class="num">{{ ui.PRINCIPAL }}</th><th class="num">{{ ui.BALANCE }}</th>
+              <th>{{ ui.FIRST_DUE }}</th><th>{{ ui.STATE }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="[row.id]">{{ row.numero }}</a></td><td class="wrap">{{ row.prestamistaNombre }}</td>
+              <td class="num">{{ row.capital | usd }}</td><td class="num">{{ row.saldoCapital | usd }}</td>
+              <td>{{ row.fechaPrimeraCuota | isoDay }}</td>
+              <td><p-tag [value]="stateName(row)" [severity]="severity(row)" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="6" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
     <app-data-dialog [(visible)]="creating" [heading]="ui.NEW" [confirmLabel]="ui.SAVE" [fields]="fields()" [busy]="saving.busy()"
-      [error]="saving.error() ?? ''" (confirmed)="save($event)" />
+      [failure]="saving.failure()" (confirmed)="save($event)" />
   `,
 })
 export class ContratosPageComponent {
@@ -108,7 +110,7 @@ export class ContratosPageComponent {
   }
 
   open(): void {
-    this.saving.error.set(null);
+    this.saving.reset();
     this.submission.reset();
     this.creating.set(true);
   }

@@ -84,6 +84,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/finanzas/finanzas.routes'),
       },
       {
+        path: 'cajas',
+        canMatch: [permissionGuard(...sectionActions('cajas'))],
+        loadChildren: () => import('./features/cajas/cajas.routes'),
+      },
+      {
         path: 'tesoreria',
         canMatch: [permissionGuard(...sectionActions('tesoreria'))],
         loadChildren: () => import('./features/tesoreria/tesoreria.routes'),
@@ -132,6 +137,11 @@ export const routes: Routes = [
         path: 'planificacion',
         canMatch: [permissionGuard('planificacion.escenario.consultar')],
         loadChildren: () => import('./features/planificacion/planificacion.routes'),
+      },
+      {
+        path: 'consolidacion',
+        canMatch: [permissionGuard('consolidacion.grupo.consultar', 'consolidacion.balanza.enviar')],
+        loadChildren: () => import('./features/consolidacion/consolidacion.routes'),
       },
       {
         path: 'importacion',

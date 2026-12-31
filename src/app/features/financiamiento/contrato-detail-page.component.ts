@@ -64,7 +64,7 @@ export class ContratoDetailPageComponent {
       : '';
   });
 
-  readonly dialogError = computed(() => this.acting.error() ?? (this.action() !== 'garantias' ? this.accounts.error() : null) ?? '');
+  readonly accountsError = computed(() => (this.action() !== 'garantias' ? this.accounts.error() : null) ?? '');
 
   readonly fields = computed<DataField[]>(() => {
     const action = this.action();
@@ -111,7 +111,7 @@ export class ContratoDetailPageComponent {
   }
 
   open(action: AccionContrato): void {
-    this.acting.error.set(null);
+    this.acting.reset();
     this.submission.reset();
     if (action !== 'garantias') this.accounts.load(this.treasury.cuentas());
     this.action.set(action);

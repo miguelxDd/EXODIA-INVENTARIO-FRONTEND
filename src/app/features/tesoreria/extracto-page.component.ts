@@ -84,7 +84,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         </p-table>
       </section>
       <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [busy]="command.busy()"
-        [error]="command.error()" (confirmed)="confirm($event)" />
+        [failure]="command.failure()" [error]="command.error()" (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     }

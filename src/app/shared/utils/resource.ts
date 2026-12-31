@@ -51,7 +51,7 @@ export function resource<T>() {
  * A write action: one at a time, with the reason it failed. `fields` are the request fields the view shows an
  * error under with `of()` (`lineas.*.importe` for any line); editing `form` clears them.
  */
-export function command(fields: readonly string[] = [], form?: AbstractControl) {
+export function command(fields: readonly string[] = [], form?: AbstractControl | readonly AbstractControl[]) {
   const destroyRef = inject(DestroyRef);
   const injector = inject(Injector);
   const busy = signal(false);
@@ -63,7 +63,9 @@ export function command(fields: readonly string[] = [], form?: AbstractControl) 
     failure.set(null);
     named.clear();
   };
-  form?.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => named.clear());
+  for (const control of form ? [form].flat() : []) {
+    (control as AbstractControl).valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => named.clear());
+  }
   return {
     busy,
     error,

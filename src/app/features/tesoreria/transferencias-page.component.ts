@@ -83,7 +83,7 @@ type Action = 'new' | 'reject' | 'confirm';
       }
     </div>
     <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [danger]="action() === 'reject'"
-      [busy]="command.busy()" [error]="localError() || command.error() || funds.error()" (confirmed)="confirm($event)" />
+      [busy]="command.busy()" [failure]="command.failure()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
   `,
 })
 export class TransferenciasPageComponent {
@@ -101,7 +101,6 @@ export class TransferenciasPageComponent {
   readonly first = signal(0);
   readonly visible = signal(false);
   readonly action = signal<Action>('new');
-  readonly localError = signal('');
   private target: Transferencia | null = null;
   private readonly stateValue = toSignal(this.state.valueChanges, { initialValue: null });
   readonly resource = rxResource({
@@ -144,7 +143,6 @@ export class TransferenciasPageComponent {
   open(action: Action, row: Transferencia | null = null): void {
     this.action.set(action);
     this.target = row;
-    this.localError.set('');
     this.command.clear();
     this.visible.set(true);
   }
@@ -154,7 +152,6 @@ export class TransferenciasPageComponent {
   }
 
   confirm(values: DataValues): void {
-    this.localError.set('');
     const done = () => {
       this.visible.set(false);
       this.submission.reset();
@@ -162,7 +159,7 @@ export class TransferenciasPageComponent {
     };
     if (this.action() === 'new') {
       if (values['cuentaOrigenId'] === values['cuentaDestinoId']) {
-        this.localError.set(this.ui.TRANSFERS.SAME);
+        this.command.fail('cuentaDestinoId', this.ui.TRANSFERS.SAME);
         return;
       }
       this.command.run(this.api.registrarTransferencia(values, this.submission.keyFor(values)), this.ui.DONE, done);

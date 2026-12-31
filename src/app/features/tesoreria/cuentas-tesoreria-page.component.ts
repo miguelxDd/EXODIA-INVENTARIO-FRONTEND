@@ -71,7 +71,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
       }
     </div>
     <app-data-dialog [(visible)]="visible" [heading]="heading()" [confirmLabel]="ui.SAVE" [fields]="fields()"
-      [help]="mode() === 'policy' ? ui.ACCOUNTS.POLICY_HELP : ''" [busy]="command.busy()" [error]="command.error()" (confirmed)="save($event)" />
+      [help]="mode() === 'policy' ? ui.ACCOUNTS.POLICY_HELP : ''" [busy]="command.busy()" [failure]="command.failure()" [error]="command.error()" (confirmed)="save($event)" />
   `,
 })
 export class CuentasTesoreriaPageComponent {

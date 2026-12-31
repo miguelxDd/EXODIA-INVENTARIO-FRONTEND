@@ -36,10 +36,10 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     @if (error()) { <app-load-error [message]="error()" (retry)="documents.reload()" /> }
     <form class="form surface-panel" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-grid">
-        <app-form-field [label]="ui.DESCRIPTION" for="lote-descripcion" [control]="form.controls.descripcion">
+        <app-form-field [label]="ui.DESCRIPTION" for="lote-descripcion" [control]="form.controls.descripcion" [error]="command.of('descripcion')">
           <input pInputText id="lote-descripcion" formControlName="descripcion" maxlength="250" />
         </app-form-field>
-        <app-form-field [label]="ui.PLANNED" for="lote-fecha" [control]="form.controls.fechaPrevista">
+        <app-form-field [label]="ui.PLANNED" for="lote-fecha" [control]="form.controls.fechaPrevista" [error]="command.of('fechaPrevista')">
           <p-datepicker inputId="lote-fecha" formControlName="fechaPrevista" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
         </app-form-field>
       </div>
@@ -64,6 +64,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
                     <p-button type="button" icon="pi pi-check" severity="secondary" [text]="true"
                       [ariaLabel]="ui.AMOUNT_LABEL(row.referencia)" (onClick)="control.setValue(row.saldo)" />
                   </div>
+                  @if (lineError(row.id); as message) { <small class="field-error" role="alert">{{ message }}</small> }
                 }
               </td>
             </tr>
@@ -82,12 +83,14 @@ export class LoteFormPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = LOTES_UI;
-  readonly command = injectCommand();
-  readonly localError = signal('');
+    readonly localError = signal('');
+  // Server paths point at the position in the list that was sent.
+  private sentLines: number[] = [];
   readonly form = new FormGroup({
     descripcion: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     fechaPrevista: new FormControl<Date | null>(new Date(), Validators.required),
   });
+  readonly command = injectCommand(['descripcion', 'fechaPrevista', 'detalle.*.importe'], this.form);
   readonly amounts = new FormRecord<FormControl<number | null>>({});
   private readonly amountsValue = toSignal(this.amounts.valueChanges);
 
@@ -105,7 +108,6 @@ export class LoteFormPageComponent {
   });
 
   constructor() {
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
     this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
   }
 
@@ -123,7 +125,13 @@ export class LoteFormPageComponent {
     }
     const value = this.form.getRawValue();
     const body = { descripcion: value.descripcion.trim(), fechaPrevista: toIsoDay(value.fechaPrevista!), detalle };
+    this.sentLines = detalle.map(line => line.documentoId);
     this.command.run(this.api.crearLote(body, this.submission.keyFor(body)), this.ui.SAVE,
       lot => void this.router.navigate(['/finanzas/lotes-pago', lot.id]));
+  }
+
+  lineError(documentId: number): string | null {
+    const index = this.sentLines.indexOf(documentId);
+    return index < 0 ? null : this.command.of(`detalle.${index}.importe`);
   }
 }

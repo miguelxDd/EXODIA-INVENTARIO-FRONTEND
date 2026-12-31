@@ -45,6 +45,7 @@ export * from './cotizacion.service';
 export { CuentaPorPagarService } from './cuenta-por-pagar.service';
 export { CuentaPorCobrarService } from './cuenta-por-cobrar.service';
 export { TesoreriaService } from './tesoreria.service';
+export { CajaService } from './caja.service';
 export { GastoService } from './gasto.service';
 export { ImportacionService, IMPORTACION_LOTE } from './importacion.service';
 export { VentaService, type AccionVenta } from './venta.service';

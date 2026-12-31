@@ -10,10 +10,11 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { Subject, Subscription, catchError, of, switchMap, tap } from 'rxjs';
 import {
-  REPORTES_UI, REPORTE_AYUDA_FISCAL, REPORTE_FORMATO_LABELS, REPORTE_PARAMETRO_LABELS,
+  REPORTES_UI, REPORTE_AYUDA_FISCAL, REPORTE_FORMATO_LABELS, REPORTE_MESES, REPORTE_PARAMETRO_LABELS,
 } from '@core/constants';
 import { BodegaResponse, ReporteDefinicion, ReporteFormato, ReporteParametro, Sucursal } from '@core/models';
 import { ReporteService, ScopeOptionsService } from '@core/services';
+import { ContabilidadService } from '@core/services/contabilidad.service';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
@@ -25,7 +26,7 @@ import {
 import { forbiddenText } from '@core/utils/api-error';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
 
-type FieldKind = 'date' | 'product' | 'branch' | 'warehouse' | 'number';
+type FieldKind = 'date' | 'product' | 'branch' | 'warehouse' | 'book' | 'month' | 'number';
 
 interface Field {
   name: string;
@@ -39,7 +40,8 @@ function toField(parameter: ReporteParametro): Field {
   const label = REPORTE_PARAMETRO_LABELS[nombre] ?? nombre;
   const kind: FieldKind = tipo === 'FECHA' ? 'date'
     : nombre === 'productoId' ? 'product'
-      : nombre === 'bodegaId' ? 'warehouse' : nombre === 'sucursalId' ? 'branch' : 'number';
+      : nombre === 'bodegaId' ? 'warehouse' : nombre === 'sucursalId' ? 'branch'
+        : nombre === 'libroId' ? 'book' : nombre === 'mes' ? 'month' : 'number';
   return { name: nombre, kind, label, hint: descripcion && descripcion !== label ? descripcion : null };
 }
 
@@ -80,7 +82,8 @@ function toField(parameter: ReporteParametro): Field {
             <div class="form-grid">
               @for (field of fields(); track field.name) {
                 <app-form-field [label]="field.label" [for]="'param-' + field.name" [control]="form.controls[field.name]"
-                  [hint]="field.hint" [error]="field.name === 'hasta' ? periodMessage() : null">
+                  [hint]="field.hint" [error]="field.name === 'hasta' ? periodMessage()
+                    : field.name === 'comparativoHasta' ? comparisonMessage() : null">
                   @switch (field.kind) {
                     @case ('date') {
                       <p-datepicker [inputId]="'param-' + field.name" [formControlName]="field.name" dateFormat="dd/mm/yy"
@@ -101,6 +104,15 @@ function toField(parameter: ReporteParametro): Field {
                         filterBy="label" [loading]="warehousesLoading()" [showClear]="true"
                         [placeholder]="ui.SELECT_WAREHOUSE" appendTo="body" fluid />
                     }
+                    @case ('book') {
+                      <p-select [inputId]="'param-' + field.name" [formControlName]="field.name"
+                        [options]="bookOptions()" optionLabel="label" optionValue="id" [showClear]="true"
+                        [placeholder]="ui.MAIN_BOOK" appendTo="body" fluid />
+                    }
+                    @case ('month') {
+                      <p-select [inputId]="'param-' + field.name" [formControlName]="field.name" [options]="months"
+                        optionLabel="label" optionValue="value" [placeholder]="ui.SELECT_MONTH" appendTo="body" fluid />
+                    }
                     @default {
                       <p-inputnumber [inputId]="'param-' + field.name" [formControlName]="field.name" [min]="1"
                         [useGrouping]="false" fluid />
@@ -113,6 +125,12 @@ function toField(parameter: ReporteParametro): Field {
                   optionValue="value" appendTo="body" fluid />
               </app-form-field>
             </div>
+            @if (booksFailed()) {
+              <div class="note" role="alert">
+                <p-message severity="warn" [text]="ui.BOOKS_ERROR" />
+                <p-button [label]="common.RETRY" severity="secondary" [text]="true" (onClick)="loadBooks()" />
+              </div>
+            }
             @if (branchesFailed()) {
               <div class="note" role="alert">
                 <p-message severity="warn" [text]="ui.BRANCHES_ERROR" />
@@ -155,6 +173,10 @@ export class ReporteFormPageComponent {
   private readonly branches = signal<readonly Sucursal[]>([]);
   private readonly warehouses = signal<BodegaResponse[]>([]);
   private readonly warehouseQuery = new Subject<number | null>();
+  private readonly accounting = inject(ContabilidadService);
+  readonly bookOptions = signal<{ id: number; label: string }[]>([]);
+  readonly booksFailed = signal(false);
+  readonly months = [...REPORTE_MESES];
   readonly branchesFailed = signal(false);
   readonly warehousesLoading = signal(false);
   readonly warehousesFailed = signal(false);
@@ -173,6 +195,7 @@ export class ReporteFormPageComponent {
   readonly submitting = signal(false);
   readonly submitError = signal<string | null>(null);
   readonly periodMessage = signal<string | null>(null);
+  readonly comparisonMessage = signal<string | null>(null);
 
   form: ParametrosForm = buildParameterForm([]);
   readonly format = new FormControl<ReporteFormato | null>(null);
@@ -200,6 +223,7 @@ export class ReporteFormPageComponent {
       this.submitting.set(false);
       this.submitError.set(null);
       this.periodMessage.set(null);
+      this.comparisonMessage.set(null);
       this.load();
     });
   }
@@ -228,7 +252,7 @@ export class ReporteFormPageComponent {
     if (!report?.permitido || !format || this.submitting()) return;
     this.submitError.set(null);
     this.checkPeriod();
-    if (this.form.invalid || this.periodMessage()) {
+    if (this.form.invalid || this.periodMessage() || this.comparisonMessage()) {
       this.form.markAllAsTouched();
       focusFirstError(this.injector);
       return;
@@ -257,13 +281,24 @@ export class ReporteFormPageComponent {
     this.help.set(REPORTE_AYUDA_FISCAL[report.codigo] ?? null);
     this.branchesFailed.set(false);
     this.warehousesFailed.set(false);
+    this.booksFailed.set(false);
     if (!report.permitido) return;
+    if (fields.some(f => f.kind === 'book')) this.loadBooks();
     if (fields.some(f => f.kind === 'branch')) this.loadBranches();
     if (fields.some(f => f.kind === 'warehouse')) {
       this.form.controls['sucursalId']?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => this.loadWarehouses());
       this.loadWarehouses();
     }
+  }
+
+  // Without the permission to read books the report still runs on the main one.
+  loadBooks(): void {
+    this.booksFailed.set(false);
+    this.accounting.libros().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: books => this.bookOptions.set(books.map(b => ({ id: b.id, label: `${b.codigo} · ${b.nombre}` }))),
+      error: () => this.booksFailed.set(true),
+    });
   }
 
   loadBranches(): void {
@@ -281,7 +316,8 @@ export class ReporteFormPageComponent {
   }
 
   private checkPeriod(): void {
-    const { desde, hasta } = this.form.getRawValue();
+    const { desde, hasta, comparativoDesde, comparativoHasta } = this.form.getRawValue();
     this.periodMessage.set(periodError(desde, hasta));
+    this.comparisonMessage.set(periodError(comparativoDesde, comparativoHasta));
   }
 }

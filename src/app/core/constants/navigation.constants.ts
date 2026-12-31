@@ -2,7 +2,8 @@ import type { AccionCodigo } from './acciones.generated';
 
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
   | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion'
-  | 'tesoreria';
+  | 'tesoreria'
+  | 'cajas';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -734,6 +735,47 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
     ],
   },
   {
+    id: 'cajas',
+    label: 'Cajas',
+    description: 'Turnos de caja, arqueo y caja chica.',
+    icon: 'pi pi-wallet',
+    items: [
+      {
+        id: 'cash-shift',
+        label: 'Mi turno',
+        description: 'Abrir, operar y cerrar la caja.',
+        path: '/cajas/mi-turno',
+        icon: 'pi pi-lock-open',
+        featureKey: 'cash.shift',
+        module: 'cajas',
+        requires: 'tesoreria.turno.operar',
+        keywords: ['caja', 'turno', 'arqueo', 'abrir caja'],
+      },
+      {
+        id: 'cash-shifts',
+        label: 'Turnos de caja',
+        description: 'Supervisión y diferencias de arqueo.',
+        path: '/cajas/turnos',
+        icon: 'pi pi-clock',
+        featureKey: 'cash.shifts',
+        module: 'cajas',
+        requires: ['tesoreria.turno.consultar', 'tesoreria.arqueo.aprobar'],
+        keywords: ['arqueo', 'diferencia', 'cajero'],
+      },
+      {
+        id: 'petty-cash',
+        label: 'Caja chica',
+        description: 'Fondos, vales y reposiciones.',
+        path: '/cajas/chica',
+        icon: 'pi pi-money-bill',
+        featureKey: 'cash.petty',
+        module: 'cajas',
+        requires: ['tesoreria.cajachica.consultar', 'tesoreria.cajachica.gestionar', 'tesoreria.cajachica.aprobar'],
+        keywords: ['vale', 'reposición', 'fondo'],
+      },
+    ],
+  },
+  {
     id: 'gestion',
     label: 'Gestión financiera',
     description: 'Presupuestos, costos, proyecciones y estados consolidados.',
@@ -815,6 +857,28 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'gestion',
         requires: 'planificacion.escenario.consultar',
         keywords: ['escenario', 'proyección', 'flujo de caja', 'kpi'],
+      },
+      {
+        id: 'gestion-groups',
+        label: 'Consolidación',
+        description: 'Grupos de empresas, eliminaciones y estados consolidados.',
+        path: '/consolidacion',
+        icon: 'pi pi-sitemap',
+        featureKey: 'gestion.groups',
+        module: 'gestion',
+        requires: 'consolidacion.grupo.consultar',
+        keywords: ['grupo', 'intercompañía', 'eliminación', 'consolidado'],
+      },
+      {
+        id: 'gestion-send-balance',
+        label: 'Enviar mi balanza',
+        description: 'Envía la balanza de tu empresa a un grupo.',
+        path: '/consolidacion/enviar',
+        icon: 'pi pi-send',
+        featureKey: 'gestion.send-balance',
+        module: 'gestion',
+        requires: 'consolidacion.balanza.enviar',
+        keywords: ['balanza', 'consolidación'],
       },
     ],
   },
