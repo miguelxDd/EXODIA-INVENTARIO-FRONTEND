@@ -17,6 +17,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type CompanyForm = FormGroup<{
   codigo: FormControl<string>;
@@ -56,39 +57,39 @@ const nonNull = { nonNullable: true } as const;
         }
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.IDENTITY">
           <div class="form-grid">
-            <app-form-field [label]="labels.codigo" for="emp-codigo" [control]="form.controls.codigo" [hint]="ui.CODE_HELP">
+            <app-form-field [error]="fieldErrors.of('codigo')" [label]="labels.codigo" for="emp-codigo" [control]="form.controls.codigo" [hint]="ui.CODE_HELP">
               <input id="emp-codigo" pInputText formControlName="codigo" maxlength="20" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="labels.razonSocial" for="emp-razon" [control]="form.controls.razonSocial">
+            <app-form-field [error]="fieldErrors.of('razonSocial')" [label]="labels.razonSocial" for="emp-razon" [control]="form.controls.razonSocial">
               <input id="emp-razon" pInputText formControlName="razonSocial" maxlength="250" autocomplete="off" />
             </app-form-field>
-            <app-form-field class="span-full" [label]="labels.nombreComercial" for="emp-comercial" [control]="form.controls.nombreComercial" [hint]="ui.TRADE_NAME_HELP">
+            <app-form-field [error]="fieldErrors.of('nombreComercial')" class="span-full" [label]="labels.nombreComercial" for="emp-comercial" [control]="form.controls.nombreComercial" [hint]="ui.TRADE_NAME_HELP">
               <input id="emp-comercial" pInputText formControlName="nombreComercial" maxlength="250" autocomplete="off" />
             </app-form-field>
           </div>
         </app-form-section>
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.FISCAL">
           <div class="form-grid">
-            <app-form-field [label]="labels.nit" for="emp-nit" [control]="form.controls.nit">
+            <app-form-field [error]="fieldErrors.of('nit')" [label]="labels.nit" for="emp-nit" [control]="form.controls.nit">
               <input id="emp-nit" pInputText formControlName="nit" maxlength="20" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="labels.nrc" for="emp-nrc" [control]="form.controls.nrc">
+            <app-form-field [error]="fieldErrors.of('nrc')" [label]="labels.nrc" for="emp-nrc" [control]="form.controls.nrc">
               <input id="emp-nrc" pInputText formControlName="nrc" maxlength="20" autocomplete="off" />
             </app-form-field>
-            <app-form-field class="span-full" [label]="labels.giro" for="emp-giro" [control]="form.controls.giro">
+            <app-form-field [error]="fieldErrors.of('giro')" class="span-full" [label]="labels.giro" for="emp-giro" [control]="form.controls.giro">
               <input id="emp-giro" pInputText formControlName="giro" maxlength="250" autocomplete="off" />
             </app-form-field>
           </div>
         </app-form-section>
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.CONTACT">
           <div class="form-grid">
-            <app-form-field class="span-full" [label]="labels.direccion" for="emp-direccion" [control]="form.controls.direccion">
+            <app-form-field [error]="fieldErrors.of('direccion')" class="span-full" [label]="labels.direccion" for="emp-direccion" [control]="form.controls.direccion">
               <textarea id="emp-direccion" pTextarea formControlName="direccion" rows="2" maxlength="400"></textarea>
             </app-form-field>
-            <app-form-field [label]="labels.telefono" for="emp-telefono" [control]="form.controls.telefono">
+            <app-form-field [error]="fieldErrors.of('telefono')" [label]="labels.telefono" for="emp-telefono" [control]="form.controls.telefono">
               <input id="emp-telefono" pInputText formControlName="telefono" maxlength="30" autocomplete="off" inputmode="tel" />
             </app-form-field>
-            <app-form-field [label]="labels.correo" for="emp-correo" [control]="form.controls.correo">
+            <app-form-field [error]="fieldErrors.of('correo')" [label]="labels.correo" for="emp-correo" [control]="form.controls.correo">
               <input id="emp-correo" pInputText formControlName="correo" maxlength="150" autocomplete="off" inputmode="email" />
             </app-form-field>
           </div>
@@ -96,10 +97,10 @@ const nonNull = { nonNullable: true } as const;
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.GS1">
           @if (!canEditIdentity()) { <p class="field-hint">{{ ui.GS1_READONLY }}</p> }
           <div class="form-grid">
-            <app-form-field [label]="labels.prefijoGs1" for="emp-gs1" [control]="form.controls.prefijoGs1" [hint]="ui.GS1_PREFIX_HELP" [messages]="{ pattern: ui.GS1_PREFIX_ERROR }">
+            <app-form-field [error]="fieldErrors.of('prefijoGs1')" [label]="labels.prefijoGs1" for="emp-gs1" [control]="form.controls.prefijoGs1" [hint]="ui.GS1_PREFIX_HELP" [messages]="{ pattern: ui.GS1_PREFIX_ERROR }">
               <input id="emp-gs1" pInputText formControlName="prefijoGs1" maxlength="11" autocomplete="off" inputmode="numeric" />
             </app-form-field>
-            <app-form-field [label]="labels.digitoExtensionSscc" for="emp-sscc" [control]="form.controls.digitoExtensionSscc" [hint]="ui.SSCC_DIGIT_HELP">
+            <app-form-field [error]="fieldErrors.of('digitoExtensionSscc')" [label]="labels.digitoExtensionSscc" for="emp-sscc" [control]="form.controls.digitoExtensionSscc" [hint]="ui.SSCC_DIGIT_HELP">
               <p-inputnumber inputId="emp-sscc" formControlName="digitoExtensionSscc" [min]="0" [max]="9" [useGrouping]="false" />
             </app-form-field>
           </div>
@@ -148,6 +149,9 @@ export class IdentidadTabComponent implements OnInit {
 
   readonly canEdit = computed(() => this.session.can('configuracion.empresa.editar'));
   readonly canEditIdentity = computed(() => this.session.can('configuracion.identidad.editar'));
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     effect(() => {
@@ -234,6 +238,7 @@ export class IdentidadTabComponent implements OnInit {
         this.messages.add({ severity: 'success', summary: this.ui.SAVE_SUCCESS, life: 4000 });
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saveError.set(adminErrorMessage(error, this.ui.SAVE_ERROR));
         this.conflict.set(error?.status === 409);
         this.saving.set(false);

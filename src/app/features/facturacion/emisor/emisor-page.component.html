@@ -39,29 +39,29 @@
     @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
     <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.IDENTITY">
       <div class="form-grid">
-        <app-form-field [label]="ui.F_NIT" for="i-nit" [control]="form.controls.nit" [hint]="ui.NIT_HINT" [error]="nitError && form.controls.nit.value ? formUi.INVALID_NIT : null">
+        <app-form-field [label]="ui.F_NIT" for="i-nit" [control]="form.controls.nit" [hint]="ui.NIT_HINT" [error]="fieldErrors.of('nit') ?? (nitError && form.controls.nit.value ? formUi.INVALID_NIT : null)">
           <input id="i-nit" pInputText formControlName="nit" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_NRC" for="i-nrc" [control]="form.controls.nrc">
+        <app-form-field [error]="fieldErrors.of('nrc')" [label]="ui.F_NRC" for="i-nrc" [control]="form.controls.nrc">
           <input id="i-nrc" pInputText formControlName="nrc" autocomplete="off" />
         </app-form-field>
-        <app-form-field class="span-full" [label]="ui.F_NAME" for="i-name" [control]="form.controls.nombre">
+        <app-form-field [error]="fieldErrors.of('nombre')" class="span-full" [label]="ui.F_NAME" for="i-name" [control]="form.controls.nombre">
           <input id="i-name" pInputText formControlName="nombre" autocomplete="off" />
         </app-form-field>
-        <app-form-field class="span-full" [label]="ui.F_TRADE_NAME" for="i-trade" [control]="form.controls.nombreComercial">
+        <app-form-field [error]="fieldErrors.of('nombreComercial')" class="span-full" [label]="ui.F_TRADE_NAME" for="i-trade" [control]="form.controls.nombreComercial">
           <input id="i-trade" pInputText formControlName="nombreComercial" autocomplete="off" />
         </app-form-field>
       </div>
     </app-form-section>
     <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.ACTIVITY">
       <div class="form-grid">
-        <app-form-field [label]="ui.F_ACTIVITY_CODE" for="i-act-code" [control]="form.controls.codActividad" [hint]="ui.MH_CODE_HINT">
+        <app-form-field [error]="fieldErrors.of('codActividad')" [label]="ui.F_ACTIVITY_CODE" for="i-act-code" [control]="form.controls.codActividad" [hint]="ui.MH_CODE_HINT">
           <input id="i-act-code" pInputText formControlName="codActividad" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_ACTIVITY_DESC" for="i-act-desc" [control]="form.controls.descActividad">
+        <app-form-field [error]="fieldErrors.of('descActividad')" [label]="ui.F_ACTIVITY_DESC" for="i-act-desc" [control]="form.controls.descActividad">
           <input id="i-act-desc" pInputText formControlName="descActividad" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_ESTABLISHMENT_TYPE" for="i-est-type" [control]="form.controls.tipoEstablecimiento">
+        <app-form-field [error]="fieldErrors.of('tipoEstablecimiento')" [label]="ui.F_ESTABLISHMENT_TYPE" for="i-est-type" [control]="form.controls.tipoEstablecimiento">
           <input id="i-est-type" pInputText formControlName="tipoEstablecimiento" autocomplete="off" />
         </app-form-field>
       </div>
@@ -69,36 +69,36 @@
     </app-form-section>
     <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.CONTACT">
       <div class="form-grid">
-        <app-form-field [label]="ui.F_PHONE" for="i-phone" [control]="form.controls.telefono">
+        <app-form-field [error]="fieldErrors.of('telefono')" [label]="ui.F_PHONE" for="i-phone" [control]="form.controls.telefono">
           <input id="i-phone" pInputText formControlName="telefono" autocomplete="off" type="tel" />
         </app-form-field>
-        <app-form-field [label]="ui.F_EMAIL" for="i-email" [control]="form.controls.correo">
+        <app-form-field [error]="fieldErrors.of('correo')" [label]="ui.F_EMAIL" for="i-email" [control]="form.controls.correo">
           <input id="i-email" pInputText formControlName="correo" autocomplete="off" type="email" />
         </app-form-field>
       </div>
     </app-form-section>
     <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.CODES" [description]="ui.CODES_HINT">
       <div class="form-grid">
-        <app-form-field [label]="ui.F_MH_ESTABLISHMENT" for="i-mh-est" [control]="form.controls.codEstableMH">
+        <app-form-field [error]="fieldErrors.of('codEstableMH')" [label]="ui.F_MH_ESTABLISHMENT" for="i-mh-est" [control]="form.controls.codEstableMH">
           <input id="i-mh-est" pInputText formControlName="codEstableMH" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_ESTABLISHMENT" for="i-est" [control]="form.controls.codEstable"
+        <app-form-field [error]="fieldErrors.of('codEstable')" [label]="ui.F_ESTABLISHMENT" for="i-est" [control]="form.controls.codEstable"
           [hint]="ui.ESTABLISHMENT_HINT" [messages]="{ pattern: ui.ESTABLISHMENT_FORMAT }">
           <input id="i-est" pInputText formControlName="codEstable" maxlength="4" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_MH_POS" for="i-mh-pos" [control]="form.controls.codPuntoVentaMH">
+        <app-form-field [error]="fieldErrors.of('codPuntoVentaMH')" [label]="ui.F_MH_POS" for="i-mh-pos" [control]="form.controls.codPuntoVentaMH">
           <input id="i-mh-pos" pInputText formControlName="codPuntoVentaMH" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_POS" for="i-pos" [control]="form.controls.codPuntoVenta"
+        <app-form-field [error]="fieldErrors.of('codPuntoVenta')" [label]="ui.F_POS" for="i-pos" [control]="form.controls.codPuntoVenta"
           [hint]="ui.POS_HINT" [messages]="{ pattern: ui.POS_FORMAT }">
           <input id="i-pos" pInputText formControlName="codPuntoVenta" maxlength="4" autocomplete="off" />
         </app-form-field>
-        <app-form-field [label]="ui.F_NUMBERING_MODE" for="i-numbering" [control]="form.controls.modoNumeracion">
+        <app-form-field [error]="fieldErrors.of('modoNumeracion')" [label]="ui.F_NUMBERING_MODE" for="i-numbering" [control]="form.controls.modoNumeracion">
           <p-select inputId="i-numbering" formControlName="modoNumeracion" [options]="numberingModes" optionLabel="label"
             optionValue="value" appendTo="body" />
         </app-form-field>
         @if (needsResolution()) {
-          <app-form-field [label]="ui.F_RESOLUTION" for="i-resolution" [control]="form.controls.resolucionNumeracion"
+          <app-form-field [error]="fieldErrors.of('resolucionNumeracion')" [label]="ui.F_RESOLUTION" for="i-resolution" [control]="form.controls.resolucionNumeracion"
             [required]="true">
             <input id="i-resolution" pInputText formControlName="resolucionNumeracion" maxlength="100" autocomplete="off" />
           </app-form-field>
@@ -124,16 +124,16 @@
     @if (credentialsError()) { <p-message class="form-alert" severity="error" [text]="credentialsError()" /> }
     <p class="credentials-note">{{ ui.CREDENTIALS_NOTE }}</p>
     <div class="form-grid form-grid--1">
-    <app-form-field [label]="ui.F_ENVIRONMENT" for="c-env" [control]="credentialsForm.controls.ambiente">
+    <app-form-field [error]="fieldErrors.of('ambiente')" [label]="ui.F_ENVIRONMENT" for="c-env" [control]="credentialsForm.controls.ambiente">
       <p-select inputId="c-env" formControlName="ambiente" [options]="environments" optionLabel="label" optionValue="value" appendTo="body" />
     </app-form-field>
-    <app-form-field [label]="ui.F_MH_USER" for="c-user" [control]="credentialsForm.controls.usuarioHacienda">
+    <app-form-field [error]="fieldErrors.of('usuarioHacienda')" [label]="ui.F_MH_USER" for="c-user" [control]="credentialsForm.controls.usuarioHacienda">
       <input id="c-user" pInputText formControlName="usuarioHacienda" autocomplete="off" />
     </app-form-field>
-    <app-form-field [label]="ui.F_MH_PASSWORD" for="c-pass" [control]="credentialsForm.controls.passwordHacienda">
+    <app-form-field [error]="fieldErrors.of('passwordHacienda')" [label]="ui.F_MH_PASSWORD" for="c-pass" [control]="credentialsForm.controls.passwordHacienda">
       <p-password inputId="c-pass" formControlName="passwordHacienda" [feedback]="false" [toggleMask]="true" autocomplete="new-password" [fluid]="true" />
     </app-form-field>
-    <app-form-field [label]="ui.F_CERT_PASSWORD" for="c-cert" [control]="credentialsForm.controls.passwordPri">
+    <app-form-field [error]="fieldErrors.of('passwordPri')" [label]="ui.F_CERT_PASSWORD" for="c-cert" [control]="credentialsForm.controls.passwordPri">
       <p-password inputId="c-cert" formControlName="passwordPri" [feedback]="false" [toggleMask]="true" autocomplete="new-password" [fluid]="true" />
     </app-form-field>
     </div>

@@ -21,6 +21,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { SessionService } from '@core/services/session.service';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type BrandForm = FormGroup<{
   eslogan: FormControl<string>;
@@ -114,6 +115,9 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
     ];
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   ngOnInit(): void {
     this.load();
   }
@@ -191,6 +195,7 @@ export class MarcaPageComponent implements OnInit, OnDestroy {
         this.messages.add({ severity: 'success', summary: this.ui.SAVE_SUCCESS, life: 4000 });
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         const message = brandErrorMessage(error, this.ui.SAVE_ERROR);
         const conflict = readApiError(error).estado === 409;
         this.saveError.set(conflict ? `${message} ${this.ui.SAVE_CONFLICT}` : message);

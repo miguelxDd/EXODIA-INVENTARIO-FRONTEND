@@ -21,6 +21,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
 import { svAddressControls } from '@shared/forms/sv-address';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type ReceptorForm = FormGroup<{
   tipoDocumento: FormControl<string>;
@@ -94,6 +95,9 @@ export class ReceptoresPageComponent {
   } });
 
   private readonly pageRequests = new Subject<number>();
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.pageRequests.pipe(
@@ -194,6 +198,7 @@ export class ReceptoresPageComponent {
           this.reload();
         },
         error: (err: { userMessage?: string }) => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.saving.set(false);
           this.saveError.set(err.userMessage || this.ui.SAVE_ERROR);
         },

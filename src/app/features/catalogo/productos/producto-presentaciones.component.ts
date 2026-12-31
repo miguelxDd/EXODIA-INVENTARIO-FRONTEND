@@ -21,6 +21,7 @@ import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { forbiddenText, serverMessage } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -88,18 +89,18 @@ interface PresentationRow extends PresentacionResponse {
         <h3>{{ editing() ? ui.EDIT_TITLE : ui.ADD_TITLE }}</h3>
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
         <div class="form-grid">
-          <app-form-field [label]="ui.FIELDS.NAME" for="pres-name" [control]="form.controls.nombre">
+          <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.FIELDS.NAME" for="pres-name" [control]="form.controls.nombre">
             <input id="pres-name" pInputText formControlName="nombre" maxlength="60" autocomplete="off" [placeholder]="ui.NAME_PLACEHOLDER" />
           </app-form-field>
-          <app-form-field [label]="ui.FACTOR_LABEL(baseName())" for="pres-factor" [control]="form.controls.factor"
+          <app-form-field [error]="fieldErrors.of('factor')" [label]="ui.FACTOR_LABEL(baseName())" for="pres-factor" [control]="form.controls.factor"
             [hint]="editing() ? ui.FACTOR_LOCKED : ui.FACTOR_HINT" [messages]="{ integer: ui.FACTOR_INTEGER(baseName()) }">
             <p-inputnumber inputId="pres-factor" formControlName="factor" [min]="0" [maxFractionDigits]="6" locale="en-US" />
           </app-form-field>
-          <app-form-field [label]="ui.FIELDS.BARCODE" for="pres-barcode" [hint]="ui.BARCODE_HINT">
+          <app-form-field [error]="fieldErrors.of('codigoBarras')" [label]="ui.FIELDS.BARCODE" for="pres-barcode" [hint]="ui.BARCODE_HINT">
             <input id="pres-barcode" pInputText formControlName="codigoBarras" maxlength="48" autocomplete="off"
               scanInput (scanned)="form.controls.codigoBarras.setValue($event)" />
           </app-form-field>
-          <app-form-field [label]="ui.FIELDS.MH" for="pres-mh" [hint]="ui.MH_HINT">
+          <app-form-field [error]="fieldErrors.of('codigoMh')" [label]="ui.FIELDS.MH" for="pres-mh" [hint]="ui.MH_HINT">
             <p-select inputId="pres-mh" formControlName="codigoMh" [options]="mhOptions()" optionLabel="label" optionValue="value"
               [filter]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
@@ -193,6 +194,9 @@ export class ProductoPresentacionesComponent {
   private idempotencyKey: string = crypto.randomUUID();
   private lastSubmitted = '';
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       const { nombre, factor } = this.form.getRawValue();
@@ -259,7 +263,7 @@ export class ProductoPresentacionesComponent {
         this.reset();
         this.load();
       },
-      error: (err: ApiError) => { this.saving.set(false); this.saveError.set(this.describe(err, this.ui.SAVE_ERROR)); },
+      error: (err: ApiError) => { if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector); this.saving.set(false); this.saveError.set(this.describe(err, this.ui.SAVE_ERROR)); },
     });
   }
 
@@ -272,6 +276,7 @@ export class ProductoPresentacionesComponent {
         this.load();
       },
       error: (err: ApiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.toast.add({ severity: 'error', summary: this.ui.SAVE_ERROR, detail: this.describe(err, '') });
         this.load();
       },

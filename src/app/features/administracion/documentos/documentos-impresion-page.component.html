@@ -28,15 +28,15 @@
                 <p-select inputId="tpl-type" [options]="templateTypes" optionLabel="label" optionValue="value"
                   [ngModel]="templateType()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="selectType($event)" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.FORMAT" for="tpl-format" [control]="design.controls.formato">
+              <app-form-field [error]="fieldErrors.of('formato')" [label]="ui.FIELDS.FORMAT" for="tpl-format" [control]="design.controls.formato">
                 <p-select inputId="tpl-format" formControlName="formato" [options]="formatOptions" optionLabel="label"
                   optionValue="value" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.FONT" for="tpl-font" [control]="design.controls.tipografia">
+              <app-form-field [error]="fieldErrors.of('tipografia')" [label]="ui.FIELDS.FONT" for="tpl-font" [control]="design.controls.tipografia">
                 <p-select inputId="tpl-font" formControlName="tipografia" [options]="fontOptions" optionLabel="label"
                   optionValue="value" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.COLOR" for="tpl-color" [hint]="ui.FIELDS.COLOR_HINT"
+              <app-form-field [error]="fieldErrors.of('colorAcento')" [label]="ui.FIELDS.COLOR" for="tpl-color" [hint]="ui.FIELDS.COLOR_HINT"
                 [control]="design.controls.colorAcento">
                 <input pInputText id="tpl-color" formControlName="colorAcento" maxlength="7" />
               </app-form-field>
@@ -56,20 +56,20 @@
 
           <app-form-section [heading]="ui.SECTIONS.TEXTS" [panel]="true">
             <div class="form-grid form-grid--1">
-              <app-form-field [label]="ui.FIELDS.HEADER" for="tpl-header" [control]="design.controls.leyendaEncabezado">
+              <app-form-field [error]="fieldErrors.of('leyendaEncabezado')" [label]="ui.FIELDS.HEADER" for="tpl-header" [control]="design.controls.leyendaEncabezado">
                 <textarea pTextarea id="tpl-header" rows="2" formControlName="leyendaEncabezado" maxlength="200"></textarea>
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.THANKS" for="tpl-thanks" [control]="design.controls.agradecimiento">
+              <app-form-field [error]="fieldErrors.of('agradecimiento')" [label]="ui.FIELDS.THANKS" for="tpl-thanks" [control]="design.controls.agradecimiento">
                 <input pInputText id="tpl-thanks" formControlName="agradecimiento" maxlength="200" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.RETURNS" for="tpl-returns" [control]="design.controls.politicaDevoluciones">
+              <app-form-field [error]="fieldErrors.of('politicaDevoluciones')" [label]="ui.FIELDS.RETURNS" for="tpl-returns" [control]="design.controls.politicaDevoluciones">
                 <textarea pTextarea id="tpl-returns" rows="3" formControlName="politicaDevoluciones" maxlength="1000"></textarea>
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.FOOTER" for="tpl-footer" [hint]="ui.FIELDS.FOOTER_HINT"
+              <app-form-field [error]="fieldErrors.of('pie')" [label]="ui.FIELDS.FOOTER" for="tpl-footer" [hint]="ui.FIELDS.FOOTER_HINT"
                 [control]="design.controls.pie">
                 <textarea pTextarea id="tpl-footer" rows="2" formControlName="pie" maxlength="500"></textarea>
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.BANK_TEXT" for="tpl-bank" [control]="design.controls.datosBancarios">
+              <app-form-field [error]="fieldErrors.of('datosBancarios')" [label]="ui.FIELDS.BANK_TEXT" for="tpl-bank" [control]="design.controls.datosBancarios">
                 <textarea pTextarea id="tpl-bank" rows="2" formControlName="datosBancarios" maxlength="500"></textarea>
               </app-form-field>
             </div>
@@ -89,11 +89,11 @@
 
           <app-form-section [heading]="ui.SECTIONS.FORMATS" [panel]="true">
             <div class="form-grid">
-              <app-form-field [label]="ui.FIELDS.FORMAT" for="set-format" [control]="print.controls.formato">
+              <app-form-field [error]="fieldErrors.of('formato')" [label]="ui.FIELDS.FORMAT" for="set-format" [control]="print.controls.formato">
                 <p-select inputId="set-format" formControlName="formato" [options]="inheritedFormats" optionLabel="label"
                   optionValue="value" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.EMAIL_FORMAT" for="set-email" [control]="print.controls.formatoCorreo">
+              <app-form-field [error]="fieldErrors.of('formatoCorreo')" [label]="ui.FIELDS.EMAIL_FORMAT" for="set-email" [control]="print.controls.formatoCorreo">
                 <p-select inputId="set-email" formControlName="formatoCorreo" [options]="inheritedFormats"
                   optionLabel="label" optionValue="value" />
               </app-form-field>
@@ -126,10 +126,10 @@
 
           <app-form-section [heading]="ui.SECTIONS.TEXTS" [panel]="true">
             <div class="form-grid form-grid--1">
-              <app-form-field [label]="ui.FIELDS.HEADER" for="set-header" [control]="print.controls.mensajeEncabezado">
+              <app-form-field [error]="fieldErrors.of('mensajeEncabezado')" [label]="ui.FIELDS.HEADER" for="set-header" [control]="print.controls.mensajeEncabezado">
                 <textarea pTextarea id="set-header" rows="2" formControlName="mensajeEncabezado" maxlength="200"></textarea>
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.FOOTER" for="set-footer" [control]="print.controls.mensajePie">
+              <app-form-field [error]="fieldErrors.of('mensajePie')" [label]="ui.FIELDS.FOOTER" for="set-footer" [control]="print.controls.mensajePie">
                 <textarea pTextarea id="set-footer" rows="2" formControlName="mensajePie" maxlength="500"></textarea>
               </app-form-field>
             </div>
@@ -137,11 +137,11 @@
 
           <app-form-section [heading]="ui.SECTIONS.PRINTING" [panel]="true">
             <div class="form-grid">
-              <app-form-field [label]="ui.FIELDS.COPIES" for="set-copies" [control]="print.controls.copias">
+              <app-form-field [error]="fieldErrors.of('copias')" [label]="ui.FIELDS.COPIES" for="set-copies" [control]="print.controls.copias">
                 <p-select inputId="set-copies" formControlName="copias" [options]="copyOptions" optionLabel="label"
                   optionValue="value" />
               </app-form-field>
-              <app-form-field [label]="ui.FIELDS.AUTO_PRINT" for="set-auto" [control]="print.controls.impresionAutomatica">
+              <app-form-field [error]="fieldErrors.of('impresionAutomatica')" [label]="ui.FIELDS.AUTO_PRINT" for="set-auto" [control]="print.controls.impresionAutomatica">
                 <p-select inputId="set-auto" formControlName="impresionAutomatica" [options]="yesNo" optionLabel="label"
                   optionValue="value" />
               </app-form-field>

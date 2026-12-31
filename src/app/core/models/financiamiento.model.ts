@@ -1,6 +1,7 @@
 export type EstadoContrato = 'BORRADOR' | 'APROBADO' | 'ACTIVO' | 'PAGADO' | 'ANULADO';
 
 export interface ContratoPrestamo {
+  creadoPor: number;
   id: number;
   numero: string;
   sucursalId: number | null;

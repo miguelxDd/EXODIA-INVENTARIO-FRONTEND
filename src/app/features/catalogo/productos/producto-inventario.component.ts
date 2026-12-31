@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,6 +13,8 @@ import { ConfigMerma } from '@core/models';
 import { ConfiguracionProductoService, MermaService } from '@core/services';
 import { forbiddenText, serverMessage } from '@core/utils/api-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -37,7 +39,7 @@ export function toleranceStatus(limits: ConfigMerma[], productoId: number): stri
     } @else {
       <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
-        <app-form-field class="tolerance" [label]="ui.FIELD" for="inv-tolerance" [control]="form.controls.tolerancia"
+        <app-form-field [error]="fieldErrors.of('tolerancia')" class="tolerance" [label]="ui.FIELD" for="inv-tolerance" [control]="form.controls.tolerancia"
           [hint]="ui.HELP" [messages]="{ min: ui.RANGE, max: ui.RANGE }">
           <p-inputnumber inputId="inv-tolerance" formControlName="tolerancia" [maxFractionDigits]="6" locale="en-US" />
         </app-form-field>
@@ -82,6 +84,9 @@ export class ProductoInventarioComponent {
 
   private readonly requests = new Subject<void>();
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.requests.pipe(
       tap(() => { this.loading.set(true); this.loadError.set(null); }),
@@ -118,7 +123,7 @@ export class ProductoInventarioComponent {
           this.form.reset({ tolerancia: config.toleranciaMerma ?? 0 });
           this.toast.add({ severity: 'success', summary: this.ui.SAVED });
         },
-        error: (err: ApiError) => { this.saving.set(false); this.saveError.set(this.describe(err, this.ui.SAVE_ERROR)); },
+        error: (err: ApiError) => { if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector); this.saving.set(false); this.saveError.set(this.describe(err, this.ui.SAVE_ERROR)); },
       });
   }
 

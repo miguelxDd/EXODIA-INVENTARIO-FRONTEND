@@ -31,48 +31,50 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
       </div>
       <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
     </div>
-    <div class="page-toolbar">
-      <p-select [options]="states" [formControl]="state" optionLabel="label" optionValue="value" [placeholder]="ui.ALL_STATES"
-        [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
-      <label class="check"><p-checkbox [formControl]="pendingOnly" [binary]="true" /> {{ ui.ONLY_PENDING }}</label>
-    </div>
-
-    @if (error()) {
-      <div role="alert"><p-message severity="error" [text]="error()!" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+    <section class="surface-panel">
+      <div class="page-toolbar">
+        <p-select [options]="states" [formControl]="state" optionLabel="label" optionValue="value" [placeholder]="ui.ALL_STATES"
+          [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
+        <label class="check"><p-checkbox [formControl]="pendingOnly" [binary]="true" /> {{ ui.ONLY_PENDING }}</label>
       </div>
-    } @else {
-      <p-table [value]="invoices()" [loading]="loading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
-        [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr>
-            <th>{{ ui.FIELDS.NUMBER }}</th><th>{{ ui.FIELDS.SUPPLIER }}</th><th>{{ ui.FIELDS.DOCUMENT }}</th>
-            <th>{{ ui.FIELDS.ORDER }}</th><th>{{ ui.FIELDS.DATE }}</th><th class="num">{{ ui.FIELDS.TOTAL }}</th>
-            <th>{{ ui.FIELDS.STATE }}</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td><a [routerLink]="['/compras/facturas', row.id]">{{ row.numero }}</a></td>
-            <td><app-tercero-label [id]="row.proveedorId" /></td>
-            <td class="doc">{{ row.numeroDocumento }}</td>
-            <td>{{ row.ordenNumero }}</td>
-            <td>{{ row.fechaEmision | isoDate }}</td>
-            <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-            <td>
-              <p-tag [value]="ui.STATES[asState(row.estado)]" [severity]="severity[asState(row.estado)]" />
-              @if (row.sincronizacion === 'PENDIENTE' || row.sincronizacion === 'FALLIDA') {
-                <p-tag [value]="ui.SYNC[asSync(row.sincronizacion)]" [severity]="row.sincronizacion === 'FALLIDA' ? 'danger' : 'warn'" />
-              }
-              @if (row.cuentaPorPagar === 'PENDIENTE' || row.cuentaPorPagar === 'FALLIDA') {
-                <p-tag [value]="ui.PAYABLE_SYNC[asSync(row.cuentaPorPagar)]" [severity]="row.cuentaPorPagar === 'FALLIDA' ? 'danger' : 'warn'" />
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+
+      @if (error()) {
+        <div role="alert"><p-message severity="error" [text]="error()!" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+        </div>
+      } @else {
+        <p-table [value]="invoices()" [loading]="loading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr>
+              <th>{{ ui.FIELDS.NUMBER }}</th><th>{{ ui.FIELDS.SUPPLIER }}</th><th>{{ ui.FIELDS.DOCUMENT }}</th>
+              <th>{{ ui.FIELDS.ORDER }}</th><th>{{ ui.FIELDS.DATE }}</th><th class="num">{{ ui.FIELDS.TOTAL }}</th>
+              <th>{{ ui.FIELDS.STATE }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="['/compras/facturas', row.id]">{{ row.numero }}</a></td>
+              <td><app-tercero-label [id]="row.proveedorId" /></td>
+              <td class="doc">{{ row.numeroDocumento }}</td>
+              <td>{{ row.ordenNumero }}</td>
+              <td>{{ row.fechaEmision | isoDate }}</td>
+              <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td>
+                <p-tag [value]="ui.STATES[asState(row.estado)]" [severity]="severity[asState(row.estado)]" />
+                @if (row.sincronizacion === 'PENDIENTE' || row.sincronizacion === 'FALLIDA') {
+                  <p-tag [value]="ui.SYNC[asSync(row.sincronizacion)]" [severity]="row.sincronizacion === 'FALLIDA' ? 'danger' : 'warn'" />
+                }
+                @if (row.cuentaPorPagar === 'PENDIENTE' || row.cuentaPorPagar === 'FALLIDA') {
+                  <p-tag [value]="ui.PAYABLE_SYNC[asSync(row.cuentaPorPagar)]" [severity]="row.cuentaPorPagar === 'FALLIDA' ? 'danger' : 'warn'" />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
   `,
   styles: `
     .num { text-align: right; white-space: nowrap; }

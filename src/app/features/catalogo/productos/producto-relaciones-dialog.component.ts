@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -24,6 +24,8 @@ import { ProductoInventarioComponent } from './producto-inventario.component';
 import { EquivalenciasListaComponent } from '../equivalencias/equivalencias-lista.component';
 import { ProductoCambiosUnidadComponent } from './cambio-unidad/producto-cambios-unidad.component';
 import { serverMessage } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 
@@ -107,17 +109,17 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
               <form class="form supplier-form" [formGroup]="supplierForm" (ngSubmit)="saveSupplier()" novalidate>
                 <h3>{{ editing() ? ui.EDIT_SUPPLIER : ui.ADD_SUPPLIER }}</h3>
                 <div class="form-grid">
-                  <app-form-field [label]="ui.SUPPLIER" for="rel-proveedor" [control]="supplierForm.controls.proveedorId">
+                  <app-form-field [error]="fieldErrors.of('proveedorId')" [label]="ui.SUPPLIER" for="rel-proveedor" [control]="supplierForm.controls.proveedorId">
                     <app-tercero-picker inputId="rel-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
                   </app-form-field>
-                  <app-form-field [label]="ui.SUPPLIER_CODE" for="rel-codigo">
+                  <app-form-field [error]="fieldErrors.of('codigoProveedor')" [label]="ui.SUPPLIER_CODE" for="rel-codigo">
                     <input id="rel-codigo" pInputText formControlName="codigoProveedor" maxlength="50" autocomplete="off" />
                   </app-form-field>
-                  <app-form-field [label]="ui.PURCHASE_UNIT" for="rel-unidad">
+                  <app-form-field [error]="fieldErrors.of('unidadCompraId')" [label]="ui.PURCHASE_UNIT" for="rel-unidad">
                     <p-select inputId="rel-unidad" [options]="units()" formControlName="unidadCompraId" optionLabel="label"
                       optionValue="id" [filter]="true" appendTo="body" />
                   </app-form-field>
-                  <app-form-field [label]="ui.COST" for="rel-costo">
+                  <app-form-field [error]="fieldErrors.of('costo')" [label]="ui.COST" for="rel-costo">
                     <p-inputnumber inputId="rel-costo" formControlName="costo" [min]="0" [maxFractionDigits]="6" locale="en-US" />
                   </app-form-field>
                 </div>
@@ -144,10 +146,10 @@ const componentLine = (productoId: number | null = null, cantidad: number | null
               @if (lines().length === 0) { <p class="empty-msg">{{ ui.NO_COMPONENTS }}</p> }
               @for (line of lines(); track line; let i = $index) {
                 <form class="component-line" [formGroup]="line">
-                  <app-form-field [label]="ui.COMPONENT" [for]="'comp-' + i" [control]="line.controls.productoId">
+                  <app-form-field [error]="fieldErrors.of('productoId')" [label]="ui.COMPONENT" [for]="'comp-' + i" [control]="line.controls.productoId">
                     <app-producto-picker [inputId]="'comp-' + i" formControlName="productoId" />
                   </app-form-field>
-                  <app-form-field [label]="ui.QUANTITY" [for]="'cant-' + i" [control]="line.controls.cantidad">
+                  <app-form-field [error]="fieldErrors.of('cantidad')" [label]="ui.QUANTITY" [for]="'cant-' + i" [control]="line.controls.cantidad">
                     <p-inputnumber [inputId]="'cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" locale="en-US" />
                   </app-form-field>
                   @if (canWrite()) {
@@ -222,6 +224,9 @@ export class ProductoRelacionesDialogComponent {
 
   private idempotencyKey = crypto.randomUUID();
   private lastSubmitted = '';
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.supplierForm]);
 
   constructor() {
     effect(() => {
@@ -306,7 +311,7 @@ export class ProductoRelacionesDialogComponent {
         this.resetSupplier();
         this.loadSuppliers();
       },
-      error: (err: ApiError) => { this.saving.set(false); this.fail(err, this.ui.SAVE_ERROR); },
+      error: (err: ApiError) => { if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector); this.saving.set(false); this.fail(err, this.ui.SAVE_ERROR); },
     });
   }
 
@@ -344,7 +349,7 @@ export class ProductoRelacionesDialogComponent {
           this.toast.add({ severity: 'success', summary: this.ui.COMPONENTS_SAVED });
           this.changed.emit();
         },
-        error: (err: ApiError) => { this.saving.set(false); this.fail(err, this.ui.SAVE_ERROR); },
+        error: (err: ApiError) => { if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector); this.saving.set(false); this.fail(err, this.ui.SAVE_ERROR); },
       });
   }
 

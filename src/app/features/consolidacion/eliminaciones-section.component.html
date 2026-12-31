@@ -1,9 +1,10 @@
+<div class="surface-panel">
 <div class="action-buttons">
-  <p-button [label]="ui.PROPOSE" icon="pi pi-bolt" severity="secondary" [loading]="busy()"
+  <p-button [label]="ui.PROPOSE" icon="pi pi-bolt" severity="secondary" [loading]="acting.busy()"
     appRequiereDeshabilitar="consolidacion.eliminacion.preparar" (onClick)="propose()" />
   <p-button [label]="ui.NEW" icon="pi pi-plus" appRequiereDeshabilitar="consolidacion.eliminacion.preparar" (onClick)="open()" />
 </div>
-@if (actionError() && !creating()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
+@if (acting.error() && !creating()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
 @if (notice()) { <p-message severity="success" role="status" [text]="notice()!" /> }
 
 @if (differences().length) {
@@ -50,21 +51,26 @@
   }
 }
 
+</div>
+
 <p-dialog [header]="ui.NEW" [visible]="creating()" (visibleChange)="creating.set($event)" [modal]="true" styleClass="dialog-lg">
-  <label class="form-field">{{ ui.DESCRIPTION }} <input pInputText [formControl]="description" maxlength="200" /></label>
+  <app-form-field [label]="ui.DESCRIPTION" for="elim-description" [control]="description" [error]="acting.of('descripcion')">
+    <input pInputText id="elim-description" [formControl]="description" maxlength="200" />
+  </app-form-field>
   @for (line of lines.controls; track line; let i = $index) {
     <form class="line" [formGroup]="line" (ngSubmit)="save()">
-      <label>{{ ui.ACCOUNT }} <input pInputText formControlName="cuentaGrupo" maxlength="30" /></label>
-      <label>{{ ui.CLASS }}
-        <p-select formControlName="clase" [options]="classes" optionLabel="label" optionValue="value" appendTo="body" fluid
-          [ariaLabel]="ui.CLASS" />
-      </label>
-      <label>{{ ui.DEBIT }}
-        <p-inputnumber formControlName="debe" mode="currency" currency="USD" [min]="0" fluid [ariaLabel]="ui.DEBIT" />
-      </label>
-      <label>{{ ui.CREDIT }}
-        <p-inputnumber formControlName="haber" mode="currency" currency="USD" [min]="0" fluid [ariaLabel]="ui.CREDIT" />
-      </label>
+      <app-form-field [label]="ui.ACCOUNT" [for]="'account-' + i" [control]="line.controls.cuentaGrupo" [error]="acting.of('lineas.' + i + '.cuentaGrupo')">
+        <input pInputText [id]="'account-' + i" formControlName="cuentaGrupo" maxlength="30" />
+      </app-form-field>
+      <app-form-field [label]="ui.CLASS" [for]="'class-' + i" [error]="acting.of('lineas.' + i + '.clase')">
+        <p-select [inputId]="'class-' + i" formControlName="clase" [options]="classes" optionLabel="label" optionValue="value" appendTo="body" fluid />
+      </app-form-field>
+      <app-form-field [label]="ui.DEBIT" [for]="'debit-' + i" [error]="acting.of('lineas.' + i + '.debe')">
+        <p-inputnumber [inputId]="'debit-' + i" formControlName="debe" mode="currency" currency="USD" [min]="0" fluid />
+      </app-form-field>
+      <app-form-field [label]="ui.CREDIT" [for]="'credit-' + i" [error]="acting.of('lineas.' + i + '.haber')">
+        <p-inputnumber [inputId]="'credit-' + i" formControlName="haber" mode="currency" currency="USD" [min]="0" fluid />
+      </app-form-field>
       @if (lines.length > 2) {
         <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE_LINE(i + 1)"
           (onClick)="lines.removeAt(i)" />
@@ -73,9 +79,9 @@
   }
   <p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [text]="true" (onClick)="addLine()" />
   @if (!balanced()) { <p-message severity="info" [text]="ui.UNBALANCED" /> }
-  @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
+  @if (acting.error()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
   <ng-template #footer>
     <p-button type="button" [label]="labels.CANCEL" severity="secondary" [text]="true" (onClick)="creating.set(false)" />
-    <p-button type="button" [label]="labels.SAVE" [loading]="busy()" (onClick)="save()" />
+    <p-button type="button" [label]="labels.SAVE" [loading]="acting.busy()" (onClick)="save()" />
   </ng-template>
 </p-dialog>

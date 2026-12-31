@@ -18,6 +18,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { command } from '@shared/utils/resource';
 
 @Component({
   selector: 'app-presupuestos-page',
@@ -36,6 +37,7 @@ import { notBlank } from '@shared/forms/form-validators';
     @if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
+      <div class="surface-panel">
       <p-table [value]="rows()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
           <tr><th>{{ ui.CODE }}</th><th>{{ ui.NAME }}</th><th>{{ ui.YEAR }}</th><th>{{ ui.VERSIONS }}</th><th>{{ ui.STATE }}</th></tr>
@@ -54,25 +56,26 @@ import { notBlank } from '@shared/forms/form-validators';
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
+      </div>
     }
 
     <p-dialog [header]="ui.NEW" [(visible)]="dialog" [modal]="true" styleClass="dialog-sm">
       <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
-        <app-form-field [label]="ui.CODE" for="pre-code" [control]="form.controls.codigo">
+        @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
+        <app-form-field [label]="ui.CODE" for="pre-code" [control]="form.controls.codigo" [error]="saving.of('codigo')">
           <input pInputText id="pre-code" formControlName="codigo" maxlength="30" />
         </app-form-field>
-        <app-form-field [label]="ui.NAME" for="pre-name" [control]="form.controls.nombre">
+        <app-form-field [label]="ui.NAME" for="pre-name" [control]="form.controls.nombre" [error]="saving.of('nombre')">
           <input pInputText id="pre-name" formControlName="nombre" maxlength="120" />
         </app-form-field>
-        <app-form-field [label]="ui.YEAR" for="pre-year" [control]="form.controls.ejercicio">
+        <app-form-field [label]="ui.YEAR" for="pre-year" [control]="form.controls.ejercicio" [error]="saving.of('ejercicio')">
           <input pInputText id="pre-year" type="number" min="2000" max="2999" formControlName="ejercicio" />
         </app-form-field>
         <button type="submit" class="sr-only">{{ ui.SAVE }}</button>
       </form>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="dialog.set(false)" />
-        <p-button type="button" [label]="ui.SAVE" [loading]="saving()" (onClick)="submit()" />
+        <p-button type="button" [label]="ui.SAVE" [loading]="saving.busy()" (onClick)="submit()" />
       </ng-template>
     </p-dialog>
   `,
@@ -91,8 +94,6 @@ export class PresupuestosPageComponent {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly dialog = signal(false);
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
   readonly form = new FormGroup({
     codigo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
@@ -100,6 +101,7 @@ export class PresupuestosPageComponent {
       nonNullable: true, validators: [Validators.required, Validators.min(2000), Validators.max(2999)],
     }),
   });
+  readonly saving = command(['codigo', 'nombre', 'ejercicio'], this.form);
 
   constructor() {
     this.load();
@@ -120,12 +122,12 @@ export class PresupuestosPageComponent {
 
   open(): void {
     this.form.reset();
-    this.saveError.set(null);
+    this.saving.reset();
     this.dialog.set(true);
   }
 
   submit(): void {
-    if (this.saving()) return;
+    if (this.saving.busy()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       focusFirstError(this.injector);
@@ -133,15 +135,9 @@ export class PresupuestosPageComponent {
     }
     const raw = this.form.getRawValue();
     const body = { codigo: raw.codigo.trim(), nombre: raw.nombre.trim(), ejercicio: Number(raw.ejercicio) };
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.api.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: created => {
-        this.saving.set(false);
-        this.dialog.set(false);
-        void this.router.navigate(['/presupuestos', created.id]);
-      },
-      error: (e: unknown) => { this.saving.set(false); this.saveError.set(gestionError(e, this.ui.ACTION_ERROR)); },
+    this.saving.run(this.api.crear(body, this.submission.keyFor(body)), created => {
+      this.dialog.set(false);
+      void this.router.navigate(['/presupuestos', created.id]);
     });
   }
 }

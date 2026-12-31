@@ -32,6 +32,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
       <p-button [label]="labels.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true"
         [routerLink]="['/presupuestos/versiones', id]" />
     </div>
+    <div class="surface-panel">
     <div class="page-toolbar">
       <p-select [formControl]="period" [options]="periods()" optionLabel="label" optionValue="value" [showClear]="true"
         [placeholder]="ui.ALL" [ariaLabel]="ui.PERIOD" />
@@ -71,6 +72,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
         <ng-template #emptymessage><tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
     }
+    </div>
 
     <p-dialog [header]="ledgerTitle()" [visible]="ledgerRow() !== null" (visibleChange)="ledgerRow.set(null)" [modal]="true"
       styleClass="dialog-lg">

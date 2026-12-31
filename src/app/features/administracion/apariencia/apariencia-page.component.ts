@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -21,6 +21,8 @@ import { contrastChecks, effectiveColor, normalizeHex } from '@core/utils/appear
 import { adminErrorMessage } from '../admin-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type AppearanceForm = FormGroup<{
   usarColoresMarca: FormControl<boolean>;
@@ -106,6 +108,9 @@ export class AparienciaPageComponent implements OnInit, OnDestroy {
     return failing.length ? this.ui.CONTRAST_WARNING(failing.join(' y ')) : '';
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.updatePreview());
   }
@@ -185,6 +190,7 @@ export class AparienciaPageComponent implements OnInit, OnDestroy {
         this.messages.add({ severity: 'success', summary: this.ui.SAVE_SUCCESS, life: 4000 });
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.conflict.set(error?.status === 409);
         this.saveError.set(this.saveMessage(error));

@@ -23,6 +23,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { PRINTABLE_TYPES, Scope, designForm, printForm, scopeKey, toSettings, toTemplate } from './documentos-forms';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type Tab = 'design' | 'print';
 
@@ -151,6 +152,9 @@ export class DocumentosImpresionPageComponent {
     return format => this.service.previewSettings(body, sample, format);
   });
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.design, this.print]);
+
   constructor() {
     this.design.controls.formato.valueChanges.pipe(takeUntilDestroyed()).subscribe(f => this.previewFormat.set(f));
     this.print.controls.formato.valueChanges.pipe(takeUntilDestroyed()).subscribe(f => {
@@ -228,6 +232,7 @@ export class DocumentosImpresionPageComponent {
         this.load();
       },
       error: (err: { status?: number; userMessage?: string }) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.saveError.set(err.status === 409 ? DOCUMENTS_UI.CONFLICT : err.userMessage ?? DOCUMENTS_UI.SAVE_ERROR);
       },

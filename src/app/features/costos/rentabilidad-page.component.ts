@@ -30,12 +30,12 @@ import { toIsoDate } from '../reportes/reportes-utils';
     <p-toast />
     <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
     @if (refs.failed().length) { <app-load-error [message]="branchesError" severity="warn" (retry)="refs.retry()" /> }
-    <form class="form" [formGroup]="form" (ngSubmit)="query()">
+    <form class="surface-panel form" [formGroup]="form" (ngSubmit)="query()">
       <div class="form-grid form-grid--4">
         <app-form-field [label]="ui.FROM" for="rent-from">
           <p-datepicker inputId="rent-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field [label]="ui.TO" for="rent-to">
+        <app-form-field [label]="ui.TO" for="rent-to" [error]="rangeMessage()">
           <p-datepicker inputId="rent-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="ui.GROUP" for="rent-group">
@@ -46,7 +46,6 @@ import { toIsoDate } from '../reportes/reportes-utils';
             optionValue="value" [showClear]="true" [placeholder]="ui.ALL_BRANCHES" appendTo="body" fluid />
         </app-form-field>
       </div>
-      @if (rangeMessage()) { <p-message severity="warn" role="alert" [text]="rangeMessage()!" /> }
       <div class="action-buttons">
         <p-button type="submit" [label]="ui.QUERY" icon="pi pi-search" [loading]="loading()" />
         <p-button type="button" [label]="ui.SYNC" icon="pi pi-sync" severity="secondary" [loading]="syncing()"
@@ -56,6 +55,7 @@ import { toIsoDate } from '../reportes/reportes-utils';
 
     @if (error()) { <app-load-error [message]="error()!" (retry)="query()" /> }
     @else if (data(); as r) {
+      <section class="surface-panel">
       <dl class="figures" aria-live="polite">
         <div><dt>{{ ui.INCOME }}</dt><dd>{{ r.ingreso | currency: 'USD' }}</dd></div>
         <div><dt>{{ ui.COST }}</dt><dd>{{ r.costo | currency: 'USD' }}</dd></div>
@@ -81,6 +81,7 @@ import { toIsoDate } from '../reportes/reportes-utils';
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
+      </section>
     }
   `,
   styles: `

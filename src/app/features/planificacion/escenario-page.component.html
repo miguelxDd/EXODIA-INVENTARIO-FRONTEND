@@ -16,11 +16,12 @@
 } @else if (error()) {
   <app-load-error [message]="error()!" (retry)="load()" />
 } @else if (version(); as v) {
+  <div class="surface-panel">
   <div class="page-toolbar">
     <p-select [formControl]="versionControl" [options]="versionOptions()" optionLabel="label" optionValue="value"
       [ariaLabel]="ui.VERSIONS" />
     <p-tag [value]="states[v.estado]" [severity]="severity[v.estado]" />
-    <p-button [label]="ui.CALCULATE" icon="pi pi-calculator" [loading]="busy()"
+    <p-button [label]="ui.CALCULATE" icon="pi pi-calculator" [loading]="acting.busy()"
       appRequiereDeshabilitar="planificacion.escenario.preparar"
       [requiereBloqueo]="v.estado === 'APROBADA' ? ui.APPROVE_NOTE : dirty() ? ui.DIRTY : null" (onClick)="calculate()" />
     @if (v.estado === 'CALCULADA') {
@@ -29,42 +30,51 @@
         (onClick)="approving.set(true)" />
     }
   </div>
-  @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
+  @if (acting.error()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
 
+  </div>
+
+  <section class="surface-panel">
   <h2>{{ ui.ASSUMPTIONS }}</h2>
   <p>{{ ui.ASSUMPTIONS_HELP }}</p>
   @if (!count()) { <p class="empty-msg">{{ ui.NO_ASSUMPTIONS }}</p> }
   @for (row of rows.controls; track row; let i = $index) {
     <form class="assumption" [formGroup]="row" (ngSubmit)="save()">
-      <label>{{ ui.DRIVER }}
-        <p-select formControlName="driver" [options]="drivers" optionLabel="label" optionValue="value" appendTo="body" fluid
-          [ariaLabel]="ui.DRIVER" />
-      </label>
-      <label>{{ ui.FROM }}
-        <p-datepicker formControlName="desde" view="month" dateFormat="mm/yy" [showClear]="true" appendTo="body" fluid
-          [ariaLabel]="ui.FROM" />
-      </label>
-      <label>{{ ui.TO }}
-        <p-datepicker formControlName="hasta" view="month" dateFormat="mm/yy" [showClear]="true" appendTo="body" fluid
-          [ariaLabel]="ui.TO" />
-      </label>
-      <label>{{ ui.VALUE }}
-        <input pInputText type="number" step="any" formControlName="valor" [class.ng-invalid]="row.controls.valor.invalid" />
-      </label>
+      <app-form-field [label]="ui.DRIVER" [for]="'driver-' + i" [error]="acting.of('supuestos.' + i + '.driver')">
+        <p-select [inputId]="'driver-' + i" formControlName="driver" [options]="drivers" optionLabel="label" optionValue="value"
+          appendTo="body" fluid />
+      </app-form-field>
+      <app-form-field [label]="ui.FROM" [for]="'from-' + i" [error]="acting.of('supuestos.' + i + '.desde')">
+        <p-datepicker [inputId]="'from-' + i" formControlName="desde" view="month" dateFormat="mm/yy" [showClear]="true"
+          appendTo="body" fluid />
+      </app-form-field>
+      <app-form-field [label]="ui.TO" [for]="'to-' + i"
+        [error]="wrongRange() === i ? ui.RANGE_ORDER : acting.of('supuestos.' + i + '.hasta')">
+        <p-datepicker [inputId]="'to-' + i" formControlName="hasta" view="month" dateFormat="mm/yy" [showClear]="true"
+          appendTo="body" fluid />
+      </app-form-field>
+      <app-form-field [label]="ui.VALUE" [for]="'value-' + i" [control]="row.controls.valor"
+        [error]="acting.of('supuestos.' + i + '.valor')">
+        <input pInputText [id]="'value-' + i" type="number" step="any" formControlName="valor" />
+      </app-form-field>
       @if (editable()) {
         <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE(row.controls.driver.value)"
           (onClick)="remove(i)" />
       }
     </form>
   }
-  <label class="note">{{ ui.NOTE }} <input pInputText [formControl]="note" maxlength="500" /></label>
+  <app-form-field class="note" [label]="ui.NOTE" for="version-note" [error]="acting.of('nota')">
+    <input pInputText id="version-note" [formControl]="note" maxlength="500" />
+  </app-form-field>
   @if (editable()) {
     <div class="action-buttons">
       <p-button [label]="ui.ADD" icon="pi pi-plus" severity="secondary" (onClick)="add()" />
-      <p-button [label]="ui.SAVE_ASSUMPTIONS" icon="pi pi-save" [disabled]="!dirty()" [loading]="busy()" (onClick)="save()" />
+      <p-button [label]="ui.SAVE_ASSUMPTIONS" icon="pi pi-save" [disabled]="!dirty()" [loading]="acting.busy()" (onClick)="save()" />
     </div>
   }
+  </section>
 
+  <section class="surface-panel">
   <h2>{{ ui.PROJECTION }}</h2>
   @if (v.estado === 'BORRADOR') {
     <p class="empty-msg">{{ ui.NEEDS_CALCULATION }}</p>
@@ -108,11 +118,15 @@
         </tbody>
       </table>
     </div>
+  }
+  </section>
 
+  @if (v.estado !== 'BORRADOR' && !projectionError() && projection()) {
+    <section class="surface-panel">
     <h2>{{ ui.COMPARE }}</h2>
-    <label class="note">{{ ui.MONTH }}
-      <p-datepicker [formControl]="month" [minDate]="firstMonth()" [maxDate]="lastMonth()" view="month" dateFormat="mm/yy" appendTo="body" [ariaLabel]="ui.MONTH" />
-    </label>
+    <app-form-field class="note" [label]="ui.MONTH" for="compare-month">
+      <p-datepicker inputId="compare-month" [formControl]="month" [minDate]="firstMonth()" [maxDate]="lastMonth()" view="month" dateFormat="mm/yy" appendTo="body" />
+    </app-form-field>
     @if (compareError()) { <app-load-error [message]="compareError()!" (retry)="loadCompare()" /> }
     @if (compare(); as c) {
       <p-table [value]="c.lineas" styleClass="p-datatable-sm" [scrollable]="true">
@@ -127,6 +141,7 @@
         <ng-template #emptymessage><tr><td colspan="4" class="empty-msg">{{ ui.COMPARE_EMPTY }}</td></tr></ng-template>
       </p-table>
     }
+    </section>
   }
 }
 
@@ -134,6 +149,6 @@
   <p>{{ ui.APPROVE_NOTE }}</p>
   <ng-template #footer>
     <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="approving.set(false)" />
-    <p-button type="button" [label]="ui.CONFIRM" [loading]="busy()" (onClick)="approve()" />
+    <p-button type="button" [label]="ui.CONFIRM" [loading]="acting.busy()" (onClick)="approve()" />
   </ng-template>
 </p-dialog>

@@ -26,6 +26,7 @@ import { ActionMatrixComponent } from './action-matrix.component';
 import { indexActions } from './matrix-utils';
 import { listNames, roleErrorMessage } from './role-errors';
 import { RoleUsageComponent } from './role-usage.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = ROLES_UI.EDITOR;
 
@@ -109,6 +110,9 @@ export class RolEditorPageComponent {
     const { nombre, descripcion } = this.formValue();
     return nombre !== role.nombre || (descripcion ?? '') !== (role.descripcion ?? '') || this.actionsChanged();
   });
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.origin.valueChanges.pipe(
@@ -283,6 +287,7 @@ export class RolEditorPageComponent {
   }
 
   private fail(error: unknown, fallback: string): void {
+    if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
     this.saving.set(false);
     this.impact.set(null);
     this.stale.set(readApiError(error).codigo === 'ACC-033');

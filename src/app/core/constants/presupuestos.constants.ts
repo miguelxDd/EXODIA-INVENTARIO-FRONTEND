@@ -59,6 +59,7 @@ export const PRESUPUESTOS_UI = {
   SAVE_LINES: 'Guardar líneas',
   LINES_SAVED: 'Líneas guardadas.',
   DIRTY: 'Hay cambios sin guardar: guárdalos antes de enviar.',
+  INVALID_CELL: 'Cero o más.',
   INVALID_AMOUNTS: 'Hay importes negativos o con más de dos decimales.',
   EXECUTION: 'Ejecución y desviaciones',
   STEPS: {

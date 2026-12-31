@@ -17,6 +17,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = LOCATIONS_UI.REPLACE;
 
@@ -38,15 +39,15 @@ const UI = LOCATIONS_UI.REPLACE;
         <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <p class="help">{{ ui.HELP }}</p>
           @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
-          <app-form-field [label]="ui.REASON" for="replace-reason" [control]="form.controls.motivo">
+          <app-form-field [error]="fieldErrors.of('motivo')" [label]="ui.REASON" for="replace-reason" [control]="form.controls.motivo">
             <p-select inputId="replace-reason" formControlName="motivo" [options]="reasons" optionLabel="label" optionValue="value"
               [placeholder]="ui.REASON_PLACEHOLDER" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.NEW_CODE" for="replace-code" [control]="form.controls.codigoNuevo" [hint]="ui.NEW_CODE_HINT"
+          <app-form-field [error]="fieldErrors.of('codigoNuevo')" [label]="ui.NEW_CODE" for="replace-code" [control]="form.controls.codigoNuevo" [hint]="ui.NEW_CODE_HINT"
             [messages]="{ pattern: ui.ASCII }">
             <input id="replace-code" pInputText formControlName="codigoNuevo" maxlength="100" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.COMMENTS" for="replace-comments">
+          <app-form-field [error]="fieldErrors.of('comentarios')" [label]="ui.COMMENTS" for="replace-comments">
             <textarea pTextarea id="replace-comments" rows="2" formControlName="comentarios" maxlength="500"></textarea>
           </app-form-field>
           <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.CONFIRM }}</button>
@@ -123,6 +124,9 @@ export class ReplaceLabelDialogComponent implements OnInit {
   readonly history = signal<EtiquetaReemplazo[] | null>(null);
   readonly historyError = signal(false);
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   ngOnInit(): void {
     this.loadHistory();
   }
@@ -150,6 +154,7 @@ export class ReplaceLabelDialogComponent implements OnInit {
         this.loadHistory();
       },
       error: (err: unknown) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.error.set(codedErrorMessage(err, UI.ERROR));
       },

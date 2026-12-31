@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Injector, afterNextRender, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -12,7 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { PRESUPUESTOS_UI, PRESUPUESTO_ESTADO, PRESUPUESTO_SEVERITY } from '@core/constants/presupuestos.constants';
-import { PasoVersion, VersionPresupuesto } from '@core/models/presupuestos.model';
+import { PasoVersion, VersionPresupuesto, LineaPresupuesto } from '@core/models/presupuestos.model';
 import { PresupuestoService } from '@core/services/presupuesto.service';
 import { SessionService } from '@core/services/session.service';
 import { readApiError } from '@core/utils/api-error';
@@ -24,6 +24,8 @@ import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-d
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { FilaForm, claveDe, filasDe, lineasDe, nuevaFila, totalDe } from './lineas';
+import { command } from '@shared/utils/resource';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const ROWS_PER_PAGE = 20;
 
@@ -42,6 +44,7 @@ export class VersionPageComponent {
   private readonly session = inject(SessionService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly refs = inject(ReferenciasStore);
 
@@ -52,8 +55,8 @@ export class VersionPageComponent {
   readonly budgetName = signal('');
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly actionError = signal<string | null>(null);
-  readonly busy = signal(false);
+  readonly acting = command(['lineas.*.importe']);
+  private sent: readonly LineaPresupuesto[] = [];
   readonly page = signal(0);
   readonly rowCount = signal(0);
   readonly dirty = signal(false);
@@ -120,6 +123,7 @@ export class VersionPageComponent {
     const raw = this.newRow.getRawValue();
     if (!raw.cuenta) {
       this.newRow.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const key = { ...raw, cuenta: raw.cuenta };
@@ -154,16 +158,27 @@ export class VersionPageComponent {
 
   save(): void {
     const version = this.version();
-    if (!version || this.busy()) return;
+    if (!version || this.acting.busy()) return;
     if (this.rows.invalid) {
-      this.actionError.set(this.ui.INVALID_AMOUNTS);
+      this.page.set(Math.floor(this.rows.controls.findIndex(row => row.invalid) / ROWS_PER_PAGE));
+      this.focusCell();
       return;
     }
-    this.run(this.api.guardarLineas(version.id, version.version, lineasDe(this.rows.controls, version.ejercicio)), this.ui.LINES_SAVED);
+    this.sent = lineasDe(this.rows.controls, version.ejercicio);
+    this.run(this.api.guardarLineas(version.id, version.version, [...this.sent]), this.ui.LINES_SAVED);
+  }
+
+  cellError(row: FilaForm, month: number): string | null {
+    const version = this.version();
+    if (!version || !this.sent.length) return null;
+    const key = claveDe(row.controls.clave.value);
+    const periodo = mesesDe(version.ejercicio)[month];
+    const index = this.sent.findIndex(line => claveDe(line) === key && line.periodo === periodo);
+    return index < 0 ? null : this.acting.of(`lineas.${index}.importe`);
   }
 
   ask(step: PasoVersion): void {
-    this.actionError.set(null);
+    this.acting.reset();
     if (step === 'rechazar') this.rejecting.set(true);
     else if (this.ui.STEP_CONFIRM[step]) this.confirming.set(step);
     else this.move(step);
@@ -171,30 +186,27 @@ export class VersionPageComponent {
 
   move(step: PasoVersion, motivo?: string): void {
     const version = this.version();
-    if (!version || this.busy()) return;
+    if (!version || this.acting.busy()) return;
     this.run(this.api.paso(version.id, step, version.version, motivo), this.ui.STEP_DONE[step]);
   }
 
   private run(request: ReturnType<PresupuestoService['version']>, done: string): void {
-    this.busy.set(true);
-    this.actionError.set(null);
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: version => {
-        this.apply(version);
-        this.busy.set(false);
-        this.rejecting.set(false);
-        this.confirming.set(null);
-        this.toast.add({ severity: 'success', summary: done });
-      },
-      error: (e: unknown) => {
-        this.busy.set(false);
-        this.confirming.set(null);
-        this.actionError.set(gestionError(e, this.ui.ACTION_ERROR));
-        const { estado, codigo } = readApiError(e);
-        // A stale version has no rule code: reload it so the next attempt carries the current one.
-        if (estado === 409 && codigo !== 'PRE-VER-006') this.load();
-      },
+    this.acting.run(request, version => {
+      this.apply(version);
+      this.rejecting.set(false);
+      this.confirming.set(null);
+      this.toast.add({ severity: 'success', summary: done });
+    }, failure => {
+      this.confirming.set(null);
+      if (this.sent.length) this.focusCell();
+      const { estado, codigo } = readApiError(failure);
+      // A stale version has no rule code: reload it so the next attempt carries the current one.
+      if (estado === 409 && codigo !== 'PRE-VER-006') this.load();
     });
+  }
+
+  private focusCell(): void {
+    afterNextRender(() => document.querySelector<HTMLInputElement>('.budget-grid input.invalid')?.focus(), { injector: this.injector });
   }
 
   private apply(version: VersionPresupuesto): void {

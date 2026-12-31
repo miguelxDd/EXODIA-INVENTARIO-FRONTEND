@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, OnInit, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -28,6 +28,8 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -211,22 +213,22 @@ const SEVERITY_MAP: Record<string, TagSeverity> = {
           <p-message class="form-alert" severity="error" [text]="saveError()!" />
         }
         <div class="form-grid form-grid--1">
-          <app-form-field [label]="ui.NUMBER_LABEL" for="lote-numero" [control]="form.controls.numeroLote">
+          <app-form-field [error]="fieldErrors.of('numeroLote')" [label]="ui.NUMBER_LABEL" for="lote-numero" [control]="form.controls.numeroLote">
             <input id="lote-numero" pInputText formControlName="numeroLote" maxlength="100" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.EXPIRY_LABEL" for="lote-vence" [control]="form.controls.fechaVencimiento">
+          <app-form-field [error]="fieldErrors.of('fechaVencimiento')" [label]="ui.EXPIRY_LABEL" for="lote-vence" [control]="form.controls.fechaVencimiento">
             <input id="lote-vence" pInputText type="date" formControlName="fechaVencimiento" />
           </app-form-field>
           <app-form-field [label]="ui.REASON" for="lote-motivo" [control]="form.controls.motivo" [hint]="ui.REASON_HINT"
-            [error]="reasonMissing() ? ui.REASON_REQUIRED : null">
+            [error]="fieldErrors.of('motivo') ?? (reasonMissing() ? ui.REASON_REQUIRED : null)">
             <textarea id="lote-motivo" pTextarea formControlName="motivo" rows="2" maxlength="500"></textarea>
           </app-form-field>
-          <app-form-field [label]="ui.STATUS" for="lote-estado" [control]="form.controls.estado"
+          <app-form-field [error]="fieldErrors.of('estado')" [label]="ui.STATUS" for="lote-estado" [control]="form.controls.estado"
             [hint]="ui.STATUS_HELP">
             <p-select inputId="lote-estado" formControlName="estado" [options]="estadoOpciones" optionLabel="label"
               optionValue="value" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.NOTES" for="lote-notas">
+          <app-form-field [error]="fieldErrors.of('notas')" [label]="ui.NOTES" for="lote-notas">
             <textarea id="lote-notas" pTextarea formControlName="notas" rows="3" maxlength="500"
               [placeholder]="ui.NOTES_PLACEHOLDER"></textarea>
           </app-form-field>
@@ -338,6 +340,8 @@ export class LotesPageComponent implements OnInit {
     fechaVencimiento: new FormControl('', { nonNullable: true }),
     motivo: new FormControl('', { nonNullable: true }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.filterForm, this.form]);
 
   ngOnInit(): void {
     this.settings.settings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -434,6 +438,7 @@ export class LotesPageComponent implements OnInit {
         this.cargar();
       },
       error: (err: { userMessage?: string }) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saveError.set(err?.userMessage ?? this.ui.UPDATE_ERROR);
         this.guardando.set(false);
       },

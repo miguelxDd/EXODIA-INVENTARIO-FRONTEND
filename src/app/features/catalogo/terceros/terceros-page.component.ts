@@ -26,6 +26,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { SvAddressComponent } from '@shared/components/sv-address/sv-address.component';
 import { svAddressControls } from '@shared/forms/sv-address';
 import { forbiddenText } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const PAGE_SIZE = 20;
 const DOC_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{0,29}$/;
@@ -77,71 +78,73 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
       }
     </div>
 
-    @if (!canCreate() && !canEdit()) {
-      <div class="note"><p-message severity="info" [text]="common.READ_ONLY_NOTE" /></div>
-    }
+    <section class="surface-panel">
+      @if (!canCreate() && !canEdit()) {
+        <div class="note"><p-message severity="info" [text]="common.READ_ONLY_NOTE" /></div>
+      }
 
-    <div class="page-toolbar">
-      <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER"
-        [attr.aria-label]="common.SEARCH" class="search-input" />
-      <p-select [options]="roleOptions" [formControl]="role" optionLabel="label" optionValue="value"
-        [ariaLabel]="ui.COLUMNS.ROLES" appendTo="body" />
-      <p-selectButton [options]="statusOptions" [formControl]="status" optionLabel="label" optionValue="value"
-        [allowEmpty]="false" [ariaLabel]="ui.COLUMNS.STATUS" />
-    </div>
+      <div class="page-toolbar">
+        <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER"
+          [attr.aria-label]="common.SEARCH" class="search-input" />
+        <p-select [options]="roleOptions" [formControl]="role" optionLabel="label" optionValue="value"
+          [ariaLabel]="ui.COLUMNS.ROLES" appendTo="body" />
+        <p-selectButton [options]="statusOptions" [formControl]="status" optionLabel="label" optionValue="value"
+          [allowEmpty]="false" [ariaLabel]="ui.COLUMNS.STATUS" />
+      </div>
 
-    @if (loadError()) {
-      <p-message severity="error" [text]="loadError()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
-    }
+      @if (loadError()) {
+        <p-message severity="error" [text]="loadError()!" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+      }
 
-    <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true"
-      styleClass="p-datatable-sm" [scrollable]="true" currentPageReportTemplate="{first} - {last} de {totalRecords}"
-      [showCurrentPageReport]="true">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.COLUMNS.DOCUMENT }}</th>
-          <th>{{ ui.COLUMNS.NAME }}</th>
-          <th>{{ ui.COLUMNS.ROLES }}</th>
-          <th>{{ ui.COLUMNS.CONTACT }}</th>
-          <th>{{ ui.COLUMNS.STATUS }}</th>
-          @if (canEdit() || canToggle()) { <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th> }
-        </tr>
-      </ng-template>
-      <ng-template #body let-t>
-        <tr>
-          <td><span class="doc-type">{{ t.tipoDocumento }}</span> <code>{{ t.numDocumento }}</code></td>
-          <td>{{ t.nombre }}@if (t.nombreComercial) {<br /><small class="muted">{{ t.nombreComercial }}</small>}</td>
-          <td>
-            @if (t.cliente) { <p-tag [value]="ui.CLIENT" severity="info" /> }
-            @if (t.proveedor) { <p-tag [value]="ui.SUPPLIER" severity="warn" /> }
-          </td>
-          <td>{{ t.correo || t.telefono || '—' }}</td>
-          <td><p-tag [value]="t.activo ? common.ACTIVE : common.INACTIVE" [severity]="t.activo ? 'success' : 'secondary'" /></td>
-          @if (canEdit() || canToggle()) {
-            <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
-              @if (canEdit()) {
-                <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
-                  [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(t)" />
-              }
-              <p-button [icon]="t.activo ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [rounded]="true"
-                [severity]="t.activo ? 'danger' : 'success'"
-                appRequiereDeshabilitar="catalogo.tercero.cambiar_estado"
-                [requiereAyuda]="t.activo ? common.DEACTIVATE : common.REACTIVATE"
-                [ariaLabel]="t.activo ? common.DEACTIVATE : common.REACTIVATE" (onClick)="confirmToggle(t)" />
+      <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true"
+        styleClass="p-datatable-sm" [scrollable]="true" currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [showCurrentPageReport]="true">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.DOCUMENT }}</th>
+            <th>{{ ui.COLUMNS.NAME }}</th>
+            <th>{{ ui.COLUMNS.ROLES }}</th>
+            <th>{{ ui.COLUMNS.CONTACT }}</th>
+            <th>{{ ui.COLUMNS.STATUS }}</th>
+            @if (canEdit() || canToggle()) { <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th> }
+          </tr>
+        </ng-template>
+        <ng-template #body let-t>
+          <tr>
+            <td><span class="doc-type">{{ t.tipoDocumento }}</span> <code>{{ t.numDocumento }}</code></td>
+            <td>{{ t.nombre }}@if (t.nombreComercial) {<br /><small class="muted">{{ t.nombreComercial }}</small>}</td>
+            <td>
+              @if (t.cliente) { <p-tag [value]="ui.CLIENT" severity="info" /> }
+              @if (t.proveedor) { <p-tag [value]="ui.SUPPLIER" severity="warn" /> }
             </td>
-          }
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="6" class="empty-msg">
-          @if (!loadError()) {
-            <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
-          }
-        </td></tr>
-      </ng-template>
-    </p-table>
+            <td>{{ t.correo || t.telefono || '—' }}</td>
+            <td><p-tag [value]="t.activo ? common.ACTIVE : common.INACTIVE" [severity]="t.activo ? 'success' : 'secondary'" /></td>
+            @if (canEdit() || canToggle()) {
+              <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
+                @if (canEdit()) {
+                  <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
+                    [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT" (onClick)="openEdit(t)" />
+                }
+                <p-button [icon]="t.activo ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [rounded]="true"
+                  [severity]="t.activo ? 'danger' : 'success'"
+                  appRequiereDeshabilitar="catalogo.tercero.cambiar_estado"
+                  [requiereAyuda]="t.activo ? common.DEACTIVATE : common.REACTIVATE"
+                  [ariaLabel]="t.activo ? common.DEACTIVATE : common.REACTIVATE" (onClick)="confirmToggle(t)" />
+              </td>
+            }
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="6" class="empty-msg">
+            @if (!loadError()) {
+              <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
+            }
+          </td></tr>
+        </ng-template>
+      </p-table>
+    </section>
 
     <p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW_TITLE" [visible]="dialogVisible()" (visibleChange)="dialogVisible.set($event)" [modal]="true"
       [draggable]="false" styleClass="dialog-lg" (onHide)="closeDialog()">
@@ -149,20 +152,20 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
         @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
         <app-form-section [heading]="ui.SECTIONS.IDENTITY">
           <div class="form-grid">
-            <app-form-field [label]="ui.FIELDS.DOC_TYPE" for="ter-tipo">
+            <app-form-field [error]="fieldErrors.of('tipoDocumento')" [label]="ui.FIELDS.DOC_TYPE" for="ter-tipo">
               <p-select inputId="ter-tipo" [options]="docTypes" formControlName="tipoDocumento" optionLabel="label"
                 optionValue="value" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.DOC_NUMBER" for="ter-doc" [control]="form.controls.numDocumento" [messages]="{ pattern: common.INVALID_FORMAT }">
+            <app-form-field [error]="fieldErrors.of('numDocumento')" [label]="ui.FIELDS.DOC_NUMBER" for="ter-doc" [control]="form.controls.numDocumento" [messages]="{ pattern: common.INVALID_FORMAT }">
               <input id="ter-doc" pInputText formControlName="numDocumento" maxlength="30" autocomplete="off" />
             </app-form-field>
-            <app-form-field class="span-full" [label]="ui.FIELDS.NAME" for="ter-nombre" [control]="form.controls.nombre">
+            <app-form-field [error]="fieldErrors.of('nombre')" class="span-full" [label]="ui.FIELDS.NAME" for="ter-nombre" [control]="form.controls.nombre">
               <input id="ter-nombre" pInputText formControlName="nombre" maxlength="250" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.TRADE_NAME" for="ter-comercial" [control]="form.controls.nombreComercial">
+            <app-form-field [error]="fieldErrors.of('nombreComercial')" [label]="ui.FIELDS.TRADE_NAME" for="ter-comercial" [control]="form.controls.nombreComercial">
               <input id="ter-comercial" pInputText formControlName="nombreComercial" maxlength="250" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.NRC" for="ter-nrc" [control]="form.controls.nrc" [hint]="ui.OPTIONAL_HINT">
+            <app-form-field [error]="fieldErrors.of('nrc')" [label]="ui.FIELDS.NRC" for="ter-nrc" [control]="form.controls.nrc" [hint]="ui.OPTIONAL_HINT">
               <input id="ter-nrc" pInputText formControlName="nrc" maxlength="20" autocomplete="off" />
             </app-form-field>
           </div>
@@ -182,16 +185,16 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
         </app-form-section>
         <app-form-section [heading]="ui.SECTIONS.ADDRESS">
           <div class="form-grid">
-            <app-form-field [label]="ui.FIELDS.ACTIVITY_CODE" for="ter-cod" [control]="form.controls.codActividad" [hint]="ui.CODE_HINT">
+            <app-form-field [error]="fieldErrors.of('codActividad')" [label]="ui.FIELDS.ACTIVITY_CODE" for="ter-cod" [control]="form.controls.codActividad" [hint]="ui.CODE_HINT">
               <input id="ter-cod" pInputText formControlName="codActividad" maxlength="10" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.ACTIVITY_DESC" for="ter-desc" [control]="form.controls.descActividad">
+            <app-form-field [error]="fieldErrors.of('descActividad')" [label]="ui.FIELDS.ACTIVITY_DESC" for="ter-desc" [control]="form.controls.descActividad">
               <input id="ter-desc" pInputText formControlName="descActividad" maxlength="250" autocomplete="off" />
             </app-form-field>
           </div>
           <div class="form-grid">
             <app-form-field [label]="ui.FIELDS.COUNTRY" for="ter-pais" [hint]="ui.COUNTRY_HINT"
-              [error]="countriesError() ? ui.COUNTRY_ERROR : null">
+              [error]="fieldErrors.of('codigoPais') ?? (countriesError() ? ui.COUNTRY_ERROR : null)">
               <p-select inputId="ter-pais" [options]="countries()" formControlName="codigoPais" optionLabel="nombre"
                 optionValue="codigo" [filter]="true" [showClear]="true" [virtualScroll]="true" [virtualScrollItemSize]="36" appendTo="body" />
             </app-form-field>
@@ -200,10 +203,10 @@ const orNull = (value: string | null): string | null => value?.trim() || null;
         </app-form-section>
         <app-form-section [heading]="ui.SECTIONS.CONTACT">
           <div class="form-grid">
-            <app-form-field [label]="ui.FIELDS.PHONE" for="ter-tel" [control]="form.controls.telefono">
+            <app-form-field [error]="fieldErrors.of('telefono')" [label]="ui.FIELDS.PHONE" for="ter-tel" [control]="form.controls.telefono">
               <input id="ter-tel" pInputText formControlName="telefono" maxlength="30" autocomplete="off" type="tel" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.EMAIL" for="ter-correo" [control]="form.controls.correo">
+            <app-form-field [error]="fieldErrors.of('correo')" [label]="ui.FIELDS.EMAIL" for="ter-correo" [control]="form.controls.correo">
               <input id="ter-correo" pInputText formControlName="correo" maxlength="100" autocomplete="off" type="email" />
             </app-form-field>
           </div>
@@ -285,6 +288,9 @@ export class TercerosPageComponent {
   private lastSubmitted = '';
 
   private readonly loadRequests = new Subject<void>();
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.loadCountries();
@@ -405,6 +411,7 @@ export class TercerosPageComponent {
         this.load();
       },
       error: (err: HttpErrorResponse & { userMessage?: string }) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.saveError.set(this.describe(err, this.ui.SAVE_ERROR));
       },
@@ -429,6 +436,7 @@ export class TercerosPageComponent {
         this.load();
       },
       error: (err: HttpErrorResponse & { userMessage?: string }) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.toast.add({ severity: 'error', summary: this.ui.STATE_ERROR, detail: this.describe(err, '') });
         if (err.status === 409) { this.load(); }
       },
