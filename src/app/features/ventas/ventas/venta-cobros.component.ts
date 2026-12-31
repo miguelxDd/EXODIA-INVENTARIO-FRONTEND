@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -16,13 +16,17 @@ import { VENTAS_COBRO_UI } from '@core/constants';
 import { CobroVenta, CobrosVenta, FormaCobroVenta, Venta } from '@core/models';
 import { SessionService, VentaCajaService } from '@core/services';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { FORM_UI } from '@core/constants/form.constants';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { command } from '@shared/utils/resource';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
 
 @Component({
   selector: 'app-venta-cobros',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
-    SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective],
+    SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective, FormFieldComponent],
   template: `
     <section aria-labelledby="ve-det-payments" class="stack surface-panel">
       <h2 id="ve-det-payments">{{ ui.TITLE }}</h2>
@@ -77,38 +81,32 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
       <p-dialog [header]="ui.DIALOG(sale().numero)" [visible]="true" (visibleChange)="charging.set(false)" [modal]="true" styleClass="dialog-sm">
         <div class="stack">
           <p class="muted">{{ ui.HINT }}</p>
-          @if (dialogError()) {
-            <p-message severity="error" [text]="dialogError()!" role="alert" />
+          @if (paying.error()) {
+            <p-message severity="error" [text]="paying.error()!" role="alert" />
             @if (noShift()) { <small class="muted">{{ ui.OPEN_SHIFT }}</small> }
           }
-          <div class="form-field">
-            <label for="co-forma">{{ ui.FORM }}</label>
+          <app-form-field [label]="ui.FORM" for="co-forma" [error]="paying.of('forma')">
             <p-select inputId="co-forma" [options]="forms" optionLabel="label" optionValue="value" appendTo="body" [ngModel]="form()"
               (ngModelChange)="form.set($event)" />
-          </div>
-          <div class="form-field">
-            <label for="co-importe">{{ ui.AMOUNT }}</label>
+          </app-form-field>
+          <app-form-field [label]="ui.AMOUNT" for="co-importe" [error]="amountError()">
             <p-inputNumber inputId="co-importe" mode="currency" currency="USD" locale="en-US" [min]="0" [max]="state()?.pendiente ?? 0"
               [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
-          </div>
+          </app-form-field>
           @if (form() === 'TARJETA') {
-            <div class="form-field">
-              <label for="co-token">{{ ui.TOKEN }}</label>
+            <app-form-field [label]="ui.TOKEN" for="co-token" [error]="tokenError()" [hint]="ui.TOKEN_HINT">
               <input pInputText id="co-token" maxlength="120" autocomplete="off" [ngModel]="token()" (ngModelChange)="token.set($event)" />
-              <small class="muted">{{ ui.TOKEN_HINT }}</small>
-            </div>
+            </app-form-field>
           }
           @if (form() === 'TRANSFERENCIA' || form() === 'CHEQUE') {
-            <div class="form-field">
-              <label for="co-ref">{{ ui.REFERENCE }}</label>
+            <app-form-field [label]="ui.REFERENCE" for="co-ref" [error]="paying.of('referencia')" [hint]="ui.REFERENCE_HINT">
               <input pInputText id="co-ref" maxlength="50" autocomplete="off" [ngModel]="reference()" (ngModelChange)="reference.set($event)" />
-              <small class="muted">{{ ui.REFERENCE_HINT }}</small>
-            </div>
+            </app-form-field>
           }
         </div>
         <ng-template #footer>
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="charging.set(false)" />
-          <p-button type="button" [label]="ui.SEND" [loading]="sending()" [disabled]="!chargeReady()" (onClick)="charge()" />
+          <p-button type="button" [label]="ui.SEND" [loading]="paying.busy()" (onClick)="charge()" />
         </ng-template>
       </p-dialog>
     }
@@ -118,18 +116,17 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
         <div class="stack">
           <p class="muted">{{ ui.REFUND_HINT }}</p>
           <p>{{ payment.formLabel }} · {{ payment.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
-          @if (dialogError()) {
-            <p-message severity="error" [text]="dialogError()!" role="alert" />
+          @if (refunds.error()) {
+            <p-message severity="error" [text]="refunds.error()!" role="alert" />
             @if (noShift()) { <small class="muted">{{ ui.OPEN_SHIFT }}</small> }
           }
-          <div class="form-field">
-            <label for="co-motivo">{{ ui.REASON }}</label>
+          <app-form-field [label]="ui.REASON" for="co-motivo" [error]="reasonError()">
             <textarea pTextarea id="co-motivo" rows="2" maxlength="250" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-          </div>
+          </app-form-field>
         </div>
         <ng-template #footer>
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="refunding.set(null)" />
-          <p-button type="button" [label]="ui.REFUND" [loading]="sending()" [disabled]="sending() || !reason().trim()" (onClick)="refund()" />
+          <p-button type="button" [label]="ui.REFUND" [loading]="refunds.busy()" (onClick)="refund()" />
         </ng-template>
       </p-dialog>
     }
@@ -151,6 +148,7 @@ export class VentaCobrosComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly caja = inject(VentaCajaService);
   private readonly session = inject(SessionService);
+  private readonly injector = inject(Injector);
 
   readonly sale = input.required<Venta>();
   readonly charged = output<void>();
@@ -159,10 +157,11 @@ export class VentaCobrosComponent {
   readonly forms = (Object.keys(VENTAS_COBRO_UI.FORMS) as FormaCobroVenta[]).map(value => ({ value, label: VENTAS_COBRO_UI.FORMS[value] }));
   readonly state = signal<CobrosVenta | null>(null);
   readonly loadError = signal<string | null>(null);
-  readonly dialogError = signal<string | null>(null);
   readonly noShift = signal(false);
   readonly notice = signal<string | null>(null);
-  readonly sending = signal(false);
+  readonly paying = command(['forma', 'importe', 'token', 'referencia']);
+  readonly refunds = command(['motivo']);
+  private readonly tried = signal(false);
   readonly charging = signal(false);
   readonly refunding = signal<(CobroVenta & { formLabel: string }) | null>(null);
   readonly form = signal<FormaCobroVenta>('EFECTIVO');
@@ -187,11 +186,31 @@ export class VentaCobrosComponent {
   })));
   readonly chargeReady = computed(() => {
     const amount = this.amount() ?? 0;
-    return !this.sending() && amount > 0 && amount <= (this.state()?.pendiente ?? 0)
+    return !this.paying.busy() && amount > 0 && amount <= (this.state()?.pendiente ?? 0)
       && (this.form() !== 'TARJETA' || !!this.token().trim());
   });
 
+  readonly amountError = computed(() => {
+    const amount = this.amount() ?? 0;
+    if (this.tried() && !(amount > 0 && amount <= (this.state()?.pendiente ?? 0))) return FORM_UI.ERRORS.INVALID;
+    return this.paying.of('importe');
+  });
+  readonly tokenError = computed(() => this.tried() && !this.token().trim() ? FORM_UI.ERRORS.REQUIRED : this.paying.of('token'));
+  readonly reasonError = computed(() => this.tried() && !this.reason().trim() ? FORM_UI.ERRORS.REQUIRED : this.refunds.of('motivo'));
+
   constructor() {
+    effect(() => {
+      this.form();
+      this.amount();
+      this.token();
+      this.reference();
+      this.reason();
+      untracked(() => {
+        this.paying.reset();
+        this.refunds.reset();
+        this.noShift.set(false);
+      });
+    });
     effect(() => {
       this.sale();
       untracked(() => this.load());
@@ -212,12 +231,17 @@ export class VentaCobrosComponent {
     this.amount.set(this.state()?.pendiente ?? null);
     this.token.set('');
     this.reference.set('');
-    this.clearDialogError();
+    this.reset();
     this.charging.set(true);
   }
 
   charge(): void {
-    if (!this.chargeReady()) return;
+    if (this.paying.busy()) return;
+    if (!this.chargeReady()) {
+      this.tried.set(true);
+      focusFirstError(this.injector);
+      return;
+    }
     const form = this.form();
     const request = {
       forma: form,
@@ -227,7 +251,7 @@ export class VentaCobrosComponent {
     };
     const body = JSON.stringify(request);
     if (body !== this.keyBody) { this.keyBody = body; this.key = crypto.randomUUID(); }
-    this.send(this.caja.cobrar(this.sale().id, request, this.key), result => {
+    this.send(this.paying, this.caja.cobrar(this.sale().id, request, this.key), result => {
       this.charging.set(false);
       this.keyBody = '';
       const pending = result.cobros.some(c => c.estado === 'PENDIENTE');
@@ -237,40 +261,41 @@ export class VentaCobrosComponent {
 
   openRefund(payment: CobroVenta & { formLabel: string }): void {
     this.reason.set('');
-    this.clearDialogError();
+    this.reset();
     this.refunding.set(payment);
   }
 
   refund(): void {
     const payment = this.refunding();
-    if (!payment || !this.reason().trim()) return;
-    this.send(this.caja.reintegrarCobro(this.sale().id, payment.id, this.reason().trim()), () => {
+    if (!payment) return;
+    if (!this.reason().trim()) {
+      this.tried.set(true);
+      focusFirstError(this.injector);
+      return;
+    }
+    this.send(this.refunds, this.caja.reintegrarCobro(this.sale().id, payment.id, this.reason().trim()), () => {
       this.refunding.set(null);
       this.notice.set(this.ui.REFUNDED);
     });
   }
 
-  private send(request: Observable<CobrosVenta>, done: (result: CobrosVenta) => void): void {
-    this.sending.set(true);
-    this.clearDialogError();
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: result => {
-        this.sending.set(false);
-        this.state.set(result);
-        done(result);
-        this.charged.emit();
-      },
-      error: (err: UiError) => {
-        this.sending.set(false);
-        this.dialogError.set(errorText(err, this.ui.ERROR));
-        this.noShift.set(err.status === 409 && serverDetail(err).startsWith('Caja'));
-        this.load();
-      },
+  private send(action: ReturnType<typeof command>, request: Observable<CobrosVenta>, done: (result: CobrosVenta) => void): void {
+    this.noShift.set(false);
+    action.run(request, result => {
+      this.state.set(result);
+      done(result);
+      this.charged.emit();
+    }, (reason: unknown) => {
+      const err = reason as UiError;
+      this.noShift.set(err.status === 409 && serverDetail(err).startsWith('Caja'));
+      this.load();
     });
   }
 
-  private clearDialogError(): void {
-    this.dialogError.set(null);
+  private reset(): void {
+    this.tried.set(false);
     this.noShift.set(false);
+    this.paying.reset();
+    this.refunds.reset();
   }
 }

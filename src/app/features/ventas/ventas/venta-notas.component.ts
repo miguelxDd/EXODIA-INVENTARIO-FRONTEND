@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +18,10 @@ import { CargoNotaDebito, CuentaOrigenDinero, FormaCobroVenta, NotaAjusteVenta, 
 import { ScopeOptionsService, SessionService, VentaCajaService } from '@core/services';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { registerOptions } from './registers';
+import { FORM_UI } from '@core/constants/form.constants';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { command } from '@shared/utils/resource';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UiError, errorText } from './venta-utils';
 
 interface ChargeLine { descripcion: string; cantidad: number | null; precioUnitario: number | null }
@@ -28,7 +32,7 @@ const emptyLine = (): ChargeLine => ({ descripcion: '', cantidad: 1, precioUnita
   selector: 'app-venta-notas',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule, SelectButtonModule,
-    SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective],
+    SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective, FormFieldComponent],
   template: `
     @if (loadError()) {
       <div class="row" role="alert">
@@ -78,37 +82,33 @@ const emptyLine = (): ChargeLine => ({ descripcion: '', cantidad: 1, precioUnita
       <p-dialog [header]="ui.CHARGE_TITLE(sale().numero)" [visible]="true" (visibleChange)="charging.set(false)" [modal]="true" styleClass="dialog-lg">
         <div class="stack">
           <p class="muted">{{ ui.CHARGE_HINT }}</p>
-          @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+          @if (noteCharge.error()) { <p-message severity="error" [text]="noteCharge.error()!" role="alert" /> }
           @for (line of lines(); track $index; let i = $index) {
             <div class="charge">
-              <div class="form-field grow">
-                <label [for]="'nd-desc-' + i">{{ ui.DESCRIPTION }}</label>
+              <app-form-field class="grow" [label]="ui.DESCRIPTION" [for]="'nd-desc-' + i" [error]="lineError(i, 'descripcion')">
                 <input pInputText [id]="'nd-desc-' + i" maxlength="500" [ngModel]="line.descripcion" (ngModelChange)="set(i, { descripcion: $event })" />
-              </div>
-              <div class="form-field">
-                <label [for]="'nd-cant-' + i">{{ ui.QUANTITY }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.QUANTITY" [for]="'nd-cant-' + i" [error]="lineError(i, 'cantidad')">
                 <p-inputNumber [inputId]="'nd-cant-' + i" [min]="0" [maxFractionDigits]="4" locale="en-US" [ngModel]="line.cantidad"
                   (ngModelChange)="set(i, { cantidad: $event })" />
-              </div>
-              <div class="form-field">
-                <label [for]="'nd-precio-' + i">{{ ui.PRICE }}</label>
+              </app-form-field>
+              <app-form-field [label]="ui.PRICE" [for]="'nd-precio-' + i" [error]="lineError(i, 'precioUnitario')">
                 <p-inputNumber [inputId]="'nd-precio-' + i" [min]="0" mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6"
                   [minFractionDigits]="2" [ngModel]="line.precioUnitario" (ngModelChange)="set(i, { precioUnitario: $event })" />
-              </div>
+              </app-form-field>
               @if (lines().length > 1) {
                 <p-button type="button" icon="pi pi-trash" [text]="true" severity="danger" [ariaLabel]="ui.REMOVE_LINE" (onClick)="remove(i)" />
               }
             </div>
           }
           <div><p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" [text]="true" (onClick)="add()" /></div>
-          <div class="form-field">
-            <label for="nd-motivo">{{ ui.REASON }}</label>
+          <app-form-field [label]="ui.REASON" for="nd-motivo" [error]="reasonError(noteCharge)">
             <textarea pTextarea id="nd-motivo" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-          </div>
+          </app-form-field>
         </div>
         <ng-template #footer>
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="charging.set(false)" />
-          <p-button type="button" [label]="ui.SEND" icon="pi pi-send" [loading]="sending()" [disabled]="!chargeReady()" (onClick)="charge()" />
+          <p-button type="button" [label]="ui.SEND" icon="pi pi-send" [loading]="noteCharge.busy()" (onClick)="charge()" />
         </ng-template>
       </p-dialog>
     }
@@ -117,39 +117,35 @@ const emptyLine = (): ChargeLine => ({ descripcion: '', cantidad: 1, precioUnita
       <p-dialog [header]="ui.REFUND_TITLE(note.numero)" [visible]="true" (visibleChange)="refunding.set(null)" [modal]="true" styleClass="dialog-md">
         <div class="stack">
           <p class="muted">{{ ui.REFUND_HINT((refundAmount() | currency: 'USD' : 'symbol' : '1.2-2') ?? '') }}</p>
-          @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+          @if (refunds.error()) { <p-message severity="error" [text]="refunds.error()!" role="alert" /> }
           <div class="form-field">
             <span id="nd-origen">{{ ui.SOURCE }}</span>
             <p-selectButton [options]="sources" [ngModel]="source()" (ngModelChange)="chooseSource($event)" [allowEmpty]="false"
               optionLabel="label" optionValue="value" ariaLabelledBy="nd-origen" />
           </div>
           @if (source() === 'CAJA') {
-            <div class="form-field">
-              <label for="nd-caja">{{ ui.REGISTER }}</label>
+            <app-form-field [label]="ui.REGISTER" for="nd-caja" [error]="sourceError('puntoVentaId', register())">
               <p-select inputId="nd-caja" [options]="registers()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
                 appendTo="body" [ngModel]="register()" (ngModelChange)="register.set($event)" />
-            </div>
+            </app-form-field>
           } @else {
-            <div class="form-field">
-              <label for="nd-forma">{{ ui.FORM }}</label>
+            <app-form-field [label]="ui.FORM" for="nd-forma" [error]="refunds.of('formaPago')">
               <p-select inputId="nd-forma" [options]="forms" optionLabel="label" optionValue="value" appendTo="body"
                 [ngModel]="form()" (ngModelChange)="form.set($event)" />
-            </div>
-            <div class="form-field">
-              <label for="nd-cuenta">{{ ui.ACCOUNT }}</label>
+            </app-form-field>
+            <app-form-field [label]="ui.ACCOUNT" for="nd-cuenta" [error]="sourceError('cuentaFinancieraId', account())">
               <p-select inputId="nd-cuenta" [options]="accounts()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
                 appendTo="body" [ngModel]="account()" (ngModelChange)="account.set($event)" />
               @if (accountsFailed() || accounts().length === 0) { <small class="muted" role="status">{{ ui.NO_ACCOUNTS }}</small> }
-            </div>
+            </app-form-field>
           }
-          <div class="form-field">
-            <label for="nd-rm">{{ ui.REASON }}</label>
+          <app-form-field [label]="ui.REASON" for="nd-rm" [error]="reasonError(refunds)">
             <textarea pTextarea id="nd-rm" rows="2" maxlength="200" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-          </div>
+          </app-form-field>
         </div>
         <ng-template #footer>
           <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="refunding.set(null)" />
-          <p-button type="button" [label]="ui.REFUND_SEND" [loading]="sending()" [disabled]="!refundReady()" (onClick)="refund()" />
+          <p-button type="button" [label]="ui.REFUND_SEND" [loading]="refunds.busy()" (onClick)="refund()" />
         </ng-template>
       </p-dialog>
     }
@@ -171,6 +167,7 @@ export class VentaNotasComponent {
   private readonly caja = inject(VentaCajaService);
   private readonly scope = inject(ScopeOptionsService);
   private readonly session = inject(SessionService);
+  private readonly injector = inject(Injector);
 
   readonly sale = input.required<Venta>();
   readonly ui = VENTAS_NOTAS_UI;
@@ -181,9 +178,10 @@ export class VentaNotasComponent {
   private readonly notes = signal<readonly NotaAjusteVenta[]>([]);
   private readonly porReintegrar = signal(0);
   readonly loadError = signal<string | null>(null);
-  readonly dialogError = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
-  readonly sending = signal(false);
+  readonly noteCharge = command(['motivo', 'lineas.*.descripcion', 'lineas.*.cantidad', 'lineas.*.precioUnitario']);
+  readonly refunds = command(['motivo', 'formaPago', 'puntoVentaId', 'cuentaFinancieraId']);
+  private readonly tried = signal(false);
   readonly charging = signal(false);
   readonly lines = signal<readonly ChargeLine[]>([emptyLine()]);
   readonly reason = signal('');
@@ -212,12 +210,24 @@ export class VentaNotasComponent {
     severity: VENTAS_NOTAS_UI.SEVERITY[note.estado],
     refundable: note.tipo === '05' && note.estado === 'EMITIDA' && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
   })));
-  readonly chargeReady = computed(() => !this.sending() && !!this.reason().trim() && this.lines().every(l =>
+  readonly chargeReady = computed(() => !this.noteCharge.busy() && !!this.reason().trim() && this.lines().every(l =>
     !!l.descripcion.trim() && (l.cantidad ?? 0) > 0 && (l.precioUnitario ?? 0) > 0));
-  readonly refundReady = computed(() => !this.sending() && !!this.reason().trim()
+  readonly refundReady = computed(() => !this.refunds.busy() && !!this.reason().trim()
     && (this.source() === 'CAJA' ? this.register() !== null : this.account() !== null));
 
   constructor() {
+    effect(() => {
+      this.lines();
+      this.reason();
+      this.source();
+      this.register();
+      this.account();
+      this.form();
+      untracked(() => {
+        this.noteCharge.reset();
+        this.refunds.reset();
+      });
+    });
     effect(() => {
       this.sale();
       untracked(() => this.load());
@@ -239,8 +249,23 @@ export class VentaNotasComponent {
   openCharge(): void {
     this.lines.set([emptyLine()]);
     this.reason.set('');
-    this.dialogError.set(null);
+    this.tried.set(false);
+    this.noteCharge.reset();
     this.charging.set(true);
+  }
+
+  lineError(index: number, key: keyof ChargeLine): string | null {
+    const value = this.lines()[index]?.[key];
+    const empty = typeof value === 'string' ? !value.trim() : !((value ?? 0) > 0);
+    return this.tried() && empty ? FORM_UI.ERRORS.REQUIRED : this.noteCharge.of(`lineas.${index}.${key}`);
+  }
+
+  reasonError(action: ReturnType<typeof command>): string | null {
+    return this.tried() && !this.reason().trim() ? FORM_UI.ERRORS.REQUIRED : action.of('motivo');
+  }
+
+  sourceError(field: string, value: number | null): string | null {
+    return this.tried() && value === null ? FORM_UI.ERRORS.REQUIRED : this.refunds.of(field);
   }
 
   add(): void { this.lines.update(lines => [...lines, emptyLine()]); }
@@ -250,33 +275,29 @@ export class VentaNotasComponent {
   }
 
   charge(): void {
-    if (!this.chargeReady()) return;
+    if (this.noteCharge.busy()) return;
+    if (!this.chargeReady()) {
+      this.tried.set(true);
+      focusFirstError(this.injector);
+      return;
+    }
     const lines: CargoNotaDebito[] = this.lines().map(l => ({
       descripcion: l.descripcion.trim(), cantidad: l.cantidad!, precioUnitario: l.precioUnitario!,
     }));
     const body = JSON.stringify([this.reason().trim(), lines]);
     if (body !== this.keyBody) { this.keyBody = body; this.key = crypto.randomUUID(); }
-    this.sending.set(true);
-    this.dialogError.set(null);
-    this.caja.cargar(this.sale().id, this.reason().trim(), lines, this.key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: note => {
-        this.sending.set(false);
-        this.charging.set(false);
-        this.keyBody = '';
-        this.notice.set(note.estado === 'PENDIENTE' ? this.ui.CHARGE_PENDING : this.ui.CHARGED);
-        this.load();
-      },
-      error: (err: UiError) => {
-        this.sending.set(false);
-        this.dialogError.set(errorText(err, this.ui.ERROR));
-        this.load();
-      },
-    });
+    this.noteCharge.run(this.caja.cargar(this.sale().id, this.reason().trim(), lines, this.key), note => {
+      this.charging.set(false);
+      this.keyBody = '';
+      this.notice.set(note.estado === 'PENDIENTE' ? this.ui.CHARGE_PENDING : this.ui.CHARGED);
+      this.load();
+    }, () => this.load());
   }
 
   openRefund(note: NotaAjusteVenta): void {
     this.reason.set('');
-    this.dialogError.set(null);
+    this.tried.set(false);
+    this.refunds.reset();
     this.register.set(this.sale().puntoVenta?.id ?? null);
     this.account.set(null);
     this.refunding.set(note);
@@ -299,25 +320,21 @@ export class VentaNotasComponent {
 
   refund(): void {
     const note = this.refunding();
-    if (!note || !this.refundReady()) return;
+    if (!note || this.refunds.busy()) return;
+    if (!this.refundReady()) {
+      this.tried.set(true);
+      focusFirstError(this.injector);
+      return;
+    }
     const cash = this.source() === 'CAJA';
-    this.sending.set(true);
-    this.dialogError.set(null);
-    this.caja.reintegrarNota(this.sale().id, note.id, {
+    this.refunds.run(this.caja.reintegrarNota(this.sale().id, note.id, {
       formaPago: cash ? 'EFECTIVO' : this.form(),
       ...(cash ? { puntoVentaId: this.register()! } : { cuentaFinancieraId: this.account()! }),
       motivo: this.reason().trim(),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.sending.set(false);
-        this.refunding.set(null);
-        this.notice.set(this.ui.REFUNDED);
-        this.load();
-      },
-      error: (err: UiError) => {
-        this.sending.set(false);
-        this.dialogError.set(errorText(err, this.ui.ERROR));
-      },
+    }), () => {
+      this.refunding.set(null);
+      this.notice.set(this.ui.REFUNDED);
+      this.load();
     });
   }
 

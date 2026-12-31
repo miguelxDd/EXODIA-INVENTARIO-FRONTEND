@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -19,6 +19,10 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { Observable, Subscription } from 'rxjs';
 import { PersonaAnulacionFieldsComponent, completePerson, emptyPerson } from './persona-anulacion-fields.component';
+import { FORM_UI } from '@core/constants/form.constants';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { command } from '@shared/utils/resource';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
 
 /** Devolución de mercadería entregada sin documento válido, y cierre de la venta. */
@@ -28,7 +32,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
   providers: [ConfirmationService],
   imports: [ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, MessageModule, TagModule, TextareaModule,
     FormsModule, RouterLink, DecimalPipe, ProductoLabelComponent, PersonaAnulacionFieldsComponent,
-    RequiereDirective, RequiereDeshabilitarDirective],
+    RequiereDirective, RequiereDeshabilitarDirective, FormFieldComponent],
   template: `
     <p-confirmDialog />
     @if (loadError()) {
@@ -97,7 +101,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
     <p-dialog [header]="ui.DIALOG(sale().numero)" [(visible)]="requesting" [modal]="true" styleClass="dialog-md">
       <div class="stack">
         <p class="muted">{{ ui.DIALOG_HINT }}</p>
-        @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+        @if (requestSave.error()) { <p-message severity="error" [text]="requestSave.error()!" role="alert" /> }
         @for (line of draft(); track line.lineaId; let i = $index) {
           <div class="field">
             <label [for]="'dv-cantidad-' + i"><app-producto-label [id]="line.productoId" /></label>
@@ -107,14 +111,13 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
               (ngModelChange)="quantity(i, $event)" />
           </div>
         }
-        <div class="field">
-          <label for="dv-motivo">{{ ui.REASON }}</label>
-          <textarea pTextarea id="dv-motivo" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-        </div>
+        <app-form-field [label]="ui.REASON" for="dv-motivo" [error]="reasonError(requestSave)">
+          <textarea pTextarea id="dv-motivo" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="edit($event)"></textarea>
+        </app-form-field>
       </div>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="requesting.set(false)" />
-        <p-button type="button" [label]="ui.SEND" icon="pi pi-send" [loading]="sending()" [disabled]="!requestReady()" (onClick)="send()" />
+        <p-button type="button" [label]="ui.SEND" icon="pi pi-send" [loading]="requestSave.busy()" (onClick)="send()" />
       </ng-template>
     </p-dialog>
 
@@ -136,15 +139,14 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
     <p-dialog [header]="ui.CLOSE" [(visible)]="closing" [modal]="true" styleClass="dialog-sm">
       <div class="stack">
         <p class="muted">{{ ui.CLOSE_HINT }}</p>
-        @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
-        <div class="field">
-          <label for="dv-cierre">{{ ui.CLOSE_REASON }}</label>
-          <textarea pTextarea id="dv-cierre" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-        </div>
+        @if (closeSave.error()) { <p-message severity="error" [text]="closeSave.error()!" role="alert" /> }
+        <app-form-field [label]="ui.CLOSE_REASON" for="dv-cierre" [error]="reasonError(closeSave)">
+          <textarea pTextarea id="dv-cierre" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="edit($event)"></textarea>
+        </app-form-field>
       </div>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="closing.set(false)" />
-        <p-button type="button" [label]="ui.CLOSE" icon="pi pi-lock" [loading]="sending()" [disabled]="!reason().trim() || sending()"
+        <p-button type="button" [label]="ui.CLOSE" icon="pi pi-lock" [loading]="closeSave.busy()"
           (onClick)="close()" />
       </ng-template>
     </p-dialog>
@@ -167,6 +169,7 @@ export class VentaDevolucionComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
   private readonly confirm = inject(ConfirmationService);
+  private readonly injector = inject(Injector);
 
   readonly sale = input.required<Venta>();
   /** La venta cambió: hay que volver a leerla. */
@@ -180,6 +183,9 @@ export class VentaDevolucionComponent {
   readonly error = signal<string | null>(null);
   readonly dialogError = signal<string | null>(null);
   readonly sending = signal(false);
+  readonly requestSave = command(['motivo']);
+  readonly closeSave = command(['motivo']);
+  private readonly tried = signal(false);
   readonly requesting = signal(false);
   readonly closing = signal(false);
   readonly reason = signal('');
@@ -206,7 +212,7 @@ export class VentaDevolucionComponent {
   readonly canClose = computed(() => this.withoutDocument() && this.held().length === 0 && !this.ongoing());
   readonly partial = computed(() => this.withoutDocument() && !this.ongoing() && this.held().length > 0
     && this.sale().lineas.some(line => (line.cantidadDevuelta ?? 0) > 0));
-  readonly requestReady = computed(() => !this.sending() && this.reason().trim().length > 0 && this.draft().some(l => l.cantidad > 0));
+  readonly requestReady = computed(() => this.reason().trim().length > 0 && this.draft().some(l => l.cantidad > 0));
   readonly rows = computed(() => {
     const products = new Map(this.sale().lineas.map(line => [line.id, line.productoId]));
     return this.returns().map(r => ({
@@ -239,7 +245,8 @@ export class VentaDevolucionComponent {
   openRequest(): void {
     this.draft.set(this.held().map(line => ({ ...line, cantidad: 0 })));
     this.reason.set('');
-    this.dialogError.set(null);
+    this.tried.set(false);
+    this.requestSave.reset();
     this.key = crypto.randomUUID();
     this.requesting.set(true);
   }
@@ -249,22 +256,29 @@ export class VentaDevolucionComponent {
     this.draft.update(lines => lines.map((line, i) => i === index ? { ...line, cantidad: value ?? 0 } : line));
   }
 
+  edit(reason: string): void {
+    this.reason.set(reason);
+    this.requestSave.reset();
+    this.closeSave.reset();
+  }
+
+  reasonError(action: ReturnType<typeof command>): string | null {
+    return this.tried() && !this.reason().trim() ? FORM_UI.ERRORS.REQUIRED : action.of('motivo');
+  }
+
   send(): void {
-    this.sending.set(true);
-    this.dialogError.set(null);
+    if (this.requestSave.busy()) return;
+    if (!this.requestReady()) {
+      this.tried.set(true);
+      if (!this.reason().trim()) focusFirstError(this.injector);
+      else this.requestSave.error.set(this.ui.NO_QUANTITY);
+      return;
+    }
     const lines = this.draft().filter(l => l.cantidad > 0).map(({ lineaId, cantidad }) => ({ lineaId, cantidad }));
-    this.ventas.pedirDevolucion(this.sale().id, this.reason().trim(), lines, this.key)
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => {
-          this.sending.set(false);
-          this.requesting.set(false);
-          this.load();
-        },
-        error: (err: UiError) => {
-          this.sending.set(false);
-          this.dialogError.set(this.message(err, this.ui.ERROR));
-        },
-      });
+    this.requestSave.run(this.ventas.pedirDevolucion(this.sale().id, this.reason().trim(), lines, this.key), () => {
+      this.requesting.set(false);
+      this.load();
+    });
   }
 
   ask(row: { id: number; numero: string }, action: 'aprobar' | 'rechazar' | 'anular'): void {
@@ -328,25 +342,22 @@ export class VentaDevolucionComponent {
 
   openClose(): void {
     this.reason.set('');
-    this.dialogError.set(null);
+    this.tried.set(false);
+    this.closeSave.reset();
     this.closing.set(true);
   }
 
   close(): void {
-    this.sending.set(true);
-    this.dialogError.set(null);
-    this.ventas.cerrarSinDocumento(this.sale().id, this.reason().trim()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: sale => {
-        this.sending.set(false);
-        this.closing.set(false);
-        this.closed.emit(sale);
-      },
-      error: (err: UiError) => {
-        this.sending.set(false);
-        this.dialogError.set(this.message(err, this.ui.ERROR));
-        this.stale.emit();
-      },
-    });
+    if (this.closeSave.busy()) return;
+    if (!this.reason().trim()) {
+      this.tried.set(true);
+      focusFirstError(this.injector);
+      return;
+    }
+    this.closeSave.run(this.ventas.cerrarSinDocumento(this.sale().id, this.reason().trim()), sale => {
+      this.closing.set(false);
+      this.closed.emit(sale);
+    }, () => this.stale.emit());
   }
 
   private run(command: Observable<unknown>): void {

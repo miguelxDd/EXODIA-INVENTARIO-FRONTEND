@@ -36,6 +36,15 @@ describe('VentaCobrosComponent', () => {
     expect(component.canCharge()).toBeFalse();
   });
 
+  it('marks the field instead of sending an incomplete payment', () => {
+    const component = render(state());
+    component.openCharge();
+    component.form.set('TARJETA');
+    component.charge();
+    expect(component.tokenError()).not.toBeNull();
+    expect(caja.cobrar).not.toHaveBeenCalled();
+  });
+
   it('asks for the card token', () => {
     const component = render(state());
     component.openCharge();

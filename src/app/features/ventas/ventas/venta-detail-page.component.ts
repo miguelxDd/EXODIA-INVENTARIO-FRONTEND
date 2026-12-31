@@ -611,7 +611,7 @@ export class VentaDetailPageComponent {
       if (action === 'confirmar') return this.ui.CONFIRM_UNAVAILABLE;
       return action === 'anular' || action === 'reabrir' ? this.ui.RELEASE_UNAVAILABLE : this.ui.ACTION_UNAVAILABLE;
     }
-    if (err.status === 422 && action === 'confirmar') { return `${this.ui.CONFIRM_REJECTED} ${detail || (err.userMessage ?? '')}`; }
+    if ((err.status === 422 || (err.status === 409 && detail)) && action === 'confirmar') { return `${this.ui.CONFIRM_REJECTED} ${detail || (err.userMessage ?? '')}`; }
     if (err.status === 422 && action === 'facturar') { return this.ui.INVOICE_REJECTED + suffix; }
     if (err.status === 409) { return this.ui.ACTION_CONFLICT + suffix; }
     if (err.status === 404) { return this.ui.ACTION_NOT_FOUND + suffix; }
