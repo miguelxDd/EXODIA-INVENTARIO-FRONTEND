@@ -90,7 +90,7 @@ export const routes: Routes = [
       },
       {
         path: 'ventas',
-        canMatch: [permissionGuard('ventas.venta.consultar', 'ventas.precio.consultar', 'ventas.promocion.consultar')],
+        canMatch: [permissionGuard(...sectionActions('ventas'))],
         loadChildren: () => import('./features/ventas/ventas.routes'),
       },
       {

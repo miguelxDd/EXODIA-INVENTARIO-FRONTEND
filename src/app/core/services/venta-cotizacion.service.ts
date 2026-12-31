@@ -4,7 +4,7 @@ import { API } from '@core/constants';
 import { CotizacionVenta, CotizacionVentaRequest, CotizacionVentaResumen, CotizacionesVentaFiltros, VentasPagina } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
-export type AccionCotizacionVenta = 'enviar' | 'aceptar' | 'rechazar' | 'anular' | 'copiar' | 'convertir';
+export type AccionCotizacionVenta = 'enviar' | 'aceptar' | 'rechazar' | 'anular' | 'copiar' | 'convertir' | 'pedido';
 
 @Injectable({ providedIn: 'root' })
 export class CotizacionVentaService extends BaseApiService {
