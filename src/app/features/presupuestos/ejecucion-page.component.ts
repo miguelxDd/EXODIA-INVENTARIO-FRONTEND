@@ -11,9 +11,9 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { PRESUPUESTOS_UI } from '@core/constants/presupuestos.constants';
 import { EjecucionPresupuesto, LineaEjecucion, VersionPresupuesto } from '@core/models/presupuestos.model';
-import { MayorContable } from '@core/models/referencia-contable.model';
+import { Mayor } from '@core/models';
+import { ContabilidadService } from '@core/services/contabilidad.service';
 import { PresupuestoService } from '@core/services/presupuesto.service';
-import { ReferenciaContableService } from '@core/services/referencia-contable.service';
 import { SessionService } from '@core/services/session.service';
 import { gestionError } from '@core/utils/gestion-error';
 import { mesesDe, periodoLabel } from '@core/utils/periodo';
@@ -102,7 +102,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
 })
 export class EjecucionPageComponent {
   private readonly api = inject(PresupuestoService);
-  private readonly accounting = inject(ReferenciaContableService);
+  private readonly accounting = inject(ContabilidadService);
   private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
   readonly refs = inject(ReferenciasStore);
@@ -124,7 +124,7 @@ export class EjecucionPageComponent {
   });
   readonly canLedger = computed(() => this.session.can('contabilidad.reporte.consultar'));
   readonly ledgerRow = signal<LineaEjecucion | null>(null);
-  readonly ledger = signal<MayorContable | null>(null);
+  readonly ledger = signal<Mayor | null>(null);
   readonly ledgerLoading = signal(false);
   readonly ledgerError = signal<string | null>(null);
   readonly ledgerTitle = computed(() => {
@@ -174,7 +174,7 @@ export class EjecucionPageComponent {
     const [year, month] = row.periodo.split('-').map(Number);
     const last = new Date(year, month, 0).getDate();
     this.ledgerLoading.set(true);
-    this.accounting.mayor(book.id, account.id, `${row.periodo}-01`, `${row.periodo}-${last}`)
+    this.accounting.mayor(book.id, account.id, `${row.periodo}-${last}`, `${row.periodo}-01`, 0, 100)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: ledger => { this.ledger.set(ledger); this.ledgerLoading.set(false); },
         error: (e: unknown) => { this.ledgerError.set(gestionError(e, this.ui.LEDGER_ERROR)); this.ledgerLoading.set(false); },

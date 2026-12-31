@@ -63,6 +63,37 @@ export default [
     ],
   },
   {
+    path: 'pedidos',
+    canMatch: [permissionGuard('ventas.pedido.consultar')],
+    title: 'Pedidos | Exodia',
+    data: { navId: 'sales-backorders' },
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./pedidos/pedidos-list-page.component').then(m => m.PedidosListPageComponent),
+      },
+      {
+        path: 'nuevo',
+        canMatch: [permissionGuard('ventas.pedido.gestionar')],
+        title: 'Nuevo pedido | Exodia',
+        data: { documento: 'pedido' },
+        loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
+      },
+      {
+        path: ':id/editar',
+        canMatch: [permissionGuard('ventas.pedido.gestionar')],
+        title: 'Editar pedido | Exodia',
+        data: { documento: 'pedido' },
+        loadComponent: () => import('./ventas/venta-form-page.component').then(m => m.VentaFormPageComponent),
+      },
+      {
+        path: ':id',
+        title: 'Pedido | Exodia',
+        loadComponent: () => import('./pedidos/pedido-detail-page.component').then(m => m.PedidoDetailPageComponent),
+      },
+    ],
+  },
+  {
     path: 'rechazados',
     canMatch: [permissionGuard('ventas.fiscal.consultar')],
     title: 'Documentos por resolver | Exodia',

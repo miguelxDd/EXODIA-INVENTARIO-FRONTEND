@@ -1,0 +1,209 @@
+<p-toast />
+<div class="page-header">
+  <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
+  <p-button *appRequiere="'contabilidad.regla.gestionar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm('new')" />
+</div>
+<div class="page-toolbar">
+  <input pInputText type="search" size="32" [formControl]="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" />
+</div>
+@if (acting.error()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
+
+@if (rules.error()) {
+  <app-load-error [message]="rules.error()!" (retry)="load()" />
+} @else if (rules.loading() && !rules.data()) {
+  <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+} @else {
+  <p-accordion>
+    @for (rule of visibleRules(); track rule.id) {
+      <p-accordion-panel [value]="rule.id">
+        <p-accordion-header><span>{{ rule.nombre }} <span class="muted">· {{ rule.tipoEvento }}</span></span></p-accordion-header>
+        <p-accordion-content>
+          <p-button *appRequiere="'contabilidad.regla.gestionar'" [label]="ui.NEW_VERSION" icon="pi pi-plus" severity="secondary"
+            [outlined]="true" (onClick)="openForm(rule)" />
+          @for (version of rule.versiones; track version.numero) {
+            <section>
+              <h2>{{ ui.VERSION(version.numero) }}
+                <p-tag [value]="ui.VERSION_STATES[version.estado]" [severity]="ui.VERSION_SEVERITY[version.estado]" /></h2>
+              <p class="muted">{{ ui.VALID_FROM }} {{ version.vigenteDesde | isoDate }}
+                @if (version.vigenteHasta) { · {{ ui.VALID_TO }} {{ version.vigenteHasta | isoDate }} } · {{ ui.PRIORITY }} {{ version.prioridad }}
+                · {{ ui.AUTHOR }} <app-usuario-nombre [id]="version.creadoPor" [detail]="true" />
+                @if (version.publicadoPor) { · {{ ui.PUBLISHER }} <app-usuario-nombre [id]="version.publicadoPor" /> }</p>
+              @if (conditionsText(version); as conditions) { <p>{{ ui.CONDITIONS }}: {{ conditions }}</p> }
+              <ul>@for (line of version.definicion.lineas; track $index) { <li>{{ lineText(line) }}</li> }</ul>
+              <div class="page-toolbar">
+                <p-button [label]="ui.SIMULATE" icon="pi pi-play" severity="secondary" [text]="true" (onClick)="openSimulation(rule, version)" />
+                @if (version.estado === 'BORRADOR' && !mine(version)) {
+                  <p-button appRequiereDeshabilitar="contabilidad.regla.publicar" [label]="ui.PUBLISH" icon="pi pi-check"
+                    [loading]="acting.busy()" (onClick)="change(rule, version, 'publicar')" />
+                }
+                @if (version.estado === 'PUBLICADA') {
+                  <p-button appRequiereDeshabilitar="contabilidad.regla.publicar" [label]="ui.RETIRE" icon="pi pi-ban" severity="danger"
+                    [outlined]="true" [loading]="acting.busy()" (onClick)="change(rule, version, 'retirar')" />
+                }
+              </div>
+              @if (version.estado === 'BORRADOR' && mine(version)) { <p class="muted">{{ ui.OWN_PUBLISH }}</p> }
+            </section>
+          }
+        </p-accordion-content>
+      </p-accordion-panel>
+    } @empty { <p class="empty-msg">{{ ui.EMPTY }}</p> }
+  </p-accordion>
+}
+
+<p-dialog [header]="editing() === 'new' ? ui.NEW : ui.NEW_VERSION" [visible]="editing() !== null" (visibleChange)="editing.set(null)"
+  [modal]="true" styleClass="dialog-lg">
+  @if (editing() !== null) {
+    <form [formGroup]="form" (ngSubmit)="save()" class="form">
+      @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
+      <div class="form-grid">
+        @if (editing() === 'new') {
+          <app-form-field [label]="common.CODE" for="codigo" [control]="form.controls.codigo">
+            <input pInputText id="codigo" formControlName="codigo" maxlength="60" />
+          </app-form-field>
+          <app-form-field [label]="common.NAME" for="nombre" [control]="form.controls.nombre">
+            <input pInputText id="nombre" formControlName="nombre" maxlength="160" />
+          </app-form-field>
+          <app-form-field class="span-full" [label]="ui.EVENT" for="evento" [hint]="ui.EVENT_HELP" [control]="form.controls.tipoEvento">
+            <input pInputText id="evento" formControlName="tipoEvento" maxlength="120" />
+          </app-form-field>
+        }
+        <app-form-field [label]="ui.VALID_FROM" for="desde" [control]="form.controls.vigenteDesde">
+          <input pInputText type="date" id="desde" formControlName="vigenteDesde" />
+        </app-form-field>
+        <app-form-field [label]="ui.VALID_TO" for="hasta">
+          <input pInputText type="date" id="hasta" formControlName="vigenteHasta" />
+        </app-form-field>
+        <app-form-field [label]="ui.PRIORITY" for="prioridad">
+          <p-inputNumber inputId="prioridad" formControlName="prioridad" [min]="0" [max]="1000" />
+        </app-form-field>
+        <app-form-field [label]="ui.CONCEPT" for="concepto">
+          <input pInputText id="concepto" formControlName="concepto" maxlength="250" />
+        </app-form-field>
+      </div>
+
+      <fieldset class="form-fieldset" formArrayName="condiciones">
+        <legend>{{ ui.CONDITIONS }}</legend>
+        @for (pair of form.controls.condiciones.controls; track pair; let i = $index) {
+          <div class="page-toolbar" [formGroupName]="i">
+            <input pInputText formControlName="clave" [placeholder]="ui.ATTRIBUTE" [attr.aria-label]="ui.ATTRIBUTE" />
+            <input pInputText formControlName="valor" [placeholder]="ui.VALUE" [attr.aria-label]="ui.VALUE" />
+            <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE"
+              (onClick)="form.controls.condiciones.removeAt(i)" />
+          </div>
+        }
+        <div><p-button type="button" [label]="ui.ADD_CONDITION" icon="pi pi-plus" severity="secondary" [text]="true" (onClick)="addCondition()" /></div>
+      </fieldset>
+
+      <div class="form-lines" formArrayName="lineas">
+        <h2>{{ ui.LINES }}</h2>
+        @for (line of form.controls.lineas.controls; track line; let i = $index) {
+          <fieldset class="form-line" [formGroupName]="i">
+            <div class="form-line-header">
+              <span>{{ ui.LINES }} {{ i + 1 }}</span>
+              <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE"
+                [disabled]="form.controls.lineas.length <= 1" (onClick)="form.controls.lineas.removeAt(i)" />
+            </div>
+            <div class="form-grid form-grid--3">
+              <app-form-field [label]="ui.SIDE" [for]="'lado' + i">
+                <p-select [inputId]="'lado' + i" formControlName="sentido" [options]="sides" optionLabel="label" optionValue="value" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.MODE" [for]="'modo' + i">
+                <p-select [inputId]="'modo' + i" formControlName="modo" [options]="ui.MODES" optionLabel="label" optionValue="value" appendTo="body" />
+              </app-form-field>
+              <app-form-field [label]="ui.AMOUNT_EXPRESSION" [for]="'exp' + i" [hint]="ui.AMOUNT_HELP" [control]="line.controls.importe">
+                <input pInputText [id]="'exp' + i" formControlName="importe" maxlength="200" />
+              </app-form-field>
+              @if (line.controls.modo.value === 'fija') {
+                <app-form-field class="span-full" [label]="ui.ACCOUNT" [for]="'cta' + i">
+                  <p-select [inputId]="'cta' + i" formControlName="cuenta" [options]="accountOptions()" optionLabel="label" optionValue="value"
+                    [filter]="true" appendTo="body" />
+                </app-form-field>
+              } @else {
+                <app-form-field [label]="ui.ATTRIBUTE" [for]="'atr' + i">
+                  <input pInputText [id]="'atr' + i" formControlName="atributo" maxlength="60" />
+                </app-form-field>
+                <div class="span-full" formArrayName="mapa">
+                  @for (pair of line.controls.mapa.controls; track pair; let j = $index) {
+                    <div class="page-toolbar" [formGroupName]="j">
+                      <input pInputText formControlName="clave" [placeholder]="ui.VALUE" [attr.aria-label]="ui.VALUE" />
+                      <p-select formControlName="valor" [options]="accountOptions()" optionLabel="label" optionValue="value" [filter]="true"
+                        [ariaLabel]="ui.ACCOUNT" [placeholder]="ui.ACCOUNT" appendTo="body" />
+                      <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="ui.REMOVE"
+                        (onClick)="line.controls.mapa.removeAt(j)" />
+                    </div>
+                  }
+                  <p-button type="button" [label]="ui.ADD_MAPPING" icon="pi pi-plus" severity="secondary" [text]="true" (onClick)="addMapping(line)" />
+                </div>
+              }
+              <div class="form-check span-full">
+                <p-checkbox [inputId]="'opc' + i" formControlName="opcional" [binary]="true" /><label [for]="'opc' + i">{{ ui.OPTIONAL }}</label>
+              </div>
+            </div>
+          </fieldset>
+        }
+        <div><p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="addLine()" /></div>
+      </div>
+      @if (incomplete()) { <p-message severity="error" role="alert" [text]="ui.INCOMPLETE" /> }
+      <button type="submit" class="sr-only">{{ common.SAVE }}</button>
+    </form>
+  }
+  <ng-template #footer>
+    <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="editing.set(null)" />
+    <p-button [label]="common.SAVE" [loading]="saving.busy()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="ui.SIM_TITLE(simulation()?.regla?.nombre ?? '')" [visible]="simulation() !== null" (visibleChange)="simulation.set(null)"
+  [modal]="true" styleClass="dialog-md">
+  @if (simulation(); as sim) {
+    <form class="form" (submit)="$event.preventDefault(); simulate()">
+      <app-form-field [label]="ui.SIM_DATE" for="simFecha" [control]="simulationDate">
+        <input pInputText type="date" id="simFecha" [formControl]="simulationDate" />
+      </app-form-field>
+      <fieldset class="form-fieldset">
+        <legend>{{ ui.SIM_AMOUNTS }}</legend>
+        <div class="form-grid">
+          @for (row of sim.importes.controls; track row) {
+            <app-form-field [label]="row.controls.nombre.value" [for]="'imp-' + row.controls.nombre.value">
+              <p-inputNumber [inputId]="'imp-' + row.controls.nombre.value" [formControl]="row.controls.valor" mode="currency"
+                currency="USD" locale="en-US" />
+            </app-form-field>
+          }
+        </div>
+      </fieldset>
+      @if (sim.atributos.length) {
+        <fieldset class="form-fieldset">
+          <legend>{{ ui.SIM_ATTRIBUTES }}</legend>
+          <div class="form-grid">
+            @for (row of sim.atributos.controls; track row) {
+              <app-form-field [label]="row.controls.nombre.value" [for]="'atr-' + row.controls.nombre.value">
+                <input pInputText [id]="'atr-' + row.controls.nombre.value" [formControl]="row.controls.valor" />
+              </app-form-field>
+            }
+          </div>
+        </fieldset>
+      }
+      @if (simulating.error()) { <p-message severity="error" role="alert" [text]="simulating.error()!" /> }
+      @if (result(); as r) {
+        <div aria-live="polite">
+          @if (r.asienta) {
+            <p-message severity="success" [text]="ui.SIM_OK(r.regla ?? '')" />
+          } @else {
+            <p-message severity="warn" [text]="ui.SIM_BLOCKED + ' ' + (r.motivo ? reasons[r.motivo] + '. ' : '') + (r.diagnostico ?? '')" />
+          }
+          <ul>
+            @for (line of r.lineas; track $index) {
+              <li>{{ common.SIDES[line.sentido] }} · {{ line.cuentaCodigo }} · {{ line.cuentaNombre }} ·
+                {{ line.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</li>
+            }
+          </ul>
+        </div>
+      }
+      <button type="submit" class="sr-only">{{ ui.SIM_RUN }}</button>
+    </form>
+  }
+  <ng-template #footer>
+    <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="simulation.set(null)" />
+    <p-button [label]="ui.SIM_RUN" icon="pi pi-play" [loading]="simulating.busy()" (onClick)="simulate()" />
+  </ng-template>
+</p-dialog>

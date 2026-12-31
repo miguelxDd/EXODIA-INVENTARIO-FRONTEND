@@ -1,18 +1,18 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { PAGOS_UI } from '@core/constants';
-import { EstadoPago, FormaPago, PagoResumen } from '@core/models';
-import { CuentaPorPagarService, SessionService } from '@core/services';
+import { PAGOS_UI, REGLAS_PAGO_UI } from '@core/constants';
+import { EstadoPago, FormaPago, PagoResumen, PoliticaPago } from '@core/models';
+import { CuentaPorPagarService } from '@core/services';
+import { injectCommand } from '@core/utils/command';
+import { DataDialogComponent, DataField, DataValues } from '@shared/components/data-dialog/data-dialog.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 
@@ -20,8 +20,8 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
   selector: 'app-pagos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, MessageModule, TableModule,
-    TagModule, ToastModule, RequiereDirective],
+  imports: [CurrencyPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, TableModule,
+    TagModule, ToastModule, RequiereDirective, DataDialogComponent],
   template: `
     <p-toast />
     <div class="page-header">
@@ -31,10 +31,11 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
       </div>
       <p-button *appRequiere="'finanzas.pago.registrar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/finanzas/pagos/nuevo" />
     </div>
-    <div class="form-check" *appRequiere="'finanzas.politica.gestionar'">
-      <p-checkbox inputId="separacion" [formControl]="separation" [binary]="true" />
-      <label for="separacion">{{ ui.SEPARATION }}</label>
+    <div class="rules" *appRequiere="'finanzas.politica.gestionar'">
+      <p-button [label]="rules.BUTTON" icon="pi pi-sliders-h" severity="secondary" [outlined]="true" (onClick)="openRules()" />
     </div>
+    <app-data-dialog [(visible)]="rulesVisible" [heading]="rules.TITLE" [confirmLabel]="rules.SAVE" [fields]="ruleFields()"
+      [busy]="command.busy()" [error]="command.error()" (confirmed)="saveRules($event)" />
 
     @if (error()) {
       <div role="alert"><p-message severity="error" [text]="error()!" />
@@ -66,17 +67,23 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
   styles: `
     .num { text-align: right; white-space: nowrap; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
-    .form-check { margin-bottom: 1rem; }
+    .rules { margin-bottom: 1rem; }
   `,
 })
 export class PagosPageComponent {
   private readonly api = inject(CuentaPorPagarService);
-  private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ui = PAGOS_UI;
   readonly size = 20;
-  readonly separation = new FormControl(true, { nonNullable: true });
+  readonly rules = REGLAS_PAGO_UI;
+  readonly command = injectCommand();
+  readonly rulesVisible = signal(false);
+  readonly policy = signal<PoliticaPago | null>(null);
+  readonly ruleFields = computed<DataField[]>(() => [
+    { key: 'separar', label: REGLAS_PAGO_UI.SEPARATION, type: 'checkbox', value: this.policy()?.separarRegistroYPago },
+    { key: 'monto', label: REGLAS_PAGO_UI.APPROVAL_AMOUNT, type: 'money', min: 0, value: this.policy()?.montoAprobacion },
+  ]);
   readonly rows = signal<PagoResumen[]>([]);
   readonly total = signal(0);
   readonly first = signal(0);
@@ -85,13 +92,6 @@ export class PagosPageComponent {
 
   constructor() {
     this.load();
-    if (inject(SessionService).can('finanzas.politica.gestionar')) {
-      this.api.politica().pipe(takeUntilDestroyed()).subscribe({
-        next: policy => this.separation.setValue(policy.separarRegistroYPago, { emitEvent: false }),
-        error: () => this.separation.disable({ emitEvent: false }),
-      });
-    }
-    this.separation.valueChanges.pipe(takeUntilDestroyed()).subscribe(value => this.savePolicy(value));
   }
 
   state(value: unknown): EstadoPago { return value as EstadoPago; }
@@ -121,13 +121,19 @@ export class PagosPageComponent {
     });
   }
 
-  private savePolicy(value: boolean): void {
-    this.api.guardarPolitica(value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.toast.add({ severity: 'success', summary: this.ui.SEPARATION_SAVED }),
-      error: () => {
-        this.separation.setValue(!value, { emitEvent: false });
-        this.toast.add({ severity: 'error', summary: this.ui.ACTION_ERROR });
+  openRules(): void {
+    this.command.clear();
+    this.api.politica().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: policy => {
+        this.policy.set(policy);
+        this.rulesVisible.set(true);
       },
+      error: () => this.error.set(this.ui.LOAD_ERROR),
     });
+  }
+
+  saveRules(values: DataValues): void {
+    this.command.run(this.api.guardarPolitica(values['separar'] as boolean, values['monto'] as number | null), this.rules.SAVED,
+      () => this.rulesVisible.set(false));
   }
 }

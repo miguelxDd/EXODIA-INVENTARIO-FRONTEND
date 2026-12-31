@@ -1,10 +1,14 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
-import { CuentaContable, DimensionContable, LibroContable, Opcion } from '@core/models/referencia-contable.model';
-import { Sucursal } from '@core/models';
-import { ReferenciaContableService } from '@core/services/referencia-contable.service';
+import { CuentaContable, Dimension, Libro, Sucursal } from '@core/models';
+import { ContabilidadService } from '@core/services/contabilidad.service';
 import { ScopeOptionsService } from '@core/services/scope-options.service';
+
+export interface Opcion<T> {
+  value: T;
+  label: string;
+}
 
 export type Referencia = 'cuentas' | 'libros' | 'centros' | 'proyectos' | 'sucursales';
 
@@ -13,15 +17,15 @@ const named = (item: { codigo: string; nombre: string }) => `${item.codigo} · $
 /** Provide it in the page: it loads only what the page asks for and keeps what failed for a retry. */
 @Injectable()
 export class ReferenciasStore {
-  private readonly contabilidad = inject(ReferenciaContableService);
+  private readonly contabilidad = inject(ContabilidadService);
   private readonly scope = inject(ScopeOptionsService);
   private readonly destroyRef = inject(DestroyRef);
   private wanted: Referencia[] = [];
 
   readonly cuentas = signal<readonly CuentaContable[]>([]);
-  readonly libros = signal<readonly LibroContable[]>([]);
-  private readonly centros = signal<readonly DimensionContable[]>([]);
-  private readonly proyectos = signal<readonly DimensionContable[]>([]);
+  readonly libros = signal<readonly Libro[]>([]);
+  private readonly centros = signal<readonly Dimension[]>([]);
+  private readonly proyectos = signal<readonly Dimension[]>([]);
   private readonly sucursales = signal<readonly Sucursal[]>([]);
   readonly failed = signal<readonly Referencia[]>([]);
 
@@ -64,8 +68,8 @@ export class ReferenciasStore {
     switch (kind) {
       case 'cuentas': return this.read(kind, this.contabilidad.cuentas(), v => this.cuentas.set(v));
       case 'libros': return this.read(kind, this.contabilidad.libros(), v => this.libros.set(v));
-      case 'centros': return this.read(kind, this.contabilidad.centrosCosto(), v => this.centros.set(v));
-      case 'proyectos': return this.read(kind, this.contabilidad.proyectos(), v => this.proyectos.set(v));
+      case 'centros': return this.read(kind, this.contabilidad.dimensiones('CENTRO_COSTO'), v => this.centros.set(v));
+      case 'proyectos': return this.read(kind, this.contabilidad.dimensiones('PROYECTO'), v => this.proyectos.set(v));
       case 'sucursales': return this.read(kind, this.scope.branches(), v => this.sucursales.set(v));
     }
   }

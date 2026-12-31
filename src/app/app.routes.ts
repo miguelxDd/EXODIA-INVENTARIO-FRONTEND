@@ -80,12 +80,17 @@ export const routes: Routes = [
       },
       {
         path: 'finanzas',
-        canMatch: [permissionGuard('finanzas.documento.consultar')],
+        canMatch: [permissionGuard(...sectionActions('finanzas'))],
         loadChildren: () => import('./features/finanzas/finanzas.routes'),
       },
       {
+        path: 'contabilidad',
+        canMatch: [permissionGuard(...sectionActions('contabilidad'))],
+        loadChildren: () => import('./features/contabilidad/contabilidad.routes'),
+      },
+      {
         path: 'ventas',
-        canMatch: [permissionGuard('ventas.venta.consultar', 'ventas.precio.consultar', 'ventas.promocion.consultar')],
+        canMatch: [permissionGuard(...sectionActions('ventas'))],
         loadChildren: () => import('./features/ventas/ventas.routes'),
       },
       {

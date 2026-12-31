@@ -64,8 +64,13 @@ export interface LineaVenta {
 }
 
 export interface Venta extends VentaResumen {
+  condicion?: CondicionVenta;
+  cxcError?: string | null;
+  vendedorId?: number | null;
   cotizacionId?: number | null;
   cotizacionNumero?: string | null;
+  pedidoId?: number | null;
+  pedidoNumero?: string | null;
   canal?: string | null;
   observaciones: string | null;
   despachoId: number | null;
@@ -113,6 +118,8 @@ export interface DevolucionPorRecibir {
 
 export type EstadoDevolucionVenta = 'SOLICITADA' | 'APROBADA' | 'RECIBIDA' | 'RECHAZADA' | 'ANULADA';
 
+export type EfectoFiscalDevolucion = 'NOTA_CREDITO' | 'REEMPLAZO' | 'RESCISION';
+
 export interface DevolucionVenta {
   id: number;
   numero: string;
@@ -121,6 +128,8 @@ export interface DevolucionVenta {
   lineas: { lineaId: number; cantidad: number }[];
   creadoEn: string;
   recepcionConfirmada: boolean;
+  efectoPendiente?: boolean;
+  efectoFiscal?: EfectoFiscalDevolucion | null;
 }
 
 export type ReservaEstadoVenta = 'APARTADA' | 'EN_DUDA';
@@ -536,6 +545,8 @@ export interface CotizacionVentaResumen {
   total: number;
   ventaId: number | null;
   ventaNumero: string | null;
+  pedidoId?: number | null;
+  pedidoNumero?: string | null;
   sucursal: ReferenciaEstablecimiento | null;
   puntoVenta: ReferenciaEstablecimiento | null;
   version: number;
@@ -587,4 +598,76 @@ export interface CotizacionesVentaFiltros {
   q?: string | null;
   pagina?: number;
   tamano?: number;
+}
+
+export type EstadoPedidoVenta = 'BORRADOR' | 'CONFIRMADO' | 'PARCIAL' | 'ATENDIDO' | 'CERRADO' | 'CANCELADO';
+export type ApartadoPedido = 'APARTADA' | 'VENCIDA' | 'EN_DUDA';
+
+export interface PedidoVentaResumen {
+  id: number;
+  numero: string;
+  estado: EstadoPedidoVenta;
+  apartado: ApartadoPedido | null;
+  reservaVenceEn: string | null;
+  clienteId: number;
+  tipoDocumento: TipoDocumentoVenta;
+  fecha: string;
+  total: number;
+  sucursal: ReferenciaEstablecimiento | null;
+  puntoVenta: ReferenciaEstablecimiento | null;
+  version: number;
+}
+
+export interface AvanceLineaPedido {
+  lineaId: number;
+  pedida: number;
+  enVenta: number;
+  despachada: number;
+  devuelta: number;
+  cancelada: number;
+  pendiente: number;
+  apartada: number | null;
+}
+
+export interface EntregaPedidoVenta {
+  ventaId: number;
+  numero: string;
+  estado: EstadoVenta;
+  fecha: string;
+  total: number;
+}
+
+export interface PedidoVenta extends PedidoVentaResumen {
+  bodegaId: number;
+  condicion: CondicionVenta;
+  canal: string | null;
+  cupon: string | null;
+  observaciones: string | null;
+  vendedorId: number;
+  vendedorNombre: string | null;
+  subtotal: number;
+  iva: number;
+  descuentoTotal: number;
+  motivo: string | null;
+  cotizacionId: number | null;
+  cotizacionNumero: string | null;
+  creadoEn: string;
+  lineas: LineaCotizacionVenta[];
+  avance: AvanceLineaPedido[];
+  entregas: EntregaPedidoVenta[];
+}
+
+export interface PedidosVentaFiltros {
+  estado?: EstadoPedidoVenta | null;
+  clienteId?: number | null;
+  q?: string | null;
+  pagina?: number;
+  tamano?: number;
+}
+
+export interface EntregaLineaRequest {
+  lineaId: number;
+  cantidad: number;
+  numeroLote?: string;
+  contenedorId?: number;
 }

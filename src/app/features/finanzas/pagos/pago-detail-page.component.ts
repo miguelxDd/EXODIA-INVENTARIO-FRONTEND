@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -9,12 +9,15 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { PAGOS_UI } from '@core/constants';
-import { Pago } from '@core/models';
+import { ANTICIPOS_PAGO_UI, PAGOS_UI } from '@core/constants';
+import { CuentaResumen, Pago } from '@core/models';
 import { CuentaPorPagarService } from '@core/services';
+import { injectCommand } from '@core/utils/command';
+import { IdempotentSubmission } from '@core/utils/idempotent-submission';
+import { DataDialogComponent, DataField, DataValues } from '@shared/components/data-dialog/data-dialog.component';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
-import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
 
@@ -23,7 +26,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [CurrencyPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule,
-    ToastModule, MotivoDialogComponent, UsuarioNombreComponent, RequiereDeshabilitarDirective],
+    ToastModule, MotivoDialogComponent, UsuarioNombreComponent, RequiereDeshabilitarDirective, RequiereDirective, DataDialogComponent],
   template: `
     <p-toast />
     <div class="page-header">
@@ -48,6 +51,10 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
         <p-button appRequiereDeshabilitar="finanzas.pago.revertir" [label]="ui.REVERSE" icon="pi pi-undo" severity="danger"
           [outlined]="true" (onClick)="reverseVisible.set(true)" />
       }
+      @if (p.estado === 'APLICADO' && (p.disponible ?? 0) > 0) {
+        <p-button *appRequiere="'finanzas.pago.registrar'" [label]="advance.APPLY" icon="pi pi-check" (onClick)="openApply()" />
+      }
+      @if (command.error() && !applyVisible()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
       <dl class="facts">
         <div><dt>{{ ui.SUPPLIER }}</dt><dd><a [routerLink]="['/finanzas/proveedores', p.proveedorId]">
           {{ p.proveedorCodigo }} · {{ p.proveedorNombre }}</a></dd></div>
@@ -55,6 +62,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
         <div><dt>{{ ui.METHOD }}</dt><dd>{{ ui.METHOD_LABELS[p.formaPago] }}</dd></div>
         @if (p.referenciaBancaria) { <div><dt>{{ ui.REFERENCE }}</dt><dd>{{ p.referenciaBancaria }}</dd></div> }
         <div><dt>{{ ui.AMOUNT }}</dt><dd><strong>{{ p.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+        @if (p.disponible) { <div><dt>{{ advance.AVAILABLE }}</dt><dd>{{ p.disponible | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
         @if (p.creadoPor) { <div><dt>{{ ui.CREATED_BY }}</dt><dd><app-usuario-nombre [id]="p.creadoPor" /></dd></div> }
         @if (p.comentario) { <div><dt>{{ ui.COMMENT }}</dt><dd>{{ p.comentario }}</dd></div> }
         @if (p.revertidoPor) { <div><dt>{{ ui.REVERSED_BY }}</dt><dd><app-usuario-nombre [id]="p.revertidoPor" /></dd></div> }
@@ -65,17 +73,28 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
         <h2 id="pago-aplicado">{{ ui.APPLICATIONS }}</h2>
         <p-table [value]="p.aplicaciones" styleClass="p-datatable-sm">
           <ng-template #header>
-            <tr><th>{{ ui.INVOICE }}</th><th>{{ ui.DOCUMENT }}</th><th class="num">{{ ui.AMOUNT }}</th></tr>
+            <tr><th>{{ ui.INVOICE }}</th><th>{{ ui.DOCUMENT }}</th><th class="num">{{ ui.AMOUNT }}</th><th></th></tr>
           </ng-template>
           <ng-template #body let-row>
             <tr>
               <td><a [routerLink]="['/finanzas/cuentas-por-pagar', row.documentoId]">{{ row.referencia }}</a></td>
               <td>{{ row.numeroDocumento }}</td>
               <td class="num">{{ row.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td class="num">
+                @if (row.revertida) { {{ advance.REVERTED }} }
+                @else if (row.id && p.estado === 'APLICADO') {
+                  <p-button *appRequiere="'finanzas.pago.revertir'" icon="pi pi-times" severity="danger" [text]="true"
+                    [ariaLabel]="advance.UNAPPLY(row.referencia)" [loading]="command.busy()" (onClick)="unapply(row.id)" />
+                }
+              </td>
             </tr>
           </ng-template>
         </p-table>
       </section>
+
+      <app-data-dialog [(visible)]="applyVisible" [heading]="advance.APPLY_TITLE(p.numero)"
+        [help]="advance.APPLY_HELP((p.disponible ?? 0).toFixed(2))" [confirmLabel]="advance.APPLY" [fields]="applyFields()"
+        [busy]="command.busy()" [error]="command.error()" (confirmed)="apply($event)" />
 
       <app-motivo-dialog [(visible)]="reverseVisible" [heading]="ui.REVERSE_TITLE(p.numero)" [help]="ui.REVERSE_MESSAGE"
         [confirmLabel]="ui.REVERSE" [busy]="acting()" (confirmed)="reverse($event)" />
@@ -101,7 +120,41 @@ export class PagoDetailPageComponent {
   readonly reverseVisible = signal(false);
   readonly error = signal<string | null>(null);
 
+  readonly advance = ANTICIPOS_PAGO_UI;
+  readonly command = injectCommand();
+  private readonly submission = new IdempotentSubmission();
+  readonly applyVisible = signal(false);
+  readonly pending = signal<CuentaResumen[]>([]);
+  readonly applyFields = computed<DataField[]>(() => [
+    { key: 'documentoId', label: PAGOS_UI.INVOICE, type: 'select', required: true,
+      options: this.pending().map(d => ({ value: d.id, label: `${d.referencia} · ${d.numeroDocumento} · ${d.saldo.toFixed(2)}` })) },
+    { key: 'importe', label: PAGOS_UI.AMOUNT, type: 'money', required: true, min: 0.01, max: this.payment()?.disponible },
+  ]);
+
   constructor() { this.load(); }
+
+  openApply(): void {
+    this.command.clear();
+    this.applyVisible.set(true);
+    this.api.listar({ proveedorId: this.payment()!.proveedorId, conSaldo: true }, 0, 100)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: page => this.pending.set(page.contenido.filter(d => d.estado === 'PENDIENTE' || d.estado === 'PARCIAL')),
+        error: () => this.error.set(this.ui.LOAD_ERROR),
+      });
+  }
+
+  apply(values: DataValues): void {
+    const line = { documentoId: values['documentoId'] as number, importe: values['importe'] as number };
+    this.command.run(this.api.aplicarAnticipo(this.id, [line], this.submission.keyFor(line)), this.advance.APPLIED, payment => {
+      this.payment.set(payment);
+      this.applyVisible.set(false);
+      this.submission.reset();
+    });
+  }
+
+  unapply(applicationId: number): void {
+    this.command.run(this.api.desaplicar(this.id, applicationId), this.advance.UNAPPLIED, payment => this.payment.set(payment));
+  }
 
   load(): void {
     this.loading.set(true);
