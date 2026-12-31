@@ -94,3 +94,4 @@ export * from './contabilidad.service';
 export * from './tributacion.service';
 export * from './activos.service';
 export * from './financiamiento.service';
+export * from './venta-gestion.service';

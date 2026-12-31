@@ -5,6 +5,7 @@ export type SituacionPromocion = 'VIGENTE' | 'PROGRAMADA' | 'VENCIDA' | 'AGOTADA
 
 export interface ParametrosPromocion {
   productoIds?: number[];
+  categoriaIds?: number[];
   porcentaje?: number | null;
   monto?: number | null;
   escalones?: { desde: number; porcentaje: number }[];
@@ -58,6 +59,19 @@ export interface ConfiguracionVentas {
   puedeAutorizar: boolean;
   diasReserva: number;
   diasVigenciaCotizacion?: number;
+  permitirBackorder?: boolean;
+  exigirCobro?: boolean;
+  margenMinimo?: number | null;
+}
+
+export interface ConfiguracionVentasRequest {
+  descuentoMaximo: number | null;
+  diasReserva: number;
+  numeracion: NumeracionVentas;
+  diasVigenciaCotizacion?: number;
+  permitirBackorder: boolean;
+  exigirCobro: boolean;
+  margenMinimo: number;
 }
 
 export interface PromocionesFiltros {

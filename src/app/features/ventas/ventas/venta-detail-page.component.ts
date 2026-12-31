@@ -12,7 +12,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { PROMOCIONES_UI } from '@core/constants';
+import { VENTAS_VENDEDOR_UI, PROMOCIONES_UI } from '@core/constants';
 import { PEDIDOS_VENTA_UI, COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_CREDITO_UI, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
 import { LineaVenta, Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -28,6 +28,8 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
 import { VentaCobrosComponent } from './venta-cobros.component';
 import { VentaCreditoComponent } from './venta-credito.component';
+import { VentaMargenComponent } from './venta-margen.component';
+import { VentaVendedorComponent } from './venta-vendedor.component';
 import { VentaNotasComponent } from './venta-notas.component';
 import { VentaDevolucionComponent } from './venta-devolucion.component';
 import { VentaFiscalComponent } from './venta-fiscal.component';
@@ -45,7 +47,7 @@ import { establishmentName, ruleField } from './registers';
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
     VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, VentaDevolucionComponent,
-    VentaNotasComponent, VentaCobrosComponent, VentaCreditoComponent, RequiereDirective, RequiereDeshabilitarDirective,
+    VentaNotasComponent, VentaMargenComponent, VentaVendedorComponent, VentaCobrosComponent, VentaCreditoComponent, RequiereDirective, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -140,6 +142,7 @@ import { establishmentName, ruleField } from './registers';
           <div><dt>{{ place.BRANCH }}</dt><dd>{{ branchName() }}</dd></div>
           <div><dt>{{ place.REGISTER }}</dt><dd>{{ registerName() }}</dd></div>
           <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ documentLabel() }}</dd></div>
+          <div><dt>{{ sellerLabel }}</dt><dd><app-venta-vendedor [sale]="s" (changed)="refresh()" /></dd></div>
           <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
           @if (s.condicion) { <div><dt>{{ creditUi.CONDITION }}</dt><dd>{{ terms[s.condicion] }}</dd></div> }
           @if (s.cotizacionId) {
@@ -215,6 +218,8 @@ import { establishmentName, ruleField } from './registers';
             }
           </dl>
         </section>
+
+        <app-venta-margen [sale]="s" (approved)="refresh()" />
 
         @if (s.cerradaEn) { <p-message severity="info" [text]="closedText()" /> }
         @if (canSeeReturns()) {
@@ -352,6 +357,7 @@ export class VentaDetailPageComponent {
     return this.session.can('ventas.devolucion.consultar') && (state === 'DESPACHADA' || state === 'FACTURADA' || state === 'REVERTIDA');
   });
   readonly returnUi = VENTAS_DEVOLUCION_UI;
+  readonly sellerLabel = VENTAS_VENDEDOR_UI.LABEL;
   readonly creditUi = VENTAS_CREDITO_UI;
   readonly terms = COTIZACIONES_VENTA_UI.TERMS_LABELS;
   readonly showNotes = computed(() => !!this.sale()?.estadoDte && this.session.can('ventas.devolucion.consultar'));
