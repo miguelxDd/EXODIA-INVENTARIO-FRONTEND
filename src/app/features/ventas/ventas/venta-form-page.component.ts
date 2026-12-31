@@ -32,7 +32,7 @@ import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-p
 import { optionBody, optionKey } from '@core/utils/unidad-opcion';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
-import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate, PRICE_MESSAGES, MARGIN_CODE } from './venta-utils';
+import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate, PRICE_MESSAGES, MARGIN_CODE, isCreditBlock } from './venta-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -1068,13 +1068,14 @@ export class VentaFormPageComponent {
       next: confirmed => this.open(confirmed, VENTAS_UI.DETAIL.DONE_CONFIRM),
       error: (err: UiError) => this.open(sale, notice, [0, 503, 504].includes(err.status)
         ? VENTAS_UI.DETAIL.CONFIRM_UNAVAILABLE
-        : `${this.ui.CONFIRM_FAILED} ${serverDetail(err) || (err.userMessage ?? '')}`, readApiError(err).codigo === MARGIN_CODE),
+        : `${this.ui.CONFIRM_FAILED} ${serverDetail(err) || (err.userMessage ?? '')}`, readApiError(err).codigo === MARGIN_CODE,
+        this.form.getRawValue().condicion === 'CREDITO' && isCreditBlock(err.status, serverDetail(err))),
     });
   }
 
-  private open(sale: DocumentoCapturado, notice: string, warning?: string, margin?: boolean): void {
+  private open(sale: DocumentoCapturado, notice: string, warning?: string, margin?: boolean, credit?: boolean): void {
     this.saving.set(false);
-    void this.router.navigate([this.home, sale.id], { state: { notice, warning, margin } });
+    void this.router.navigate([this.home, sale.id], { state: { notice, warning, margin, credit } });
   }
 
   private fail(err: UiError): void {

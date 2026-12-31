@@ -35,7 +35,8 @@ import { VentaDevolucionComponent } from './venta-devolucion.component';
 import { VentaFiscalComponent } from './venta-fiscal.component';
 import { VentaInventarioComponent } from './venta-inventario.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
-import { UiError, longDateTime, serverDetail, MARGIN_CODE } from './venta-utils';
+import { UiError, longDateTime, serverDetail, MARGIN_CODE, isCreditBlock } from './venta-utils';
+import { CreditoPendienteService } from './credito-pendiente.service';
 import { forbiddenText, readApiError } from '@core/utils/api-error';
 import { establishmentName, ruleField } from './registers';
 
@@ -76,6 +77,17 @@ import { establishmentName, ruleField } from './registers';
           <p class="margin-hint" role="status">
             {{ ui.MARGIN_HINT }}
             <a *appRequiere="'ventas.margen.autorizar'" class="link" routerLink="/ventas/aprobaciones">{{ ui.GO_APPROVALS }}</a>
+          </p>
+        }
+        @if (creditBlocked() && s.estado === 'BORRADOR') {
+          <p class="margin-hint" role="status">
+            @if (canAuthorize()) {
+              {{ ui.CREDIT_HINT }}
+              <a class="link" [routerLink]="['/finanzas/clientes', s.clienteId]"
+                [queryParams]="{ referencia: s.numero, importe: s.total }" (click)="retryOnReturn()">{{ ui.GO_AUTHORIZE }}</a>
+            } @else {
+              {{ ui.CREDIT_OTHER(s.numero, (s.total | currency: 'USD' : 'symbol' : '1.2-2') ?? '') }}
+            }
           </p>
         }
         @if (actionNotice()) { <p-message severity="warn" [text]="actionNotice()!" role="status" /> }
@@ -351,6 +363,10 @@ export class VentaDetailPageComponent {
   readonly acting = signal<AccionVenta | null>(null);
   readonly actionError = signal<string | null>(null);
   readonly marginBlocked = signal(false);
+  readonly creditBlocked = signal(false);
+  private readonly pendingCredit = inject(CreditoPendienteService);
+  readonly canAuthorize = computed(() =>
+    this.session.can('finanzas.credito.autorizar') && this.session.can('finanzas.cobrar.consultar'));
   readonly actionNotice = signal<string | null>(null);
   readonly justInvoiced = signal(false);
   readonly previewing = signal(false);
@@ -440,6 +456,9 @@ export class VentaDetailPageComponent {
     const warning = state?.['warning'];
     if (typeof warning === 'string') { this.actionError.set(warning); }
     this.marginBlocked.set(state?.['margin'] === true);
+    if (state?.['credit'] === true && !this.pendingCredit.get(this.saleId)) {
+      this.pendingCredit.keep(this.saleId, crypto.randomUUID());
+    }
     this.load(typeof notice === 'string' ? notice : undefined);
   }
 
@@ -456,6 +475,7 @@ export class VentaDetailPageComponent {
         this.resolveNames(sale);
         this.checkLines(sale);
         if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
+        this.resumeCredit(sale);
       },
       error: (err: UiError) => {
         this.loadError.set(this.loadMessage(err));
@@ -577,8 +597,29 @@ export class VentaDetailPageComponent {
     });
   }
 
+  retryOnReturn(): void {
+    const pending = this.pendingCredit.get(this.saleId);
+    if (pending) pending.retryOnReturn = true;
+  }
+
+  private resumeCredit(sale: Venta): void {
+    const pending = this.pendingCredit.get(this.saleId);
+    if (!pending) return;
+    if (sale.estado !== 'BORRADOR') {
+      this.pendingCredit.drop(this.saleId);
+      this.creditBlocked.set(false);
+      return;
+    }
+    this.creditBlocked.set(true);
+    if (pending.retryOnReturn && this.session.can('ventas.venta.confirmar')) {
+      pending.retryOnReturn = false;
+      this.run('confirmar');
+    }
+  }
+
   private run(action: AccionVenta): void {
-    const key = this.keys.get(action) ?? crypto.randomUUID();
+    const pending = action === 'confirmar' ? this.pendingCredit.get(this.saleId) : undefined;
+    const key = this.keys.get(action) ?? pending?.key ?? crypto.randomUUID();
     this.keys.set(action, key);
     this.acting.set(action);
     this.actionError.set(null);
@@ -595,12 +636,20 @@ export class VentaDetailPageComponent {
           return;
         }
         this.keys = new Map();
+        if (action === 'confirmar') {
+          this.pendingCredit.drop(this.saleId);
+          this.creditBlocked.set(false);
+        }
         this.justInvoiced.set(action === 'facturar');
         this.toast.add({ severity: 'success', summary: reserving ? this.ui.DONE_RESERVE : this.confirmations[action].done });
       },
       error: (err: UiError) => {
         this.acting.set(null);
         this.marginBlocked.set(readApiError(err).codigo === MARGIN_CODE);
+        if (action === 'confirmar' && this.sale()?.condicion === 'CREDITO' && isCreditBlock(err.status, serverDetail(err))) {
+          this.pendingCredit.keep(this.saleId, key);
+          this.creditBlocked.set(true);
+        }
         // A failed dispatch is explained by the reason stored on the sale.
         this.actionError.set(action === 'despachar' && err.status !== 403 ? null : this.actionMessage(action, err));
         if (action === 'despachar' || err.status === 409 || err.status === 422) { this.keys = new Map(); this.refresh(action, err); }
