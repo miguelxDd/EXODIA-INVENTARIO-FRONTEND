@@ -30,6 +30,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { showFieldErrors } from '../field-errors';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 type ScopeForm = FormGroup<{
   clienteId: FormControl<number | null>;
@@ -50,7 +51,7 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [
-    ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, DialogModule, InputNumberModule,
+    ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, FechaInicialDirective, DialogModule, InputNumberModule,
     InputTextModule, MessageModule, SelectModule, TableModule, TagModule, ToastModule, CurrencyPipe, IsoDatePipe,
     FormFieldComponent, ProductoPickerComponent, TerceroLabelComponent, TerceroPickerComponent, UnidadPickerComponent,
     RequiereDeshabilitarDirective,
@@ -160,7 +161,7 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
           <p-inputNumber inputId="lp-cantidad" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
         </app-form-field>
         <app-form-field [label]="ui.CHECK_DATE" for="lp-fecha" [control]="check.controls.fecha">
-          <p-datepicker inputId="lp-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+          <p-datepicker appFechaInicial inputId="lp-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
         </app-form-field>
         <app-form-field [label]="ui.CHECK_DOCUMENT" for="lp-documento">
           <p-select inputId="lp-documento" formControlName="tipoDocumento" [options]="documents" optionLabel="label" optionValue="value" appendTo="body" />
@@ -194,10 +195,10 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
             <input pInputText id="ls-nombre" formControlName="nombre" maxlength="100" autocomplete="off" />
           </app-form-field>
           <app-form-field [label]="ui.FROM" for="ls-desde" [control]="listForm.controls.vigenteDesde" [error]="listFields.of('vigenteDesde')">
-            <p-datepicker inputId="ls-desde" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+            <p-datepicker appFechaInicial inputId="ls-desde" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
           </app-form-field>
           <app-form-field [label]="ui.TO" for="ls-hasta" [error]="listFields.of('vigenteHasta')">
-            <p-datepicker inputId="ls-hasta" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
+            <p-datepicker appFechaInicial inputId="ls-hasta" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
           <app-form-field [label]="ui.PRIORITY" for="ls-prioridad" [control]="listForm.controls.prioridad" [error]="listFields.of('prioridad')">
             <p-inputNumber inputId="ls-prioridad" formControlName="prioridad" [min]="0" [max]="999" [useGrouping]="false" />

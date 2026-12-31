@@ -39,6 +39,14 @@ export class CuentaPorCobrarService extends BaseApiService {
     return this.post(`${API.CUENTAS_POR_COBRAR}/autorizaciones`, body);
   }
 
+  autorizaciones(clienteId: number): Observable<Autorizacion[]> {
+    return this.get(`${API.CUENTAS_POR_COBRAR}/autorizaciones`, { clienteId });
+  }
+
+  revocarAutorizacion(id: number, motivo: string): Observable<Autorizacion> {
+    return this.post(`${API.CUENTAS_POR_COBRAR}/autorizaciones/${id}/revocar`, { motivo });
+  }
+
   politica(): Observable<PoliticaCredito> {
     return this.get(`${API.CUENTAS_POR_COBRAR}/politica`);
   }

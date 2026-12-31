@@ -6,6 +6,7 @@ export const CUADRE_UI = {
   NUMBER: 'Número', TYPE: 'Tipo', STATE: 'Estado', FROM: 'Desde', TO: 'Hasta', PERIOD: 'Período contable', RANGE: 'Rango',
   TOTAL_A: 'Total de origen', TOTAL_B: 'Total en libros', DIFFERENCES: 'Diferencias', NO_DIFFERENCES: 'Sin diferencias.',
   REFERENCE: 'Referencia', AMOUNT_A: 'Origen', AMOUNT_B: 'Libros', REASON: 'Motivo', DETAIL: 'Detalle',
+  OWN_RUN: 'Ejecutaste este cuadre: lo cierra otra persona.', OWN: 'Es tuyo: aprueba otra persona.',
   RUN: 'Volver a ejecutar', CLOSE: 'Cerrar cuadre', REOPEN: 'Reabrir',
   PROPOSE: 'Proponer', APPROVE: 'Aprobar', REJECT: 'Rechazar', DEFER: 'Diferir',
   TYPES: { ADQUIRENTE: 'Adquirente', AUXILIARES: 'Auxiliares contra mayor' } as Readonly<Record<TipoCuadre, string>>,

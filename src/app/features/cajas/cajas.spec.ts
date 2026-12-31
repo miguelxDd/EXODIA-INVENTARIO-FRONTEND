@@ -51,7 +51,7 @@ describe('Cajas', () => {
     const voucher = { id: 1, numero: 'VAL-1', importe: 5, concepto: 'Agua', beneficiario: 'Ana', estado: 'PENDIENTE', registradoPor: 9, version: 0 };
     const page = await mountPage(FondoPageComponent, {
       '/fondos/2/vales': [voucher], '/fondos/2/reposiciones': [{ id: 1, numero: 'RP-1', cuentaId: 1, importe: 10, estado: 'APROBADA', registradaPor: 1, version: 1 }],
-      '/cajas/fondos': [{ id: 2, codigo: 'CC-1', nombre: 'Oficina', montoFijo: 100, limiteVale: 25, saldo: 95, activo: true, version: 0 }],
+      '/cajas/fondos/2': { id: 2, codigo: 'CC-1', nombre: 'Oficina', montoFijo: 100, limiteVale: 25, saldo: 95, activo: true, version: 0 },
     }, { params: { id: '2' }, userId: 9 });
 
     expect(page.text()).toContain('CC-1 · Oficina');

@@ -29,6 +29,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { showFieldErrors } from '../field-errors';
 import { PRICE_MESSAGES, UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 const PAGE_SIZE = 20;
 
@@ -37,7 +38,7 @@ const PAGE_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
   imports: [
-    ReactiveFormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DatePickerModule, DialogModule, SelectModule,
+    ReactiveFormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DatePickerModule, FechaInicialDirective, DialogModule, SelectModule,
     InputNumberModule, MessageModule, TableModule, SkeletonModule, ToastModule, CurrencyPipe, IsoDatePipe,
     FormFieldComponent, ProductoLabelComponent, ProductoPickerComponent, UnidadPickerComponent, RequiereDeshabilitarDirective,
   ],
@@ -146,10 +147,10 @@ const PAGE_SIZE = 20;
             <label for="pr-iva">{{ ui.INCLUDES_VAT }}</label>
           </div>
           <app-form-field [label]="ui.FROM" for="pr-desde" [control]="form.controls.vigenteDesde" [error]="fields.of('vigenteDesde')">
-            <p-datepicker inputId="pr-desde" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+            <p-datepicker appFechaInicial inputId="pr-desde" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
           </app-form-field>
           <app-form-field [label]="ui.TO" for="pr-hasta" [control]="form.controls.vigenteHasta" [error]="fields.of('vigenteHasta')">
-            <p-datepicker inputId="pr-hasta" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
+            <p-datepicker appFechaInicial inputId="pr-hasta" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
         </div>
         <button type="submit" class="sr-only">{{ ui.SAVE }}</button>

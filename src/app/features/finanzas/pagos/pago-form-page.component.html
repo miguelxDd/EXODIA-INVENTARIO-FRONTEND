@@ -33,7 +33,7 @@
       </app-form-field>
     }
     <app-form-field [label]="ui.DATE" for="pago-fecha" [control]="form.controls.fecha" [messages]="{ required: required }">
-      <p-datepicker inputId="pago-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today"
+      <p-datepicker appFechaInicial inputId="pago-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today"
         appendTo="body" />
     </app-form-field>
     <app-form-field [label]="ui.METHOD" for="pago-forma" [control]="form.controls.formaPago">

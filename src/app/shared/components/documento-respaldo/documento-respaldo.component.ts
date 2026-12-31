@@ -10,11 +10,12 @@ import type { ServerFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { TerceroPickerComponent } from '../tercero-picker/tercero-picker.component';
 import type { RespaldoForm } from './respaldo-form';
+import { FechaInicialDirective } from '../../directives/fecha-inicial.directive';
 
 @Component({
   selector: 'app-documento-respaldo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePickerModule, InputTextModule, SelectModule, FormFieldComponent, TerceroPickerComponent],
+  imports: [ReactiveFormsModule, DatePickerModule, FechaInicialDirective, InputTextModule, SelectModule, FormFieldComponent, TerceroPickerComponent],
   template: `
     <p class="help">{{ ui.HINT }}</p>
     <div class="form-grid form-grid--3" [formGroup]="form()">
@@ -26,7 +27,7 @@ import type { RespaldoForm } from './respaldo-form';
         <input pInputText [id]="idPrefix() + '-doc-numero'" formControlName="numero" maxlength="100" />
       </app-form-field>
       <app-form-field [label]="ui.DATE" [for]="idPrefix() + '-doc-fecha'" [error]="errorOf('fecha')">
-        <p-datepicker [inputId]="idPrefix() + '-doc-fecha'" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+        <p-datepicker appFechaInicial [inputId]="idPrefix() + '-doc-fecha'" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
       </app-form-field>
       @if (showParty()) {
         <app-form-field class="span-full" [label]="ui.PARTY" [for]="idPrefix() + '-doc-tercero'" [error]="server()?.of('terceroId') ?? null">

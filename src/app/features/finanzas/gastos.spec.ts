@@ -71,4 +71,11 @@ describe('Gastos y viáticos', () => {
     expect(page.component.command.of('comprobantes.0.neto')).toBe('Neto excedido');
     expect(page.text()).toContain('Neto excedido');
   });
+
+  it('shows the default date of a voucher', async () => {
+    const page = await mountPage(RendicionFormPageComponent, { '/gastos/anticipos': pageOf([]), '/sucursales': [] });
+    await page.settle();
+
+    expect(page.fixture.nativeElement.querySelector('#v-fecha-0').value).not.toBe('');
+  });
 });

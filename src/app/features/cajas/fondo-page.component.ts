@@ -124,14 +124,14 @@ export class FondoPageComponent {
   readonly action = signal<Action>('voucher');
   readonly me = computed(() => this.session.userId());
   private target: Vale | null = null;
-  // There is no single-fund read: the list is the source.
-  private readonly fundsResource = rxResource({ stream: () => this.api.fondos() });
+  private readonly fundResource = rxResource({ stream: () => this.api.fondo(this.id) });
   private readonly vouchersResource = rxResource({ stream: () => this.api.vales(this.id) });
   private readonly replenishmentsResource = rxResource({ stream: () => this.api.reposiciones(this.id) });
-  readonly fund = computed(() => this.fundsResource.hasValue() ? this.fundsResource.value().find(f => f.id === this.id) ?? null : null);
+  readonly fund = computed(() => this.fundResource.hasValue() ? this.fundResource.value() : null);
   readonly vouchers = computed(() => this.vouchersResource.hasValue() ? this.vouchersResource.value() : []);
   readonly replenishments = computed(() => this.replenishmentsResource.hasValue() ? this.replenishmentsResource.value() : []);
-  readonly error = computed(() => resourceError(this.vouchersResource, this.ui.LOAD_ERROR));
+  readonly error = computed(() => resourceError(this.fundResource, this.ui.LOAD_ERROR)
+    || resourceError(this.vouchersResource, this.ui.LOAD_ERROR));
   readonly label = computed(() => ({ voucher: this.ui.PETTY.NEW_VOUCHER, reject: this.ui.REJECT, replenish: this.ui.PETTY.REPLENISH })[this.action()]);
   readonly fields = computed<DataField[]>(() => {
     if (this.action() === 'reject') return [{ key: 'motivo', label: this.ui.REASON, type: 'textarea', required: true }];
@@ -154,7 +154,7 @@ export class FondoPageComponent {
   }
 
   reload(): void {
-    this.fundsResource.reload();
+    this.fundResource.reload();
     this.vouchersResource.reload();
     this.replenishmentsResource.reload();
   }

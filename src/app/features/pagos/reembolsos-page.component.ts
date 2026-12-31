@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
-import { TableModule } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { RECAUDACION_UI } from '@core/constants';
@@ -33,7 +33,8 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
       @if (error()) {
         <app-load-error [message]="error()" (retry)="resource.reload()" />
       } @else {
-        <p-table [value]="rows()" [loading]="resource.isLoading()" [paginator]="rows().length > 20" [rows]="20" styleClass="p-datatable-sm"
+        <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm"
           [scrollable]="true">
           <ng-template #header>
             <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.REASON }}</th><th class="num">{{ ui.AMOUNT }}</th><th>{{ ui.STATE }}</th>
@@ -79,11 +80,19 @@ export class ReembolsosPageComponent {
   readonly me = computed(() => this.session.userId());
   readonly fields: DataField[] = [{ key: 'motivo', label: RECAUDACION_UI.REASON, type: 'textarea', required: true }];
   private target = 0;
-  readonly resource = rxResource({ stream: () => this.api.reembolsos() });
-  readonly rows = computed(() => this.resource.hasValue() ? this.resource.value() : []);
+  readonly size = 20;
+  readonly first = signal(0);
+  readonly resource = rxResource({
+    params: () => this.first() / this.size,
+    stream: ({ params }) => this.api.reembolsos(params, this.size),
+  });
+  readonly rows = computed(() => this.resource.hasValue() ? this.resource.value().contenido : []);
+  readonly total = computed(() => this.resource.hasValue() ? this.resource.value().total : 0);
   readonly error = computed(() => resourceError(this.resource, this.ui.LOAD_ERROR));
 
   stateName(value: unknown): string { return this.ui.REFUNDS.STATES[value as EstadoReembolso]; }
+
+  page(event: TableLazyLoadEvent): void { this.first.set(event.first ?? 0); }
 
   approve(item: Reembolso): void {
     this.command.run(this.api.aprobarReembolso(item.id), this.ui.DONE, () => this.resource.reload());

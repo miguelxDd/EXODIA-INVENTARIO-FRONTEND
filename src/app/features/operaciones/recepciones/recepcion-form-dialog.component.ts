@@ -43,6 +43,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
 import { DocumentoRespaldoComponent } from '@shared/components/documento-respaldo/documento-respaldo.component';
 import { respaldoForm, respaldoRequest } from '@shared/components/documento-respaldo/respaldo-form';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
 
@@ -77,7 +78,7 @@ type LineGroup = ReturnType<typeof lineGroup>;
   selector: 'app-recepcion-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, FormSectionComponent, 
-    ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
+    ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective, DocumentoRespaldoComponent, CheckboxModule,
     RecepcionLotFieldComponent, RecepcionReturnSaleComponent, RecepcionWasteFieldsComponent, DestinationLocationComponent,
@@ -176,7 +177,7 @@ type LineGroup = ReturnType<typeof lineGroup>;
                       [expiry]="line.controls.fechaVencimiento" [product]="line.controls.productoId" />
                   </app-form-field>
                   <app-form-field [label]="ui.EXPIRY" [for]="'rec-exp-' + i" [error]="errors.of('lineas.' + i + '.fechaVencimiento')">
-                    <p-datepicker [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+                    <p-datepicker appFechaInicial [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
                   </app-form-field>
                   <app-recepcion-waste-fields [line]="line.controls" [index]="i" [bodegaId]="warehouseId()" [unit]="unitName(line)"
                     [error]="errors.of('lineas.' + i + '.cantidadMerma')" />

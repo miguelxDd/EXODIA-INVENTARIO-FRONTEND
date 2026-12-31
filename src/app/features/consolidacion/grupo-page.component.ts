@@ -19,6 +19,7 @@ import { EnviosSectionComponent } from './envios-section.component';
 import { MapeosSectionComponent } from './mapeos-section.component';
 import { PerimetroSectionComponent } from './perimetro-section.component';
 import { PublicacionesSectionComponent } from './publicaciones-section.component';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 type Seccion = (typeof CONSOLIDACION_UI.SECTIONS)[number]['value'];
 
@@ -27,7 +28,7 @@ const WITH_PERIOD: readonly Seccion[] = ['consolidado', 'eliminaciones', 'envios
 @Component({
   selector: 'app-grupo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, ProgressSpinnerModule, SelectButtonModule,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, ProgressSpinnerModule, SelectButtonModule,
     LoadErrorComponent, ConsolidadoSectionComponent, EliminacionesSectionComponent, EnviosSectionComponent,
     MapeosSectionComponent, PerimetroSectionComponent, PublicacionesSectionComponent],
   template: `
@@ -44,7 +45,7 @@ const WITH_PERIOD: readonly Seccion[] = ['consolidado', 'eliminaciones', 'envios
         <p-selectbutton [formControl]="section" [options]="sections" optionLabel="label" optionValue="value"
           [allowEmpty]="false" [ariaLabel]="ui.SECTION" />
         @if (needsPeriod()) {
-          <p-datepicker [formControl]="month" view="month" dateFormat="mm/yy" appendTo="body" [ariaLabel]="ui.PERIOD" />
+          <p-datepicker appFechaInicial [formControl]="month" view="month" dateFormat="mm/yy" appendTo="body" [ariaLabel]="ui.PERIOD" />
         }
       </div>
       @switch (current()) {

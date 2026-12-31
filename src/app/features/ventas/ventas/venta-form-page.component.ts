@@ -47,6 +47,7 @@ import { Gs1Data } from '@core/utils/gs1';
 import { gs1Summary } from '@core/utils/gs1-summary';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -137,7 +138,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
   selector: 'app-venta-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormFieldComponent, FormSectionComponent, 
-    ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
+    ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
     TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent, VentaLotePickerComponent, VentaCreditoComponent, RequiereDirective,
   ],
@@ -208,11 +209,11 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
               <small class="field-hint" id="ve-tipo-note">{{ documentNote() }}</small>
             </div>
             <app-form-field [label]="ui.DATE" for="ve-fecha" [control]="form.controls.fecha" [error]="fieldErrors.of('fecha')">
-              <p-datepicker inputId="ve-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+              <p-datepicker appFechaInicial inputId="ve-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
             </app-form-field>
             @if (quote) {
               <app-form-field [label]="quoteUi.VALID_UNTIL" for="ve-vigencia" [control]="form.controls.vigenteHasta" [hint]="quoteUi.VALID_UNTIL_HINT" [error]="fieldErrors.of('vigenteHasta')">
-                <p-datepicker inputId="ve-vigencia" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
+                <p-datepicker appFechaInicial inputId="ve-vigencia" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
                   [minDate]="form.controls.fecha.value" appendTo="body" />
               </app-form-field>
             }

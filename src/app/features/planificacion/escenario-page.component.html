@@ -45,12 +45,12 @@
           appendTo="body" fluid />
       </app-form-field>
       <app-form-field [label]="ui.FROM" [for]="'from-' + i" [error]="acting.of('supuestos.' + i + '.desde')">
-        <p-datepicker [inputId]="'from-' + i" formControlName="desde" view="month" dateFormat="mm/yy" [showClear]="true"
+        <p-datepicker appFechaInicial [inputId]="'from-' + i" formControlName="desde" view="month" dateFormat="mm/yy" [showClear]="true"
           appendTo="body" fluid />
       </app-form-field>
       <app-form-field [label]="ui.TO" [for]="'to-' + i"
         [error]="wrongRange() === i ? ui.RANGE_ORDER : acting.of('supuestos.' + i + '.hasta')">
-        <p-datepicker [inputId]="'to-' + i" formControlName="hasta" view="month" dateFormat="mm/yy" [showClear]="true"
+        <p-datepicker appFechaInicial [inputId]="'to-' + i" formControlName="hasta" view="month" dateFormat="mm/yy" [showClear]="true"
           appendTo="body" fluid />
       </app-form-field>
       <app-form-field [label]="ui.VALUE" [for]="'value-' + i" [control]="row.controls.valor"
@@ -125,7 +125,7 @@
     <section class="surface-panel">
     <h2>{{ ui.COMPARE }}</h2>
     <app-form-field class="note" [label]="ui.MONTH" for="compare-month">
-      <p-datepicker inputId="compare-month" [formControl]="month" [minDate]="firstMonth()" [maxDate]="lastMonth()" view="month" dateFormat="mm/yy" appendTo="body" />
+      <p-datepicker appFechaInicial inputId="compare-month" [formControl]="month" [minDate]="firstMonth()" [maxDate]="lastMonth()" view="month" dateFormat="mm/yy" appendTo="body" />
     </app-form-field>
     @if (compareError()) { <app-load-error [message]="compareError()!" (retry)="loadCompare()" /> }
     @if (compare(); as c) {

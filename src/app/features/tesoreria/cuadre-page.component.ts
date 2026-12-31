@@ -12,6 +12,7 @@ import { Observable } from 'rxjs';
 import { CUADRE_UI } from '@core/constants';
 import { DiferenciaCuadre, EstadoDiferenciaCuadre } from '@core/models';
 import { CuadreService, DecisionDiferencia } from '@core/services/cuadre.service';
+import { SessionService } from '@core/services/session.service';
 import { injectCommand } from '@core/utils/command';
 import { resourceError } from '@core/utils/money-error';
 import { DataDialogComponent, DataField, DataValues } from '@shared/components/data-dialog/data-dialog.component';
@@ -50,8 +51,11 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
           @if (r.estado === 'EN_REVISION') {
             <p-button appRequiereDeshabilitar="tesoreria.cuadre.ejecutar" [label]="ui.RUN" icon="pi pi-sync" severity="secondary"
               [outlined]="true" [loading]="command.busy()" (onClick)="send(api.ejecutar(r.id))" />
-            <p-button appRequiereDeshabilitar="tesoreria.cuadre.aprobar" [label]="ui.CLOSE" icon="pi pi-lock"
-              [loading]="command.busy()" (onClick)="send(api.cerrar(r.id))" />
+            @if (r.puedeCerrar) {
+              <p-button [label]="ui.CLOSE" icon="pi pi-lock" [loading]="command.busy()" (onClick)="send(api.cerrar(r.id))" />
+            } @else if (r.ejecutadoPor === me()) {
+              <span class="muted">{{ ui.OWN_RUN }}</span>
+            }
           } @else {
             <p-button appRequiereDeshabilitar="tesoreria.cuadre.aprobar" [label]="ui.REOPEN" icon="pi pi-lock-open" severity="secondary"
               (onClick)="ask({ kind: 'reopen' })" />
@@ -80,9 +84,12 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
                     <p-button appRequiereDeshabilitar="tesoreria.cuadre.aprobar" [label]="ui.DEFER" size="small" severity="secondary"
                       [outlined]="true" (onClick)="decide('diferir', row)" />
                   } @else if (row.estado === 'PROPUESTA') {
-                    <p-button appRequiereDeshabilitar="tesoreria.cuadre.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
-                    <p-button appRequiereDeshabilitar="tesoreria.cuadre.aprobar" [label]="ui.REJECT" size="small" severity="danger"
-                      [outlined]="true" (onClick)="decide('rechazar', row)" />
+                    @if (row.puedeAprobar) {
+                      <p-button [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
+                      <p-button [label]="ui.REJECT" size="small" severity="danger" [outlined]="true" (onClick)="decide('rechazar', row)" />
+                    } @else if (row.propuestoPor === me()) {
+                      <span class="muted">{{ ui.OWN }}</span>
+                    }
                   }
                 }
               </div></td>
@@ -102,7 +109,9 @@ export class CuadrePageComponent {
   readonly api = inject(CuadreService);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
+  private readonly session = inject(SessionService);
   readonly ui = CUADRE_UI;
+  readonly me = computed(() => this.session.userId());
   readonly command = injectCommand();
   readonly visible = signal(false);
   readonly pending = signal<Pending>({ kind: 'reopen' });

@@ -41,6 +41,7 @@ import { OUT_OF_SCOPE_CODE, forbiddenText, readApiError } from '@core/utils/api-
 import { proposedBranch } from '@core/utils/scope-options';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -90,7 +91,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
   selector: 'app-orden-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ProductoLabelComponent, FormFieldComponent, FormSectionComponent, 
-    ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
+    ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective, UnidadPickerComponent, CheckboxModule, OrdenCargosComponent,
     OrdenRepartoComponent,
@@ -144,10 +145,10 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
               }
             </app-form-field>
             <app-form-field [label]="ui.ISSUE_DATE" for="oc-emision" [control]="form.controls.fechaEmision">
-              <p-datepicker inputId="oc-emision" formControlName="fechaEmision" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+              <p-datepicker appFechaInicial inputId="oc-emision" formControlName="fechaEmision" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="ui.EXPECTED_DATE" for="oc-entrega" [error]="submitted() && form.hasError('dateOrder') ? ui.DATE_ORDER : null">
-              <p-datepicker inputId="oc-entrega" formControlName="fechaEntregaEsperada" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
+              <p-datepicker appFechaInicial inputId="oc-entrega" formControlName="fechaEntregaEsperada" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
                 appendTo="body" [minDate]="form.controls.fechaEmision.value" />
             </app-form-field>
             <app-form-field class="span-full" [label]="ui.NOTES" for="oc-notas" [control]="form.controls.observaciones">

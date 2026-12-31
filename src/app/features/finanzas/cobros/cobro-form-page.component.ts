@@ -23,6 +23,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 
 type Origin = 'cuenta' | 'caja' | 'ninguno';
@@ -33,7 +34,7 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
   selector: 'app-cobro-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [FundsLookup],
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule,
     SelectModule, TableModule, FormFieldComponent, LoadErrorComponent, TerceroPickerComponent, IsoDayPipe, UsdPipe],
   styleUrl: '../../../shared/styles/money.scss',
   template: `
@@ -50,7 +51,7 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
           <app-tercero-picker inputId="cobro-cliente" formControlName="clienteId" partyRole="CLIENTE" />
         </app-form-field>
         <app-form-field [label]="ui.DATE" for="cobro-fecha" [control]="form.controls.fecha" [error]="command.of('fecha')">
-          <p-datepicker inputId="cobro-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today"
+          <p-datepicker appFechaInicial inputId="cobro-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today"
             appendTo="body" />
         </app-form-field>
         <app-form-field [label]="ui.METHOD" for="cobro-forma" [control]="form.controls.formaPago" [error]="command.of('formaPago')">

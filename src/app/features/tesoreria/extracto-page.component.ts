@@ -30,7 +30,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     <p-toast />
     <div class="page-header">
       <div><h1>{{ statement()?.nombre ?? ui.RECONCILIATION.TITLE }}</h1></div>
-      <div class="actions surface-panel">
+      <div class="actions">
         <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/tesoreria/conciliacion" />
         <p-button *appRequiere="'tesoreria.conciliacion.gestionar'" [label]="ui.RECONCILIATION.AUTO" icon="pi pi-bolt"
           [loading]="command.busy()" (onClick)="auto()" />

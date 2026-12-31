@@ -62,6 +62,10 @@ export class CajaService extends BaseApiService {
     return this.get(`${this.base}/fondos`);
   }
 
+  fondo(id: number): Observable<FondoCajaChica> {
+    return this.get(`${this.base}/fondos/${id}`);
+  }
+
   crearFondo(body: object, key: string): Observable<unknown> {
     return this.postCommand(`${this.base}/fondos`, body, key);
   }

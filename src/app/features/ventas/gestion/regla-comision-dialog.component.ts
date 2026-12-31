@@ -17,13 +17,14 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { command } from '@shared/utils/resource';
 import { fromIsoDate, toIsoDate } from '../ventas/venta-utils';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 interface Option { id: number; label: string }
 
 @Component({
   selector: 'app-regla-comision-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule,
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, FechaInicialDirective, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, ProductoPickerComponent, FormFieldComponent],
   template: `
     <p-dialog [header]="rule() ? ui.EDIT_RULE : ui.NEW_RULE" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" styleClass="dialog-lg">
@@ -58,10 +59,10 @@ interface Option { id: number; label: string }
               [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.ANY" appendTo="body" />
           </app-form-field>
           <app-form-field [label]="ui.FROM" for="rc-desde" [control]="form.controls.desde" [error]="saving.of('desde')">
-            <p-datepicker inputId="rc-desde" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+            <p-datepicker appFechaInicial inputId="rc-desde" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
           </app-form-field>
           <app-form-field [label]="ui.TO" for="rc-hasta" [control]="form.controls.hasta" [error]="saving.of('hasta')">
-            <p-datepicker inputId="rc-hasta" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
+            <p-datepicker appFechaInicial inputId="rc-hasta" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
         </div>
         <label class="check"><p-checkbox formControlName="activa" [binary]="true" /> {{ ui.ACTIVE }}</label>

@@ -16,12 +16,13 @@ import { toPeriodo } from '@core/utils/periodo';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 @Component({
   selector: 'app-disponible-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ReferenciasStore],
-  imports: [CurrencyPipe, ReactiveFormsModule, ButtonModule, DatePickerModule, MessageModule, SelectModule, TableModule,
+  imports: [CurrencyPipe, ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, MessageModule, SelectModule, TableModule,
     TagModule, FormFieldComponent, LoadErrorComponent],
   template: `
     <div class="page-header">
@@ -35,7 +36,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
             optionValue="value" [filter]="true" filterBy="label" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="ui.MONTH" for="av-month" [control]="form.controls.mes">
-          <p-datepicker inputId="av-month" formControlName="mes" view="month" dateFormat="mm/yy" appendTo="body" fluid />
+          <p-datepicker appFechaInicial inputId="av-month" formControlName="mes" view="month" dateFormat="mm/yy" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="labels.COST_CENTER" for="av-center">
           <p-select inputId="av-center" formControlName="centroCostoId" [options]="refs.centroOptions()" optionLabel="label"

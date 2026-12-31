@@ -36,7 +36,7 @@ describe('Pagos', () => {
 
   it('does not offer the approval of a refund to whoever asked for it', async () => {
     const refund = { id: 1, numero: 'REE-1', intencionId: 4, importe: 2, motivo: 'Devolución', estado: 'PENDIENTE_APROBACION', solicitadoPor: 9 };
-    const page = await mountPage(ReembolsosPageComponent, { '/reembolsos': [refund] }, { userId: 9 });
+    const page = await mountPage(ReembolsosPageComponent, { '/reembolsos': pageOf([refund]) }, { userId: 9 });
 
     expect(page.text()).toContain('aprueba otra persona');
     expect(page.text()).not.toContain('Rechazar');
@@ -45,7 +45,7 @@ describe('Pagos', () => {
   it('names the provider account of a settlement', async () => {
     const page = await mountPage(LiquidacionesPageComponent, {
       '/pagos/cuentas': [{ id: 1, codigo: 'SIM', nombre: 'Simulador', activa: true }],
-      '/liquidaciones': [{ id: 1, numero: 'LIQ-1', cuentaProveedorId: 1, fecha: '2026-12-31', bruto: 10, comision: 0.3, neto: 9.7, operaciones: [] }],
+      '/liquidaciones': pageOf([{ id: 1, numero: 'LIQ-1', cuentaProveedorId: 1, fecha: '2026-12-31', bruto: 10, comision: 0.3, neto: 9.7, operaciones: [] }]),
     });
     expect(page.text()).toContain('SIM · Simulador');
   });

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { RECAUDACION_UI } from '@core/constants';
 import { RecaudacionService } from '@core/services';
@@ -30,7 +30,8 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
       @if (error()) {
         <app-load-error [message]="error()" (retry)="resource.reload()" />
       } @else {
-        <p-table [value]="rows()" [loading]="resource.isLoading()" [paginator]="rows().length > 20" [rows]="20" styleClass="p-datatable-sm"
+        <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm"
           [scrollable]="true">
           <ng-template #header>
             <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.SETTLEMENTS.ACCOUNT }}</th><th class="num">{{ ui.SETTLEMENTS.GROSS }}</th>
@@ -61,9 +62,15 @@ export class LiquidacionesPageComponent {
   readonly ui = RECAUDACION_UI;
   readonly command = injectCommand();
   readonly visible = signal(false);
-  readonly resource = rxResource({ stream: () => this.api.liquidaciones() });
+  readonly size = 20;
+  readonly first = signal(0);
+  readonly resource = rxResource({
+    params: () => this.first() / this.size,
+    stream: ({ params }) => this.api.liquidaciones(params, this.size),
+  });
   private readonly accounts = rxResource({ stream: () => this.api.cuentas() });
-  readonly rows = computed(() => this.resource.hasValue() ? this.resource.value() : []);
+  readonly rows = computed(() => this.resource.hasValue() ? this.resource.value().contenido : []);
+  readonly total = computed(() => this.resource.hasValue() ? this.resource.value().total : 0);
   readonly error = computed(() => resourceError(this.resource, this.ui.LOAD_ERROR));
   readonly fields = computed<DataField[]>(() => [{
     key: 'cuentaProveedorId', label: this.ui.SETTLEMENTS.ACCOUNT, type: 'select', required: true,
@@ -74,6 +81,8 @@ export class LiquidacionesPageComponent {
     const account = this.accounts.hasValue() ? this.accounts.value().find(a => a.id === id) : undefined;
     return account ? `${account.codigo} · ${account.nombre}` : '—';
   }
+
+  page(event: TableLazyLoadEvent): void { this.first.set(event.first ?? 0); }
 
   open(): void {
     this.command.clear();

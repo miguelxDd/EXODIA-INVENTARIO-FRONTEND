@@ -17,6 +17,7 @@ import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { toIsoDay } from '@core/utils/iso-day';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { notBlank } from '@shared/forms/form-validators';
+import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 
 const text = (max: number) =>
@@ -45,7 +46,7 @@ const cents = (value: number | null) => Math.round((value ?? 0) * 100);
   selector: 'app-rendicion-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [FundsLookup],
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule,
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule,
     SelectModule, FormFieldComponent, UsdPipe],
   styleUrl: '../../../shared/styles/money.scss',
   template: `
@@ -83,7 +84,7 @@ const cents = (value: number | null) => Math.round((value ?? 0) * 100);
               <input pInputText [id]="'v-codigo-' + i" formControlName="codigoGeneracion" maxlength="36" />
             </app-form-field>
             <app-form-field [label]="ui.DATE" [for]="'v-fecha-' + i" [control]="voucher.controls.fecha" [error]="command.of('comprobantes.' + i + '.fecha')">
-              <p-datepicker [inputId]="'v-fecha-' + i" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true"
+              <p-datepicker appFechaInicial [inputId]="'v-fecha-' + i" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true"
                 [maxDate]="today" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="ui.SUPPLIER_DOC" [for]="'v-nit-' + i" [control]="voucher.controls.proveedorDocumento" [error]="command.of('comprobantes.' + i + '.proveedorDocumento')">
