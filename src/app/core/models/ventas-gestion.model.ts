@@ -38,6 +38,11 @@ export interface AprobacionVenta {
 
 export type BaseComision = 'VENTA_NETA' | 'MARGEN' | 'COBRADO';
 
+export interface VendedorVenta {
+  usuarioId: number;
+  nombre: string;
+}
+
 export interface TramoComision {
   desde: number;
   porcentaje: number;

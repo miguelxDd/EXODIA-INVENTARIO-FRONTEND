@@ -11,7 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { VENTAS_COMISION_UI } from '@core/constants';
 import { BaseComision, ReglaComision, ReglaComisionRequest } from '@core/models';
-import { ListaPreciosService, SessionService, UsuarioService, VentaGestionService } from '@core/services';
+import { ListaPreciosService, SessionService, VentaGestionService } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -42,7 +42,7 @@ interface Option { id: number; label: string }
           <app-form-field [label]="ui.PRIORITY" for="rc-prioridad" [control]="form.controls.prioridad" [error]="saving.of('prioridad')">
             <p-inputNumber inputId="rc-prioridad" formControlName="prioridad" />
           </app-form-field>
-          <app-form-field [label]="ui.SELLER" for="rc-vendedor" [control]="form.controls.vendedorId" [error]="saving.of('vendedorId')">
+          <app-form-field [label]="ui.SELLER" for="rc-vendedor" [control]="form.controls.vendedorId" [error]="saving.of('vendedorId')" [hint]="canSeeSellers() ? null : ui.SELLERS_UNAVAILABLE">
             <p-select inputId="rc-vendedor" formControlName="vendedorId" [options]="sellers()" optionLabel="label" optionValue="id"
               [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.ALL_SELLERS" appendTo="body" />
           </app-form-field>
@@ -103,7 +103,6 @@ interface Option { id: number; label: string }
 export class ReglaComisionDialogComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaGestionService);
-  private readonly usuarios = inject(UsuarioService);
   private readonly precios = inject(ListaPreciosService);
   private readonly session = inject(SessionService);
   private readonly fb = inject(FormBuilder);
@@ -118,6 +117,7 @@ export class ReglaComisionDialogComponent implements OnInit {
   readonly sellers = signal<Option[]>([]);
   readonly lists = signal<Option[]>([]);
   readonly categories = signal<Option[]>([]);
+  readonly canSeeSellers = computed(() => this.session.can('ventas.vendedor.asignar'));
   readonly canSeeCategories = computed(() => this.session.can('catalogo.categoria.consultar'));
 
   readonly form = this.fb.group({
@@ -150,10 +150,15 @@ export class ReglaComisionDialogComponent implements OnInit {
         desde: fromIsoDate(rule.desde), hasta: rule.hasta ? fromIsoDate(rule.hasta) : null, activa: rule.activa,
       });
     }
-    this.usuarios.list(0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: users => this.sellers.set(users.map(u => ({ id: u.usuarioId, label: u.nombre ? `${u.nombre} · ${u.usuario}` : u.usuario }))),
-      error: () => this.sellers.set([]),
-    });
+    if (rule?.vendedorId) this.sellers.set([{ id: rule.vendedorId, label: rule.vendedorNombre ?? this.ui.NO_NAME }]);
+    if (this.canSeeSellers()) {
+      this.ventas.vendedores().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: sellers => this.sellers.update(current => [
+          ...current.filter(c => !sellers.some(s => s.usuarioId === c.id)),
+          ...sellers.map(s => ({ id: s.usuarioId, label: s.nombre })),
+        ]),
+      });
+    }
     this.precios.listas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: lists => this.lists.set(lists.map(l => ({ id: l.id, label: l.nombre }))),
       error: () => this.lists.set([]),
