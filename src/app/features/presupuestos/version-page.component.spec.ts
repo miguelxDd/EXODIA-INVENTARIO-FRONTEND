@@ -55,6 +55,6 @@ describe('VersionPageComponent', () => {
     fixture.componentInstance.move('enviar');
 
     expect(load).toHaveBeenCalled();
-    expect(fixture.componentInstance.actionError()).toContain('Versión desactualizada');
+    expect(fixture.componentInstance.acting.error()).toContain('Versión desactualizada');
   });
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Injector, Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -13,6 +13,9 @@ import { gestionError } from '@core/utils/gestion-error';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
+import { command } from '@shared/utils/resource';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 function mapeoForm(m?: MapeoCuenta) {
   return new FormGroup({
@@ -29,49 +32,53 @@ function mapeoForm(m?: MapeoCuenta) {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ReferenciasStore],
   imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, SelectModule, LoadErrorComponent,
-    RequiereDeshabilitarDirective],
+    RequiereDeshabilitarDirective, FormFieldComponent],
   template: `
+    <div class="surface-panel">
     <p>{{ ui.LOCAL_HINT }}</p>
     @if (refs.failed().length) { <app-load-error [message]="labels.LOAD_ERROR" (retry)="refs.retry()" /> }
     @if (!count()) { <p class="empty-msg">{{ ui.EMPTY }}</p> }
     @for (row of rows.controls; track row; let i = $index) {
       <form class="mapping" [formGroup]="row" (ngSubmit)="save()">
-        <label>{{ ui.COMPANY }}
-          <p-select formControlName="empresaId" [options]="group().miembros" optionLabel="nombre" optionValue="empresaId"
-            appendTo="body" fluid [ariaLabel]="ui.COMPANY" />
-        </label>
-        <label>{{ ui.LOCAL }}
-          <p-select formControlName="cuentaLocal" [options]="refs.cuentaOptions()" optionLabel="label" optionValue="value"
-            [editable]="true" appendTo="body" fluid [ariaLabel]="ui.LOCAL" />
-        </label>
-        <label>{{ ui.GROUP }} <input pInputText formControlName="cuentaGrupo" maxlength="30" /></label>
-        <label>{{ ui.GROUP_NAME }} <input pInputText formControlName="nombreGrupo" maxlength="150" /></label>
-        <label>{{ ui.COUNTERPART }}
-          <p-select formControlName="contraparteEmpresaId" [options]="group().miembros" optionLabel="nombre" optionValue="empresaId"
-            [placeholder]="ui.NONE" [showClear]="true" appendTo="body" fluid [ariaLabel]="ui.COUNTERPART" />
-        </label>
+        <app-form-field [label]="ui.COMPANY" [for]="'company-' + i" [control]="row.controls.empresaId" [error]="saving.of(i + '.empresaId')">
+          <p-select [inputId]="'company-' + i" formControlName="empresaId" [options]="group().miembros" optionLabel="nombre" optionValue="empresaId" appendTo="body" fluid />
+        </app-form-field>
+        <app-form-field [label]="ui.LOCAL" [for]="'local-' + i" [control]="row.controls.cuentaLocal" [error]="repeated() === i ? ui.REPEATED : saving.of(i + '.cuentaLocal')">
+          <p-select [inputId]="'local-' + i" formControlName="cuentaLocal" [options]="refs.cuentaOptions()" optionLabel="label" optionValue="value" [editable]="true" appendTo="body" fluid />
+        </app-form-field>
+        <app-form-field [label]="ui.GROUP" [for]="'group-' + i" [control]="row.controls.cuentaGrupo" [error]="saving.of(i + '.cuentaGrupo')">
+          <input pInputText [id]="'group-' + i" formControlName="cuentaGrupo" maxlength="30" />
+        </app-form-field>
+        <app-form-field [label]="ui.GROUP_NAME" [for]="'name-' + i" [control]="row.controls.nombreGrupo" [error]="saving.of(i + '.nombreGrupo')">
+          <input pInputText [id]="'name-' + i" formControlName="nombreGrupo" maxlength="150" />
+        </app-form-field>
+        <app-form-field [label]="ui.COUNTERPART" [for]="'other-' + i" [error]="saving.of(i + '.contraparteEmpresaId')">
+          <p-select [inputId]="'other-' + i" formControlName="contraparteEmpresaId" [options]="group().miembros" optionLabel="nombre" optionValue="empresaId" [placeholder]="ui.NONE" [showClear]="true" appendTo="body" fluid />
+        </app-form-field>
         @if (editable) {
           <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true"
             [ariaLabel]="ui.REMOVE(row.controls.cuentaLocal.value)" (onClick)="remove(i)" />
         }
       </form>
     }
-    @if (error()) { <p-message severity="error" role="alert" [text]="error()!" /> }
+    @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
     @if (saved()) { <p-message severity="success" role="status" [text]="ui.SAVED" /> }
     <div class="action-buttons">
       @if (editable) { <p-button [label]="ui.ADD" icon="pi pi-plus" severity="secondary" (onClick)="add()" /> }
-      <p-button [label]="ui.SAVE" icon="pi pi-save" [loading]="saving()"
+      <p-button [label]="ui.SAVE" icon="pi pi-save" [loading]="saving.busy()"
         appRequiereDeshabilitar="consolidacion.grupo.administrar" (onClick)="save()" />
+    </div>
     </div>
   `,
   styles: `
-    .mapping { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-sm); align-items: end; margin-bottom: var(--space-sm); }
-    .mapping label { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+    .mapping { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-sm); align-items: start; margin-bottom: var(--space-sm); }
+    .mapping > p-button { margin-top: 1.4rem; }
   `,
 })
 export class MapeosSectionComponent implements OnInit {
   private readonly api = inject(ConsolidacionService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   readonly group = input.required<GrupoConsolidacion>();
   readonly changed = output<GrupoConsolidacion>();
@@ -82,9 +89,9 @@ export class MapeosSectionComponent implements OnInit {
   readonly editable = inject(SessionService).can('consolidacion.grupo.administrar');
   readonly rows = new FormArray<ReturnType<typeof mapeoForm>>([]);
   readonly count = signal(0);
-  readonly saving = signal(false);
+  readonly saving = command(['*.empresaId', '*.cuentaLocal', '*.cuentaGrupo', '*.nombreGrupo', '*.contraparteEmpresaId']);
+  readonly repeated = signal(-1);
   readonly saved = signal(false);
-  readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
     this.refs.load('cuentas');
@@ -106,24 +113,21 @@ export class MapeosSectionComponent implements OnInit {
   }
 
   save(): void {
-    if (this.saving() || !this.editable) return;
-    if (this.rows.invalid) {
-      this.rows.markAllAsTouched();
-      return;
-    }
+    if (this.saving.busy() || !this.editable) return;
     const mappings = this.rows.getRawValue().map(r => ({
       ...r, empresaId: r.empresaId!, cuentaLocal: r.cuentaLocal.trim(), cuentaGrupo: r.cuentaGrupo.trim(), nombreGrupo: r.nombreGrupo.trim(),
     }));
-    if (new Set(mappings.map(m => `${m.empresaId}:${m.cuentaLocal}`)).size !== mappings.length) {
-      this.error.set(this.ui.REPEATED);
+    const keys = mappings.map(m => `${m.empresaId}:${m.cuentaLocal}`);
+    this.repeated.set(keys.findIndex((key, i) => mappings[i].cuentaLocal !== '' && keys.indexOf(key) !== i));
+    if (this.rows.invalid || this.repeated() >= 0) {
+      this.rows.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
-    this.saving.set(true);
     this.saved.set(false);
-    this.error.set(null);
-    this.api.guardarMapeos(this.group().id, mappings).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: group => { this.saving.set(false); this.saved.set(true); this.changed.emit(group); },
-      error: (e: unknown) => { this.saving.set(false); this.error.set(gestionError(e, this.labels.ACTION_ERROR)); },
+    this.saving.run(this.api.guardarMapeos(this.group().id, mappings), group => {
+      this.saved.set(true);
+      this.changed.emit(group);
     });
   }
 }

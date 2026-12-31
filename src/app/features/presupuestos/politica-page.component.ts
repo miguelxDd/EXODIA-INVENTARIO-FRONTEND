@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -16,6 +16,8 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
+import { command } from '@shared/utils/resource';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type ReglaForm = FormGroup<{ cuenta: FormControl<string | null>; control: FormControl<ControlPresupuestario> }>;
 
@@ -41,13 +43,13 @@ const reglaForm = (cuenta: string | null = null, control: ControlPresupuestario 
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
       @if (refs.failed().length) { <app-load-error [message]="refsError" severity="warn" (retry)="refs.retry()" /> }
-      <form class="form form-page" [formGroup]="form" (ngSubmit)="save()">
+      <form class="surface-panel form" [formGroup]="form" (ngSubmit)="save()">
         <div class="form-grid">
-          <app-form-field [label]="ui.DEFAULT" for="default-control">
+          <app-form-field [label]="ui.DEFAULT" for="default-control" [error]="saving.of('controlDefecto')">
             <p-select inputId="default-control" formControlName="controlDefecto" [options]="controls" optionLabel="label"
               optionValue="value" appendTo="body" fluid />
           </app-form-field>
-          <app-form-field [label]="ui.PURCHASES" for="purchases-account" [hint]="ui.PURCHASES_HINT">
+          <app-form-field [label]="ui.PURCHASES" for="purchases-account" [hint]="ui.PURCHASES_HINT" [error]="saving.of('cuentaCompras')">
             <p-select inputId="purchases-account" formControlName="cuentaCompras" [options]="refs.cuentaOptions()"
               optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [showClear]="true" appendTo="body" fluid />
           </app-form-field>
@@ -57,11 +59,12 @@ const reglaForm = (cuenta: string | null = null, control: ControlPresupuestario 
         <div formArrayName="cuentas">
           @for (row of form.controls.cuentas.controls; track row; let i = $index) {
             <div class="exception" [formGroupName]="i">
-              <app-form-field [label]="labels.ACCOUNT" [for]="'exc-' + i" [control]="row.controls.cuenta">
+              <app-form-field [label]="labels.ACCOUNT" [for]="'exc-' + i" [control]="row.controls.cuenta"
+                [error]="repeated() === i ? ui.REPEATED : saving.of('cuentas.' + i + '.cuenta')">
                 <p-select [inputId]="'exc-' + i" formControlName="cuenta" [options]="refs.cuentaOptions()" optionLabel="label"
                   optionValue="value" [filter]="true" filterBy="label" appendTo="body" fluid />
               </app-form-field>
-              <app-form-field [label]="ui.CONTROL" [for]="'ctl-' + i">
+              <app-form-field [label]="ui.CONTROL" [for]="'ctl-' + i" [error]="saving.of('cuentas.' + i + '.control')">
                 <p-select [inputId]="'ctl-' + i" formControlName="control" [options]="controls" optionLabel="label"
                   optionValue="value" appendTo="body" fluid />
               </app-form-field>
@@ -72,12 +75,12 @@ const reglaForm = (cuenta: string | null = null, control: ControlPresupuestario 
             </div>
           }
         </div>
-        @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
+        @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
         <div class="form-actions">
           @if (editable()) {
             <p-button type="button" [label]="ui.ADD" icon="pi pi-plus" severity="secondary" (onClick)="add()" />
           }
-          <p-button type="button" [label]="labels.SAVE" icon="pi pi-save" [loading]="saving()"
+          <p-button type="button" [label]="labels.SAVE" icon="pi pi-save" [loading]="saving.busy()"
             appRequiereDeshabilitar="presupuestos.politica.gestionar" (onClick)="save()" />
         </div>
       </form>
@@ -90,6 +93,7 @@ export class PoliticaPageComponent {
   private readonly session = inject(SessionService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   readonly refs = inject(ReferenciasStore);
 
   readonly labels = PRESUPUESTOS_UI;
@@ -98,15 +102,15 @@ export class PoliticaPageComponent {
   readonly controls = (Object.keys(CONTROL_LABELS) as ControlPresupuestario[]).map(value => ({ value, label: CONTROL_LABELS[value] }));
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
   readonly count = signal(0);
+  readonly repeated = signal(-1);
   readonly editable = signal(this.session.can('presupuestos.politica.gestionar'));
   readonly form = new FormGroup({
     controlDefecto: new FormControl<ControlPresupuestario>('SOFT', { nonNullable: true }),
     cuentaCompras: new FormControl<string | null>(null),
     cuentas: new FormArray<ReglaForm>([]),
   });
+  readonly saving = command(['controlDefecto', 'cuentaCompras', 'cuentas.*.cuenta', 'cuentas.*.control'], this.form);
 
   constructor() {
     this.refs.load('cuentas');
@@ -133,21 +137,19 @@ export class PoliticaPageComponent {
   }
 
   save(): void {
-    if (this.saving() || !this.editable()) return;
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    if (this.saving.busy() || !this.editable()) return;
+    this.repeated.set(-1);
     const raw = this.form.getRawValue();
-    if (new Set(raw.cuentas.map(r => r.cuenta)).size !== raw.cuentas.length) {
-      this.saveError.set(this.ui.REPEATED);
+    const repeated = raw.cuentas.findIndex((r, i) => r.cuenta !== null && raw.cuentas.findIndex(o => o.cuenta === r.cuenta) !== i);
+    if (this.form.invalid || repeated >= 0) {
+      this.form.markAllAsTouched();
+      this.repeated.set(repeated);
+      focusFirstError(this.injector);
       return;
     }
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.api.guardarPolitica(raw as PoliticaPresupuestaria).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: policy => { this.apply(policy); this.saving.set(false); this.toast.add({ severity: 'success', summary: this.ui.SAVED }); },
-      error: (e: unknown) => { this.saving.set(false); this.saveError.set(gestionError(e, this.labels.ACTION_ERROR)); },
+    this.saving.run(this.api.guardarPolitica(raw as PoliticaPresupuestaria), policy => {
+      this.apply(policy);
+      this.toast.add({ severity: 'success', summary: this.ui.SAVED });
     });
   }
 

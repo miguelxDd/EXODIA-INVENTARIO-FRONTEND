@@ -16,13 +16,13 @@
       @switch (v.estado) {
         @case ('BORRADOR') {
           <p-button [label]="ui.STEPS.enviar" icon="pi pi-send" appRequiereDeshabilitar="presupuestos.presupuesto.preparar"
-            [requiereBloqueo]="dirty() ? ui.DIRTY : null" [loading]="busy()" (onClick)="ask('enviar')" />
+            [requiereBloqueo]="dirty() ? ui.DIRTY : null" [loading]="acting.busy()" (onClick)="ask('enviar')" />
         }
         @case ('EN_REVISION') {
           <p-button [label]="ui.STEPS.rechazar" icon="pi pi-times" severity="danger" [outlined]="true"
             appRequiereDeshabilitar="presupuestos.presupuesto.aprobar" (onClick)="ask('rechazar')" />
           <p-button [label]="ui.STEPS.aprobar" icon="pi pi-check" appRequiereDeshabilitar="presupuestos.presupuesto.aprobar"
-            [loading]="busy()" (onClick)="ask('aprobar')" />
+            [loading]="acting.busy()" (onClick)="ask('aprobar')" />
         }
         @case ('APROBADO') {
           <p-button [label]="ui.STEPS.activar" icon="pi pi-play" appRequiereDeshabilitar="presupuestos.presupuesto.aprobar"
@@ -42,17 +42,17 @@
 } @else if (error()) {
   <app-load-error [message]="error()!" (retry)="load()" />
 } @else if (version(); as v) {
-  @if (actionError()) { <p-message severity="error" role="alert" styleClass="block" [text]="actionError()!" /> }
+  @if (acting.error()) { <p-message severity="error" role="alert" styleClass="block" [text]="acting.error()!" /> }
   @if (v.estado === 'EN_REVISION') { <p-message severity="info" styleClass="block" [text]="ui.SOD_NOTE" /> }
   @if (refs.failed().length) {
     <app-load-error [message]="ui.REFERENCES_ERROR" severity="warn" (retry)="refs.retry()" />
   }
 
   @if (editable()) {
-    <form class="form add-row" [formGroup]="newRow" (ngSubmit)="addRow()">
+    <form class="surface-panel form add-row" [formGroup]="newRow" (ngSubmit)="addRow()">
       <p>{{ ui.ADD_ROW_HELP }}</p>
       <div class="form-grid form-grid--4">
-        <app-form-field [label]="ui.ACCOUNT" for="new-account" [control]="newRow.controls.cuenta">
+        <app-form-field [label]="ui.ACCOUNT" for="new-account" [control]="newRow.controls.cuenta" [error]="rowError()">
           <p-select inputId="new-account" formControlName="cuenta" [options]="refs.cuentaOptions()" optionLabel="label"
             optionValue="value" [filter]="true" filterBy="label" [virtualScroll]="true" [virtualScrollItemSize]="36" appendTo="body" fluid />
         </app-form-field>
@@ -69,11 +69,11 @@
             optionValue="value" [showClear]="true" [placeholder]="ui.ANY" appendTo="body" fluid />
         </app-form-field>
       </div>
-      @if (rowError()) { <p-message severity="warn" role="alert" [text]="rowError()!" /> }
       <p-button type="submit" [label]="ui.ADD_ROW" icon="pi pi-plus" severity="secondary" />
     </form>
   }
 
+  <section class="surface-panel">
   <h2>{{ ui.LINES }}</h2>
   @if (!rowCount()) {
     <p class="empty-msg">{{ ui.NO_LINES }}</p>
@@ -98,8 +98,12 @@
               @for (control of item.row.controls.meses.controls; track $index) {
                 <td>
                   <input type="number" min="0" step="0.01" inputmode="decimal" [formControl]="control"
-                    [class.invalid]="control.invalid"
-                    [attr.aria-label]="ui.CELL(item.row.controls.clave.value.cuenta, months()[$index])" />
+                    [attr.aria-label]="ui.CELL(item.row.controls.clave.value.cuenta, months()[$index])"
+                    [class.invalid]="control.invalid || cellError(item.row, $index)"
+                    [attr.aria-invalid]="control.invalid || cellError(item.row, $index) ? true : null" />
+                  @if (control.invalid || cellError(item.row, $index)) {
+                    <small class="field-error" role="alert">{{ cellError(item.row, $index) ?? ui.INVALID_CELL }}</small>
+                  }
                 </td>
               }
               <td class="num">{{ total(item.row) | currency: 'USD' }}</td>
@@ -131,13 +135,14 @@
   }
   @if (editable()) {
     <div class="form-actions">
-      <p-button [label]="ui.SAVE_LINES" icon="pi pi-save" [loading]="busy()" [disabled]="!dirty()" (onClick)="save()" />
+      <p-button [label]="ui.SAVE_LINES" icon="pi pi-save" [loading]="acting.busy()" [disabled]="!dirty()" (onClick)="save()" />
     </div>
   }
+  </section>
 }
 
 <app-motivo-dialog [(visible)]="rejecting" [heading]="ui.STEPS.rechazar" [help]="ui.REJECT_HELP"
-  [confirmLabel]="ui.STEPS.rechazar" [maxLength]="500" [busy]="busy()" (confirmed)="move('rechazar', $event)" />
+  [confirmLabel]="ui.STEPS.rechazar" [maxLength]="500" [busy]="acting.busy()" [error]="acting.error() ?? ''" (confirmed)="move('rechazar', $event)" />
 
 <p-dialog [header]="confirming() ? ui.STEPS[confirming()!] : ''" [visible]="confirming() !== null"
   (visibleChange)="confirming.set(null)" [modal]="true" styleClass="dialog-sm">
@@ -146,6 +151,6 @@
   }
   <ng-template #footer>
     <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="confirming.set(null)" />
-    <p-button type="button" [label]="ui.CONFIRM" [loading]="busy()" (onClick)="move(confirming()!)" />
+    <p-button type="button" [label]="ui.CONFIRM" [loading]="acting.busy()" (onClick)="move(confirming()!)" />
   </ng-template>
 </p-dialog>

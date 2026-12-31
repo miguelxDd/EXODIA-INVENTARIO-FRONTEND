@@ -26,6 +26,7 @@ const SIZE = 20;
     @if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
+      <div class="surface-panel">
       <p-table [value]="rows()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
           <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.SUPPLIER }}</th>
@@ -49,6 +50,7 @@ const SIZE = 20;
           <p-button [label]="ui.NEXT" icon="pi pi-chevron-right" iconPos="right" [text]="true" [disabled]="!full()" (onClick)="go(1)" />
         </div>
       }
+      </div>
     }
   `,
   styles: `.num { text-align: right; white-space: nowrap; }`,

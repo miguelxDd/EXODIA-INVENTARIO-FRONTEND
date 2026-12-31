@@ -1,5 +1,5 @@
-.assumption { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-sm); align-items: end; margin-bottom: var(--space-sm); }
-.assumption label, .note { display: flex; flex-direction: column; gap: 0.25rem; }
+.assumption { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-sm); align-items: start; margin-bottom: var(--space-sm); }
+.assumption > p-button { margin-top: 1.4rem; }
 .note { max-width: 30rem; margin-bottom: var(--space-sm); }
 .scroll { overflow-x: auto; margin-top: var(--space-sm); }
 .statement { border-collapse: collapse; width: max-content; min-width: 100%; }

@@ -21,6 +21,7 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { rangeError } from './rango';
 import { toIsoDate } from '../reportes/reportes-utils';
+import { command } from '@shared/utils/resource';
 
 @Component({
   selector: 'app-desviaciones-page',
@@ -31,16 +32,16 @@ import { toIsoDate } from '../reportes/reportes-utils';
   template: `
     <p-toast />
     <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
+    <section class="surface-panel">
     <form class="form" [formGroup]="range" (ngSubmit)="query()">
       <div class="form-grid form-grid--3">
         <app-form-field [label]="margins.FROM" for="dev-from">
           <p-datepicker inputId="dev-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field [label]="margins.TO" for="dev-to">
+        <app-form-field [label]="margins.TO" for="dev-to" [error]="rangeMessage()">
           <p-datepicker inputId="dev-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
         </app-form-field>
       </div>
-      @if (rangeMessage()) { <p-message severity="warn" role="alert" [text]="rangeMessage()!" /> }
       <p-button type="submit" [label]="margins.QUERY" icon="pi pi-search" [loading]="loading()" />
     </form>
 
@@ -64,29 +65,32 @@ import { toIsoDate } from '../reportes/reportes-utils';
         <ng-template #emptymessage><tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
     }
+    </section>
 
     @if (canSet) {
+      <section class="surface-panel">
       <h2>{{ ui.STANDARD }}</h2>
       <form class="form" [formGroup]="standard" (ngSubmit)="save()" novalidate>
         <p>{{ ui.STANDARD_HELP }}</p>
         <div class="form-grid form-grid--3">
-          <app-form-field [label]="ui.PRODUCT" for="std-product" [control]="standard.controls.productoId">
+          <app-form-field [label]="ui.PRODUCT" for="std-product" [control]="standard.controls.productoId" [error]="saving.of('productoId')">
             <app-producto-picker inputId="std-product" formControlName="productoId" />
           </app-form-field>
-          <app-form-field [label]="ui.FROM_DATE" for="std-date" [control]="standard.controls.vigenteDesde">
+          <app-form-field [label]="ui.FROM_DATE" for="std-date" [control]="standard.controls.vigenteDesde" [error]="saving.of('vigenteDesde')">
             <p-datepicker inputId="std-date" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" fluid />
           </app-form-field>
-          <app-form-field [label]="ui.COST" for="std-cost" [control]="standard.controls.costo">
+          <app-form-field [label]="ui.COST" for="std-cost" [control]="standard.controls.costo" [error]="saving.of('costo')">
             <p-inputnumber inputId="std-cost" formControlName="costo" mode="decimal" [minFractionDigits]="2"
               [maxFractionDigits]="4" [min]="0" fluid />
           </app-form-field>
         </div>
-        @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
-        <p-button type="submit" [label]="ui.SAVE" icon="pi pi-save" [loading]="saving()" />
+        @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
+        <p-button type="submit" [label]="ui.SAVE" icon="pi pi-save" [loading]="saving.busy()" />
       </form>
+      </section>
     }
   `,
-  styles: `.num { text-align: right; white-space: nowrap; } .over { color: var(--p-red-600); }`,
+  styles: `form + p-table { display: block; margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; } .over { color: var(--p-red-600); }`,
 })
 export class DesviacionesPageComponent {
   private readonly api = inject(CostoService);
@@ -102,8 +106,6 @@ export class DesviacionesPageComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly rangeMessage = signal<string | null>(null);
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
   readonly range = new FormGroup({
     desde: new FormControl<Date | null>(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
     hasta: new FormControl<Date | null>(new Date()),
@@ -113,6 +115,7 @@ export class DesviacionesPageComponent {
     vigenteDesde: new FormControl<Date | null>(new Date(), Validators.required),
     costo: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
   });
+  readonly saving = command(['productoId', 'vigenteDesde', 'costo'], this.standard);
 
   constructor() {
     this.query();
@@ -135,25 +138,20 @@ export class DesviacionesPageComponent {
   }
 
   save(): void {
-    if (this.saving()) return;
+    if (this.saving.busy()) return;
     if (this.standard.invalid) {
       this.standard.markAllAsTouched();
       focusFirstError(this.injector);
       return;
     }
     const raw = this.standard.getRawValue();
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.api.fijarEstandar({ productoId: raw.productoId!, vigenteDesde: toIsoDate(raw.vigenteDesde!), costo: raw.costo! })
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.standard.patchValue({ productoId: null, costo: null });
-          this.standard.markAsUntouched();
-          this.toast.add({ severity: 'success', summary: this.ui.SAVED });
-          this.query();
-        },
-        error: (e: unknown) => { this.saving.set(false); this.saveError.set(gestionError(e, COSTOS_UI.ACTION_ERROR)); },
+    this.saving.run(
+      this.api.fijarEstandar({ productoId: raw.productoId!, vigenteDesde: toIsoDate(raw.vigenteDesde!), costo: raw.costo! }),
+      () => {
+        this.standard.patchValue({ productoId: null, costo: null });
+        this.standard.markAsUntouched();
+        this.toast.add({ severity: 'success', summary: this.ui.SAVED });
+        this.query();
       });
   }
 }

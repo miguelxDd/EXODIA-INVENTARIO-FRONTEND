@@ -26,6 +26,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { toIsoDate } from '../reportes/reportes-utils';
+import { command } from '@shared/utils/resource';
 
 @Component({
   selector: 'app-escenarios-page',
@@ -44,6 +45,7 @@ import { toIsoDate } from '../reportes/reportes-utils';
     @if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
+      <div class="surface-panel">
       <p-table [value]="rows()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
           <tr><th>{{ ui.CODE }}</th><th>{{ ui.NAME }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.CUTOFF }}</th><th>{{ ui.STATE }}</th></tr>
@@ -57,36 +59,37 @@ import { toIsoDate } from '../reportes/reportes-utils';
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="5" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
+      </div>
     }
 
     <p-dialog [header]="ui.NEW" [(visible)]="dialog" [modal]="true" styleClass="dialog-md">
       <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (refs.failed().length) { <app-load-error [message]="ui.BOOKS_ERROR" (retry)="refs.retry()" /> }
         @if (budgetsFailed()) { <p-message severity="warn" [text]="ui.BUDGET_ERROR" /> }
-        @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
+        @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
         <div class="form-grid">
-          <app-form-field [label]="ui.CODE" for="sc-code" [control]="form.controls.codigo">
+          <app-form-field [label]="ui.CODE" for="sc-code" [control]="form.controls.codigo" [error]="saving.of('codigo')">
             <input pInputText id="sc-code" formControlName="codigo" maxlength="30" />
           </app-form-field>
-          <app-form-field [label]="ui.NAME" for="sc-name" [control]="form.controls.nombre">
+          <app-form-field [label]="ui.NAME" for="sc-name" [control]="form.controls.nombre" [error]="saving.of('nombre')">
             <input pInputText id="sc-name" formControlName="nombre" maxlength="120" />
           </app-form-field>
-          <app-form-field [label]="ui.TYPE" for="sc-type">
+          <app-form-field [label]="ui.TYPE" for="sc-type" [error]="saving.of('tipo')">
             <p-select inputId="sc-type" formControlName="tipo" [options]="typeOptions" optionLabel="label" optionValue="value" appendTo="body" fluid />
           </app-form-field>
-          <app-form-field [label]="ui.BOOK" for="sc-book" [control]="form.controls.libroId">
+          <app-form-field [label]="ui.BOOK" for="sc-book" [control]="form.controls.libroId" [error]="saving.of('libroId')">
             <p-select inputId="sc-book" formControlName="libroId" [options]="refs.libroOptions()" optionLabel="label" optionValue="value" appendTo="body" fluid />
           </app-form-field>
-          <app-form-field [label]="ui.CUTOFF" for="sc-cutoff" [control]="form.controls.corte">
+          <app-form-field [label]="ui.CUTOFF" for="sc-cutoff" [control]="form.controls.corte" [error]="saving.of('corte')">
             <p-datepicker inputId="sc-cutoff" formControlName="corte" dateFormat="dd/mm/yy" [maxDate]="today" [showIcon]="true" appendTo="body" fluid />
           </app-form-field>
-          <app-form-field [label]="ui.BASE_MONTHS" for="sc-base" [control]="form.controls.mesesBase" [hint]="ui.BASE_MONTHS_HINT">
+          <app-form-field [label]="ui.BASE_MONTHS" for="sc-base" [control]="form.controls.mesesBase" [hint]="ui.BASE_MONTHS_HINT" [error]="saving.of('mesesBase')">
             <input pInputText id="sc-base" type="number" min="1" max="12" formControlName="mesesBase" />
           </app-form-field>
-          <app-form-field [label]="ui.HORIZON" for="sc-horizon" [control]="form.controls.horizonte">
+          <app-form-field [label]="ui.HORIZON" for="sc-horizon" [control]="form.controls.horizonte" [error]="saving.of('horizonte')">
             <input pInputText id="sc-horizon" type="number" min="1" max="36" formControlName="horizonte" />
           </app-form-field>
-          <app-form-field [label]="ui.BUDGET" for="sc-budget">
+          <app-form-field [label]="ui.BUDGET" for="sc-budget" [error]="saving.of('presupuestoVersionId')">
             <p-select inputId="sc-budget" formControlName="presupuestoVersionId" [options]="budgetOptions()" optionLabel="label"
               optionValue="value" [showClear]="true" [placeholder]="ui.NO_BUDGET" appendTo="body" fluid />
           </app-form-field>
@@ -95,7 +98,7 @@ import { toIsoDate } from '../reportes/reportes-utils';
       </form>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="dialog.set(false)" />
-        <p-button type="button" [label]="ui.SAVE" [loading]="saving()" (onClick)="submit()" />
+        <p-button type="button" [label]="ui.SAVE" [loading]="saving.busy()" (onClick)="submit()" />
       </ng-template>
     </p-dialog>
   `,
@@ -120,8 +123,6 @@ export class EscenariosPageComponent {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly dialog = signal(false);
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
   readonly budgetsFailed = signal(false);
   private readonly budgetList = signal<Presupuesto[]>([]);
   readonly budgetOptions = computed(() => this.budgetList().flatMap(b => b.versiones
@@ -137,6 +138,7 @@ export class EscenariosPageComponent {
     horizonte: new FormControl(12, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(36)] }),
     presupuestoVersionId: new FormControl<number | null>(null),
   });
+  readonly saving = command(['codigo', 'nombre', 'tipo', 'libroId', 'corte', 'mesesBase', 'horizonte', 'presupuestoVersionId'], this.form);
 
   constructor() {
     this.load();
@@ -157,7 +159,7 @@ export class EscenariosPageComponent {
 
   open(): void {
     this.form.reset();
-    this.saveError.set(null);
+    this.saving.reset();
     this.dialog.set(true);
     this.refs.load('libros');
     this.budgetsFailed.set(false);
@@ -170,7 +172,7 @@ export class EscenariosPageComponent {
   }
 
   submit(): void {
-    if (this.saving()) return;
+    if (this.saving.busy()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       focusFirstError(this.injector);
@@ -182,11 +184,7 @@ export class EscenariosPageComponent {
       corte: toIsoDate(raw.corte!), mesesBase: Number(raw.mesesBase), horizonte: Number(raw.horizonte),
       presupuestoVersionId: raw.presupuestoVersionId,
     };
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.api.crear(body, this.submission.keyFor(body)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: created => void this.router.navigate(['/planificacion', created.id]),
-      error: (e: unknown) => { this.saving.set(false); this.saveError.set(gestionError(e, this.ui.ACTION_ERROR)); },
-    });
+    this.saving.run(this.api.crear(body, this.submission.keyFor(body)),
+      created => void this.router.navigate(['/planificacion', created.id]));
   }
 }

@@ -20,6 +20,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
     } @else if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
+      <div class="surface-panel">
       <p-table [value]="items()" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
           <tr><th>{{ labels.MEMBERS.COMPANY }}</th><th class="num">{{ ui.REVISION }}</th><th class="num">{{ ui.ACCOUNTS }}</th>
@@ -31,6 +32,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="4" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
+      </div>
     }
   `,
 })
