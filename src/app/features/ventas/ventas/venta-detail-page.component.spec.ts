@@ -53,6 +53,54 @@ describe('VentaDetailPageComponent reservation', () => {
   });
 });
 
+describe('VentaDetailPageComponent crédito bloqueado', () => {
+  const draft = sale({ estado: 'BORRADOR', condicion: 'CREDITO', clienteId: 4, total: 12 });
+  const refusal = () => throwError(() =>
+    new HttpErrorResponse({ status: 422, error: { detail: 'Finanzas: El cliente no tiene crédito' } }));
+
+  function setup(granted: readonly string[]) {
+    const ventas = jasmine.createSpyObj<VentaService>('VentaService', ['obtener', 'ejecutar']);
+    ventas.obtener.and.returnValue(of(draft));
+    ventas.ejecutar.and.callFake(refusal);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: VentaService, useValue: ventas },
+        { provide: SessionService, useValue: { can: (a: string) => granted.includes(a), companyId: () => 1, contextKey: () => '1' } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } },
+      ],
+    });
+    TestBed.overrideComponent(VentaDetailPageComponent, { set: { template: '', imports: [] } });
+    const open = () => TestBed.createComponent(VentaDetailPageComponent).componentInstance;
+    return { ventas, open };
+  }
+
+  it('retries with the same key on the way back from the authorization', () => {
+    const { ventas, open } = setup(['ventas.venta.confirmar', 'finanzas.credito.autorizar', 'finanzas.cobrar.consultar']);
+    const first = open();
+    first.retryConfirm();
+    expect(first.creditBlocked()).toBeTrue();
+    expect(first.canAuthorize()).toBeTrue();
+    first.retryOnReturn();
+
+    ventas.ejecutar.and.returnValue(of(sale({ estado: 'CONFIRMADA' })));
+    const back = open();
+
+    expect(ventas.ejecutar).toHaveBeenCalledTimes(2);
+    expect(ventas.ejecutar.calls.argsFor(1)[2]).toBe(ventas.ejecutar.calls.argsFor(0)[2]);
+    expect(back.creditBlocked()).toBeFalse();
+  });
+
+  it('only explains who authorizes to whoever cannot, without retrying on its own', () => {
+    const { ventas, open } = setup(['ventas.venta.confirmar']);
+    open().retryConfirm();
+    const back = open();
+    expect(back.creditBlocked()).toBeTrue();
+    expect(back.canAuthorize()).toBeFalse();
+    expect(ventas.ejecutar).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('VentaDetailPageComponent entrega de pedido', () => {
   it('keeps the sale of an order loaded as a draft with its order', () => {
     const ventas = jasmine.createSpyObj<VentaService>('VentaService', ['obtener', 'ejecutar']);

@@ -8,6 +8,10 @@ export type { UiError } from '../../compras/ordenes/orden-utils';
 
 export const IVA_RATE = 0.13;
 
+// Ventas relays Finanzas' credit refusal without its code, only with its name ahead of the reason.
+export const isCreditBlock = (status: number, detail: string | null | undefined): boolean =>
+  status === 422 && !!detail?.startsWith('Finanzas: ');
+
 export const PRICE_MESSAGES: ErrorMessages = {
   required: VENTAS_UI.FORM.PRICE_REQUIRED,
   min: VENTAS_UI.FORM.PRICE_NON_NEGATIVE,
