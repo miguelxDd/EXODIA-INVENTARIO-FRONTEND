@@ -20,9 +20,9 @@ import { TooltipModule } from 'primeng/tooltip';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { CATALOGO_UI, REFERENCE_UI } from '@core/constants';
 import {
-  CategoriaInventario, LabelSource, ProductoRequest, ProductoResponse, TratamientoIva, UnidadesMh, UnidadResponse,
+  CategoriaInventario, CategoriaResponse, LabelSource, ProductoRequest, ProductoResponse, TratamientoIva, UnidadesMh, UnidadResponse,
 } from '@core/models';
-import { CatalogoMhService, ProductoService, SessionService, UnidadService } from '@core/services';
+import { CatalogoMhService, CategoriaService, ProductoService, SessionService, UnidadService } from '@core/services';
 import { ProductoRelacionesDialogComponent } from './producto-relaciones-dialog.component';
 import { LabelPreviewDialogComponent } from '@shared/components/label-preview-dialog/label-preview-dialog.component';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
@@ -50,12 +50,13 @@ type ProductoForm = FormGroup<{
   categoriaInventario: FormControl<CategoriaInventario>;
   unidadMedidaMh: FormControl<number | null>;
   kit: FormControl<boolean>;
+  categoriaId: FormControl<number | null>;
 }>;
 
 // A newer version is adopted only when nobody else changed the fields shown in the form.
 function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
   const keys = ['sku', 'nombre', 'unidadBaseId', 'manejaLote', 'manejaVencimiento', 'tratamientoIva',
-    'codigoBarras', 'categoriaInventario', 'unidadMedidaMh', 'tipo', 'activo'] as const;
+    'codigoBarras', 'categoriaInventario', 'unidadMedidaMh', 'categoriaId', 'tipo', 'activo'] as const;
   return keys.every(key => a[key] === b[key]);
 }
 
@@ -111,6 +112,7 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
           <th class="image-col"><span class="sr-only">{{ imageUi.COLUMN }}</span></th>
           <th>{{ ui.COLUMNS.SKU }}</th>
           <th>{{ ui.COLUMNS.NAME }}</th>
+          <th>{{ ui.COLUMNS.COMMERCIAL }}</th>
           <th>{{ ui.COLUMNS.CATEGORY }}</th>
           <th>{{ ui.COLUMNS.BARCODE }}</th>
           <th>{{ ui.COLUMNS.UNIT }}</th>
@@ -126,6 +128,7 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
           <td class="image-col"><app-producto-imagen [image]="p.imagen" [alt]="p.sku + ' · ' + p.nombre" /></td>
           <td><code>{{ p.sku }}</code></td>
           <td>{{ p.nombre }} @if (p.tipo === 'KIT') { <p-tag [value]="ui.KIT_TAG" severity="info" /> }</td>
+          <td>{{ p.categoriaNombre || '—' }}</td>
           <td>{{ categoryLabel(p.categoriaInventario) }}</td>
           <td>@if (p.codigoBarras) { <code>{{ p.codigoBarras }}</code> } @else { — }</td>
           <td>{{ unitLabel(p.unidadBaseId) }}</td>
@@ -144,7 +147,7 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="11" class="empty-msg">
+        <tr><td colspan="12" class="empty-msg">
           @if (!loadError()) {
             <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
           }
@@ -183,6 +186,13 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
               <input id="prod-barcode" pInputText formControlName="codigoBarras" maxlength="48" inputmode="text"
                 autocomplete="off" scanInput (scanned)="form.controls.codigoBarras.setValue($event)" />
             </app-form-field>
+            @if (canSeeCategories) {
+              <app-form-field [label]="ui.FIELDS.COMMERCIAL" for="prod-categoria-comercial"
+                [hint]="categoriesError() ? ui.COMMERCIAL_ERROR : ui.COMMERCIAL_HINT">
+                <p-select inputId="prod-categoria-comercial" [options]="categoryOptions()" formControlName="categoriaId" optionLabel="ruta"
+                  optionValue="id" [filter]="true" [showClear]="true" appendTo="body" />
+              </app-form-field>
+            }
             @if (editing()?.gtin14; as gtin) {
               <div class="form-field">
                 <span>{{ ui.GTIN }}</span>
@@ -248,6 +258,7 @@ export class ProductosPageComponent {
   private readonly toast = inject(MessageService);
   private readonly session = inject(SessionService);
   private readonly catalogoMh = inject(CatalogoMhService);
+  private readonly categoriaApi = inject(CategoriaService);
 
   private readonly imageEditor = viewChild(ProductoImagenEditorComponent);
 
@@ -292,6 +303,11 @@ export class ProductosPageComponent {
   readonly labelTitle = signal('');
   readonly related = signal<ProductoResponse | null>(null);
   private readonly mh = signal<UnidadesMh | null>(null);
+  readonly canSeeCategories = this.session.can('catalogo.categoria.consultar');
+  private readonly commercial = signal<CategoriaResponse[]>([]);
+  readonly categoriesError = signal(false);
+  // An inactive category stays visible on the products that already have it.
+  readonly categoryOptions = computed(() => this.commercial().filter(c => c.activo || c.id === this.editing()?.categoriaId));
   readonly mhError = signal(false);
   readonly mhUnits = computed(() => (this.mh()?.catalogo ?? []).map(u => ({ codigo: u.codigo, label: `${u.codigo} · ${u.nombre}` })));
 
@@ -308,6 +324,7 @@ export class ProductosPageComponent {
     categoriaInventario: new FormControl<CategoriaInventario>('01', { nonNullable: true }),
     unidadMedidaMh: new FormControl<number | null>(null),
     kit: new FormControl(false, { nonNullable: true }),
+    categoriaId: new FormControl<number | null>(null),
   });
 
   private idempotencyKey = crypto.randomUUID();
@@ -326,6 +343,15 @@ export class ProductosPageComponent {
     this.form.controls.unidadBaseId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(unit => this.fillMhUnit(unit));
     this.form.controls.kit.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(kit => this.lockTracking(kit));
+  }
+
+  private loadCategories(): void {
+    if (!this.canSeeCategories) return;
+    this.categoriesError.set(false);
+    this.categoriaApi.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.commercial.set(list),
+      error: () => this.categoriesError.set(true),
+    });
   }
 
   private loadMhUnits(): void {
@@ -453,6 +479,7 @@ export class ProductosPageComponent {
     this.lastSubmitted = '';
     if (this.unitsError() || this.units().length === 0) { this.loadUnits(); }
     this.loadMhUnits();
+    this.loadCategories();
     this.dialogVisible.set(true);
   }
 
@@ -463,9 +490,10 @@ export class ProductosPageComponent {
       sku: p.sku, nombre: p.nombre, unidadBaseId: p.unidadBaseId,
       manejaLote: p.manejaLote, manejaVencimiento: p.manejaVencimiento, tratamientoIva: p.tratamientoIva,
       codigoBarras: p.codigoBarras ?? '', categoriaInventario: p.categoriaInventario ?? '01',
-      unidadMedidaMh: p.unidadMedidaMh ?? null, kit: p.tipo === 'KIT',
+      unidadMedidaMh: p.unidadMedidaMh ?? null, kit: p.tipo === 'KIT', categoriaId: p.categoriaId ?? null,
     });
     this.loadMhUnits();
+    this.loadCategories();
     this.form.controls.unidadBaseId.disable();
     this.dialogVisible.set(true);
   }
@@ -485,6 +513,7 @@ export class ProductosPageComponent {
       categoriaInventario: raw.categoriaInventario, tipo: raw.kit ? 'KIT' : 'SIMPLE',
       // Sent only when chosen here, so a stale form never reverts the code shared by the unit.
       unidadMedidaMh: this.form.controls.unidadMedidaMh.dirty ? raw.unidadMedidaMh : null,
+      ...this.categoryChange(),
     };
     const current = this.editing();
     const serialized = JSON.stringify(request);
@@ -510,6 +539,13 @@ export class ProductosPageComponent {
         this.saveError.set(this.describe(err, this.ui.SAVE_ERROR));
       },
     });
+  }
+
+  private categoryChange(): Pick<ProductoRequest, 'categoriaId'> {
+    const control = this.form.controls.categoriaId;
+    const current = this.editing()?.categoriaId ?? null;
+    if (!control.dirty || control.value === current) return {};
+    return { categoriaId: control.value ?? 0 };
   }
 
   // The product is already saved here; a failed image keeps the dialog open on that product.
@@ -582,7 +618,7 @@ export class ProductosPageComponent {
 
   private resetForm(): void {
     this.form.reset({ sku: '', nombre: '', unidadBaseId: null, manejaLote: false, manejaVencimiento: false, tratamientoIva: 'GRAVADO', codigoBarras: '',
-      categoriaInventario: '01', unidadMedidaMh: null, kit: false });
+      categoriaInventario: '01', unidadMedidaMh: null, kit: false, categoriaId: null });
     this.submitted.set(false);
     this.saveError.set(null);
   }

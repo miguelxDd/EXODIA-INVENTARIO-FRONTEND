@@ -9,6 +9,7 @@ export const CATALOGO_PANTALLAS = {
   productos: ['catalogo.producto.crear', 'catalogo.producto.editar', 'catalogo.producto.cambiar_estado', 'catalogo.cambio_unidad.consultar'],
   terceros: ['catalogo.tercero.crear', 'catalogo.tercero.editar', 'catalogo.tercero.cambiar_estado', 'catalogo.cambio_unidad.consultar'],
   unidades: ['catalogo.unidad.gestionar', 'catalogo.cambio_unidad.consultar'],
+  categorias: ['catalogo.categoria.gestionar'],
 } as const satisfies Record<string, readonly AccionCodigo[]>;
 
 export interface AppNavigationItem {
@@ -294,6 +295,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'catalogo',
         requires: CATALOGO_PANTALLAS.productos,
         keywords: ['sku', 'articulo', 'producto', 'iva'],
+      },
+      {
+        id: 'catalog-categories',
+        label: 'Categorías',
+        description: 'Árbol comercial de los productos.',
+        path: '/catalogo/categorias',
+        icon: 'pi pi-sitemap',
+        featureKey: 'catalog.categories',
+        module: 'catalogo',
+        requires: CATALOGO_PANTALLAS.categorias,
+        keywords: ['categoria', 'familia', 'clasificacion', 'grupo'],
       },
       {
         id: 'catalog-parties',

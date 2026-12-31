@@ -53,6 +53,7 @@ export const API = {
   PLATAFORMA_EMPRESAS: '/api/v1/configuracion/plataforma/empresas',
 
   PRODUCTOS: '/api/v1/productos',
+  CATEGORIAS: '/api/v1/categorias',
   CAMBIOS_UNIDAD: '/api/v1/cambios-unidad',
   CAMBIOS_UNIDAD_INVENTARIO: '/api/v1/inventario/cambios-unidad',
   TERCEROS: '/api/v1/terceros',

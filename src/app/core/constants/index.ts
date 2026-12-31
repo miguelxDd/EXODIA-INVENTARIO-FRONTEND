@@ -11,6 +11,7 @@ export {
   type AppNavigationSection,
 } from './navigation.constants';
 export { CATALOGO_UI, PRODUCT_IMAGE_RULES } from './catalogo.constants';
+export { CATEGORIAS_UI } from './catalogo.constants';
 export { PRESUPUESTOS_UI, PRESUPUESTO_ESTADO, PRESUPUESTO_SEVERITY, CONTROL_LABELS, COMPROMISO_ESTADO } from './presupuestos.constants';
 export { TIPO_ESCENARIO, ESCENARIO_ESTADO, ESCENARIO_SEVERITY, DRIVERS, RUBROS, ESTADOS_PROYECTADOS, PLANIFICACION_UI } from './planificacion.constants';
 export { CUENTAS_UI, PAGOS_UI, NOTAS_UI, ANTICIPOS_PAGO_UI, REGLAS_PAGO_UI, LOTES_UI } from './finanzas.constants';

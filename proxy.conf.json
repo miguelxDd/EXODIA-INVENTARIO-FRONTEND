@@ -10,6 +10,7 @@
   "/api/v1/equivalencias-unidad": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/medios": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/productos": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
+  "^/api/v1/categorias(?:[/?]|$)": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/terceros": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/validaciones": { "target": "http://localhost:8084", "secure": false, "changeOrigin": true },
   "/api/v1/ordenes-compra": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
