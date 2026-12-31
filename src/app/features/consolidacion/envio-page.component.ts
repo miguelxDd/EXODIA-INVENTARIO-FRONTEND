@@ -30,7 +30,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
     } @else if (!groups().length) {
       <p class="empty-msg">{{ ui.EMPTY }}</p>
     } @else {
-      @if (refs.failed()) { <app-load-error [message]="labels.LOAD_ERROR" (retry)="refs.retry()" /> }
+      @if (refs.failed().length) { <app-load-error [message]="labels.LOAD_ERROR" (retry)="refs.retry()" /> }
       <form class="form-grid" [formGroup]="form" (ngSubmit)="send()">
         <label class="form-field">{{ ui.GROUP }}
           <p-select formControlName="grupo" [options]="groups()" optionLabel="nombre" optionValue="id" [ariaLabel]="ui.GROUP" />

@@ -43,7 +43,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
     }
 
     <p-dialog [header]="ui.NEW" [visible]="creating()" (visibleChange)="creating.set($event)" [modal]="true" styleClass="dialog-sm">
-      <form id="group-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" (keydown.enter)="save()">
         <label class="form-field">{{ ui.CODE }} <input pInputText formControlName="codigo" maxlength="20" /></label>
         <label class="form-field">{{ ui.NAME }} <input pInputText formControlName="nombre" maxlength="150" /></label>
         <span class="form-field">
@@ -55,7 +55,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
       @if (saveError()) { <p-message severity="error" role="alert" [text]="saveError()!" /> }
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="creating.set(false)" />
-        <p-button type="submit" form="group-form" [label]="ui.SAVE" [loading]="saving()" [disabled]="form.invalid" />
+        <p-button type="button" (onClick)="save()" [label]="ui.SAVE" [loading]="saving()" [disabled]="form.invalid" />
       </ng-template>
     </p-dialog>
   `,

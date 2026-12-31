@@ -32,7 +32,7 @@ function mapeoForm(m?: MapeoCuenta) {
     RequiereDeshabilitarDirective],
   template: `
     <p>{{ ui.LOCAL_HINT }}</p>
-    @if (refs.failed()) { <app-load-error [message]="labels.LOAD_ERROR" (retry)="refs.retry()" /> }
+    @if (refs.failed().length) { <app-load-error [message]="labels.LOAD_ERROR" (retry)="refs.retry()" /> }
     @if (!count()) { <p class="empty-msg">{{ ui.EMPTY }}</p> }
     @for (row of rows.controls; track row; let i = $index) {
       <form class="mapping" [formGroup]="row" (ngSubmit)="save()">
