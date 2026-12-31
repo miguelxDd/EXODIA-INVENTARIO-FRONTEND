@@ -1,12 +1,20 @@
-import { DestroyRef, inject, signal } from '@angular/core';
+import { DestroyRef, Injector, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl } from '@angular/forms';
 import { Observable, Subscription } from 'rxjs';
+import { FORM_UI } from '@core/constants/form.constants';
 import { readApiError } from '@core/utils/api-error';
+import { ServerFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
-export const errorText = (error: unknown): string => {
+const fieldPath = (campo: string) => campo.replace(/\[(\d+)\]/g, '.$1').replace(/\.\d+(?=\.|$)/g, '.*');
+
+/** Text for the banner of a form: the errors of the fields in `shown` are left to their field. */
+export const errorText = (error: unknown, shown: readonly string[] = []): string => {
   const { codigo, mensaje, errores } = readApiError(error);
-  const detail = errores.map(e => e.mensaje).join(' ');
-  return [mensaje, detail, codigo && `(${codigo})`].filter(Boolean).join(' ');
+  const rest = errores.filter(e => !e.campo || !shown.includes(fieldPath(e.campo)));
+  const summary = rest.length < errores.length ? FORM_UI.ERRORS.CHECK_FIELDS : mensaje;
+  return [summary, ...rest.map(e => e.mensaje), codigo && `(${codigo})`].filter(Boolean).join(' ');
 };
 
 /** Data of a view with its loading and error state; a new load cancels the previous one. */
@@ -39,27 +47,44 @@ export function resource<T>() {
   };
 }
 
-/** A write action: one at a time, with the reason it failed. */
-export function command() {
+/**
+ * A write action: one at a time, with the reason it failed. `fields` are the request fields the view shows an
+ * error under with `of()` (`lineas.*.importe` for any line); editing `form` clears them.
+ */
+export function command(fields: readonly string[] = [], form?: AbstractControl) {
   const destroyRef = inject(DestroyRef);
+  const injector = inject(Injector);
   const busy = signal(false);
   const error = signal<string | null>(null);
+  const failure = signal<unknown>(null);
+  const named = new ServerFieldErrors();
+  const reset = () => {
+    error.set(null);
+    failure.set(null);
+    named.clear();
+  };
+  form?.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => named.clear());
   return {
     busy,
     error,
+    failure,
+    reset,
+    of: (path: string) => named.of(path),
     run<T>(source: Observable<T>, done: (value: T) => void, failed?: (failure: unknown) => void): void {
       if (busy()) return;
       busy.set(true);
-      error.set(null);
+      reset();
       source.pipe(takeUntilDestroyed(destroyRef)).subscribe({
         next: value => {
           busy.set(false);
           done(value);
         },
-        error: failure => {
+        error: reason => {
           busy.set(false);
-          error.set(errorText(failure));
-          failed?.(failure);
+          failure.set(reason);
+          error.set(errorText(reason, fields));
+          if (named.show(reason) && fields.length) focusFirstError(injector);
+          failed?.(reason);
         },
       });
     },
