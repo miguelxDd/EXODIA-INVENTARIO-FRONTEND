@@ -11,13 +11,14 @@ import { CostoService } from '@core/services/costo.service';
 import { gestionError } from '@core/utils/gestion-error';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 const SIZE = 20;
 
 @Component({
   selector: 'app-destino-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, RouterLink, ButtonModule, TableModule, TagModule, LoadErrorComponent, RequiereDirective],
+  imports: [IsoDatePipe, CurrencyPipe, RouterLink, ButtonModule, TableModule, TagModule, LoadErrorComponent, RequiereDirective],
   template: `
     <div class="page-header">
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
@@ -41,7 +42,7 @@ const SIZE = 20;
         <ng-template #body let-row>
           <tr>
             <td><a [routerLink]="['/costos/destino', row.id]">{{ row.numero }}</a></td>
-            <td>{{ row.fecha }}</td>
+            <td>{{ row.fecha | isoDate }}</td>
             <td>{{ types[type(row.tipo)] }}</td>
             <td>{{ row.proveedorNombre }}</td>
             <td class="num">{{ row.importe | currency: 'USD' }}</td>

@@ -54,6 +54,7 @@
   --panel-border: rgba(15, 23, 42, 0.08);
   --panel-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.06);
   --navbar-height: 3.5rem;
+  --danger-text: var(--p-red-600);
   --sidebar-width: 16rem;
   --sidebar-collapsed-width: 4rem;
 }
@@ -63,6 +64,7 @@ html {
 }
 
 html.app-dark {
+  --danger-text: var(--p-red-400);
   --app-background: #0f172a;
   --panel-background: rgba(30, 41, 59, 0.88);
   --panel-border: rgba(255, 255, 255, 0.06);
@@ -1205,3 +1207,27 @@ app-load-error + .surface-panel.surface-panel:not([hidden]) { margin-top: var(--
 .page-alert { display: block; margin-bottom: var(--space-md); }
 .surface-panel > .actions:empty { display: none; }
 .surface-panel > .actions:empty + * { margin-top: 0; }
+
+// ── Narrow screens ──────────────────────────────────────────
+.switch-row p-toggleswitch { flex: none; }
+.p-selectbutton { max-width: 100%; min-width: 0; overflow-x: auto; }
+.p-selectbutton > * { flex: none; }
+.p-select, .p-multiselect, .p-autocomplete { max-width: 100%; }
+
+// Una tabla vacía no necesita desplazarse: el mensaje se ve entero.
+@media (max-width: 640px) {
+  .p-datatable-table:has(> tbody > tr:only-child > td[colspan]:only-child) {
+    display: block;
+    min-width: 0 !important;
+
+    > thead, > tfoot { display: none; }
+    > tbody, > tbody > tr, > tbody > tr > td { display: block; width: 100%; }
+  }
+}
+
+// ── Page header actions ─────────────────────────────────────
+.page-header > div:first-child:has(h1) { flex: 1 1 20rem; min-width: 0; }
+
+@media (min-width: 768px) {
+  .page-header > :nth-child(2) { margin-left: auto; }
+}

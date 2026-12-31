@@ -1,6 +1,6 @@
 .num { text-align: right; white-space: nowrap; }
 .muted { color: var(--p-text-muted-color); display: block; font-size: 0.85rem; }
-.late { color: var(--p-red-600); display: block; font-size: 0.85rem; }
+.late { color: var(--danger-text); display: block; font-size: 0.85rem; }
 .empty { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; align-items: center; }
 .cell-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; justify-content: flex-end; }

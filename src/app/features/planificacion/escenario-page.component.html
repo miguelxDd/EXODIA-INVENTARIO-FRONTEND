@@ -2,7 +2,7 @@
 <div class="page-header">
   <div>
     <h1>{{ scenario() ? scenario()!.codigo + ' · ' + scenario()!.nombre : ui.TITLE }}</h1>
-    @if (scenario(); as s) { <p>{{ types[s.tipo] }} · {{ ui.SCENARIO_META(s.corte, s.mesesBase, s.horizonte) }}</p> }
+    @if (scenario(); as s) { <p>{{ types[s.tipo] }} · {{ ui.SCENARIO_META((s.corte | isoDate), s.mesesBase, s.horizonte) }}</p> }
   </div>
   <div class="action-buttons">
     <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/planificacion" />

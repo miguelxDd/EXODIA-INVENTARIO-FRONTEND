@@ -682,9 +682,13 @@ export class LayoutComponent {
   );
   private readonly allowedItems = computed(() => this.allowedSections().flatMap(section => section.items));
   readonly totalModuleCount = computed(() => this.allowedItems().length);
-  readonly activeItem = computed(
-    () => this.allowedItems().find(item => isActiveRoute(item.path, this.currentUrl())),
-  );
+  // The route says which option it belongs to; the path prefix covers routes that do not.
+  readonly activeItem = computed(() => {
+    const url = this.currentUrl();
+    const navId = this.routeNavId();
+    return this.allowedItems().find(item => item.id === navId)
+      ?? this.allowedItems().find(item => isActiveRoute(item.path, url));
+  });
   readonly currentPageLabel = computed(
     () => this.activeItem()?.label ?? OFF_MENU_PAGES[this.currentUrl().split('?')[0]] ?? this.shellUi.HOME_LABEL,
   );
@@ -693,14 +697,14 @@ export class LayoutComponent {
     return this.allowedSections().find(s => s.items.some(i => i.id === activeId))?.label ?? '';
   });
 
-  readonly navSections = computed(() => toSectionViews(this.allowedSections(), this.currentUrl()));
+  readonly navSections = computed(() => toSectionViews(this.allowedSections(), this.activeItem()?.path ?? this.currentUrl()));
   readonly accountOnly = this.auth.accountOnly;
   readonly lateral = computed(() => this.appearance.navigation() === 'LATERAL');
   readonly collapsed = this.sidebar.collapsed;
   readonly brandName = computed(() => this.auth.companyName() || this.appName);
 
   readonly filteredSections = computed<readonly NavigationSectionViewModel[]>(() => {
-    const currentUrl = this.currentUrl();
+    const currentUrl = this.activeItem()?.path ?? this.currentUrl();
     const query = this.drawerSearchQuery();
 
     return this.allowedSections().map(section => ({
@@ -759,6 +763,15 @@ export class LayoutComponent {
     this.themeControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(dark => this.theme.setMode(dark ? 'dark' : 'light'));
+  }
+
+  private routeNavId(): string | undefined {
+    let route = this.router.routerState?.snapshot.root;
+    let navId: string | undefined;
+    for (; route; route = route.firstChild!) {
+      navId = route.data?.['navId'] ?? navId;
+    }
+    return navId;
   }
 
   private leaveForbiddenPage(): void {

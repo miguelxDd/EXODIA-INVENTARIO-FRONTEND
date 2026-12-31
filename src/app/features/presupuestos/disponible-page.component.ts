@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Injector, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +17,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 @Component({
   selector: 'app-disponible-page',
@@ -101,7 +102,7 @@ import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directiv
     .figures dt { color: var(--p-text-muted-color); font-size: 0.85rem; }
     .figures dd { margin: 0; font-size: 1.25rem; font-weight: 600; }
     .figures .main { border-color: var(--p-primary-color); }
-    .negative { color: var(--p-red-600); }
+    .negative { color: var(--danger-text); }
     .num { text-align: right; white-space: nowrap; }
     .control { color: var(--p-text-muted-color); }
   `,
@@ -109,6 +110,7 @@ import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directiv
 export class DisponiblePageComponent {
   private readonly api = inject(PresupuestoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   readonly refs = inject(ReferenciasStore);
 
   readonly labels = PRESUPUESTOS_UI;
@@ -147,6 +149,7 @@ export class DisponiblePageComponent {
     const { cuenta, mes, ...rest } = this.form.getRawValue();
     if (!cuenta || !mes) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     this.loading.set(true);

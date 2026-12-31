@@ -31,6 +31,7 @@ import { command } from '@shared/utils/resource';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 type SupuestoForm = FormGroup<{
   driver: FormControl<Driver>;
@@ -54,7 +55,7 @@ export function supuestoForm(s?: Supuesto): SupuestoForm {
   selector: 'app-escenario-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule,
+  imports: [IsoDatePipe, CurrencyPipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, SelectButtonModule, TableModule, TagModule, FormFieldComponent,
     ToastModule, LoadErrorComponent, RequiereDeshabilitarDirective, CashChartComponent],
   templateUrl: './escenario-page.component.html',

@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
+import { filter } from 'rxjs';
 import { SUPPORT_UI } from '@core/constants/ui.constants';
 import { SupportNoticeService } from '@core/services/support-notice.service';
 
@@ -44,6 +47,12 @@ export class SupportNoticeComponent {
   protected readonly breakpoints = { '640px': { width: 'auto', left: '1rem', right: '1rem' } };
 
   constructor() {
+    const router = inject(Router);
+    const screen = (url: string) => url.split(/[?#]/)[0];
+    router.events.pipe(
+      filter(event => event instanceof NavigationStart && screen(event.url) !== screen(router.url)),
+      takeUntilDestroyed(),
+    ).subscribe(() => this.messages.clear(TOAST_KEY));
     effect(() => {
       const failure = this.notices.failure();
       if (!failure) return;

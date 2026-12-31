@@ -28,12 +28,13 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { toIsoDate } from '../reportes/reportes-utils';
 import { command } from '@shared/utils/resource';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-escenarios-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ReferenciasStore],
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule, InputTextModule, MessageModule,
+  imports: [IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule, InputTextModule, MessageModule,
     SelectModule, TableModule, TagModule, FormFieldComponent, LoadErrorComponent, RequiereDirective],
   template: `
     <div class="page-header">
@@ -54,7 +55,7 @@ import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directiv
         <ng-template #body let-row>
           <tr>
             <td><a [routerLink]="['/planificacion', row.id]">{{ row.codigo }}</a></td>
-            <td>{{ row.nombre }}</td><td>{{ types[type(row.tipo)] }}</td><td>{{ row.corte }}</td>
+            <td>{{ row.nombre }}</td><td>{{ types[type(row.tipo)] }}</td><td>{{ row.corte | isoDate }}</td>
             <td>@if (row.versiones.at(-1); as v) { <p-tag [value]="states[state(v.estado)]" [severity]="severity[state(v.estado)]" /> }</td>
           </tr>
         </ng-template>

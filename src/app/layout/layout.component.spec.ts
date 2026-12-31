@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
+import { APP_NAVIGATION_ITEMS } from '@core/constants/navigation.constants';
 import { of } from 'rxjs';
 import { SHELL_UI } from '@core/constants';
 import { AvisosService, NotificacionService, SessionService } from '@core/services';
@@ -30,7 +31,7 @@ describe('LayoutComponent', () => {
     memberships = 2;
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
+        provideRouter([{ path: 'interna/:id', data: { navId: APP_NAVIGATION_ITEMS[0].id }, children: [] }]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
         { provide: NotificacionService, useValue: {} },
         { provide: AvisosService, useValue: {
           unread: signal(0), revision: signal(0), lastTitle: signal(''), markAll: () => of(undefined), connect: () => undefined, disconnect: () => undefined,
@@ -132,5 +133,13 @@ describe('LayoutComponent', () => {
     await settle();
     expect(leave).toHaveBeenCalledOnceWith('/inicio');
     expect(document.body.textContent).toContain(SHELL_UI.PERMISSIONS_CHANGED);
+  });
+
+  it('should name the option a screen outside its path belongs to', async () => {
+    await TestBed.inject(Router).navigateByUrl('/interna/7');
+    await settle();
+
+    expect(fixture.componentInstance.currentPageLabel()).toBe(APP_NAVIGATION_ITEMS[0].label);
+    expect(fixture.componentInstance.activeSectionLabel()).not.toBe('');
   });
 });

@@ -98,7 +98,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
   `,
   styles: `
     .num { text-align: right; white-space: nowrap; }
-    .negative { color: var(--p-red-600); font-weight: 600; }
+    .negative { color: var(--danger-text); font-weight: 600; }
     small { display: block; color: var(--p-text-muted-color); }
   `,
 })

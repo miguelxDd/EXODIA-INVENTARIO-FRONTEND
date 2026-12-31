@@ -28,7 +28,7 @@ type Alcance = (typeof CUENTAS_UI.SCOPES)[number]['value'];
   styles: `
     .num { text-align: right; white-space: nowrap; }
     .doc { overflow-wrap: anywhere; }
-    .late { color: var(--p-red-600); display: block; font-size: 0.85rem; }
+    .late { color: var(--danger-text); display: block; font-size: 0.85rem; }
     .reason { color: var(--p-text-muted-color); display: block; font-size: 0.85rem; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
     .totals { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); margin: 0 0 1rem; }

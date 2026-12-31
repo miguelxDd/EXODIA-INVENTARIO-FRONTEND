@@ -19,12 +19,13 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-destino-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [CurrencyPipe, DecimalPipe, RouterLink, ButtonModule, DialogModule, MessageModule, ProgressSpinnerModule,
+  imports: [IsoDatePipe, CurrencyPipe, DecimalPipe, RouterLink, ButtonModule, DialogModule, MessageModule, ProgressSpinnerModule,
     TableModule, TagModule, ToastModule, LoadErrorComponent, MotivoDialogComponent, RequiereDeshabilitarDirective, ProductoLabelComponent],
   template: `
     <p-toast />
@@ -33,7 +34,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
         <h1>{{ document() ? ui.DETAIL(document()!.numero) : ui.TITLE }}</h1>
         @if (document(); as d) {
           <p><p-tag [value]="states[d.estado]" [severity]="severity[d.estado]" /> {{ types[d.tipo] }} · {{ d.proveedorNombre }}
-            · {{ d.fecha }}</p>
+            · {{ d.fecha | isoDate }}</p>
         }
       </div>
       <div class="action-buttons">

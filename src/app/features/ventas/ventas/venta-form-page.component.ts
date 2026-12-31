@@ -385,7 +385,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
             [label]="editing() ? common.SAVE : texts.create" [loading]="saving()" [disabled]="outOfStock()" />
           @if (!offer) {
             <p-button *appRequiere="'ventas.venta.confirmar'" type="button" icon="pi pi-check" [label]="editing() ? ui.SAVE_AND_CONFIRM : ui.CREATE_AND_CONFIRM"
-              [disabled]="saving() || blocked() || preparing() || lines.length === 0" (onClick)="save(true)" />
+              [disabled]="saving() || blocked() || preparing()" (onClick)="save(true)" />
           }
         </div>
       </form>
@@ -407,7 +407,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
     .unit { width: 100%; background: var(--p-content-hover-background); }
     .line-info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.875rem; }
     .issue { color: var(--p-text-muted-color); }
-    .issue--error { color: var(--p-red-600); font-weight: 600; }
+    .issue--error { color: var(--danger-text); font-weight: 600; }
     .issue--warn { color: var(--p-orange-700); }
     :host-context(html.app-dark) .issue--error { color: var(--p-red-400); }
     :host-context(html.app-dark) .issue--warn { color: var(--p-orange-400); }

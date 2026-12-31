@@ -309,7 +309,7 @@ import { establishmentName, ruleField } from './registers';
     .stack { display: flex; flex-direction: column; gap: 1.25rem; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .blocker { display: flex; flex-direction: column; gap: 0.5rem; }
-    .blocker ul { margin: 0; padding-left: 1.25rem; color: var(--p-red-600); }
+    .blocker ul { margin: 0; padding-left: 1.25rem; color: var(--danger-text); }
     .muted { color: var(--p-text-muted-color); }
     .mono { font-family: var(--p-font-family-mono, monospace); word-break: break-all; }
     .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 0; }

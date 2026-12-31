@@ -91,7 +91,7 @@ import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directiv
       </section>
     }
   `,
-  styles: `form + p-table { display: block; margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; } .over { color: var(--p-red-600); }`,
+  styles: `form + p-table { display: block; margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; } .over { color: var(--danger-text); }`,
 })
 export class DesviacionesPageComponent {
   private readonly api = inject(CostoService);
