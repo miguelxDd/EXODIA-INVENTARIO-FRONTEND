@@ -39,7 +39,10 @@ describe('Inventory sessions', () => {
     return TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot));
   }
 
-  it('remembers a scanned link, and only that, across the sign-in', () => {
+  it('remembers the requested address across the sign-in, but not the home page', () => {
+    guard('/inicio');
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/login']);
+
     guard('/e/UB-1?em=ACME');
     expect(router.createUrlTree).toHaveBeenCalledWith(['/login'], { queryParams: { volver: '/e/UB-1?em=ACME' } });
   });
@@ -62,7 +65,7 @@ describe('Inventory sessions', () => {
 
   it('blocks navigation until login and session validation succeed', async () => {
     expect(guard() instanceof UrlTree).toBeTrue();
-    expect(router.createUrlTree).toHaveBeenCalledWith(['/login']);
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/login'], { queryParams: { volver: '/inventario' } });
     expect(await login()).toBeTrue();
     expect(guard()).toBeTrue();
     const response = firstValueFrom(http.get(stock));

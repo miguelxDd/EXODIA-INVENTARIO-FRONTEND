@@ -8,6 +8,7 @@ describe('Permissions of Notificaciones', () => {
   const session = (actions: string[]) => {
     const canAny = (...required: string[]) => required.some(action => actions.includes(action));
     return {
+      active: () => ({}),
       canAny,
       canOpen: (item: { requires: string | readonly string[] }) => canAny(...[item.requires].flat()),
       companyName: () => 'Empresa',

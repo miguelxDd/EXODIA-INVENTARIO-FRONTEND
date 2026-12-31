@@ -8,21 +8,23 @@ describe('permissionGuard', () => {
   const redirect = new UrlTree();
   let granted: string[];
   let accountOnly: boolean;
+  let signedIn: boolean;
   let destination: jasmine.Spy;
   let notice: ReturnType<typeof signal<string>>;
 
   beforeEach(() => {
     granted = [];
     accountOnly = false;
+    signedIn = true;
     destination = jasmine.createSpy('createUrlTree').and.returnValue(redirect);
     notice = signal('');
     TestBed.configureTestingModule({
       providers: [
         {
           provide: SessionService,
-          useValue: { canAny: (...actions: string[]) => actions.some(a => granted.includes(a)), companyName: () => 'Demo', deniedNotice: notice, accountOnly: () => accountOnly },
+          useValue: { active: () => (signedIn ? {} : null), canAny: (...actions: string[]) => actions.some(a => granted.includes(a)), companyName: () => 'Demo', deniedNotice: notice, accountOnly: () => accountOnly },
         },
-        { provide: Router, useValue: { createUrlTree: destination } },
+        { provide: Router, useValue: { createUrlTree: destination, getCurrentNavigation: () => ({ extractedUrl: '/ventas/ventas/nueva' }) } },
       ],
     });
   });
@@ -40,6 +42,13 @@ describe('permissionGuard', () => {
     accountOnly = true;
     expect(run()).toBe(redirect);
     expect(destination).toHaveBeenCalledWith(['/cuenta']);
+    expect(notice()).toBe('');
+  });
+
+  it('should keep the requested address for after the sign-in', () => {
+    signedIn = false;
+    expect(run()).toBe(redirect);
+    expect(destination).toHaveBeenCalledWith(['/login'], { queryParams: { volver: '/ventas/ventas/nueva' } });
     expect(notice()).toBe('');
   });
 

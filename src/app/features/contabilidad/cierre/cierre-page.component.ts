@@ -13,7 +13,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { CIERRE_UI, CONTA_UI, LIBROS_UI, PARTIDAS_UI } from '@core/constants';
 import { Auxiliar, FotoCierre, MovimientoHistorial, Periodo, ValidacionCierre } from '@core/models';
 import { ContabilidadService, PasoPeriodo, SessionService } from '@core/services';
@@ -45,7 +45,7 @@ interface Cierre {
     <p-toast />
     <div class="page-header">
       <div>
-        <h1>{{ ui.TITLE(state.data()?.periodo?.numero ?? 0) }}
+        <h1>{{ state.data() ? ui.TITLE(state.data()!.periodo.numero) : missing() ? ui.MISSING_TITLE : ui.PENDING_TITLE }}
           @if (state.data(); as c) { <p-tag [value]="books.PERIOD_STATES[c.periodo.estado]" [severity]="books.PERIOD_SEVERITY[c.periodo.estado]" /> }
         </h1>
         @if (state.data(); as c) { <p>{{ c.periodo.inicio | isoDate }} – {{ c.periodo.fin | isoDate }}</p> }
@@ -182,6 +182,7 @@ export class CierrePageComponent {
   readonly dayTime = formatDayTime;
   readonly auxiliaries = Object.entries(CONTA_UI.AUXILIARIES).map(([value, label]) => ({ value, label }));
   readonly state = resource<Cierre>();
+  readonly missing = signal(false);
   readonly step = signal<PasoPeriodo | null>(null);
   readonly reason = new FormControl('', { nonNullable: true });
   readonly checkpoint = new FormGroup({
@@ -215,22 +216,33 @@ export class CierrePageComponent {
   }
 
   load(): void {
-    this.state.load(forkJoin({
-      periodo: this.book().pipe(switchMap(book => this.api.periodos(book)), map(periods => {
-        const period = periods.find(p => p.id === this.id);
-        if (!period) throw { status: 404, error: { mensaje: CIERRE_UI.NOT_FOUND } };
-        return period;
-      })),
+    this.missing.set(false);
+    this.state.load(this.period().pipe(switchMap(periodo => forkJoin({
+      periodo: of(periodo),
       validacion: this.api.validarCierre(this.id),
       historial: this.api.historialPeriodo(this.id),
       fotos: this.session.can('contabilidad.reporte.consultar') ? this.api.cierres(this.id) : of([]),
-    }));
+    }))));
   }
 
-  // A link without ?libro reads the main book.
-  private book(): Observable<number> {
-    return this.bookId ? of(this.bookId)
+  // Resolved first, so that an unknown period asks nothing else about it.
+  private period(): Observable<Periodo> {
+    if (!Number.isInteger(this.id) || this.id < 1) return this.notFound();
+    // A link without ?libro reads the main book.
+    const book = this.bookId ? of(this.bookId)
       : this.api.libros().pipe(map(books => (books.find(b => b.principal) ?? books[0])?.id ?? 0));
+    return book.pipe(
+      switchMap(id => this.api.periodos(id)),
+      switchMap(periods => {
+        const period = periods.find(p => p.id === this.id);
+        return period ? of(period) : this.notFound();
+      }),
+    );
+  }
+
+  private notFound(): Observable<never> {
+    this.missing.set(true);
+    return throwError(() => ({ status: 404, error: { mensaje: CIERRE_UI.NOT_FOUND } }));
   }
 
   takeCheckpoint(): void {
