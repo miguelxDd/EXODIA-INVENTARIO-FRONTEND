@@ -75,3 +75,4 @@ export type { Alcance, BranchScopeMode, ItemScopeMode, ScopeDimension } from './
 export * from './product-stock.model';
 export * from './contabilidad.model';
 export * from './tributacion.model';
+export * from './activos.model';

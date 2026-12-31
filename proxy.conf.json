@@ -44,5 +44,6 @@
   "/api/v1/importaciones": { "target": "http://localhost:8087", "secure": false, "changeOrigin": true },
   "^/api/v1/(?:cuentas|planes-cuentas|libros|ejercicios|periodos|centros-costo|proyectos|dimensiones|partidas|consultas|aperturas|estados-financieros|reglas|intenciones-posting)(?:[/?]|$)": { "target": "http://localhost:8092", "secure": false, "changeOrigin": true },
   "^/api/v1/tributacion(?:[/?]|$)": { "target": "http://localhost:8098", "secure": false, "changeOrigin": true },
+  "^/api/v1/(?:activos|categorias-activos|politica-activos|depreciaciones)(?:[/?]|$)": { "target": "http://localhost:8099", "secure": false, "changeOrigin": true },
   "/api": { "target": "http://localhost:8080", "secure": false, "changeOrigin": true }
 }

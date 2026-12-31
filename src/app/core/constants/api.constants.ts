@@ -72,6 +72,7 @@ export const API = {
 
   CONTABILIDAD: '/api/v1',
   TRIBUTACION: '/api/v1/tributacion',
+  ACTIVOS: '/api/v1',
 
   CUENTAS_POR_COBRAR: '/api/v1/cuentas-por-cobrar',
   COBROS: '/api/v1/cobros',
