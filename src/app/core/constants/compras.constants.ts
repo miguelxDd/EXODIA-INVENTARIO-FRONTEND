@@ -396,7 +396,7 @@ export const FACTURA_UI = {
 
 export const FACTURA_SEVERITY = {
   REGISTRADA: 'secondary', CONCILIADA: 'success', EN_ESPERA_RECEPCION: 'warn', CON_DIFERENCIAS: 'danger',
-  ACEPTADA: 'success', RECHAZADA: 'danger', ANULADA: 'contrast',
+  ACEPTADA: 'success', RECHAZADA: 'danger', ANULADA: 'danger',
 } as const;
 
 export const TOLERANCIAS_UI = {
@@ -429,8 +429,8 @@ export const DEVOLUCION_UI = {
     CERRADA_SIN_CREDITO: 'Cerrada sin crédito', ANULADA: 'Anulada',
   },
   SEVERITY: {
-    BORRADOR: 'secondary', APROBADA: 'warn', DESPACHADA: 'info', ACREDITADA: 'success', CERRADA_SIN_CREDITO: 'contrast',
-    ANULADA: 'contrast',
+    BORRADOR: 'secondary', APROBADA: 'warn', DESPACHADA: 'info', ACREDITADA: 'success', CERRADA_SIN_CREDITO: 'secondary',
+    ANULADA: 'danger',
   } as const,
   FIELDS: {
     NUMBER: 'Devolución', ORDER: 'Orden de compra', SUPPLIER: 'Proveedor', WAREHOUSE: 'Sale de', DATE: 'Creada', STATE: 'Estado',
@@ -501,7 +501,7 @@ export const SOLICITUD_UI = {
   },
   SEVERITY: {
     BORRADOR: 'secondary', ENVIADA: 'warn', APROBADA: 'info', RECHAZADA: 'danger', PARCIAL: 'info', ORDENADA: 'success',
-    CANCELADA: 'contrast',
+    CANCELADA: 'secondary',
   } as const,
   FIELDS: {
     NUMBER: 'Solicitud', BRANCH: 'Sucursal', WAREHOUSE: 'Bodega', NEEDED: 'Se necesita el', REASON: 'Motivo', STATE: 'Estado',
@@ -553,7 +553,7 @@ export const COTIZACION_UI = {
   ALL_STATES: 'Todos los estados',
   BACK: 'Volver a las cotizaciones',
   STATES: { ABIERTA: 'Abierta', ADJUDICADA: 'Adjudicada', DESCARTADA: 'Descartada' },
-  SEVERITY: { ABIERTA: 'warn', ADJUDICADA: 'success', DESCARTADA: 'contrast' } as const,
+  SEVERITY: { ABIERTA: 'warn', ADJUDICADA: 'success', DESCARTADA: 'secondary' } as const,
   FIELDS: {
     NUMBER: 'Cotización', BRANCH: 'Sucursal', WAREHOUSE: 'Bodega', REASON: 'Motivo', STATE: 'Estado', ANSWERS: 'Respuestas',
     DATE: 'Creada', REQUEST: 'Solicitud', SUPPLIERS: 'Proveedores', PRODUCT: 'Producto', UNIT: 'Unidad', QUANTITY: 'Cantidad',

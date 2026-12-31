@@ -39,10 +39,10 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
           </ng-template>
           <ng-template #body let-row>
             <tr>
-              <td>{{ row.codigo }} · {{ row.nombre }}<span class="muted">{{ row.proveedor }}</span></td>
+              <td>{{ row.codigo }} · {{ row.nombre }}<span class="muted">{{ providerName(row.proveedor) }}</span></td>
               <td>{{ funds.accountName(row.cuentaAdquirenteId) }}</td>
               <td>{{ funds.accountName(row.cuentaBancoId) }}</td>
-              <td><p-tag [value]="row.activa ? ui.ACCOUNTS.ACTIVE : ui.ACCOUNTS.INACTIVE" [severity]="row.activa ? 'success' : 'contrast'" /></td>
+              <td><p-tag [value]="row.activa ? ui.ACCOUNTS.ACTIVE : ui.ACCOUNTS.INACTIVE" [severity]="row.activa ? 'success' : 'secondary'" /></td>
               <td><div class="cell-actions">
                 <p-button appRequiereDeshabilitar="pagos.cuenta.gestionar" icon="pi pi-pencil" severity="secondary" [text]="true"
                   [ariaLabel]="ui.ACCOUNTS.EDIT + ' ' + row.codigo" (onClick)="open(row)" />
@@ -63,6 +63,7 @@ export class CuentasProveedorPageComponent {
 
   readonly funds = inject(FundsLookup);
   readonly ui = RECAUDACION_UI;
+  providerName(code: unknown): string { return this.ui.ACCOUNTS.PROVIDERS[code as string] ?? String(code); }
   readonly command = injectCommand();
   readonly visible = signal(false);
   readonly editing = signal<CuentaProveedor | null>(null);

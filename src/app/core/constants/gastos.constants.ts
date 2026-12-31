@@ -12,8 +12,8 @@ export const GASTOS_UI = {
     ENVIADA: 'Por aprobar', APROBADA: 'Por reembolsar', LIQUIDADA: 'Liquidada', RECHAZADA: 'Rechazada', ANULADA: 'Anulada',
   } as Readonly<Record<EstadoRendicion, string>>,
   SEVERITY: {
-    SOLICITADO: 'warn', APROBADO: 'info', ENTREGADO: 'info', LIQUIDADO: 'success', RECHAZADO: 'danger', ANULADO: 'contrast',
-    ENVIADA: 'warn', APROBADA: 'info', LIQUIDADA: 'success', RECHAZADA: 'danger', ANULADA: 'contrast',
+    SOLICITADO: 'warn', APROBADO: 'info', ENTREGADO: 'info', LIQUIDADO: 'success', RECHAZADO: 'danger', ANULADO: 'danger',
+    ENVIADA: 'warn', APROBADA: 'info', LIQUIDADA: 'success', RECHAZADA: 'danger', ANULADA: 'danger',
   } as const,
   CONCEPTS: {
     ALIMENTACION: 'Alimentación', HOSPEDAJE: 'Hospedaje', TRANSPORTE: 'Transporte', COMBUSTIBLE: 'Combustible', OTRO: 'Otro',

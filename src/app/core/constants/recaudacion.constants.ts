@@ -1,6 +1,7 @@
 import type { EstadoIntencion, EstadoReembolso } from '@core/models';
 
 export const RECAUDACION_UI = {
+  CREATE: 'Crear', SAVE: 'Guardar',
   LOAD_ERROR: 'No se pudo cargar la información de Pagos.', BACK: 'Volver', DONE: 'Registrado.', ACTIONS: 'Acciones',
   NUMBER: 'Número', STATE: 'Estado', AMOUNT: 'Importe', DATE: 'Fecha', REASON: 'Motivo', TYPE: 'Tipo', NAME: 'Nombre', CODE: 'Código',
   OWN: 'Lo pediste tú: aprueba otra persona.', APPROVE: 'Aprobar', REJECT: 'Rechazar', CHECK: 'Consultar estado',
@@ -45,6 +46,6 @@ export const RECAUDACION_UI = {
   ACCOUNTS: {
     TITLE: 'Cuentas de proveedor', SUBTITLE: 'Con qué cuentas de Tesorería liquida cada adquirente.', NEW: 'Nueva cuenta',
     EDIT: 'Editar cuenta', SAVE: 'Guardar', ACQUIRER: 'Cuenta del adquirente', BANK: 'Cuenta de banco', ACTIVE: 'Activa',
-    INACTIVE: 'Inactiva', EMPTY: 'No hay cuentas de proveedor.', PROVIDER: 'Proveedor',
+    INACTIVE: 'Inactiva', EMPTY: 'No hay cuentas de proveedor.', PROVIDER: 'Proveedor', PROVIDERS: { SIMULADOR: 'Simulador de pruebas' } as Readonly<Record<string, string>>,
   },
 } as const;

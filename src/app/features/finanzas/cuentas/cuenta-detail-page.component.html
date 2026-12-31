@@ -17,7 +17,8 @@
 @if (loading() && !account()) {
   <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
 } @else if (account(); as c) {
-  <div class="stack">
+  <div>
+  <div class="surface-panel">
     @if (c.estado !== 'ANULADO' && c.estado !== 'PAGADO') {
       <div class="buttons">
         @if (c.estado === 'PENDIENTE' || c.estado === 'PARCIAL') {
@@ -68,8 +69,9 @@
       @if (c.retenidoPor) { <div><dt>{{ ui.FIELDS.HELD_BY }}</dt><dd><app-usuario-nombre [id]="c.retenidoPor" /></dd></div> }
       @if (c.motivoAnulacion) { <div><dt>{{ ui.FIELDS.VOID_REASON }}</dt><dd>{{ c.motivoAnulacion }}</dd></div> }
     </dl>
+  </div>
 
-    <section aria-labelledby="cxp-due">
+    <section class="surface-panel" aria-labelledby="cxp-due">
       <h2 id="cxp-due">{{ ui.INSTALLMENTS }}</h2>
       <p-table [value]="c.cuotas" styleClass="p-datatable-sm">
         <ng-template #header>
@@ -85,7 +87,7 @@
     </section>
 
     @if (c.notas?.length) {
-      <section aria-labelledby="cxp-notes">
+      <section class="surface-panel" aria-labelledby="cxp-notes">
         <h2 id="cxp-notes">{{ notesUi.SECTION }}</h2>
         <p-table [value]="c.notas!" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
@@ -115,7 +117,7 @@
     }
 
     @if (c.pagos.length) {
-      <section aria-labelledby="cxp-paid">
+      <section class="surface-panel" aria-labelledby="cxp-paid">
         <h2 id="cxp-paid">{{ ui.PAYMENTS }}</h2>
         <p-table [value]="c.pagos" styleClass="p-datatable-sm">
           <ng-template #header>

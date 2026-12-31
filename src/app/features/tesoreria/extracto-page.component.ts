@@ -18,6 +18,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-extracto-page',
@@ -111,7 +112,7 @@ export class ExtractoPageComponent {
     ? [{ key: 'concepto', label: this.ui.CONCEPT, type: 'text', required: true, maxLength: 250, value: this.line()?.descripcion }]
     : [{ key: 'movimientoId', label: this.ui.RECONCILIATION.MOVEMENT, type: 'select', required: true,
       options: this.onlyBooks().map(m => ({ value: m.id,
-        label: this.ui.RECONCILIATION.OPTION(m.numero, m.fecha, (m.sentido === 'SALIDA' ? -m.importe : m.importe).toFixed(2), m.concepto) })) }]);
+        label: this.ui.RECONCILIATION.OPTION(m.numero, new IsoDatePipe().transform(m.fecha), (m.sentido === 'SALIDA' ? -m.importe : m.importe).toFixed(2), m.concepto) })) }]);
 
   matchName(match: unknown): string {
     return match ? this.ui.RECONCILIATION.MATCHES[match as 'MANUAL'] : this.ui.RECONCILIATION.UNMATCHED;

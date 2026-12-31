@@ -25,7 +25,7 @@ export const CAJAS_UI = {
     STATES: { ABIERTO: 'Abierto', EN_APROBACION: 'Por aprobar', CERRADO: 'Cerrado' } as Readonly<Record<EstadoTurno, string>>,
   },
   PETTY: {
-    TITLE: 'Caja chica', SUBTITLE: 'Fondos fijos, vales y reposiciones.', NEW: 'Nuevo fondo', EDIT: 'Editar fondo',
+    TITLE: 'Caja chica', SUBTITLE: 'Fondos fijos, vales y reposiciones.', NEW: 'Nuevo fondo', EDIT: 'Editar fondo', CREATE: 'Crear', SAVE: 'Guardar',
     FIXED: 'Monto fijo', LIMIT: 'Límite por vale', BALANCE: 'Saldo', ACTIVE: 'Activo', INACTIVE: 'Inactivo', EMPTY: 'No hay fondos.',
     VOUCHERS: 'Vales', NEW_VOUCHER: 'Registrar vale', PAYEE: 'Entregado a', PROOF: 'Comprobante', NO_VOUCHERS: 'No hay vales.',
     REPLENISH: 'Pedir reposición', REPLENISHMENTS: 'Reposiciones', NO_REPLENISHMENTS: 'No hay reposiciones.',

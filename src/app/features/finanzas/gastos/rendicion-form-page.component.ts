@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, Injector, inject } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -19,6 +19,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { notBlank } from '@shared/forms/form-validators';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 const text = (max: number) =>
   new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(max)] });
@@ -131,6 +132,7 @@ export class RendicionFormPageComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly submission = new IdempotentSubmission();
+  private readonly injector = inject(Injector);
 
   readonly funds = inject(FundsLookup);
   readonly ui = GASTOS_UI;
@@ -182,6 +184,7 @@ export class RendicionFormPageComponent {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const value = this.form.getRawValue();

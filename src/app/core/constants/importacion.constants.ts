@@ -1,6 +1,6 @@
 import type { EstadoFila, EstadoImportacion, TipoDato, TipoImportacion } from '@core/models';
 
-type Severity = 'secondary' | 'info' | 'warn' | 'success' | 'danger' | 'contrast';
+type Severity = 'secondary' | 'info' | 'warn' | 'success' | 'danger' | 'secondary';
 
 export const IMPORTACION_TIPO_LABELS: Record<TipoImportacion, string> = {
   PRODUCTOS: 'Productos',

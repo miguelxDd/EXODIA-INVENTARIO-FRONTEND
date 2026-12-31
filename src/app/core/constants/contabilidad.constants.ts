@@ -84,7 +84,7 @@ export const LIBROS_UI = {
   CLOSING: 'Cierre',
   SAVED: 'Guardado.',
   PERIOD_STATES: { ABIERTO: 'Abierto', PRECIERRE: 'En precierre', CERRADO: 'Cerrado' } as const,
-  PERIOD_SEVERITY: { ABIERTO: 'success', PRECIERRE: 'warn', CERRADO: 'contrast' } as const,
+  PERIOD_SEVERITY: { ABIERTO: 'success', PRECIERRE: 'warn', CERRADO: 'secondary' } as const,
 } as const;
 
 export const DIMENSIONES_UI = {
@@ -116,7 +116,7 @@ export const PARTIDAS_UI = {
   EMPTY: 'No hay partidas con ese filtro.',
   STATES: { BORRADOR: 'Borrador', PENDIENTE_APROBACION: 'Por aprobar', APROBADA: 'Aprobada', CONTABILIZADA: 'Contabilizada', RECHAZADA: 'Rechazada', CANCELADA: 'Cancelada' } as
     Readonly<Record<EstadoPartida, string>>,
-  SEVERITY: { BORRADOR: 'secondary', PENDIENTE_APROBACION: 'warn', APROBADA: 'info', CONTABILIZADA: 'success', RECHAZADA: 'danger', CANCELADA: 'contrast' } as const,
+  SEVERITY: { BORRADOR: 'secondary', PENDIENTE_APROBACION: 'warn', APROBADA: 'info', CONTABILIZADA: 'success', RECHAZADA: 'danger', CANCELADA: 'secondary' } as const,
   TYPES: { DIARIO: 'Diario', INGRESO: 'Ingreso', EGRESO: 'Egreso', AJUSTE: 'Ajuste', APERTURA: 'Apertura', AUTOMATICA: 'Automática', REVERSION: 'Reversión' } as
     Readonly<Record<TipoPartida, string>>,
   MANUAL_TYPES: ['DIARIO', 'INGRESO', 'EGRESO', 'AJUSTE'] as readonly TipoPartida[],
@@ -263,7 +263,7 @@ export const REGLAS_UI = {
   EVENT_HELP: 'Por ejemplo: finanzas.pago.registrado',
   VERSION: (n: number) => `Versión ${n}`,
   VERSION_STATES: { BORRADOR: 'Borrador', PUBLICADA: 'Publicada', RETIRADA: 'Retirada' } as const,
-  VERSION_SEVERITY: { BORRADOR: 'warn', PUBLICADA: 'success', RETIRADA: 'contrast' } as const,
+  VERSION_SEVERITY: { BORRADOR: 'warn', PUBLICADA: 'success', RETIRADA: 'secondary' } as const,
   VALID_FROM: 'Vigente desde',
   VALID_TO: 'Vigente hasta',
   PRIORITY: 'Prioridad',
@@ -312,7 +312,7 @@ export const BANDEJA_UI = {
   EVENT: 'Tipo de hecho',
   CONFLICT: 'Solo con conflicto',
   STATES: { RECIBIDA: 'Recibido', CONTABILIZADA: 'Contabilizado', BLOQUEADA: 'Bloqueado', DESCARTADA: 'Descartado' } as const,
-  SEVERITY: { RECIBIDA: 'info', CONTABILIZADA: 'success', BLOQUEADA: 'danger', DESCARTADA: 'contrast' } as const,
+  SEVERITY: { RECIBIDA: 'info', CONTABILIZADA: 'success', BLOQUEADA: 'danger', DESCARTADA: 'secondary' } as const,
   REASONS: {
     SIN_REGLA: 'Sin regla', REGLA_AMBIGUA: 'Regla ambigua', SIN_LIBRO: 'Sin libro', SIN_PERIODO: 'Sin período',
     PERIODO_CERRADO: 'Período cerrado', CUENTA_INVALIDA: 'Cuenta no válida', DATOS_INCOMPLETOS: 'Datos incompletos',

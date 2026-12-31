@@ -45,7 +45,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
               <td><a [routerLink]="['/cajas/chica', row.id]">{{ row.codigo }} · {{ row.nombre }}</a></td>
               <td class="num">{{ row.montoFijo | usd }}</td>
               <td class="num">{{ row.saldo | usd }}</td>
-              <td><p-tag [value]="row.activo ? ui.PETTY.ACTIVE : ui.PETTY.INACTIVE" [severity]="row.activo ? 'success' : 'contrast'" /></td>
+              <td><p-tag [value]="row.activo ? ui.PETTY.ACTIVE : ui.PETTY.INACTIVE" [severity]="row.activo ? 'success' : 'secondary'" /></td>
               <td><div class="cell-actions">
                 <p-button appRequiereDeshabilitar="tesoreria.cajachica.gestionar" icon="pi pi-pencil" severity="secondary" [text]="true"
                   [ariaLabel]="ui.PETTY.EDIT + ' ' + row.codigo" (onClick)="open(row)" />
@@ -56,7 +56,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         </p-table>
       }
     </div>
-    <app-data-dialog [(visible)]="visible" [heading]="editing() ? ui.PETTY.EDIT : ui.PETTY.NEW" [confirmLabel]="ui.PETTY.NEW"
+    <app-data-dialog [(visible)]="visible" [heading]="editing() ? ui.PETTY.EDIT : ui.PETTY.NEW" [confirmLabel]="editing() ? ui.PETTY.SAVE : ui.PETTY.CREATE"
       [fields]="fields()" [busy]="command.busy()" [failure]="command.failure()" (confirmed)="save($event)" />
   `,
 })

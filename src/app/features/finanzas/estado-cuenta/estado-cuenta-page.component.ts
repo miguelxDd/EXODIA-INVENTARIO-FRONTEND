@@ -6,9 +6,11 @@ import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { PAGOS_UI } from '@core/constants';
-import { EstadoCuentaProveedor } from '@core/models';
-import { CuentaPorPagarService } from '@core/services';
+import { EstadoCuentaProveedor, TerceroResponse } from '@core/models';
+import { CuentaPorPagarService, SessionService, TerceroService } from '@core/services';
+import { readApiError } from '@core/utils/api-error';
 import { NotasSaldoComponent } from './notas-saldo.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 
@@ -21,7 +23,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
     <div class="page-header">
       <div>
         @if (statement(); as s) {
-          <h1>{{ ui.STATEMENT_TITLE(s.proveedorCodigo + ' · ' + s.proveedorNombre) }}</h1>
+          <h1>{{ s.proveedorNombre ? ui.STATEMENT_TITLE(s.proveedorCodigo + ' · ' + s.proveedorNombre) : ui.STATEMENT }}</h1>
           <p>{{ ui.CURRENT_BALANCE }}: <strong>{{ s.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></p>
         }
       </div>
@@ -32,6 +34,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
         <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
       </div>
     } @else if (statement(); as s) {
+      <div class="surface-panel">
       <p-table [value]="s.movimientos" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
           <tr>
@@ -55,17 +58,24 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
             <td class="num">{{ row.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
           </tr>
         </ng-template>
+        <ng-template #emptymessage><tr><td colspan="5" class="empty">{{ ui.NO_MOVEMENTS }}</td></tr></ng-template>
       </p-table>
+      </div>
       <app-notas-saldo [supplierId]="supplierId" (applied)="load()" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     }
   `,
-  styles: `.num { text-align: right; white-space: nowrap; }`,
+  styles: `
+    .num { text-align: right; white-space: nowrap; }
+    .empty { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
+  `,
 })
 export class EstadoCuentaPageComponent {
   private readonly api = inject(CuentaPorPagarService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly parties = inject(TerceroService);
+  private readonly session = inject(SessionService);
   readonly supplierId = Number(inject(ActivatedRoute).snapshot.paramMap.get('proveedorId'));
 
   readonly ui = PAGOS_UI;
@@ -74,9 +84,21 @@ export class EstadoCuentaPageComponent {
 
   constructor() { this.load(); }
 
+  private emptyStatement(): Observable<EstadoCuentaProveedor> {
+    const party: Observable<TerceroResponse | null> = this.session.can('catalogo.tercero.consultar')
+      ? this.parties.obtenerPorId(this.supplierId) : of(null);
+    return party.pipe(catchError(() => of(null)), map(p => ({
+      proveedorId: this.supplierId, proveedorCodigo: p?.numDocumento ?? '', proveedorNombre: p?.nombre ?? '', saldo: 0, movimientos: [],
+    })));
+  }
+
   load(): void {
     this.error.set(false);
-    this.api.estadoCuenta(this.supplierId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.estadoCuenta(this.supplierId).pipe(
+      // A supplier without documents has no statement yet: that is an empty one, not a failure.
+      catchError((error: unknown) => readApiError(error).estado === 404 ? this.emptyStatement() : throwError(() => error)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: statement => this.statement.set(statement),
       error: () => this.error.set(true),
     });

@@ -66,7 +66,7 @@ const flag = () => new FormControl(false, { nonNullable: true });
               <td>{{ row.clase }}</td>
               <td>{{ row.naturaleza }}</td>
               <td>{{ row.requires }}</td>
-              <td><p-tag [value]="row.cuenta.activa ? common.ACTIVE : common.INACTIVE" [severity]="row.cuenta.activa ? 'success' : 'contrast'" /></td>
+              <td><p-tag [value]="row.cuenta.activa ? common.ACTIVE : common.INACTIVE" [severity]="row.cuenta.activa ? 'success' : 'secondary'" /></td>
               <td class="num">
                 <p-button *appRequiere="'contabilidad.plan.gestionar'" icon="pi pi-pencil" severity="secondary" [text]="true"
                   [ariaLabel]="ui.EDIT_TITLE(row.label)" (onClick)="open(row.cuenta)" />

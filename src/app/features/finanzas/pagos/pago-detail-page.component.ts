@@ -47,6 +47,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
     @if (loading() && !payment()) {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     } @else if (payment(); as p) {
+      <div class="surface-panel">
       @if (p.estado === 'APLICADO') {
         <p-button appRequiereDeshabilitar="finanzas.pago.revertir" [label]="ui.REVERSE" icon="pi pi-undo" severity="danger"
           [outlined]="true" (onClick)="reverseVisible.set(true)" />
@@ -68,8 +69,9 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
         @if (p.revertidoPor) { <div><dt>{{ ui.REVERSED_BY }}</dt><dd><app-usuario-nombre [id]="p.revertidoPor" /></dd></div> }
         @if (p.motivoReverso) { <div><dt>{{ ui.REVERSE_REASON }}</dt><dd>{{ p.motivoReverso }}</dd></div> }
       </dl>
+      </div>
 
-      <section aria-labelledby="pago-aplicado">
+      <section class="surface-panel" aria-labelledby="pago-aplicado">
         <h2 id="pago-aplicado">{{ ui.APPLICATIONS }}</h2>
         <p-table [value]="p.aplicaciones" styleClass="p-datatable-sm">
           <ng-template #header>
@@ -89,6 +91,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
               </td>
             </tr>
           </ng-template>
+          <ng-template #emptymessage><tr><td colspan="4">{{ ui.NO_APPLICATIONS }}</td></tr></ng-template>
         </p-table>
       </section>
 
@@ -101,7 +104,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
     }
   `,
   styles: `
-    .facts { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin: 1rem 0; }
+    .facts { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin: 1rem 0 0; }
     .facts dt { color: var(--p-text-muted-color); font-size: 0.85rem; }
     .facts dd { margin: 0; overflow-wrap: anywhere; }
     .num { text-align: right; white-space: nowrap; }

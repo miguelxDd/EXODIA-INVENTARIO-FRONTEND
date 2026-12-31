@@ -28,7 +28,7 @@ export const ACTIVOS_UI = {
   ORIGIN: 'Origen',
   ORIGINS: { MANUAL: 'Alta manual', COMPRA: 'Compra' } as const,
   STATES: { EN_SERVICIO: 'En servicio', DADO_DE_BAJA: 'Dado de baja', VENDIDO: 'Vendido', ANULADO: 'Anulado' } as const,
-  SEVERITY: { EN_SERVICIO: 'success', DADO_DE_BAJA: 'contrast', VENDIDO: 'info', ANULADO: 'danger' } as const,
+  SEVERITY: { EN_SERVICIO: 'success', DADO_DE_BAJA: 'secondary', VENDIDO: 'info', ANULADO: 'danger' } as const,
   EMPTY: 'No hay activos con esos filtros.',
   BACK: 'Volver',
   SAVE: 'Guardar',
