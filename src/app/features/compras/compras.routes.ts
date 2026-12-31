@@ -115,6 +115,13 @@ export default [
     loadComponent: () => import('./aprobaciones/tolerancias-page.component').then(m => m.ToleranciasPageComponent),
   },
   {
+    path: 'segregacion',
+    title: 'Separación de funciones | Exodia',
+    data: { navId: 'purchasing-segregation' },
+    canMatch: [permissionGuard('compras.politica.gestionar')],
+    loadComponent: () => import('./aprobaciones/segregacion-page.component').then(m => m.SegregacionPageComponent),
+  },
+  {
     path: 'facturas',
     title: 'Facturas de proveedor | Exodia',
     data: { navId: 'purchasing-invoices' },

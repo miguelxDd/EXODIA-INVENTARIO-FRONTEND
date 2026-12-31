@@ -34,6 +34,37 @@ describe('OrdenCompraService', () => {
     req.flush({ exito: true, datos: [] });
   });
 
+  it('should sign and send with the version on screen', () => {
+    for (const action of ['aprobar', 'enviar'] as const) {
+      service[action](4, 3).subscribe();
+      const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith(`/api/v1/ordenes-compra/4/${action}`));
+      expect(req.request.body).toEqual({ version: 3 });
+      req.flush({ exito: true, datos: {} });
+    }
+  });
+
+  it('should send the reason when cancelling', () => {
+    service.cancelar(4, 'Ya no se necesita').subscribe();
+    const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/ordenes-compra/4/cancelar'));
+    expect(req.request.body).toEqual({ motivo: 'Ya no se necesita' });
+    req.flush({ exito: true, datos: {} });
+  });
+
+  it('should read the history of an order', () => {
+    service.historial(4).subscribe();
+    http.expectOne(r => r.method === 'GET' && r.url.endsWith('/api/v1/ordenes-compra/4/historial'))
+      .flush({ exito: true, datos: [] });
+  });
+
+  it('should save the segregation policy with its version', () => {
+    const policy = { solicitanteNoAdjudica: true, cotizadorNoAdjudica: false, cotizadorNoAprueba: true,
+      aprobadorSolicitudNoAprueba: false, version: 2 };
+    service.guardarSegregacion(policy).subscribe();
+    const req = http.expectOne(r => r.method === 'PUT' && r.url.endsWith('/api/v1/politica-compras/segregacion'));
+    expect(req.request.body).toEqual(policy);
+    req.flush({ exito: true, datos: policy });
+  });
+
   it('should omit empty filters when listing', () => {
     service.listar({ estado: 'APROBADA', proveedorId: null }).subscribe();
     const req = http.expectOne(r => r.method === 'GET' && r.url.endsWith('/api/v1/ordenes-compra'));

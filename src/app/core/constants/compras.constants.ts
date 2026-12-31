@@ -133,6 +133,7 @@ export const COMPRAS_UI = {
     CAN_SIGN: 'Firma:',
     HISTORY: 'Firmas anteriores',
     DECISIONS: { PENDIENTE: 'Pendiente', APROBADA: 'Firmada', RECHAZADA: 'Rechazada' },
+    ON_VERSION: (version: number) => `sobre la versión ${version}`,
   },
   INBOX: {
     TITLE: 'Por aprobar',
@@ -141,9 +142,24 @@ export const COMPRAS_UI = {
     EMPTY: 'No hay órdenes que esperen tu firma.',
     LOAD_ERROR: 'No se pudieron cargar las órdenes por aprobar.',
     LEVEL_OF: (level: number, total: number) => `${level} de ${total}`,
+    APPROVE: 'Aprobar',
+    APPROVE_ARIA: (number: string) => `Aprobar ${number}`,
+    CONFIRM_APPROVE: (number: string) => `Vas a firmar ${number} tal como aparece en esta lista. Abre la orden si quieres revisar sus líneas. ¿Aprobar?`,
+    APPROVED: (number: string) => `${number} aprobada.`,
+    SIGNED: (number: string) => `Firma registrada en ${number}: falta el siguiente nivel.`,
     COLUMNS: {
       NUMBER: 'Número', SUPPLIER: 'Proveedor', BRANCH: 'Sucursal', ISSUE_DATE: 'Emisión', TOTAL: 'Total sin IVA',
-      LEVEL: 'Firma', CREATED_BY: 'Creada por',
+      LEVEL: 'Firma', CREATED_BY: 'Creada por', ACTIONS: 'Acciones',
+    },
+  },
+  HISTORY: {
+    SECTION: 'Historial',
+    EMPTY: 'Esta orden no tiene historial registrado. Suele pasar con órdenes creadas antes de que se empezara a guardar.',
+    LOAD_ERROR: 'No se pudo cargar el historial de la orden.',
+    DATE: 'Fecha', ACTION: 'Acción', USER: 'Usuario', STATE: 'Quedó en', VERSION: 'Versión', DETAIL: 'Detalle',
+    ACTIONS: {
+      CREADA: 'Creada', EDITADA: 'Editada', ENVIADA: 'Enviada a aprobación', FIRMADA: 'Firmada', APROBADA: 'Aprobada',
+      RECHAZADA: 'Rechazada', CANCELADA: 'Cancelada', CERRADA: 'Cerrada',
     },
   },
   LEVELS: {
@@ -238,7 +254,6 @@ export const COMPRAS_UI = {
     EDIT: 'Editar',
     APPROVE: 'Aprobar',
     OWN_APPROVAL: 'No puedes aprobar lo que creaste o editaste',
-    OWN_APPROVAL_REJECTED: 'No puedes aprobar una orden que creaste o editaste. Pide a otra persona con el permiso de aprobar que la revise.',
     CANCEL_ORDER: 'Cancelar orden',
     RECEIVE: 'Registrar recepción',
     CANCEL_BLOCKED: 'No se puede cancelar una orden con mercadería ya recibida.',
@@ -249,8 +264,14 @@ export const COMPRAS_UI = {
     RECEIPTS_VOIDED: (count: number) => `Recepciones anuladas porque Inventario no las registró: ${count}. El saldo volvió a la orden.`,
     CHECK_ERROR: 'No se pudo comprobar con Inventario. Se volverá a intentar solo.',
     CONFIRM_APPROVE: 'Al aprobar, la orden deja de ser editable y queda lista para recibir. ¿Aprobar?',
-    CONFIRM_CANCEL: 'La orden quedará cancelada y no podrá recibirse. Esta acción no se puede deshacer. ¿Cancelar la orden?',
+    CANCEL_TITLE: (number: string) => `Cancelar ${number}`,
+    CONFIRM_CANCEL: 'La orden quedará cancelada y no podrá recibirse. Esta acción no se puede deshacer.',
+    CANCEL_REASON: 'Motivo de la cancelación',
+    CANCEL_ERROR: 'No se pudo cancelar la orden.',
     CONFIRM_KEEP: 'Conservar',
+    CANCELLED_ON: 'Cancelada el',
+    CANCELLED_BY: 'Cancelada por',
+    CANCELLATION_REASON: 'Motivo de la cancelación',
     APPROVED: 'Orden aprobada.',
     CANCELLED: 'Orden cancelada.',
     ACTION_ERROR: 'No se pudo completar la acción.',
@@ -265,7 +286,9 @@ export const COMPRAS_UI = {
     CLOSE_ERROR: 'No se pudo cerrar la orden.',
     CLOSED_ON: 'Cerrada el',
     INACTIVE_WAREHOUSE_HINT: 'La orden no cambió. Edítala para elegir otra bodega o pide que la reactiven.',
-    ACTION_CONFLICT: 'La orden cambió de estado mientras la veías (por ejemplo, otra persona la aprobó, canceló o recibió). Se recargó el detalle: revisa el estado y repite la acción si aún aplica.',
+    ACTION_CONFLICT: 'La orden cambió desde que la revisaste (otra persona la editó, aprobó, canceló o recibió). Se volvió a cargar: revísala y repite la acción si aún aplica.',
+    BLOCKED: 'La orden no cambió: no cumple las reglas de aprobación.',
+    CANNOT_APPROVE: (reason: string) => `No puedes firmar esta orden. ${reason}`,
   },
   RECEIPT: {
     RECEIVE_IN_WAREHOUSE: 'Recibir en bodega',
@@ -636,3 +659,32 @@ export const SINCRONIZACION_UI = {
   DESTINATIONS: { INVENTARIO: 'Inventario', FINANZAS: 'Finanzas', ACTIVOS: 'Activos fijos', PRESUPUESTOS: 'Presupuestos' },
   STATES: { PENDIENTE: 'Pendiente', FALLIDA: 'Falló' },
 };
+
+export const SEGREGACION_UI = {
+  TITLE: 'Separación de funciones',
+  SUBTITLE: 'Qué pasos de una misma compra no puede hacer una sola persona.',
+  FIXED_RULE: 'Siempre se aplica, además: quien pidió una compra o editó su orden no puede aprobarla.',
+  RULES: {
+    solicitanteNoAdjudica: {
+      LABEL: 'Quien pide no elige al proveedor',
+      HELP: 'Quien hizo la solicitud no puede adjudicar su cotización ni generar la orden.',
+    },
+    cotizadorNoAdjudica: {
+      LABEL: 'Quien cotiza no adjudica',
+      HELP: 'Quien registró las ofertas no puede elegir la ganadora.',
+    },
+    cotizadorNoAprueba: {
+      LABEL: 'Quien cotiza no aprueba',
+      HELP: 'Quien registró las ofertas no puede firmar la orden que salió de ellas.',
+    },
+    aprobadorSolicitudNoAprueba: {
+      LABEL: 'Quien aprueba la solicitud no aprueba la orden',
+      HELP: 'La orden la firma una persona distinta de quien aprobó la solicitud.',
+    },
+  },
+  SAVE: 'Guardar',
+  SAVED: 'Política guardada.',
+  LOAD_ERROR: 'No se pudo cargar la política. Reintenta.',
+  SAVE_ERROR: 'No se pudo guardar la política. Reintenta.',
+  CONFLICT: 'Otra persona cambió la política: se volvió a cargar. Revisa y guarda de nuevo.',
+} as const;

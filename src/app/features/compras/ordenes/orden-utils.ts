@@ -2,7 +2,7 @@ import { COMPRAS_UI } from '@core/constants';
 import { LineaOrdenCompra } from '@core/models';
 import { quantityText, roundQuantity } from '@core/utils/unidad-opcion';
 import { HttpErrorResponse } from '@angular/common/http';
-import { readApiError, serverMessage } from '@core/utils/api-error';
+import { forbiddenText, readApiError, serverMessage } from '@core/utils/api-error';
 
 export type UiError = HttpErrorResponse & { userMessage?: string };
 
@@ -32,6 +32,29 @@ export const isInactiveWarehouse = (err: UiError): boolean =>
 
 export const withHint = (detail: string, hint: string): string =>
   detail ? `${detail.replace(/\.$/, '')}. ${hint}` : hint;
+
+// «COM-409» is a plain conflict (stale version or state); a named rule reads «COM-APR-006».
+const RULE_CODE = /^COM-[A-Z]{3}-\d{3}$/;
+
+export interface ActionFailure {
+  readonly message: string;
+  /** The order on screen may no longer be the stored one. */
+  readonly reload: boolean;
+}
+
+export function actionFailure(err: UiError): ActionFailure {
+  const ui = COMPRAS_UI.DETAIL;
+  const stay = (message: string): ActionFailure => ({ message, reload: false });
+  if (isInactiveWarehouse(err)) return stay(withHint(serverDetail(err), ui.INACTIVE_WAREHOUSE_HINT));
+  if (isInactiveBranch(err)) return stay(withHint(serverDetail(err), ui.INACTIVE_BRANCH_HINT));
+  if (err.status === 503) return stay(withHint(serverDetail(err), ui.UNAVAILABLE_HINT));
+  if (err.status === 403) return stay(forbiddenText(err, COMPRAS_UI.COMMON.FORBIDDEN_HINT));
+  if (err.status === 409) {
+    const rule = RULE_CODE.test(readApiError(err).codigo ?? '');
+    return { message: rule ? serverDetail(err) || ui.BLOCKED : ui.ACTION_CONFLICT, reload: true };
+  }
+  return stay(err.userMessage ?? ui.ACTION_ERROR);
+}
 
 export interface PendingSummary {
   readonly lines: number;

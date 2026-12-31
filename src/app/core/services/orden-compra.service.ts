@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   Aprobador, CalculoOrden, ComprasPagina, NivelAprobacion, OrdenPorAprobar, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
-  RecepcionOrden,
+  RecepcionOrden, HistorialOrden, SegregacionCompras,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -36,12 +36,12 @@ export class OrdenCompraService extends BaseApiService {
     return this.post<CalculoOrden>(`${API.ORDENES_COMPRA}/calculo`, request);
   }
 
-  aprobar(id: number): Observable<OrdenCompra> {
-    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/aprobar`, {});
+  aprobar(id: number, version: number): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/aprobar`, { version });
   }
 
-  enviar(id: number): Observable<OrdenCompra> {
-    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/enviar`, {});
+  enviar(id: number, version: number): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/enviar`, { version });
   }
 
   rechazar(id: number, motivo: string): Observable<OrdenCompra> {
@@ -64,8 +64,20 @@ export class OrdenCompraService extends BaseApiService {
     return this.get<Aprobador[]>(`${API.POLITICA_COMPRAS}/aprobadores`);
   }
 
-  cancelar(id: number): Observable<OrdenCompra> {
-    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/cancelar`, {});
+  cancelar(id: number, motivo: string): Observable<OrdenCompra> {
+    return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/cancelar`, { motivo });
+  }
+
+  historial(id: number): Observable<HistorialOrden[]> {
+    return this.get<HistorialOrden[]>(`${API.ORDENES_COMPRA}/${id}/historial`);
+  }
+
+  segregacion(): Observable<SegregacionCompras> {
+    return this.get<SegregacionCompras>(`${API.POLITICA_COMPRAS}/segregacion`);
+  }
+
+  guardarSegregacion(request: SegregacionCompras): Observable<SegregacionCompras> {
+    return this.put<SegregacionCompras>(`${API.POLITICA_COMPRAS}/segregacion`, request);
   }
 
   cerrar(id: number, version: number, motivo: string): Observable<OrdenCompra> {

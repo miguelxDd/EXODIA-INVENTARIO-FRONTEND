@@ -18,23 +18,24 @@ import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
+import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { IsoDatePipe } from './iso-date.pipe';
+import { OrdenCancelarDialogComponent } from './orden-cancelar-dialog.component';
 import { OrdenCerrarDialogComponent } from './orden-cerrar-dialog.component';
 import { OrdenDestinoComponent } from './orden-destino.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { OrdenRepartoComponent } from './orden-reparto.component';
 import { OrdenFirmasComponent } from './orden-firmas.component';
+import { OrdenHistorialComponent } from './orden-historial.component';
 import { OrdenRechazarDialogComponent } from './orden-rechazar-dialog.component';
-import { UiError, isInactiveBranch, isInactiveWarehouse, pendingText, serverDetail, summarizePending, withHint } from './orden-utils';
+import { UiError, actionFailure, pendingText, summarizePending } from './orden-utils';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
-
-const OWN_APPROVAL_CODE = 'COM-APR-001';
 
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
+  imports: [OrdenCancelarDialogComponent, OrdenHistorialComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
@@ -110,9 +111,10 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
             }
             @if (canCancel()) {
               <p-button [label]="ui.CANCEL_ORDER" icon="pi pi-times" severity="danger" [outlined]="true"
-                [loading]="acting()" (onClick)="confirmCancel()" appRequiereDeshabilitar="compras.orden.cancelar" />
+                (onClick)="cancelVisible.set(true)" appRequiereDeshabilitar="compras.orden.cancelar" />
             }
           </div>
+          @if (signatureBlock(); as reason) { <p-message severity="info" [text]="ui.CANNOT_APPROVE(reason)" role="status" /> }
           @if (receivable() && !session.can('inventario.recepcion.crear')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
           @if (cancelBlocked()) { <small class="muted">{{ ui.CANCEL_BLOCKED }}</small> }
 
@@ -131,6 +133,11 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
             @if (o.estado === 'CERRADA') {
               <div><dt>{{ ui.CLOSED_ON }}</dt><dd>{{ o.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
               <div class="wide"><dt>{{ ui.CLOSE_REASON }}</dt><dd>{{ o.motivoCierre || common.NO_VALUE }}</dd></div>
+            }
+            @if (o.estado === 'CANCELADA') {
+              <div><dt>{{ ui.CANCELLED_ON }}</dt><dd>{{ (o.canceladaEn | date: 'dd/MM/yyyy HH:mm') ?? common.NO_VALUE }}</dd></div>
+              <div><dt>{{ ui.CANCELLED_BY }}</dt><dd><app-usuario-nombre [id]="o.canceladaPor" /></dd></div>
+              <div class="wide"><dt>{{ ui.CANCELLATION_REASON }}</dt><dd>{{ o.motivoCancelacion || common.NO_VALUE }}</dd></div>
             }
             @if (o.cotizacion) {
               <div class="wide"><dt>{{ quoteLabel }}</dt><dd>
@@ -204,7 +211,14 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
               <app-orden-reparto [calculo]="calculo" />
             </section>
           }
+
+          <app-orden-historial [order]="o" />
         </div>
+
+        @if (cancelVisible()) {
+          <app-orden-cancelar-dialog [order]="o" [(visible)]="cancelVisible" (cancelled)="onCancelled($event)"
+            (rejected)="onActionFailed($event)" />
+        }
 
         @if (closeVisible()) {
           <app-orden-cerrar-dialog [order]="o" [(visible)]="closeVisible" (closed)="onClosed($event)" />
@@ -272,6 +286,7 @@ export class OrdenDetailPageComponent {
 
   readonly receiptVisible = signal(false);
   readonly closeVisible = signal(false);
+  readonly cancelVisible = signal(false);
   readonly rejectVisible = signal(false);
   readonly pendingReceipts = signal(0);
   readonly checking = signal(false);
@@ -331,6 +346,9 @@ export class OrdenDetailPageComponent {
     return order && userId !== null && (order.creadoPor === userId || order.modificadoPor === userId)
       ? this.ui.OWN_APPROVAL : null;
   });
+  // The tooltip of the disabled buttons is easy to miss; the reason is also written out.
+  readonly signatureBlock = computed(() => (this.canApprove() || this.canReject())
+    && this.session.can('compras.orden.aprobar') ? this.ownApprovalBlock() : null);
   readonly receivable = computed(() => {
     const state = this.order()?.estado;
     return (state === 'APROBADA' || state === 'PARCIAL') && this.pendingSummary().lines > 0;
@@ -387,13 +405,15 @@ export class OrdenDetailPageComponent {
   }
 
   confirmApprove(): void {
+    // The version of the order the person is reading, not the one at the time of accepting.
+    const { numero, version } = this.order()!;
     this.confirm.confirm({
-      header: this.order()!.numero,
+      header: numero,
       message: this.ui.CONFIRM_APPROVE,
       icon: 'pi pi-question-circle',
       acceptLabel: this.ui.APPROVE,
       rejectLabel: this.common.CANCEL,
-      accept: () => this.run(this.ordenes.aprobar(this.orderId), this.ui.APPROVED),
+      accept: () => this.run(this.ordenes.aprobar(this.orderId, version), this.ui.APPROVED),
     });
   }
 
@@ -402,13 +422,14 @@ export class OrdenDetailPageComponent {
   }
 
   confirmSend(): void {
+    const { numero, version } = this.order()!;
     this.confirm.confirm({
-      header: this.order()!.numero,
+      header: numero,
       message: this.approval.CONFIRM_SEND,
       icon: 'pi pi-question-circle',
       acceptLabel: this.approval.SEND,
       rejectLabel: this.common.CANCEL,
-      accept: () => this.run(this.ordenes.enviar(this.orderId), this.approval.SENT),
+      accept: () => this.run(this.ordenes.enviar(this.orderId, version), this.approval.SENT),
     });
   }
 
@@ -423,16 +444,16 @@ export class OrdenDetailPageComponent {
     this.toast.add({ severity: 'success', summary: this.approval.REJECTED });
   }
 
-  confirmCancel(): void {
-    this.confirm.confirm({
-      header: this.order()!.numero,
-      message: this.ui.CONFIRM_CANCEL,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: this.ui.CANCEL_ORDER,
-      acceptButtonProps: { severity: 'danger' },
-      rejectLabel: this.ui.CONFIRM_KEEP,
-      accept: () => this.run(this.ordenes.cancelar(this.orderId), this.ui.CANCELLED),
-    });
+  onCancelled(order: OrdenCompra): void {
+    this.actionError.set(null);
+    this.order.set(order);
+    this.toast.add({ severity: 'success', summary: this.ui.CANCELLED });
+  }
+
+  onActionFailed(err: UiError): void {
+    const { message, reload } = actionFailure(err);
+    this.actionError.set(message);
+    if (reload) this.refresh();
   }
 
   onReceived(recepcion: RecepcionResponse): void {
@@ -495,20 +516,7 @@ export class OrdenDetailPageComponent {
       },
       error: (err: UiError) => {
         this.acting.set(false);
-        if (isInactiveWarehouse(err)) {
-          this.actionError.set(withHint(serverDetail(err), this.ui.INACTIVE_WAREHOUSE_HINT));
-        } else if (isInactiveBranch(err)) {
-          this.actionError.set(withHint(serverDetail(err), this.ui.INACTIVE_BRANCH_HINT));
-        } else if (err.status === 503) {
-          this.actionError.set(withHint(serverDetail(err), this.ui.UNAVAILABLE_HINT));
-        } else if (err.status === 409) {
-          this.actionError.set(readApiError(err).codigo === OWN_APPROVAL_CODE ? this.ui.OWN_APPROVAL_REJECTED : this.ui.ACTION_CONFLICT);
-          this.refresh();
-        } else if (err.status === 403) {
-          this.actionError.set(forbiddenText(err, this.common.FORBIDDEN_HINT));
-        } else {
-          this.actionError.set(err.userMessage ?? this.ui.ACTION_ERROR);
-        }
+        this.onActionFailed(err);
       },
     });
   }

@@ -130,6 +130,38 @@ describe('OrdenDetailPageComponent', () => {
     expect(navigate).toHaveBeenCalledOnceWith(['/compras/ordenes'], { replaceUrl: true });
   });
 
+  it('approves with the version the person was reading, even if the order changes meanwhile', () => {
+    const order = { id: 1, numero: 'OC-000001', estado: 'BORRADOR', version: 3, lineas: [] };
+    const aprobar = jasmine.createSpy('aprobar').and.returnValue(of({ ...order, estado: 'APROBADA', version: 4 }));
+    let accept = () => undefined as void;
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order), aprobar } },
+        { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
+      ],
+    });
+    TestBed.overrideComponent(OrdenDetailPageComponent, {
+      set: {
+        template: '', imports: [],
+        providers: [
+          { provide: ConfirmationService, useValue: { confirm: (c: { accept: () => void }) => accept = c.accept } },
+          { provide: MessageService, useValue: { add: () => undefined } },
+          { provide: EquivalenciaCacheService, useValue: { ensure: () => undefined, baseName: () => null } },
+        ],
+      },
+    });
+    const component = TestBed.createComponent(OrdenDetailPageComponent).componentInstance;
+
+    component.confirmApprove();
+    component.order.set({ ...component.order()!, version: 5 });
+    accept();
+
+    expect(aprobar).toHaveBeenCalledOnceWith(1, 3);
+  });
+
   it('closes only an approved or partly received order, and not with receipts to confirm', () => {
     const order = { id: 1, estado: 'PARCIAL', version: 2, lineas: [] };
     TestBed.configureTestingModule({

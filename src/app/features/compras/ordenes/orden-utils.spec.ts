@@ -1,5 +1,6 @@
+import { COMPRAS_UI } from '@core/constants';
 import { LineaOrdenCompra } from '@core/models';
-import { pendingText, summarizePending } from './orden-utils';
+import { pendingText, summarizePending, UiError, actionFailure } from './orden-utils';
 
 const line = (values: Partial<LineaOrdenCompra>): LineaOrdenCompra =>
   ({ id: 1, productoId: 9, unidadBaseId: 2, factor: 1, unidadNombre: 'Unidad', ...values }) as LineaOrdenCompra;
@@ -31,5 +32,23 @@ describe('summarizePending', () => {
     const summary = summarizePending([old]);
     expect(summary.productoId).toBe(9);
     expect(pendingText(summary, 'Unidad')).toBe('15 Unidades');
+  });
+});
+
+describe('actionFailure', () => {
+  const failure = (status: number, codigo: string, detail: string) =>
+    actionFailure({ status, error: { codigo, detail } } as UiError);
+
+  it('tells a stale order apart from a named rule, and reads the order again in both', () => {
+    expect(failure(409, 'COM-409', 'Versión desactualizada'))
+      .toEqual({ message: COMPRAS_UI.DETAIL.ACTION_CONFLICT, reload: true });
+    expect(failure(409, 'COM-APR-006', 'No puedes aprobar lo que pediste'))
+      .toEqual({ message: 'No puedes aprobar lo que pediste', reload: true });
+  });
+
+  it('asks to try later when a service is down', () => {
+    const { message, reload } = failure(503, 'COM-503', 'Catálogo no responde');
+    expect(message).toBe(`Catálogo no responde. ${COMPRAS_UI.DETAIL.UNAVAILABLE_HINT}`);
+    expect(reload).toBeFalse();
   });
 });

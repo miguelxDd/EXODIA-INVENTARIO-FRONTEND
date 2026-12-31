@@ -460,6 +460,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         requires: 'compras.politica.gestionar',
         keywords: ['tolerancia', 'diferencia', 'factura', 'precio'],
       },
+      {
+        id: 'purchasing-segregation',
+        label: 'Separación de funciones',
+        description: 'Qué pasos de una compra no puede hacer una sola persona.',
+        path: '/compras/segregacion',
+        icon: 'pi pi-users',
+        featureKey: 'purchasing.approvalLevels',
+        module: 'compras',
+        requires: 'compras.politica.gestionar',
+        keywords: ['segregacion', 'funciones', 'politica', 'aprobar', 'adjudicar'],
+      },
     ],
   },
   {

@@ -107,6 +107,9 @@ export interface OrdenCompra extends OrdenCompraResumen {
   lineas: LineaOrdenCompra[];
   motivoCierre?: string | null;
   cerradaEn?: string | null;
+  motivoCancelacion?: string | null;
+  canceladaEn?: string | null;
+  canceladaPor?: number | null;
   preciosIncluyenIva?: boolean;
   ivaAcreditable?: boolean;
   cargos?: CargoOrden[];
@@ -183,6 +186,7 @@ export interface AprobacionOrden {
   usuarioId: number | null;
   comentario: string | null;
   decididaEn: string | null;
+  versionOrden?: number | null;
   vigente: boolean;
 }
 
@@ -210,6 +214,28 @@ export interface OrdenPorAprobar {
   nivelNombre: string;
   niveles: number;
   sucursal?: SucursalOrden | null;
+  version: number;
+}
+
+export type AccionHistorialOrden = 'CREADA' | 'EDITADA' | 'ENVIADA' | 'FIRMADA' | 'APROBADA' | 'RECHAZADA' | 'CANCELADA'
+  | 'CERRADA';
+
+export interface HistorialOrden {
+  id: number;
+  accion: AccionHistorialOrden;
+  usuarioId: number;
+  estado: EstadoOrdenCompra;
+  versionDocumento: number;
+  detalle: string | null;
+  registradoEn: string;
+}
+
+export interface SegregacionCompras {
+  solicitanteNoAdjudica: boolean;
+  cotizadorNoAdjudica: boolean;
+  cotizadorNoAprueba: boolean;
+  aprobadorSolicitudNoAprueba: boolean;
+  version: number;
 }
 
 export type EstadoFactura = 'REGISTRADA' | 'CONCILIADA' | 'EN_ESPERA_RECEPCION' | 'CON_DIFERENCIAS' | 'ACEPTADA' | 'RECHAZADA'

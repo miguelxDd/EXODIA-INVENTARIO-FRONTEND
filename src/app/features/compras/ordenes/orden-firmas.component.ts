@@ -17,7 +17,9 @@ import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuari
           <strong>{{ firma.nombre }}</strong>
           @if (firma.montoDesde) { <span class="muted">{{ ui.FROM }} {{ firma.montoDesde | currency: 'USD' : 'symbol' : '1.2-2' }}</span> }
           @if (firma.usuarioId) {
-            <span><app-usuario-nombre [id]="firma.usuarioId" /> · {{ firma.decididaEn | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <span><app-usuario-nombre [id]="firma.usuarioId" /> · {{ firma.decididaEn | date: 'dd/MM/yyyy HH:mm' }}
+              @if (firma.versionOrden != null) { · {{ ui.ON_VERSION(firma.versionOrden) }} }
+            </span>
           } @else if (firma.responsables.length) {
             <span class="muted">{{ ui.CAN_SIGN }}
               @for (id of firma.responsables; track id) { <app-usuario-nombre [id]="id" /> }
