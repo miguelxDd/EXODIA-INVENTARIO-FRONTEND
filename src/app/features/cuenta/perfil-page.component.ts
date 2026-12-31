@@ -47,14 +47,14 @@ const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
       <section class="surface-panel" aria-labelledby="email-title">
         <h2 id="email-title">{{ ui.EMAIL_SECTION }}</h2>
         <p class="field-hint">{{ ui.EMAIL_SECTION_HELP }}</p>
-        <p class="account-actions">
-          @if (me.correo) {
+        @if (me.correo) {
+          <p class="account-actions">
             <strong>{{ me.correo }}</strong>
             <p-tag [value]="me.correoVerificado ? ui.EMAIL_VERIFIED : ui.EMAIL_UNVERIFIED" [severity]="me.correoVerificado ? 'success' : 'warn'" />
-          } @else {
-            <span>{{ ui.EMAIL_NONE }}</span>
-          }
-        </p>
+          </p>
+        } @else if (!me.correoPendiente) {
+          <p>{{ ui.EMAIL_NONE }}</p>
+        }
         @if (me.correoPendiente && !codeStep()) {
           <p class="account-actions">
             <span>{{ ui.EMAIL_PENDING(me.correoPendiente) }}</span>
