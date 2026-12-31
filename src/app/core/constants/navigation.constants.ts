@@ -1,7 +1,7 @@
 import type { AccionCodigo } from './acciones.generated';
 
 export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
-  | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento';
+  | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento' | 'gestion';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -439,9 +439,42 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
   {
     id: 'finanzas',
     label: 'Finanzas',
-    description: 'Lo que se debe y cuándo vence.',
+    description: 'Lo que se cobra, lo que se paga y los gastos.',
     icon: 'pi pi-wallet',
     items: [
+      {
+        id: 'finance-receivables',
+        label: 'Por cobrar',
+        description: 'Facturas de clientes, cartera y antigüedad.',
+        path: '/finanzas/cuentas-por-cobrar',
+        icon: 'pi pi-inbox',
+        featureKey: 'finance.receivables',
+        module: 'finanzas',
+        requires: 'finanzas.cobrar.consultar',
+        keywords: ['cuentas por cobrar', 'cartera', 'cliente', 'saldo', 'antigüedad'],
+      },
+      {
+        id: 'finance-collections',
+        label: 'Cobros',
+        description: 'Cobros a clientes, anticipos y reintegros.',
+        path: '/finanzas/cobros',
+        icon: 'pi pi-wallet',
+        featureKey: 'finance.collections',
+        module: 'finanzas',
+        requires: 'finanzas.cobrar.consultar',
+        keywords: ['cobro', 'abono', 'anticipo', 'reintegro', 'nota de crédito'],
+      },
+      {
+        id: 'finance-credit',
+        label: 'Crédito de clientes',
+        description: 'Límites, plazos, bloqueos y autorizaciones.',
+        path: '/finanzas/credito',
+        icon: 'pi pi-shield',
+        featureKey: 'finance.credit',
+        module: 'finanzas',
+        requires: 'finanzas.cobrar.consultar',
+        keywords: ['crédito', 'límite', 'autorizar', 'bloqueo', 'estado de cuenta'],
+      },
       {
         id: 'finance-payables',
         label: 'Cuentas por pagar',
@@ -463,6 +496,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'finanzas',
         requires: 'finanzas.documento.consultar',
         keywords: ['pagos', 'abono', 'reverso', 'cheque', 'transferencia', 'proveedor'],
+      },
+      {
+        id: 'finance-batches',
+        label: 'Lotes de pago',
+        description: 'Pagos en lote con aprobación de otra persona.',
+        path: '/finanzas/lotes-pago',
+        icon: 'pi pi-clone',
+        featureKey: 'finance.batches',
+        module: 'finanzas',
+        requires: 'finanzas.documento.consultar',
+        keywords: ['lote', 'pago masivo', 'aprobación', 'proveedor'],
       },
     ],
   },
@@ -493,6 +537,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'ventas',
         requires: 'ventas.cotizacion.consultar',
         keywords: ['cotización', 'cotizar', 'proforma', 'oferta', 'presupuesto'],
+      },
+      {
+        id: 'sales-backorders',
+        label: 'Pedidos',
+        description: 'Encargos de clientes con mercadería apartada y entregas por partes.',
+        path: '/ventas/pedidos',
+        icon: 'pi pi-shopping-bag',
+        featureKey: 'sales.backorders',
+        module: 'ventas',
+        requires: 'ventas.pedido.consultar',
+        keywords: ['pedido', 'apartado', 'reserva', 'entrega', 'encargo'],
       },
       {
         id: 'sales-rejected',
@@ -567,6 +622,47 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'facturacion',
         requires: 'facturacion.emisor.consultar',
         keywords: ['emisor', 'credenciales', 'hacienda', 'certificado'],
+      },
+    ],
+  },
+  {
+    id: 'gestion',
+    label: 'Gestión financiera',
+    description: 'Presupuestos, costos, proyecciones y estados consolidados.',
+    icon: 'pi pi-chart-pie',
+    items: [
+      {
+        id: 'gestion-budgets',
+        label: 'Presupuestos',
+        description: 'Versiones por cuenta y mes, con aprobación y ejecución contra el mayor.',
+        path: '/presupuestos',
+        icon: 'pi pi-wallet',
+        featureKey: 'gestion.budgets',
+        module: 'gestion',
+        requires: 'presupuestos.presupuesto.consultar',
+        keywords: ['presupuesto', 'versión', 'ejecución', 'desviación'],
+      },
+      {
+        id: 'gestion-budget-available',
+        label: 'Disponible y compromisos',
+        description: 'Cuánto queda por cuenta y mes y qué órdenes lo tienen reservado.',
+        path: '/presupuestos/disponible',
+        icon: 'pi pi-gauge',
+        featureKey: 'gestion.budget-available',
+        module: 'gestion',
+        requires: 'presupuestos.presupuesto.consultar',
+        keywords: ['disponible', 'compromiso', 'reserva', 'saldo'],
+      },
+      {
+        id: 'gestion-budget-policy',
+        label: 'Control presupuestario',
+        description: 'Si excederse bloquea o avisa y a qué cuenta van las compras.',
+        path: '/presupuestos/control',
+        icon: 'pi pi-shield',
+        featureKey: 'gestion.budget-policy',
+        module: 'gestion',
+        requires: 'presupuestos.politica.gestionar',
+        keywords: ['política', 'bloquear', 'aviso', 'hard', 'soft'],
       },
     ],
   },

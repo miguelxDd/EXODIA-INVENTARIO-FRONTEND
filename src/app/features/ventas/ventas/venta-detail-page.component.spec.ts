@@ -52,3 +52,22 @@ describe('VentaDetailPageComponent reservation', () => {
     expect(component.actionError()).toBe(ui.CONFIRM_UNAVAILABLE);
   });
 });
+
+describe('VentaDetailPageComponent entrega de pedido', () => {
+  it('keeps the sale of an order loaded as a draft with its order', () => {
+    const ventas = jasmine.createSpyObj<VentaService>('VentaService', ['obtener', 'ejecutar']);
+    ventas.obtener.and.returnValue(of(sale({ estado: 'BORRADOR', pedidoId: 3, pedidoNumero: 'PV-000003' })));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: VentaService, useValue: ventas },
+        { provide: SessionService, useValue: { can: () => false, companyId: () => 1 } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } },
+      ],
+    });
+    TestBed.overrideComponent(VentaDetailPageComponent, { set: { template: '', imports: [] } });
+    const component = TestBed.createComponent(VentaDetailPageComponent).componentInstance;
+    expect(component.sale()!.pedidoId).toBe(3);
+    expect(component.fromOrderText).toBeTruthy();
+  });
+});

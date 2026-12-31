@@ -12,12 +12,13 @@ import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
-import { DevolucionVenta, Venta } from '@core/models';
+import { DevolucionVenta, PersonaAnulacion, Venta } from '@core/models';
 import { VentaService } from '@core/services';
 import { forbiddenText } from '@core/utils/api-error';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { Observable, Subscription } from 'rxjs';
+import { PersonaAnulacionFieldsComponent, completePerson, emptyPerson } from './persona-anulacion-fields.component';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
 
 /** Devolución de mercadería entregada sin documento válido, y cierre de la venta. */
@@ -26,7 +27,8 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
   imports: [ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, MessageModule, TagModule, TextareaModule,
-    FormsModule, RouterLink, DecimalPipe, ProductoLabelComponent, RequiereDirective, RequiereDeshabilitarDirective],
+    FormsModule, RouterLink, DecimalPipe, ProductoLabelComponent, PersonaAnulacionFieldsComponent,
+    RequiereDirective, RequiereDeshabilitarDirective],
   template: `
     <p-confirmDialog />
     @if (loadError()) {
@@ -40,7 +42,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
     @if (rows().length || canRequest() || canClose()) {
       <h2>{{ ui.TITLE }}</h2>
       @if (canRequest()) {
-        <p class="muted">{{ ui.INTRO }}</p>
+        <p class="muted">{{ withoutDocument() ? ui.INTRO : ui.INTRO_ACCEPTED }}</p>
         <div><p-button *appRequiere="'ventas.devolucion.solicitar'" [label]="ui.REQUEST" icon="pi pi-replay" severity="secondary"
           [outlined]="true" (onClick)="openRequest()" /></div>
       }
@@ -61,6 +63,8 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
             <p-message severity="info" [text]="ui.RECEIVE_HINT(sale().numero)" />
             <a class="link" routerLink="/operaciones/recepciones">{{ ui.GO_RECEPTIONS }}</a>
           }
+          @if (row.effect) { <small class="muted">{{ row.effect }}</small> }
+          @if (row.adjust) { <p-message severity="warn" [text]="ui.EFFECT_PENDING" /> }
           @if (row.estado === 'RECIBIDA' && !row.recepcionConfirmada) { <small class="muted" role="status">{{ ui.CONFIRMING }}</small> }
           <div class="row">
             @if (row.estado === 'SOLICITADA') {
@@ -68,6 +72,10 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
                 [disabled]="sending()" (onClick)="ask(row, 'aprobar')" />
               <p-button *appRequiere="'ventas.devolucion.aprobar'" [label]="ui.REJECT" icon="pi pi-times" severity="secondary"
                 [outlined]="true" [disabled]="sending()" (onClick)="ask(row, 'rechazar')" />
+            }
+            @if (row.adjust) {
+              <p-button appRequiereDeshabilitar="ventas.fiscal.corregir" [label]="ui.RESOLVE" icon="pi pi-file-edit" [disabled]="sending()"
+                (onClick)="resolve(row)" />
             }
             @if (row.estado === 'SOLICITADA' || row.estado === 'APROBADA') {
               <p-button *appRequiere="'ventas.devolucion.solicitar'" [label]="ui.VOID" severity="secondary" [text]="true"
@@ -107,6 +115,21 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
         <p-button type="button" [label]="ui.SEND" icon="pi pi-send" [loading]="sending()" [disabled]="!requestReady()" (onClick)="send()" />
       </ng-template>
     </p-dialog>
+
+    @if (resolving(); as target) {
+      <p-dialog [header]="ui.RESOLVE_TITLE(target.numero)" [visible]="true" (visibleChange)="resolving.set(null)" [modal]="true" styleClass="dialog-md">
+        <div class="stack">
+          <p class="muted">{{ ui.RESOLVE_HINT }}</p>
+          @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+          <app-persona-anulacion-fields prefix="dv-responsable" [heading]="ui.RESPONSIBLE" [(person)]="responsible" />
+          <app-persona-anulacion-fields prefix="dv-solicitante" [heading]="ui.APPLICANT" [(person)]="applicant" />
+        </div>
+        <ng-template #footer>
+          <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="resolving.set(null)" />
+          <p-button type="button" [label]="ui.RESOLVE" [loading]="sending()" [disabled]="!peopleReady()" (onClick)="submitResolution()" />
+        </ng-template>
+      </p-dialog>
+    }
 
     <p-dialog [header]="ui.CLOSE" [(visible)]="closing" [modal]="true" styleClass="dialog-sm">
       <div class="stack">
@@ -157,11 +180,15 @@ export class VentaDevolucionComponent {
   readonly requesting = signal(false);
   readonly closing = signal(false);
   readonly reason = signal('');
+  readonly resolving = signal<{ id: number; numero: string } | null>(null);
+  readonly responsible = signal<PersonaAnulacion>(emptyPerson());
+  readonly applicant = signal<PersonaAnulacion>(emptyPerson());
+  readonly peopleReady = computed(() => !this.sending() && completePerson(this.responsible()) && completePerson(this.applicant()));
   readonly draft = signal<readonly { lineaId: number; productoId: number; max: number; cantidad: number }[]>([]);
   private key = '';
   private request?: Subscription;
 
-  private readonly withoutDocument = computed(() => {
+  readonly withoutDocument = computed(() => {
     const { estado, estadoDte } = this.sale();
     return estado === 'DESPACHADA' && (!estadoDte || estadoDte === 'RECHAZADO' || estadoDte === 'INVALIDADO')
       || estado === 'FACTURADA' && estadoDte === 'INVALIDADO';
@@ -171,7 +198,8 @@ export class VentaDevolucionComponent {
     .filter(line => line.max > 0));
   private readonly ongoing = computed(() => this.returns().some(r =>
     r.estado === 'SOLICITADA' || r.estado === 'APROBADA' || (r.estado === 'RECIBIDA' && !r.recepcionConfirmada)));
-  readonly canRequest = computed(() => this.withoutDocument() && this.held().length > 0 && !this.ongoing());
+  private readonly accepted = computed(() => this.sale().estado === 'FACTURADA' && this.sale().estadoDte === 'TRANSMITIDO');
+  readonly canRequest = computed(() => (this.withoutDocument() || this.accepted()) && this.held().length > 0 && !this.ongoing());
   readonly canClose = computed(() => this.withoutDocument() && this.held().length === 0 && !this.ongoing());
   readonly partial = computed(() => this.withoutDocument() && !this.ongoing() && this.held().length > 0
     && this.sale().lineas.some(line => (line.cantidadDevuelta ?? 0) > 0));
@@ -183,6 +211,8 @@ export class VentaDevolucionComponent {
       label: VENTAS_DEVOLUCION_UI.STATES[r.estado],
       severity: VENTAS_DEVOLUCION_UI.SEVERITY[r.estado],
       date: longDateTime(r.creadoEn),
+      effect: r.efectoFiscal ? VENTAS_DEVOLUCION_UI.EFFECTS[r.efectoFiscal] : '',
+      adjust: !!r.efectoPendiente && r.estado === 'RECIBIDA' && r.recepcionConfirmada,
       lineas: r.lineas.map(l => ({ ...l, productoId: products.get(l.lineaId)! })),
     }));
   });
@@ -247,6 +277,49 @@ export class VentaDevolucionComponent {
       acceptLabel: texts.label,
       rejectLabel: this.common.CANCEL,
       accept: () => this.run(this.ventas.resolverDevolucion(this.sale().id, row.id, action)),
+    });
+  }
+
+  // A factura is invalidated or replaced, which Hacienda only accepts with both people.
+  resolve(row: { id: number; numero: string }): void {
+    if (this.sale().tipoDocumento === '01') {
+      this.responsible.set(emptyPerson());
+      this.applicant.set(emptyPerson());
+      this.dialogError.set(null);
+      this.resolving.set(row);
+      return;
+    }
+    this.confirm.confirm({
+      header: this.sale().numero,
+      message: this.ui.RESOLVE_CONFIRM(row.numero),
+      icon: 'pi pi-question-circle',
+      acceptLabel: this.ui.RESOLVE,
+      rejectLabel: this.common.CANCEL,
+      accept: () => this.adjust(row.id),
+    });
+  }
+
+  submitResolution(): void {
+    const target = this.resolving();
+    if (target && this.peopleReady()) this.adjust(target.id, { responsable: this.responsible(), solicitante: this.applicant() });
+  }
+
+  private adjust(returnId: number, people?: { responsable: PersonaAnulacion; solicitante: PersonaAnulacion }): void {
+    this.sending.set(true);
+    this.error.set(null);
+    this.dialogError.set(null);
+    this.ventas.ajustarDocumento(this.sale().id, returnId, people).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.sending.set(false);
+        this.resolving.set(null);
+        this.stale.emit();
+        this.load();
+      },
+      error: (err: UiError) => {
+        this.sending.set(false);
+        (this.resolving() ? this.dialogError : this.error).set(this.message(err, this.ui.ERROR));
+        this.load();
+      },
     });
   }
 

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { CuentaPorPagarService } from '@core/services';
+import { CuentaPorPagarService, SessionService, TesoreriaService, EstructuraEmpresaService } from '@core/services';
 import { PagoFormPageComponent } from './pago-form-page.component';
 
 describe('PagoFormPageComponent', () => {
@@ -15,6 +15,9 @@ describe('PagoFormPageComponent', () => {
       imports: [PagoFormPageComponent],
       providers: [
         provideRouter([]),
+        { provide: SessionService, useValue: { can: () => false, canAny: () => false } },
+        { provide: TesoreriaService, useValue: {} },
+        { provide: EstructuraEmpresaService, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ proveedorId: '9', documentoId: '3' }) } } },
         { provide: CuentaPorPagarService, useValue: {
           pagar,

@@ -73,11 +73,35 @@ export const API = {
   CONTABILIDAD: '/api/v1',
   TRIBUTACION: '/api/v1/tributacion',
 
+  CUENTAS_POR_COBRAR: '/api/v1/cuentas-por-cobrar',
+  COBROS: '/api/v1/cobros',
+  NOTAS_CREDITO_CLIENTE: '/api/v1/notas-credito-cliente',
+  TESORERIA: '/api/v1/tesoreria',
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
   PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
+  LOTES_PAGO: '/api/v1/lotes-pago',
   NOTAS_CREDITO_PROVEEDOR: '/api/v1/notas-credito',
 
   VENTAS: '/api/v1/ventas',
+
+  REF_CUENTAS_CONTABLES: '/api/v1/cuentas',
+  REF_LIBROS: '/api/v1/libros',
+  REF_CENTROS_COSTO: '/api/v1/centros-costo',
+  REF_PROYECTOS: '/api/v1/proyectos',
+  REF_MAYOR: '/api/v1/consultas/mayor',
+
+  PRESUPUESTOS: '/api/v1/presupuestos',
+  PRESUPUESTO_POLITICA: '/api/v1/politica',
+  PRESUPUESTO_DISPONIBLE: '/api/v1/disponible',
+  PRESUPUESTO_COMPROMISOS: '/api/v1/compromisos',
+
+  COSTOS_DESTINO: '/api/v1/costos-destino',
+  RENTABILIDAD: '/api/v1/rentabilidad',
+  DESVIACIONES_COSTO: '/api/v1/desviaciones',
+  COSTOS_ESTANDAR: '/api/v1/costos-estandar',
+
+  PLANIFICACION: '/api/v1/planificacion',
+  CONSOLIDACION: '/api/v1/consolidacion',
 
   IMPORTACIONES: '/api/v1/importaciones',
 

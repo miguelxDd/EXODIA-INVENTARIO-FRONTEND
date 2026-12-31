@@ -17,13 +17,13 @@ import { TooltipModule } from 'primeng/tooltip';
 import { Observable, Subscription, catchError, debounceTime, distinctUntilChanged, map, merge, of, pairwise, startWith, switchMap, tap } from 'rxjs';
 import { DISCOUNT_RULES, lineGross } from './discount';
 import { InputTextModule } from 'primeng/inputtext';
-import { CATALOGO_UI, COTIZACIONES_VENTA_UI, PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
+import { CATALOGO_UI, COTIZACIONES_VENTA_UI, PEDIDOS_VENTA_UI, PROMOCIONES_UI, SCAN_UI, TIPO_DOCUMENTO_LABELS, VENTAS_UI } from '@core/constants';
 import { TagModule } from 'primeng/tag';
 import {
   BodegaResponse, ProductStockSource, CalculoVenta, CalculoVentaRequest, LineaVenta, PreparacionLinea, ProblemaVenta, ProductoResponse, ScanFeedback, Sucursal, TipoDescuento, TipoDocumentoVenta, UnidadSeleccion, OpcionUnidad, Venta, CanalVenta, CondicionVenta, CotizacionVentaRequest,
 } from '@core/models';
 import {
-  ProductScanScopeFactory, ProductStockService, PromocionService, ListaPreciosService, CotizacionVentaService, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
+  ProductScanScopeFactory, ProductStockService, PromocionService, ListaPreciosService, CotizacionVentaService, PedidoVentaService, ScanHandlerService, ScanScopeService, ScopeOptionsService, SessionService, VentaService,
 } from '@core/services';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
@@ -142,8 +142,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
   template: `
     <div class="page-header">
       <div>
-        <h1>{{ quote ? (editing() ? quoteUi.EDIT_TITLE : quoteUi.NEW_TITLE) : (editing() ? ui.EDIT_TITLE : ui.NEW_TITLE) }}@if (sale()) { <span class="muted"> · {{ sale()!.numero }}</span> }</h1>
-        <p>{{ quote ? quoteUi.FORM_SUBTITLE : ui.SUBTITLE }}</p>
+        <h1>{{ editing() ? texts.editTitle : texts.newTitle }}@if (sale()) { <span class="muted"> · {{ sale()!.numero }}</span> }</h1>
+        <p>{{ texts.subtitle }}</p>
       </div>
       <p-button [label]="common.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="back()" />
     </div>
@@ -213,6 +213,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                 <p-datepicker inputId="ve-vigencia" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
                   [minDate]="form.controls.fecha.value" appendTo="body" />
               </app-form-field>
+            }
+            @if (offer) {
               <app-form-field [label]="quoteUi.TERMS" for="ve-condicion">
                 <p-select inputId="ve-condicion" [options]="termOptions" formControlName="condicion" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
@@ -234,7 +236,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
           <div class="quick" role="group" [attr.aria-label]="ui.QUICK_TITLE">
             <div class="form-field quick-product">
               <label for="ve-quick-prod">{{ ui.QUICK_PRODUCT }}</label>
-              <app-producto-picker #quickPicker [formControl]="quickProduct" inputId="ve-quick-prod" [stock]="quote ? null : stockSource()"
+              <app-producto-picker #quickPicker [formControl]="quickProduct" inputId="ve-quick-prod" [stock]="offer ? null : stockSource()"
                 (picked)="focusQuickQuantity()" />
             </div>
             <div class="form-field quick-qty">
@@ -257,7 +259,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
                 <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId" [messages]="stockMessages()">
-                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" [stock]="quote ? null : stockSource()"
+                  <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" [stock]="offer ? null : stockSource()"
                     [removeLabel]="stockUi.REMOVE_LINE" (remove)="removeLine(i)" (availabilityChange)="flagLine(line, $event)" />
                 </app-form-field>
                 <div class="form-field">
@@ -372,8 +374,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
         <div class="form-actions form-actions--sticky">
           <p-button [label]="common.CANCEL" severity="secondary" [text]="true" (onClick)="back()" />
           <p-button type="submit" icon="pi pi-save" severity="secondary" [outlined]="true"
-            [label]="editing() ? common.SAVE : quote ? quoteUi.CREATE : common.CREATE" [loading]="saving()" [disabled]="outOfStock()" />
-          @if (!quote) {
+            [label]="editing() ? common.SAVE : texts.create" [loading]="saving()" [disabled]="outOfStock()" />
+          @if (!offer) {
             <p-button *appRequiere="'ventas.venta.confirmar'" type="button" icon="pi pi-check" [label]="editing() ? ui.SAVE_AND_CONFIRM : ui.CREATE_AND_CONFIRM"
               [disabled]="saving() || blocked() || preparing() || lines.length === 0" (onClick)="save(true)" />
           }
@@ -456,10 +458,30 @@ export class VentaFormPageComponent {
   readonly documentOptions = (Object.keys(TIPO_DOCUMENTO_LABELS) as TipoDocumentoVenta[])
     .map(value => ({ value, label: TIPO_DOCUMENTO_LABELS[value] }));
 
-  // The same capture serves a sale and a quote; a quote never holds or requires stock.
-  readonly quote = this.route.snapshot.data?.['documento'] === 'cotizacion';
+  // The same capture serves a sale, a quote and an order; only the sale requires stock and lots now.
+  private readonly kind = (this.route.snapshot.data?.['documento'] ?? 'venta') as 'venta' | 'cotizacion' | 'pedido';
+  readonly quote = this.kind === 'cotizacion';
+  readonly offer = this.kind !== 'venta';
   private readonly cotizaciones = this.quote ? inject(CotizacionVentaService) : null;
-  private readonly home = this.quote ? '/ventas/cotizaciones' : '/ventas/ventas';
+  private readonly pedidos = this.kind === 'pedido' ? inject(PedidoVentaService) : null;
+  private readonly home = { venta: '/ventas/ventas', cotizacion: '/ventas/cotizaciones', pedido: '/ventas/pedidos' }[this.kind];
+  readonly texts = {
+    venta: {
+      newTitle: VENTAS_UI.FORM.NEW_TITLE, editTitle: VENTAS_UI.FORM.EDIT_TITLE, subtitle: VENTAS_UI.FORM.SUBTITLE,
+      create: VENTAS_UI.COMMON.CREATE, created: VENTAS_UI.FORM.CREATED, updated: VENTAS_UI.FORM.UPDATED,
+      notEditable: VENTAS_UI.FORM.NOT_EDITABLE, notFound: VENTAS_UI.DETAIL.NOT_FOUND,
+    },
+    cotizacion: {
+      newTitle: COTIZACIONES_VENTA_UI.NEW_TITLE, editTitle: COTIZACIONES_VENTA_UI.EDIT_TITLE, subtitle: COTIZACIONES_VENTA_UI.FORM_SUBTITLE,
+      create: COTIZACIONES_VENTA_UI.CREATE, created: COTIZACIONES_VENTA_UI.CREATED, updated: COTIZACIONES_VENTA_UI.UPDATED,
+      notEditable: COTIZACIONES_VENTA_UI.NOT_EDITABLE, notFound: COTIZACIONES_VENTA_UI.NOT_FOUND,
+    },
+    pedido: {
+      newTitle: PEDIDOS_VENTA_UI.NEW_TITLE, editTitle: PEDIDOS_VENTA_UI.EDIT_TITLE, subtitle: PEDIDOS_VENTA_UI.FORM_SUBTITLE,
+      create: PEDIDOS_VENTA_UI.CREATE, created: PEDIDOS_VENTA_UI.CREATED, updated: PEDIDOS_VENTA_UI.UPDATED,
+      notEditable: PEDIDOS_VENTA_UI.NOT_EDITABLE, notFound: PEDIDOS_VENTA_UI.NOT_FOUND,
+    },
+  }[this.kind];
   readonly quoteUi = COTIZACIONES_VENTA_UI;
   readonly termOptions = (Object.keys(COTIZACIONES_VENTA_UI.TERMS_LABELS) as CondicionVenta[])
     .map(value => ({ value, label: COTIZACIONES_VENTA_UI.TERMS_LABELS[value] }));
@@ -615,7 +637,7 @@ export class VentaFormPageComponent {
     const views = this.views();
     const flagged = this.flagged();
     return this.lines.controls.map((line, index) => {
-      if (this.quote) return null;
+      if (this.offer) return null;
       const data = value.lineas[index];
       const known = kits.get(line);
       if (!data || data.productoId === null || value.bodegaId === null || known?.productoId !== data.productoId || known.kit || flagged.has(line)) return null;
@@ -640,7 +662,7 @@ export class VentaFormPageComponent {
   // A draft must not hold lines that the warehouse cannot serve.
   readonly flagged = signal<ReadonlySet<LineForm>>(new Set());
   readonly outOfStock = computed(() => {
-    if (this.quote) return false;
+    if (this.offer) return false;
     this.value();
     const flagged = this.flagged();
     return this.lines.controls.some(line => flagged.has(line))
@@ -718,7 +740,7 @@ export class VentaFormPageComponent {
       bodegaId: v.bodegaId,
       tipoDocumento: v.tipoDocumento,
       cupon: v.cupon.trim() || null,
-      ventaId: this.quote ? null : this.saleId,
+      ventaId: this.offer ? null : this.saleId,
       ...(v.canal !== null ? { canal: v.canal } : {}),
       ...(v.puntoVentaId !== null ? { puntoVentaId: v.puntoVentaId } : {}),
       lineas: v.lineas.map(l => ({
@@ -975,12 +997,13 @@ export class VentaFormPageComponent {
     if (this.saleId === null) { return; }
     this.loading.set(true);
     this.loadError.set(null);
-    const source: Observable<DocumentoCapturado> = this.cotizaciones?.obtener(this.saleId) ?? this.ventas.obtener(this.saleId);
+    const source: Observable<DocumentoCapturado> = this.cotizaciones?.obtener(this.saleId) ?? this.pedidos?.obtener(this.saleId)
+      ?? this.ventas.obtener(this.saleId);
     source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: sale => {
         const editable = sale.estado === 'BORRADOR' || (this.quote && sale.estado === 'ENVIADA');
         if (!editable) {
-          this.loadError.set(this.quote ? this.quoteUi.NOT_EDITABLE : this.ui.NOT_EDITABLE);
+          this.loadError.set(this.texts.notEditable);
           this.loading.set(false);
           return;
         }
@@ -989,7 +1012,7 @@ export class VentaFormPageComponent {
         this.loading.set(false);
       },
       error: (err: UiError) => {
-        this.loadError.set(err.status === 404 ? (this.quote ? this.quoteUi.NOT_FOUND : VENTAS_UI.DETAIL.NOT_FOUND) : err.userMessage ?? this.ui.LOAD_ERROR);
+        this.loadError.set(err.status === 404 ? this.texts.notFound : err.userMessage ?? this.ui.LOAD_ERROR);
         this.loading.set(false);
       },
     });
@@ -1011,7 +1034,7 @@ export class VentaFormPageComponent {
     this.saving.set(true);
     if (current) {
       const update: Observable<DocumentoCapturado> = this.cotizaciones?.actualizar(current.id, current.version, request)
-        ?? this.ventas.actualizar(current.id, current.version, request);
+        ?? this.pedidos?.actualizar(current.id, current.version, request) ?? this.ventas.actualizar(current.id, current.version, request);
       update.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: sale => this.done(sale),
         error: (err: UiError) => this.fail(err),
@@ -1024,7 +1047,7 @@ export class VentaFormPageComponent {
       this.lastSubmitted = serialized;
     }
     const create: Observable<DocumentoCapturado> = this.cotizaciones?.crear(request, this.idempotencyKey)
-      ?? this.ventas.crear(request, this.idempotencyKey);
+      ?? this.pedidos?.crear(request, this.idempotencyKey) ?? this.ventas.crear(request, this.idempotencyKey);
     create.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: sale => this.done(sale),
       error: (err: UiError) => this.fail(err),
@@ -1032,8 +1055,7 @@ export class VentaFormPageComponent {
   }
 
   private done(sale: DocumentoCapturado): void {
-    const notice = this.quote ? (this.editing() ? this.quoteUi.UPDATED : this.quoteUi.CREATED)
-      : this.editing() ? this.ui.UPDATED : this.ui.CREATED;
+    const notice = this.editing() ? this.texts.updated : this.texts.created;
     if (!this.confirmAfterSave) { this.open(sale, notice); return; }
     this.ventas.ejecutar(sale.id, 'confirmar', crypto.randomUUID()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: confirmed => this.open(confirmed, VENTAS_UI.DETAIL.DONE_CONFIRM),
@@ -1085,7 +1107,7 @@ export class VentaFormPageComponent {
       fecha: toIsoDate(v.fecha!),
       observaciones: v.observaciones.trim() || null,
       ...(v.cupon.trim() ? { cupon: v.cupon.trim() } : {}),
-      ...(this.quote ? { condicion: v.condicion, ...(v.vigenteHasta ? { vigenteHasta: toIsoDate(v.vigenteHasta) } : {}) } : {}),
+      ...(this.offer ? { condicion: v.condicion, ...(v.vigenteHasta ? { vigenteHasta: toIsoDate(v.vigenteHasta) } : {}) } : {}),
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!,
         ...optionBody(l),
@@ -1093,8 +1115,8 @@ export class VentaFormPageComponent {
         cantidad: l.cantidad!,
         precioUnitario: l.precioUnitario!,
         ...discountBody(l),
-        ...(!this.quote && l.numeroLote !== null ? { numeroLote: l.numeroLote } : {}),
-        ...(!this.quote && l.contenedorId !== null ? { contenedorId: l.contenedorId } : {}),
+        ...(!this.offer && l.numeroLote !== null ? { numeroLote: l.numeroLote } : {}),
+        ...(!this.offer && l.contenedorId !== null ? { contenedorId: l.contenedorId } : {}),
       })),
     };
   }
