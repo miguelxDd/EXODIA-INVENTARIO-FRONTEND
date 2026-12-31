@@ -2,16 +2,22 @@ import type {
   DensidadReporte, EstiloEncabezado, MarcaAgua, OrientacionPagina, ReporteFormato, TamanoPagina, TrabajoEstado,
 } from '@core/models/reportes.model';
 
-export type ReporteArea = 'fiscal' | 'inventario' | 'otros';
+export type ReporteArea = 'fiscal' | 'financiero' | 'inventario' | 'otros';
 
 export const REPORTE_AREAS: readonly { id: ReporteArea; label: string; description: string }[] = [
   { id: 'fiscal', label: 'Fiscales', description: 'Informes que pide la normativa tributaria.' },
+  { id: 'financiero', label: 'Financieros', description: 'Estados financieros a partir del mayor.' },
   { id: 'inventario', label: 'Inventario', description: 'Consulta operativa de existencias y movimientos.' },
   { id: 'otros', label: 'Otros', description: 'Más informes disponibles.' },
 ];
 
 export const REPORTE_AREA_POR_CODIGO: Readonly<Record<string, ReporteArea>> = {
   'registro-control-inventarios': 'fiscal',
+  'libro-iva-ventas-contribuyentes': 'fiscal',
+  'libro-iva-ventas-consumidor': 'fiscal',
+  'libro-iva-compras': 'fiscal',
+  'balance-general': 'financiero',
+  'estado-resultados': 'financiero',
   'f983-inventario-fisico': 'fiscal',
   existencias: 'inventario',
   kardex: 'inventario',
@@ -34,6 +40,12 @@ export const REPORTE_PARAMETRO_LABELS: Readonly<Record<string, string>> = {
   productoId: 'Producto',
   bodegaId: 'Bodega',
   sucursalId: 'Sucursal',
+  anio: 'Año',
+  mes: 'Mes',
+  libroId: 'Libro contable',
+  comparativo: 'Comparar con la fecha',
+  comparativoDesde: 'Comparar desde',
+  comparativoHasta: 'Comparar hasta',
 };
 
 export const REPORTE_MODULO_LABELS: Readonly<Record<string, string>> = {
@@ -41,7 +53,13 @@ export const REPORTE_MODULO_LABELS: Readonly<Record<string, string>> = {
   configuracion: 'Configuración',
   catalogo: 'Catálogo',
   reportes: 'Reportes',
+  tributacion: 'Tributación',
+  contabilidad: 'Contabilidad',
 };
+
+export const REPORTE_MESES: readonly { value: number; label: string }[] = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+].map((label, i) => ({ value: i + 1, label }));
 
 export const REPORTE_FORMATO_LABELS: Record<ReporteFormato, string> = {
   PDF: 'PDF',
@@ -148,6 +166,9 @@ export const REPORTES_UI = {
     SUBMIT: 'Generar reporte',
     NOT_FOUND: 'Ese reporte no existe. Vuelve al catálogo y elige otro.',
     SELECT_WAREHOUSE: 'Todas las bodegas',
+    MAIN_BOOK: 'Libro principal',
+    SELECT_MONTH: 'Elige el mes',
+    BOOKS_ERROR: 'No se pudieron cargar los libros contables; el reporte usará el libro principal.',
     SELECT_BRANCH: 'Todas mis sucursales',
     BRANCHES_ERROR: 'No se pudieron cargar las sucursales. Sin elegir, el reporte incluye todas las tuyas.',
     SELECT_PRODUCT: 'Buscar por SKU o nombre',
@@ -164,6 +185,7 @@ export const REPORTES_UI = {
     EMPTY: 'Todavía no hay reportes.',
     EMPTY_HINT: 'Elige uno en el catálogo para generarlo.',
     LOAD_ERROR: 'No se pudieron cargar los trabajos.',
+    BOOK_UNAVAILABLE: 'Libro no disponible',
     BRANCH_UNAVAILABLE: 'Sucursal no disponible',
     SCOPE_NOTE: 'Tu alcance es limitado: solo ves tus propios reportes generados con el alcance que tienes ahora. Si cambió, pídelos de nuevo.',
     AUTO_REFRESH: 'Hay reportes en curso: el estado se actualiza solo.',
