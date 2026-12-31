@@ -61,7 +61,12 @@ export { LABEL_RANGE_UI } from './codigos.constants';
 export * from './primeng.constants';
 export * from './cuentas.constants';
 export * from './roles.constants';
+export * from './ventas-notas.constants';
+export * from './ventas-caja.constants';
 export * from './contabilidad.constants';
 export * from './tributacion.constants';
 export * from './activos.constants';
 export * from './financiamiento.constants';
+export {
+  VENTAS_APROBACIONES_UI, VENTAS_COMISION_UI, VENTAS_CONCILIACION_UI, VENTAS_CONFIG_UI, VENTAS_MARGEN_UI, VENTAS_VENDEDOR_UI,
+} from './ventas-gestion.constants';
