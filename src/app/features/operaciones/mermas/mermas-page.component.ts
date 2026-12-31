@@ -46,7 +46,8 @@ type Tab = 'records' | 'pending' | 'limits';
     .header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .num { text-align: right; white-space: nowrap; }
     .stacked { display: flex; flex-direction: column; gap: 0.15rem; }
-    .muted { color: var(--p-text-muted-color); font-size: 0.85rem; }
+    .muted { color: var(--p-text-muted-color); font-size: 0.85rem; overflow-wrap: anywhere; }
+    :host ::ng-deep .p-datatable-table :is(th, td) { padding-inline: 0.4rem; font-size: 0.875rem; }
     code { white-space: nowrap; }
   `,
 })

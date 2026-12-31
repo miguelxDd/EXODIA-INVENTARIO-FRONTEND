@@ -35,8 +35,8 @@ describe('OrdenDetailPageComponent', () => {
     const component = TestBed.createComponent(OrdenDetailPageComponent).componentInstance;
 
     expect(ensure).toHaveBeenCalledWith([9, 9]);
-    expect(component.lines()[0].ordered).toBe('15 Unidad');
-    expect(component.pending()).toBe('15 Unidad');
+    expect(component.lines()[0].ordered).toBe('15 Unidades');
+    expect(component.pending()).toBe('15 Unidades');
   });
 
   it('does not let who created or edited the draft approve it', () => {

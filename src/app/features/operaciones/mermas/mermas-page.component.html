@@ -25,7 +25,7 @@
           <p-button type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadRecords()" />
         } @else {
           <p-table [value]="recordRows()" [lazy]="true" (onLazyLoad)="onPage($event)" [loading]="recordsLoading()" [paginator]="true"
-            [rows]="pageSize" [totalRecords]="records()?.totalElementos ?? 0" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '60rem' }">
+            [rows]="pageSize" [totalRecords]="records()?.totalElementos ?? 0" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '56rem' }">
             <ng-template #header>
               <tr>
                 <th>{{ ui.LIST.COLUMNS.DATE }}</th>

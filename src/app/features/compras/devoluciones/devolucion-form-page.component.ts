@@ -122,6 +122,11 @@ export class DevolucionFormPageComponent {
   readonly lines = computed(() => this.receipts().find(r => r.recepcionId === this.receiptId())?.lineas ?? []);
 
   constructor() {
+    // A return always starts from its order.
+    if (!this.orderId) {
+      void this.router.navigateByUrl('/compras/ordenes', { replaceUrl: true });
+      return;
+    }
     forkJoin({ order: this.orders.obtener(this.orderId), receipts: this.api.devolvibles(this.orderId) })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: ({ order, receipts }) => {

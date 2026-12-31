@@ -33,7 +33,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
     <form class="surface-panel form" [formGroup]="form" (ngSubmit)="query()">
       <div class="form-grid form-grid--3">
         <app-form-field [label]="labels.ACCOUNT" for="av-account" [control]="form.controls.cuenta">
-          <p-select inputId="av-account" formControlName="cuenta" [options]="refs.cuentaOptions()" optionLabel="label"
+          <p-select inputId="av-account" [ariaLabel]="labels.ACCOUNT" formControlName="cuenta" [options]="refs.cuentaOptions()" optionLabel="label"
             optionValue="value" [filter]="true" filterBy="label" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="ui.MONTH" for="av-month" [control]="form.controls.mes">

@@ -25,14 +25,14 @@ import { MfaManageComponent } from './mfa-manage.component';
     <div class="page-header"><div><h1>{{ ui.SECURITY_TITLE }}</h1><p>{{ ui.SECURITY_SUBTITLE }}</p></div></div>
     <app-account-nav />
 
-    <section class="account-panel" aria-labelledby="password-title">
+    <section class="surface-panel" aria-labelledby="password-title">
       <h2 id="password-title">{{ ui.PASSWORD_SECTION }}</h2>
       <p class="field-hint">{{ ui.PASSWORD_HELP }}</p>
       <p-button type="button" [label]="ui.PASSWORD_CHANGE" icon="pi pi-key" severity="secondary" [outlined]="true" (onClick)="passwordVisible.set(true)" />
     </section>
     <app-change-password-dialog [(visible)]="passwordVisible" />
 
-    <section class="account-panel" aria-labelledby="mfa-title">
+    <section class="surface-panel" aria-labelledby="mfa-title">
       <h2 id="mfa-title">{{ mfaUi.TITLE }}</h2>
       <p class="field-hint">{{ mfaUi.HELP }}</p>
       @if (account(); as me) {

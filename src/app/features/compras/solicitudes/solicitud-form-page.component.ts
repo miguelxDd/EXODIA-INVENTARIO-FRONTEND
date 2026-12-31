@@ -62,21 +62,21 @@ const newLine = (): LineForm => new FormGroup({
         <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
           <div class="grid">
             @if (branches().length > 1) {
-              <app-form-field class="field" [label]="ui.FIELDS.BRANCH" for="sc-sucursal" [error]="fieldErrors.of('sucursalId')">
+              <app-form-field class="field" [label]="ui.FIELDS.BRANCH" for="sc-sucursal" [control]="form.controls.sucursalId" [error]="fieldErrors.of('sucursalId')">
                 <p-select inputId="sc-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
                   optionValue="id" appendTo="body" />
               </app-form-field>
             }
-            <app-form-field class="field" [label]="ui.FIELDS.WAREHOUSE" for="sc-bodega" [error]="fieldErrors.of('bodegaId')">
+            <app-form-field class="field" [label]="ui.FIELDS.WAREHOUSE" for="sc-bodega" [control]="form.controls.bodegaId" [error]="fieldErrors.of('bodegaId')">
               <p-select inputId="sc-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
                 optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
             </app-form-field>
-            <app-form-field class="field" [label]="ui.FIELDS.NEEDED" for="sc-fecha" [error]="fieldErrors.of('fechaRequerida')">
+            <app-form-field class="field" [label]="ui.FIELDS.NEEDED" for="sc-fecha" [control]="form.controls.fechaRequerida" [error]="fieldErrors.of('fechaRequerida')">
               <p-datepicker appFechaInicial inputId="sc-fecha" formControlName="fechaRequerida" dateFormat="dd/mm/yy" [showIcon]="true"
                 [showClear]="true" appendTo="body" />
             </app-form-field>
           </div>
-          <app-form-field class="field" [label]="ui.FIELDS.REASON" for="sc-motivo" [error]="fieldErrors.of('motivo')">
+          <app-form-field class="field" [label]="ui.FIELDS.REASON" for="sc-motivo" [control]="form.controls.motivo" [error]="fieldErrors.of('motivo')">
             <textarea pTextarea id="sc-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
           </app-form-field>
 
@@ -84,7 +84,7 @@ const newLine = (): LineForm => new FormGroup({
           <div formArrayName="lineas" class="stack">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <app-form-field class="field product" [label]="ui.FIELDS.PRODUCT" [for]="'sc-prod-' + i"
+                <app-form-field class="field product" [label]="ui.FIELDS.PRODUCT" [for]="'sc-prod-' + i" [control]="line.controls.productoId"
                   [error]="fieldErrors.of('lineas.' + i + '.productoId')">
                   <app-producto-picker formControlName="productoId" [inputId]="'sc-prod-' + i" />
                 </app-form-field>
@@ -95,7 +95,7 @@ const newLine = (): LineForm => new FormGroup({
                       [cantidad]="line.controls.cantidad.value" [initial]="initial(line)" (selectionChange)="onUnit(line, $event)" />
                   }
                 </app-form-field>
-                <app-form-field class="field" [label]="ui.FIELDS.QUANTITY" [for]="'sc-cant-' + i"
+                <app-form-field class="field" [label]="ui.FIELDS.QUANTITY" [for]="'sc-cant-' + i" [control]="line.controls.cantidad" [messages]="{ min: ui.QUANTITY_POSITIVE }"
                   [error]="fieldErrors.of('lineas.' + i + '.cantidad')">
                   <p-inputNumber [inputId]="'sc-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0" [maxFractionDigits]="4"
                     [useGrouping]="false" />
@@ -153,7 +153,7 @@ export class SolicitudFormPageComponent {
     sucursalId: new FormControl<number | null>(null),
     bodegaId: new FormControl<number | null>(null),
     fechaRequerida: new FormControl<Date | null>(null),
-    motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(500)] }),
+    motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)] }),
     lineas: new FormArray<LineForm>([]),
   });
 
@@ -204,8 +204,13 @@ export class SolicitudFormPageComponent {
   save(): void {
     if (this.saving()) return;
     const ids = this.lines.controls.map(l => l.controls.productoId.value);
-    const problem = this.form.invalid || !this.form.controls.motivo.value.trim() ? this.ui.REQUIRED
-      : new Set(ids).size !== ids.length ? this.ui.DUPLICATED : null;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.invalid.set(null);
+      focusFirstError(this.fieldInjector);
+      return;
+    }
+    const problem = new Set(ids).size !== ids.length ? this.ui.DUPLICATED : null;
     this.invalid.set(problem);
     if (problem) return;
     this.saving.set(true);

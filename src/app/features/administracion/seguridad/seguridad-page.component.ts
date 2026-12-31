@@ -36,7 +36,7 @@ import { serverFieldErrors } from '@core/utils/server-field-errors';
       <p-message severity="error" [text]="loadError()" />
       <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
     } @else {
-      <section class="account-panel">
+      <section class="surface-panel">
         <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <app-form-field [error]="fieldErrors.of('mfa')" [label]="ui.MFA" for="policy-mfa" [control]="form.controls.mfa" [hint]="ui.MFA_HELP">
             <p-select inputId="policy-mfa" formControlName="mfa" [options]="options" optionLabel="label" optionValue="value" appendTo="body" />

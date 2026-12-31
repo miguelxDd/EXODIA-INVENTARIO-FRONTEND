@@ -1,9 +1,26 @@
-import type { AccionCatalogo, RolDetalle, ServicioAcciones, UsuarioResponse } from '@core/models';
+import type { AccionCatalogo, RolAsignado, RolDetalle, ServicioAcciones, TipoRol, UsuarioResponse } from '@core/models';
 
 const ADMINISTRATOR_ROLES: readonly string[] = ['administrador', 'administracion'];
 
 export const isAdministrator = (user: Pick<UsuarioResponse, 'roles'>): boolean =>
   !!user.roles?.some(role => ADMINISTRATOR_ROLES.includes(role.codigo));
+
+export interface RoleChip {
+  id: number;
+  label: string;
+  administrator: boolean;
+}
+
+/** Administrator roles first; roles that share a name also say where they come from. */
+export function roleChips(roles: readonly RolAsignado[], types: Readonly<Record<TipoRol, string>>): RoleChip[] {
+  return roles
+    .map(role => ({
+      id: role.id,
+      label: roles.some(other => other.id !== role.id && other.nombre === role.nombre) ? `${role.nombre} · ${types[role.tipo]}` : role.nombre,
+      administrator: ADMINISTRATOR_ROLES.includes(role.codigo),
+    }))
+    .sort((a, b) => Number(b.administrator) - Number(a.administrator));
+}
 
 export interface AccessAction {
   code: string;
