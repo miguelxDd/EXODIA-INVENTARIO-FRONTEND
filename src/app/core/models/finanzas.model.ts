@@ -35,6 +35,7 @@ export interface Cuenta extends Omit<CuentaResumen, 'bloqueo'> {
   retenidoPor?: number | null;
   motivoAnulacion?: string | null;
   retenido?: number;
+  reservado?: number;
   notas?: { aplicacionId: number; notaId: number; referencia: string; numeroDocumento: string; importe: number;
     automatica: boolean; revertida: boolean }[];
   version: number;
@@ -77,6 +78,7 @@ export interface PagoResumen {
   formaPago: FormaPago;
   referenciaBancaria?: string | null;
   importe: number;
+  disponible?: number;
   estado: EstadoPago;
   creadoPor?: number | null;
 }
@@ -86,7 +88,9 @@ export interface Pago extends PagoResumen {
   motivoReverso?: string | null;
   revertidoPor?: number | null;
   version: number;
-  aplicaciones: { documentoId: number; referencia: string; numeroDocumento: string; importe: number }[];
+  aplicado?: number;
+  cuentaFinancieraId?: number | null;
+  aplicaciones: { id?: number; documentoId: number; referencia: string; numeroDocumento: string; importe: number; revertida?: boolean }[];
 }
 
 export interface PagoRequest {
@@ -95,6 +99,9 @@ export interface PagoRequest {
   referenciaBancaria: string | null;
   comentario: string | null;
   aplicaciones: { documentoId: number; importe: number }[];
+  proveedorId?: number;
+  importe?: number;
+  cuentaFinancieraId?: number | null;
 }
 
 export interface EstadoCuentaProveedor {
@@ -115,6 +122,7 @@ export interface EstadoCuentaProveedor {
 
 export interface PoliticaPago {
   separarRegistroYPago: boolean;
+  montoAprobacion?: number | null;
 }
 
 export interface NotaCreditoSaldo {
@@ -125,4 +133,20 @@ export interface NotaCreditoSaldo {
   fechaEmision: string;
   total: number;
   saldo: number;
+}
+
+export type EstadoLote = 'PENDIENTE' | 'APROBADO' | 'PAGADO' | 'CANCELADO';
+
+export interface LotePago {
+  id: number;
+  numero: string;
+  descripcion: string;
+  fechaPrevista: string;
+  total: number;
+  estado: EstadoLote;
+  creadoPor?: number | null;
+  aprobadoPor?: number | null;
+  motivoCancelacion?: string | null;
+  version: number;
+  detalle: { documentoId: number; referencia: string; proveedorNombre: string; importe: number; pagoId?: number | null }[];
 }

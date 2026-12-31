@@ -43,6 +43,8 @@ export * from './devolucion-proveedor.service';
 export * from './solicitud-compra.service';
 export * from './cotizacion.service';
 export { CuentaPorPagarService } from './cuenta-por-pagar.service';
+export { CuentaPorCobrarService } from './cuenta-por-cobrar.service';
+export { TesoreriaService } from './tesoreria.service';
 export { ImportacionService, IMPORTACION_LOTE } from './importacion.service';
 export { VentaService, type AccionVenta } from './venta.service';
 export { ProductStockService } from './product-stock.service';

@@ -72,8 +72,13 @@ export const API = {
 
   CONTABILIDAD: '/api/v1',
 
+  CUENTAS_POR_COBRAR: '/api/v1/cuentas-por-cobrar',
+  COBROS: '/api/v1/cobros',
+  NOTAS_CREDITO_CLIENTE: '/api/v1/notas-credito-cliente',
+  TESORERIA: '/api/v1/tesoreria',
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
   PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
+  LOTES_PAGO: '/api/v1/lotes-pago',
   NOTAS_CREDITO_PROVEEDOR: '/api/v1/notas-credito',
 
   VENTAS: '/api/v1/ventas',

@@ -80,7 +80,7 @@ export const routes: Routes = [
       },
       {
         path: 'finanzas',
-        canMatch: [permissionGuard('finanzas.documento.consultar')],
+        canMatch: [permissionGuard(...sectionActions('finanzas'))],
         loadChildren: () => import('./features/finanzas/finanzas.routes'),
       },
       {

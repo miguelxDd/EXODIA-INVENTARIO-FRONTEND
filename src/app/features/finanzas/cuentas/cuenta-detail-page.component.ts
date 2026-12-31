@@ -10,7 +10,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { CUENTAS_UI, NOTAS_UI, PAGOS_UI } from '@core/constants';
+import { ANTICIPOS_PAGO_UI, CUENTAS_UI, NOTAS_UI, PAGOS_UI } from '@core/constants';
 import { Cuenta, EstadoPago } from '@core/models';
 import { CuentaPorPagarService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
@@ -40,6 +40,7 @@ export class CuentaDetailPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
+  readonly reservedLabel = ANTICIPOS_PAGO_UI.RESERVED;
   readonly ui = CUENTAS_UI;
   readonly pay = PAGOS_UI;
   readonly notesUi = NOTAS_UI;
