@@ -13,7 +13,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { PROMOCIONES_UI } from '@core/constants';
-import { PEDIDOS_VENTA_UI, COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
+import { PEDIDOS_VENTA_UI, COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_CREDITO_UI, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
 import { LineaVenta, Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { lineIssues } from './line-checks';
@@ -26,6 +26,9 @@ import { DtePrintComponent } from '@shared/components/dte-print/dte-print.compon
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
+import { VentaCobrosComponent } from './venta-cobros.component';
+import { VentaCreditoComponent } from './venta-credito.component';
+import { VentaNotasComponent } from './venta-notas.component';
 import { VentaDevolucionComponent } from './venta-devolucion.component';
 import { VentaFiscalComponent } from './venta-fiscal.component';
 import { VentaInventarioComponent } from './venta-inventario.component';
@@ -41,7 +44,8 @@ import { establishmentName, ruleField } from './registers';
   imports: [BodegaLabelComponent, TerceroLabelComponent, RouterLink,
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
-    VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, VentaDevolucionComponent, RequiereDirective, RequiereDeshabilitarDirective,
+    VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, VentaDevolucionComponent,
+    VentaNotasComponent, VentaCobrosComponent, VentaCreditoComponent, RequiereDirective, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -91,6 +95,8 @@ import { establishmentName, ruleField } from './registers';
             <ul>@for (blocker of blockers(); track blocker) { <li>{{ blocker }}</li> }</ul>
           </div>
         }
+        @if (s.cxcError) { <p-message severity="warn" [text]="creditUi.RECEIVABLE_ERROR(s.cxcError)" role="status" /> }
+        @if (s.condicion === 'CREDITO' && s.estado === 'BORRADOR') { <app-venta-credito [clienteId]="s.clienteId" /> }
         @if (s.estado === 'BORRADOR' && checkFailed()) { <small class="muted" role="status">{{ lineUi.CHECK_ERROR }}</small> }
 
         @if (s.estado === 'BORRADOR' && s.pedidoId) {
@@ -135,6 +141,7 @@ import { establishmentName, ruleField } from './registers';
           <div><dt>{{ place.REGISTER }}</dt><dd>{{ registerName() }}</dd></div>
           <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ documentLabel() }}</dd></div>
           <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
+          @if (s.condicion) { <div><dt>{{ creditUi.CONDITION }}</dt><dd>{{ terms[s.condicion] }}</dd></div> }
           @if (s.cotizacionId) {
             <div><dt>{{ quoteLabel }}</dt><dd><a [routerLink]="['/ventas/cotizaciones', s.cotizacionId]">{{ s.cotizacionNumero }}</a></dd></div>
           }
@@ -212,6 +219,13 @@ import { establishmentName, ruleField } from './registers';
         @if (s.cerradaEn) { <p-message severity="info" [text]="closedText()" /> }
         @if (canSeeReturns()) {
           <app-venta-devolucion [sale]="s" (closed)="returned($event)" (stale)="refresh()" />
+        }
+
+        @if (showNotes()) {
+          <app-venta-notas [sale]="s" />
+        }
+        @if (showPayments()) {
+          <app-venta-cobros [sale]="s" />
         }
 
         @if (s.respaldoEstado === 'PENDIENTE') {
@@ -338,6 +352,14 @@ export class VentaDetailPageComponent {
     return this.session.can('ventas.devolucion.consultar') && (state === 'DESPACHADA' || state === 'FACTURADA' || state === 'REVERTIDA');
   });
   readonly returnUi = VENTAS_DEVOLUCION_UI;
+  readonly creditUi = VENTAS_CREDITO_UI;
+  readonly terms = COTIZACIONES_VENTA_UI.TERMS_LABELS;
+  readonly showNotes = computed(() => !!this.sale()?.estadoDte && this.session.can('ventas.devolucion.consultar'));
+  // Credit sales are collected in Finance; a draft has nothing to collect yet.
+  readonly showPayments = computed(() => {
+    const sale = this.sale();
+    return !!sale && sale.condicion !== 'CREDITO' && sale.estado !== 'BORRADOR';
+  });
   readonly closedText = computed(() => {
     const sale = this.sale();
     return sale?.cerradaEn ? VENTAS_DEVOLUCION_UI.CLOSED_ON(longDateTime(sale.cerradaEn), sale.motivoCierre ?? '') : '';

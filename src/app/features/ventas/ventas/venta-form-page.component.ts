@@ -38,6 +38,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { LineIssue, lineIssues } from './line-checks';
 import { LotChoice, VentaLotePickerComponent } from './venta-lote-picker.component';
+import { VentaCreditoComponent } from './venta-credito.component';
 import { OUT_OF_SCOPE_CODE, forbiddenText, readApiError } from '@core/utils/api-error';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { defaultRegister, registerOptions, ruleField } from './registers';
@@ -137,7 +138,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
   imports: [FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
-    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent, VentaLotePickerComponent, RequiereDirective,
+    TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent, VentaLotePickerComponent, VentaCreditoComponent, RequiereDirective,
   ],
   template: `
     <div class="page-header">
@@ -214,10 +215,11 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                   [minDate]="form.controls.fecha.value" appendTo="body" />
               </app-form-field>
             }
-            @if (offer) {
-              <app-form-field [label]="quoteUi.TERMS" for="ve-condicion">
-                <p-select inputId="ve-condicion" [options]="termOptions" formControlName="condicion" optionLabel="label" optionValue="value" appendTo="body" />
-              </app-form-field>
+            <app-form-field [label]="quoteUi.TERMS" for="ve-condicion">
+              <p-select inputId="ve-condicion" [options]="termOptions" formControlName="condicion" optionLabel="label" optionValue="value" appendTo="body" />
+            </app-form-field>
+            @if (form.controls.condicion.value === 'CREDITO') {
+              <app-venta-credito class="span-full" [clienteId]="form.controls.clienteId.value" />
             }
             <app-form-field class="span-full" [label]="ui.NOTES" for="ve-notas" [control]="form.controls.observaciones">
               <textarea id="ve-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>
@@ -1107,7 +1109,8 @@ export class VentaFormPageComponent {
       fecha: toIsoDate(v.fecha!),
       observaciones: v.observaciones.trim() || null,
       ...(v.cupon.trim() ? { cupon: v.cupon.trim() } : {}),
-      ...(this.offer ? { condicion: v.condicion, ...(v.vigenteHasta ? { vigenteHasta: toIsoDate(v.vigenteHasta) } : {}) } : {}),
+      condicion: v.condicion,
+      ...(this.offer && v.vigenteHasta ? { vigenteHasta: toIsoDate(v.vigenteHasta) } : {}),
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!,
         ...optionBody(l),

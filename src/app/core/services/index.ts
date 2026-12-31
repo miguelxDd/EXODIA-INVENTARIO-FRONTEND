@@ -85,3 +85,4 @@ export { PoliticaService } from './politica.service';
 export * from './lista-precios.service';
 export * from './venta-cotizacion.service';
 export * from './venta-pedido.service';
+export * from './venta-caja.service';

@@ -1,0 +1,333 @@
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
+import { Subscription } from 'rxjs';
+import { VENTAS_NOTAS_UI } from '@core/constants';
+import { CargoNotaDebito, CuentaOrigenDinero, FormaCobroVenta, NotaAjusteVenta, Venta } from '@core/models';
+import { ScopeOptionsService, SessionService, VentaCajaService } from '@core/services';
+import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { registerOptions } from './registers';
+import { UiError, errorText } from './venta-utils';
+
+interface ChargeLine { descripcion: string; cantidad: number | null; precioUnitario: number | null }
+
+const emptyLine = (): ChargeLine => ({ descripcion: '', cantidad: 1, precioUnitario: null });
+
+@Component({
+  selector: 'app-venta-notas',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CurrencyPipe, FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule, SelectButtonModule,
+    SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective],
+  template: `
+    @if (loadError()) {
+      <div class="row" role="alert">
+        <p-message severity="warn" [text]="loadError()!" />
+        <p-button type="button" [label]="retry" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+      </div>
+    }
+    @if (rows().length || canCharge()) {
+      <section aria-labelledby="ve-det-notes" class="stack">
+        <h2 id="ve-det-notes">{{ ui.TITLE }}</h2>
+        @if (notice()) { <p-message severity="info" [text]="notice()!" role="status" /> }
+        @if (rows().length) {
+          <p-table [value]="rows()" styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr>
+                <th>{{ ui.COLUMNS.NUMBER }}</th><th>{{ ui.COLUMNS.TYPE }}</th><th>{{ ui.COLUMNS.REASON }}</th>
+                <th>{{ ui.COLUMNS.STATE }}</th><th class="num">{{ ui.COLUMNS.TOTAL }}</th><th></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-note>
+              <tr>
+                <td>{{ note.numero }}@if (note.numeroControl) { <small class="block muted">{{ note.numeroControl }}</small> }</td>
+                <td>{{ note.typeLabel }}</td>
+                <td>{{ note.motivo }}</td>
+                <td>
+                  <p-tag [value]="note.stateLabel" [severity]="note.severity" />
+                  @if (note.error) { <small class="block field-error">{{ note.error }}</small> }
+                </td>
+                <td class="num">{{ note.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td>
+                  @if (note.refundable) {
+                    <p-button *appRequiere="'ventas.cobro.reintegrar'" [label]="ui.REFUND" size="small" severity="secondary"
+                      [outlined]="true" (onClick)="openRefund(note)" />
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        } @else if (!loadError()) { <p class="muted">{{ ui.EMPTY }}</p> }
+        @if (canCharge()) {
+          <div><p-button [label]="ui.CHARGE" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="openCharge()" /></div>
+        }
+      </section>
+    }
+
+    @if (charging()) {
+      <p-dialog [header]="ui.CHARGE_TITLE(sale().numero)" [visible]="true" (visibleChange)="charging.set(false)" [modal]="true" styleClass="dialog-lg">
+        <div class="stack">
+          <p class="muted">{{ ui.CHARGE_HINT }}</p>
+          @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+          @for (line of lines(); track $index; let i = $index) {
+            <div class="charge">
+              <div class="form-field grow">
+                <label [for]="'nd-desc-' + i">{{ ui.DESCRIPTION }}</label>
+                <input pInputText [id]="'nd-desc-' + i" maxlength="500" [ngModel]="line.descripcion" (ngModelChange)="set(i, { descripcion: $event })" />
+              </div>
+              <div class="form-field">
+                <label [for]="'nd-cant-' + i">{{ ui.QUANTITY }}</label>
+                <p-inputNumber [inputId]="'nd-cant-' + i" [min]="0" [maxFractionDigits]="4" locale="en-US" [ngModel]="line.cantidad"
+                  (ngModelChange)="set(i, { cantidad: $event })" />
+              </div>
+              <div class="form-field">
+                <label [for]="'nd-precio-' + i">{{ ui.PRICE }}</label>
+                <p-inputNumber [inputId]="'nd-precio-' + i" [min]="0" mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6"
+                  [minFractionDigits]="2" [ngModel]="line.precioUnitario" (ngModelChange)="set(i, { precioUnitario: $event })" />
+              </div>
+              @if (lines().length > 1) {
+                <p-button type="button" icon="pi pi-trash" [text]="true" severity="danger" [ariaLabel]="ui.REMOVE_LINE" (onClick)="remove(i)" />
+              }
+            </div>
+          }
+          <div><p-button type="button" [label]="ui.ADD_LINE" icon="pi pi-plus" [text]="true" (onClick)="add()" /></div>
+          <div class="form-field">
+            <label for="nd-motivo">{{ ui.REASON }}</label>
+            <textarea pTextarea id="nd-motivo" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+          </div>
+        </div>
+        <ng-template #footer>
+          <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="charging.set(false)" />
+          <p-button type="button" [label]="ui.SEND" icon="pi pi-send" [loading]="sending()" [disabled]="!chargeReady()" (onClick)="charge()" />
+        </ng-template>
+      </p-dialog>
+    }
+
+    @if (refunding(); as note) {
+      <p-dialog [header]="ui.REFUND_TITLE(note.numero)" [visible]="true" (visibleChange)="refunding.set(null)" [modal]="true" styleClass="dialog-md">
+        <div class="stack">
+          <p class="muted">{{ ui.REFUND_HINT((refundAmount() | currency: 'USD' : 'symbol' : '1.2-2') ?? '') }}</p>
+          @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+          <div class="form-field">
+            <span id="nd-origen">{{ ui.SOURCE }}</span>
+            <p-selectButton [options]="sources" [ngModel]="source()" (ngModelChange)="chooseSource($event)" [allowEmpty]="false"
+              optionLabel="label" optionValue="value" ariaLabelledBy="nd-origen" />
+          </div>
+          @if (source() === 'CAJA') {
+            <div class="form-field">
+              <label for="nd-caja">{{ ui.REGISTER }}</label>
+              <p-select inputId="nd-caja" [options]="registers()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
+                appendTo="body" [ngModel]="register()" (ngModelChange)="register.set($event)" />
+            </div>
+          } @else {
+            <div class="form-field">
+              <label for="nd-forma">{{ ui.FORM }}</label>
+              <p-select inputId="nd-forma" [options]="forms" optionLabel="label" optionValue="value" appendTo="body"
+                [ngModel]="form()" (ngModelChange)="form.set($event)" />
+            </div>
+            <div class="form-field">
+              <label for="nd-cuenta">{{ ui.ACCOUNT }}</label>
+              <p-select inputId="nd-cuenta" [options]="accounts()" optionLabel="label" optionValue="id" [filter]="true" filterBy="label"
+                appendTo="body" [ngModel]="account()" (ngModelChange)="account.set($event)" />
+              @if (accountsFailed() || accounts().length === 0) { <small class="muted" role="status">{{ ui.NO_ACCOUNTS }}</small> }
+            </div>
+          }
+          <div class="form-field">
+            <label for="nd-rm">{{ ui.REASON }}</label>
+            <textarea pTextarea id="nd-rm" rows="2" maxlength="200" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+          </div>
+        </div>
+        <ng-template #footer>
+          <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="refunding.set(null)" />
+          <p-button type="button" [label]="ui.REFUND_SEND" [loading]="sending()" [disabled]="!refundReady()" (onClick)="refund()" />
+        </ng-template>
+      </p-dialog>
+    }
+  `,
+  styles: `
+    :host { display: block; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    .stack { display: flex; flex-direction: column; gap: 0.75rem; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .charge { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+    .grow { flex: 1 1 14rem; }
+    .num { text-align: right; white-space: nowrap; }
+    .block { display: block; }
+    .muted { color: var(--p-text-muted-color); margin: 0; }
+  `,
+})
+export class VentaNotasComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly caja = inject(VentaCajaService);
+  private readonly scope = inject(ScopeOptionsService);
+  private readonly session = inject(SessionService);
+
+  readonly sale = input.required<Venta>();
+  readonly ui = VENTAS_NOTAS_UI;
+  readonly retry = 'Reintentar';
+  readonly sources = [...VENTAS_NOTAS_UI.SOURCES];
+  readonly forms = VENTAS_NOTAS_UI.FORMS.filter(f => f.value !== 'EFECTIVO');
+
+  private readonly notes = signal<readonly NotaAjusteVenta[]>([]);
+  private readonly porReintegrar = signal(0);
+  readonly loadError = signal<string | null>(null);
+  readonly dialogError = signal<string | null>(null);
+  readonly notice = signal<string | null>(null);
+  readonly sending = signal(false);
+  readonly charging = signal(false);
+  readonly lines = signal<readonly ChargeLine[]>([emptyLine()]);
+  readonly reason = signal('');
+  readonly refunding = signal<NotaAjusteVenta | null>(null);
+  readonly source = signal<'CAJA' | 'CUENTA'>('CAJA');
+  readonly register = signal<number | null>(null);
+  readonly form = signal<FormaCobroVenta>('TRANSFERENCIA');
+  readonly account = signal<number | null>(null);
+  readonly registers = signal<{ id: number; label: string }[]>([]);
+  readonly accounts = signal<{ id: number; label: string }[]>([]);
+  readonly accountsFailed = signal(false);
+  private request?: Subscription;
+  private key = '';
+  private keyBody = '';
+
+  readonly canCharge = computed(() => {
+    const sale = this.sale();
+    return this.session.can('ventas.fiscal.corregir') && sale.tipoDocumento === '03' && sale.estado === 'FACTURADA'
+      && sale.estadoDte === 'TRANSMITIDO';
+  });
+  readonly refundAmount = computed(() => Math.min(this.porReintegrar(), this.refunding()?.total ?? 0));
+  readonly rows = computed(() => this.notes().map(note => ({
+    ...note,
+    typeLabel: VENTAS_NOTAS_UI.TYPES[note.tipo],
+    stateLabel: VENTAS_NOTAS_UI.STATES[note.estado],
+    severity: VENTAS_NOTAS_UI.SEVERITY[note.estado],
+    refundable: note.tipo === 'CREDITO' && note.estado === 'EMITIDA' && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
+  })));
+  readonly chargeReady = computed(() => !this.sending() && !!this.reason().trim() && this.lines().every(l =>
+    !!l.descripcion.trim() && (l.cantidad ?? 0) > 0 && (l.precioUnitario ?? 0) > 0));
+  readonly refundReady = computed(() => !this.sending() && !!this.reason().trim()
+    && (this.source() === 'CAJA' ? this.register() !== null : this.account() !== null));
+
+  constructor() {
+    effect(() => {
+      this.sale();
+      untracked(() => this.load());
+    });
+  }
+
+  load(): void {
+    this.request?.unsubscribe();
+    this.loadError.set(null);
+    this.request = this.caja.notas(this.sale().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: notes => {
+        this.notes.set(notes);
+        this.loadBalance(notes);
+      },
+      error: (err: UiError) => this.loadError.set(errorText(err, this.ui.LOAD_ERROR)),
+    });
+  }
+
+  openCharge(): void {
+    this.lines.set([emptyLine()]);
+    this.reason.set('');
+    this.dialogError.set(null);
+    this.charging.set(true);
+  }
+
+  add(): void { this.lines.update(lines => [...lines, emptyLine()]); }
+  remove(index: number): void { this.lines.update(lines => lines.filter((_, i) => i !== index)); }
+  set(index: number, change: Partial<ChargeLine>): void {
+    this.lines.update(lines => lines.map((line, i) => i === index ? { ...line, ...change } : line));
+  }
+
+  charge(): void {
+    if (!this.chargeReady()) return;
+    const lines: CargoNotaDebito[] = this.lines().map(l => ({
+      descripcion: l.descripcion.trim(), cantidad: l.cantidad!, precioUnitario: l.precioUnitario!,
+    }));
+    const body = JSON.stringify([this.reason().trim(), lines]);
+    if (body !== this.keyBody) { this.keyBody = body; this.key = crypto.randomUUID(); }
+    this.sending.set(true);
+    this.dialogError.set(null);
+    this.caja.cargar(this.sale().id, this.reason().trim(), lines, this.key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: note => {
+        this.sending.set(false);
+        this.charging.set(false);
+        this.keyBody = '';
+        this.notice.set(note.estado === 'PENDIENTE' ? this.ui.CHARGE_PENDING : this.ui.CHARGED);
+        this.load();
+      },
+      error: (err: UiError) => {
+        this.sending.set(false);
+        this.dialogError.set(errorText(err, this.ui.ERROR));
+        this.load();
+      },
+    });
+  }
+
+  openRefund(note: NotaAjusteVenta): void {
+    this.reason.set('');
+    this.dialogError.set(null);
+    this.register.set(this.sale().puntoVenta?.id ?? null);
+    this.account.set(null);
+    this.refunding.set(note);
+    this.chooseSource('CAJA');
+    this.scope.branches().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: branches => this.registers.set(registerOptions(branches).filter(r => !r.disabled)),
+      error: () => this.registers.set([]),
+    });
+  }
+
+  chooseSource(source: 'CAJA' | 'CUENTA'): void {
+    this.source.set(source);
+    if (source !== 'CUENTA' || this.accounts().length) return;
+    this.accountsFailed.set(false);
+    this.caja.cuentasOrigen().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: accounts => this.accounts.set(accounts.map((a: CuentaOrigenDinero) => ({ id: a.id, label: `${a.codigo} · ${a.nombre}` }))),
+      error: () => this.accountsFailed.set(true),
+    });
+  }
+
+  refund(): void {
+    const note = this.refunding();
+    if (!note || !this.refundReady()) return;
+    const cash = this.source() === 'CAJA';
+    this.sending.set(true);
+    this.dialogError.set(null);
+    this.caja.reintegrarNota(this.sale().id, note.id, {
+      formaPago: cash ? 'EFECTIVO' : this.form(),
+      ...(cash ? { puntoVentaId: this.register()! } : { cuentaFinancieraId: this.account()! }),
+      motivo: this.reason().trim(),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.sending.set(false);
+        this.refunding.set(null);
+        this.notice.set(this.ui.REFUNDED);
+        this.load();
+      },
+      error: (err: UiError) => {
+        this.sending.set(false);
+        this.dialogError.set(errorText(err, this.ui.ERROR));
+      },
+    });
+  }
+
+  // Only a cash sale with accepted credit notes can have money to give back.
+  private loadBalance(notes: readonly NotaAjusteVenta[]): void {
+    const owes = this.sale().condicion !== 'CREDITO' && notes.some(n => n.tipo === 'CREDITO' && n.estado === 'EMITIDA');
+    if (!owes) { this.porReintegrar.set(0); return; }
+    this.caja.cobros(this.sale().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: state => this.porReintegrar.set(state.porReintegrar),
+      error: () => this.porReintegrar.set(0),
+    });
+  }
+}
