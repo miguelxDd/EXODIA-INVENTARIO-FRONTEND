@@ -37,7 +37,7 @@ const emptyLine = (): ChargeLine => ({ descripcion: '', cantidad: 1, precioUnita
       </div>
     }
     @if (rows().length || canCharge()) {
-      <section aria-labelledby="ve-det-notes" class="stack">
+      <section aria-labelledby="ve-det-notes" class="stack surface-panel">
         <h2 id="ve-det-notes">{{ ui.TITLE }}</h2>
         @if (notice()) { <p-message severity="info" [text]="notice()!" role="status" /> }
         @if (rows().length) {
@@ -210,7 +210,7 @@ export class VentaNotasComponent {
     typeLabel: VENTAS_NOTAS_UI.TYPES[note.tipo],
     stateLabel: VENTAS_NOTAS_UI.STATES[note.estado],
     severity: VENTAS_NOTAS_UI.SEVERITY[note.estado],
-    refundable: note.tipo === 'CREDITO' && note.estado === 'EMITIDA' && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
+    refundable: note.tipo === '05' && note.estado === 'EMITIDA' && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
   })));
   readonly chargeReady = computed(() => !this.sending() && !!this.reason().trim() && this.lines().every(l =>
     !!l.descripcion.trim() && (l.cantidad ?? 0) > 0 && (l.precioUnitario ?? 0) > 0));
@@ -323,7 +323,7 @@ export class VentaNotasComponent {
 
   // Only a cash sale with accepted credit notes can have money to give back.
   private loadBalance(notes: readonly NotaAjusteVenta[]): void {
-    const owes = this.sale().condicion !== 'CREDITO' && notes.some(n => n.tipo === 'CREDITO' && n.estado === 'EMITIDA');
+    const owes = this.sale().condicion !== 'CREDITO' && notes.some(n => n.tipo === '05' && n.estado === 'EMITIDA');
     if (!owes) { this.porReintegrar.set(0); return; }
     this.caja.cobros(this.sale().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: state => this.porReintegrar.set(state.porReintegrar),

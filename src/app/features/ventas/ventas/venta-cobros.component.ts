@@ -24,7 +24,7 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
   imports: [CurrencyPipe, FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
     SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective],
   template: `
-    <section aria-labelledby="ve-det-payments" class="stack">
+    <section aria-labelledby="ve-det-payments" class="stack surface-panel">
       <h2 id="ve-det-payments">{{ ui.TITLE }}</h2>
       @if (loadError()) {
         <div class="row" role="alert">

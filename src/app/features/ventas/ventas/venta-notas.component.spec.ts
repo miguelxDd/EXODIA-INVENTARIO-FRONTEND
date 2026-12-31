@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { VentaNotasComponent } from './venta-notas.component';
 
 describe('VentaNotasComponent', () => {
-  const credit = { id: 4, numero: 'NC-1', tipo: 'CREDITO', estado: 'EMITIDA', total: 8 } as NotaAjusteVenta;
+  const credit = { id: 4, numero: 'NC-1', tipo: '05', estado: 'EMITIDA', total: 8 } as NotaAjusteVenta;
   let caja: jasmine.SpyObj<VentaCajaService>;
 
   function render(sale: Partial<Venta>, notes: NotaAjusteVenta[] = [], toRefund = 0) {

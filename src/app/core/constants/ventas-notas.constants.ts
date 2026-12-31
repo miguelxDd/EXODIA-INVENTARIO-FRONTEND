@@ -2,7 +2,7 @@ export const VENTAS_NOTAS_UI = {
   TITLE: 'Notas de crédito y débito',
   EMPTY: 'La venta no tiene notas.',
   LOAD_ERROR: 'No se pudieron cargar las notas.',
-  TYPES: { CREDITO: 'Crédito (05)', DEBITO: 'Débito (06)' },
+  TYPES: { '05': 'Crédito (05)', '06': 'Débito (06)' },
   STATES: { PENDIENTE: 'Esperando a Hacienda', EMITIDA: 'Aceptada', RECHAZADA: 'Rechazada' },
   SEVERITY: { PENDIENTE: 'warn', EMITIDA: 'success', RECHAZADA: 'danger' },
   COLUMNS: { NUMBER: 'Número', TYPE: 'Tipo', REASON: 'Motivo', STATE: 'Estado', TOTAL: 'Total', CONTROL: 'Número de control' },

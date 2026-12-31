@@ -134,7 +134,7 @@ import { establishmentName, ruleField } from './registers';
               [loading]="acting() === 'anular'" [disabled]="acting() !== null" (onClick)="ask('anular')" />
           }
         </div>
-        <dl class="summary">
+        <dl class="summary surface-panel">
           <div><dt>{{ ui.CUSTOMER }}</dt><dd><app-tercero-label [id]="s.clienteId" /></dd></div>
           <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-bodega-label [id]="s.bodegaId" /></dd></div>
           <div><dt>{{ place.BRANCH }}</dt><dd>{{ branchName() }}</dd></div>
@@ -152,7 +152,7 @@ import { establishmentName, ruleField } from './registers';
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ s.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
 
-        <section aria-labelledby="ve-det-lines">
+        <section class="surface-panel" aria-labelledby="ve-det-lines">
           <h2 id="ve-det-lines">{{ ui.LINES }}</h2>
           <p-table [value]="s.lineas" styleClass="p-datatable-sm" [scrollable]="true">
             <ng-template #header>
@@ -242,10 +242,10 @@ import { establishmentName, ruleField } from './registers';
           <app-venta-inventario [sale]="s" />
         }
 
-        <section aria-labelledby="ve-det-fiscal">
+        <section class="surface-panel" aria-labelledby="ve-det-fiscal">
           <h2 id="ve-det-fiscal">{{ ui.FISCAL_TITLE }}</h2>
           @if (s.codigoGeneracion || s.estadoDte) {
-            <dl class="summary">
+            <dl class="summary surface-panel">
               <div><dt>{{ ui.GENERATION_CODE }}</dt><dd class="mono">{{ s.codigoGeneracion || common.NO_VALUE }}</dd></div>
               <div><dt>{{ ui.CONTROL_NUMBER }}</dt><dd class="mono">{{ s.numeroControl || common.NO_VALUE }}</dd></div>
               <div>

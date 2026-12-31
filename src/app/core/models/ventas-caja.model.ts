@@ -1,7 +1,7 @@
 export interface NotaAjusteVenta {
   id: number;
   numero: string;
-  tipo: 'CREDITO' | 'DEBITO';
+  tipo: '05' | '06';
   devolucionId: number | null;
   motivo: string;
   estado: 'PENDIENTE' | 'EMITIDA' | 'RECHAZADA';

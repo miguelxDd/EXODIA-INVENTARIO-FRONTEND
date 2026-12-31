@@ -40,6 +40,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
     @if (error()) { <p-message severity="error" [text]="error()!" role="alert" /> }
 
     @if (rows().length || canRequest() || canClose()) {
+      <section class="surface-panel" [attr.aria-label]="ui.TITLE">
       <h2>{{ ui.TITLE }}</h2>
       @if (canRequest()) {
         <p class="muted">{{ withoutDocument() ? ui.INTRO : ui.INTRO_ACCEPTED }}</p>
@@ -90,6 +91,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
         <div><p-button appRequiereDeshabilitar="ventas.fiscal.cerrar_sin_dte" [label]="ui.CLOSE" icon="pi pi-lock"
           [disabled]="sending()" (onClick)="openClose()" /></div>
       }
+      </section>
     }
 
     <p-dialog [header]="ui.DIALOG(sale().numero)" [(visible)]="requesting" [modal]="true" styleClass="dialog-md">
@@ -149,6 +151,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 0.75rem; }
+    section { display: flex; flex-direction: column; gap: 0.75rem; }
     h2 { margin: 0; font-size: 1.15rem; }
     ul { margin: 0; padding-left: 1.25rem; }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0; }
