@@ -49,10 +49,10 @@ const regla = (prefijo = '', rubro: Rubro = 'GASTO'): Regla => new FormGroup({
       @for (row of rows.controls; track row; let i = $index) {
         <form class="rule" [formGroup]="row" (ngSubmit)="save()">
           <app-form-field [label]="ui.PREFIX" [for]="'prefix-' + i" [control]="row.controls.prefijo"
-            [error]="repeated() === i ? ui.REPEATED : saving.of(i + '.prefijo')">
+            [error]="repeated() === i ? ui.REPEATED : saving.of('rubros.' + i + '.prefijo')">
             <input pInputText [id]="'prefix-' + i" formControlName="prefijo" maxlength="20" />
           </app-form-field>
-          <app-form-field [label]="ui.RUBRIC" [for]="'rubric-' + i" [error]="saving.of(i + '.rubro')">
+          <app-form-field [label]="ui.RUBRIC" [for]="'rubric-' + i" [error]="saving.of('rubros.' + i + '.rubro')">
             <p-select [inputId]="'rubric-' + i" formControlName="rubro" [options]="rubrics" optionLabel="label" optionValue="value"
               appendTo="body" />
           </app-form-field>
@@ -90,7 +90,7 @@ export class RubrosPageComponent {
   readonly count = signal(0);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly saving = command(['*.prefijo', '*.rubro']);
+  readonly saving = command(['rubros.*.prefijo', 'rubros.*.rubro']);
   readonly repeated = signal(-1);
 
   constructor() {

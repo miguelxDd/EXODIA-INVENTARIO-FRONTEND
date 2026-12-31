@@ -26,6 +26,15 @@ export interface CostoDestino {
   capitalizado: number | null;
   variacion: number | null;
   repartos: RepartoCosto[];
+  creadoPor: number;
+  puedeAprobar: boolean;
+}
+
+export interface PaginaCostos {
+  contenido: CostoDestino[];
+  pagina: number;
+  tamano: number;
+  total: number;
 }
 
 export interface RegistrarCosto {

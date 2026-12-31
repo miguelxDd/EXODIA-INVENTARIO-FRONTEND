@@ -37,6 +37,8 @@ export interface VersionPresupuesto {
   version: number;
   total: number;
   lineas: LineaPresupuesto[];
+  creadoPor: number;
+  puedeAprobar: boolean;
 }
 
 export interface PoliticaPresupuestaria {

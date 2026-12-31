@@ -24,6 +24,8 @@ export interface VersionEscenario {
   supuestos: Supuesto[];
   huellaDatos: string | null;
   aprobadaEn: string | null;
+  creadoPor: number;
+  puedeAprobar: boolean;
 }
 
 export interface Escenario {

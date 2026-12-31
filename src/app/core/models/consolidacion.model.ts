@@ -51,6 +51,10 @@ export interface Eliminacion {
   estado: EstadoEliminacion;
   desactualizada: boolean;
   lineas: LineaEliminacion[];
+  empresaOrigenId: number | null;
+  empresaDestinoId: number | null;
+  creadoPor: number;
+  puedeAprobar: boolean;
 }
 
 export interface PropuestaEliminaciones {

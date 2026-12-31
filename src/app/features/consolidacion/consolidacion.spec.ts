@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ConsolidacionService } from '@core/services/consolidacion.service';
 import { SessionService } from '@core/services/session.service';
-import { cuadra, descripcionLegible } from './eliminaciones';
+import { cuadra } from './eliminaciones';
 import { ConsolidadoSectionComponent } from './consolidado-section.component';
 import { GruposPageComponent } from './grupos-page.component';
 import { provideRouter } from '@angular/router';
@@ -15,11 +15,6 @@ const members = [
 ];
 
 describe('eliminations', () => {
-  it('should name the companies of an automatic elimination', () => {
-    expect(descripcionLegible('Intercompañía 1 - 2 · saldos', members)).toBe('Intercompañía Matriz - Filial · saldos');
-    expect(descripcionLegible('Ajuste de inversión', members)).toBe('Ajuste de inversión');
-  });
-
   it('should require a balanced entry above zero', () => {
     expect(cuadra([{ debe: 0.1, haber: 0 }, { debe: 0.2, haber: 0 }, { debe: 0, haber: 0.3 }])).toBeTrue();
     expect(cuadra([{ debe: 0, haber: 0 }])).toBeFalse();

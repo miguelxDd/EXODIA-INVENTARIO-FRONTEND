@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants/api.constants';
 import {
-  AgrupacionRentabilidad, ConfiguracionReparto, CostoDestino, DesviacionCosto, RegistrarCosto, Rentabilidad, Sincronizacion,
+  AgrupacionRentabilidad, ConfiguracionReparto, CostoDestino, DesviacionCosto, PaginaCostos, RegistrarCosto, Rentabilidad,
+  Sincronizacion,
 } from '@core/models/costos.model';
 import { BaseApiService } from './base-api.service';
 
@@ -16,8 +17,8 @@ export class CostoService extends BaseApiService {
     return this.put<ConfiguracionReparto>(`${API.COSTOS_DESTINO}/configuracion`, datos);
   }
 
-  listar(pagina: number, tamano: number): Observable<CostoDestino[]> {
-    return this.get<CostoDestino[]>(API.COSTOS_DESTINO, { pagina, tamano });
+  listar(pagina: number, tamano: number): Observable<PaginaCostos> {
+    return this.get<PaginaCostos>(API.COSTOS_DESTINO, { pagina, tamano });
   }
 
   obtener(id: number): Observable<CostoDestino> {

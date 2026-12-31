@@ -24,7 +24,7 @@
     <p-button [label]="ui.CALCULATE" icon="pi pi-calculator" [loading]="acting.busy()"
       appRequiereDeshabilitar="planificacion.escenario.preparar"
       [requiereBloqueo]="v.estado === 'APROBADA' ? ui.APPROVE_NOTE : dirty() ? ui.DIRTY : null" (onClick)="calculate()" />
-    @if (v.estado === 'CALCULADA') {
+    @if (v.puedeAprobar) {
       <p-button [label]="ui.APPROVE" icon="pi pi-check" severity="success"
         appRequiereDeshabilitar="planificacion.escenario.aprobar" [requiereBloqueo]="dirty() ? ui.DIRTY : null"
         (onClick)="approving.set(true)" />

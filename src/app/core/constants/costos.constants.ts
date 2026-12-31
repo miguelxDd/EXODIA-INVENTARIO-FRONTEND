@@ -56,8 +56,6 @@ export const COSTOS_UI = {
   VALUE: 'Valor recibido',
   SHARE: 'Le toca',
   REPARTO_TITLE: 'Reparto',
-  PREVIOUS: 'Anteriores',
-  NEXT: 'Siguientes',
   EMPTY: 'Todavía no hay costos en destino.',
   LOAD_ERROR: 'No se pudieron cargar los costos en destino.',
   ACTION_ERROR: 'No se pudo completar la acción.',

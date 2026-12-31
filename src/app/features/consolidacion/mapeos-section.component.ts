@@ -40,19 +40,19 @@ function mapeoForm(m?: MapeoCuenta) {
     @if (!count()) { <p class="empty-msg">{{ ui.EMPTY }}</p> }
     @for (row of rows.controls; track row; let i = $index) {
       <form class="mapping" [formGroup]="row" (ngSubmit)="save()">
-        <app-form-field [label]="ui.COMPANY" [for]="'company-' + i" [control]="row.controls.empresaId" [error]="saving.of(i + '.empresaId')">
+        <app-form-field [label]="ui.COMPANY" [for]="'company-' + i" [control]="row.controls.empresaId" [error]="saving.of('mapeos.' + i + '.empresaId')">
           <p-select [inputId]="'company-' + i" formControlName="empresaId" [options]="group().miembros" optionLabel="nombre" optionValue="empresaId" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field [label]="ui.LOCAL" [for]="'local-' + i" [control]="row.controls.cuentaLocal" [error]="repeated() === i ? ui.REPEATED : saving.of(i + '.cuentaLocal')">
+        <app-form-field [label]="ui.LOCAL" [for]="'local-' + i" [control]="row.controls.cuentaLocal" [error]="repeated() === i ? ui.REPEATED : saving.of('mapeos.' + i + '.cuentaLocal')">
           <p-select [inputId]="'local-' + i" formControlName="cuentaLocal" [options]="refs.cuentaOptions()" optionLabel="label" optionValue="value" [editable]="true" appendTo="body" fluid />
         </app-form-field>
-        <app-form-field [label]="ui.GROUP" [for]="'group-' + i" [control]="row.controls.cuentaGrupo" [error]="saving.of(i + '.cuentaGrupo')">
+        <app-form-field [label]="ui.GROUP" [for]="'group-' + i" [control]="row.controls.cuentaGrupo" [error]="saving.of('mapeos.' + i + '.cuentaGrupo')">
           <input pInputText [id]="'group-' + i" formControlName="cuentaGrupo" maxlength="30" />
         </app-form-field>
-        <app-form-field [label]="ui.GROUP_NAME" [for]="'name-' + i" [control]="row.controls.nombreGrupo" [error]="saving.of(i + '.nombreGrupo')">
+        <app-form-field [label]="ui.GROUP_NAME" [for]="'name-' + i" [control]="row.controls.nombreGrupo" [error]="saving.of('mapeos.' + i + '.nombreGrupo')">
           <input pInputText [id]="'name-' + i" formControlName="nombreGrupo" maxlength="150" />
         </app-form-field>
-        <app-form-field [label]="ui.COUNTERPART" [for]="'other-' + i" [error]="saving.of(i + '.contraparteEmpresaId')">
+        <app-form-field [label]="ui.COUNTERPART" [for]="'other-' + i" [error]="saving.of('mapeos.' + i + '.contraparteEmpresaId')">
           <p-select [inputId]="'other-' + i" formControlName="contraparteEmpresaId" [options]="group().miembros" optionLabel="nombre" optionValue="empresaId" [placeholder]="ui.NONE" [showClear]="true" appendTo="body" fluid />
         </app-form-field>
         @if (editable) {
@@ -71,7 +71,7 @@ function mapeoForm(m?: MapeoCuenta) {
     </div>
   `,
   styles: `
-    .mapping { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-sm); align-items: start; margin-bottom: var(--space-sm); }
+    .mapping { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-sm); align-items: start; margin-bottom: var(--space-sm); }
     .mapping > p-button { margin-top: 1.4rem; }
   `,
 })
@@ -89,7 +89,7 @@ export class MapeosSectionComponent implements OnInit {
   readonly editable = inject(SessionService).can('consolidacion.grupo.administrar');
   readonly rows = new FormArray<ReturnType<typeof mapeoForm>>([]);
   readonly count = signal(0);
-  readonly saving = command(['*.empresaId', '*.cuentaLocal', '*.cuentaGrupo', '*.nombreGrupo', '*.contraparteEmpresaId']);
+  readonly saving = command(['mapeos.*.empresaId', 'mapeos.*.cuentaLocal', 'mapeos.*.cuentaGrupo', 'mapeos.*.nombreGrupo', 'mapeos.*.contraparteEmpresaId']);
   readonly repeated = signal(-1);
   readonly saved = signal(false);
 
