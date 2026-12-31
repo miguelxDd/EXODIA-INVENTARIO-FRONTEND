@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -34,16 +34,16 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     </div>
     @if (command.error() || localError()) { <p-message severity="error" role="alert" [text]="localError() || command.error()" /> }
     @if (error()) { <app-load-error [message]="error()" (retry)="documents.reload()" /> }
-    <form class="form" [formGroup]="form" (ngSubmit)="save()">
+    <form class="form surface-panel" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-grid">
-        <app-form-field [label]="ui.DESCRIPTION" for="lote-descripcion" [control]="form.controls.descripcion">
+        <app-form-field [label]="ui.DESCRIPTION" for="lote-descripcion" [control]="form.controls.descripcion" [error]="command.field('descripcion')">
           <input pInputText id="lote-descripcion" formControlName="descripcion" maxlength="250" />
         </app-form-field>
-        <app-form-field [label]="ui.PLANNED" for="lote-fecha" [control]="form.controls.fechaPrevista">
+        <app-form-field [label]="ui.PLANNED" for="lote-fecha" [control]="form.controls.fechaPrevista" [error]="command.field('fechaPrevista')">
           <p-datepicker inputId="lote-fecha" formControlName="fechaPrevista" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
         </app-form-field>
       </div>
-      <section aria-labelledby="lote-documentos">
+      <section class="surface-panel" aria-labelledby="lote-documentos">
         <h2 id="lote-documentos">{{ ui.DOCUMENTS }}</h2>
         <p-table [value]="rows()" [loading]="documents.isLoading()" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
@@ -64,6 +64,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
                     <p-button type="button" icon="pi pi-check" severity="secondary" [text]="true"
                       [ariaLabel]="ui.AMOUNT_LABEL(row.referencia)" (onClick)="control.setValue(row.saldo)" />
                   </div>
+                  @if (lineError(row.id); as message) { <small class="field-error" role="alert">{{ message }}</small> }
                 }
               </td>
             </tr>
@@ -84,6 +85,8 @@ export class LoteFormPageComponent {
   readonly ui = LOTES_UI;
   readonly command = injectCommand();
   readonly localError = signal('');
+  // Server paths point at the position in the list that was sent.
+  private sentLines: number[] = [];
   readonly form = new FormGroup({
     descripcion: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     fechaPrevista: new FormControl<Date | null>(new Date(), Validators.required),
@@ -104,6 +107,11 @@ export class LoteFormPageComponent {
     return Object.values(this.amounts.getRawValue()).reduce<number>((sum, v) => sum + Math.round((v ?? 0) * 100), 0) / 100;
   });
 
+  constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
+    this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
+  }
+
   save(): void {
     this.localError.set('');
     if (this.form.invalid) {
@@ -118,7 +126,13 @@ export class LoteFormPageComponent {
     }
     const value = this.form.getRawValue();
     const body = { descripcion: value.descripcion.trim(), fechaPrevista: toIsoDay(value.fechaPrevista!), detalle };
+    this.sentLines = (detalle ?? []).map(line => line.documentoId);
     this.command.run(this.api.crearLote(body, this.submission.keyFor(body)), this.ui.SAVE,
       lot => void this.router.navigate(['/finanzas/lotes-pago', lot.id]));
+  }
+
+  lineError(documentId: number): string | null {
+    const index = this.sentLines.indexOf(documentId);
+    return index < 0 ? null : this.command.field(`detalle.${index}.importe`);
   }
 }

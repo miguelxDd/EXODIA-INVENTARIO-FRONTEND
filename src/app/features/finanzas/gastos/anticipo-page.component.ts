@@ -45,7 +45,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'deliver' | 'return';
       @if (own() && (a.estado === 'SOLICITADO' || a.estado === 'APROBADO' || a.estado === 'ENTREGADO')) {
         <p-message severity="info" [text]="ui.OWN" />
       }
-      <div class="actions">
+      <div class="actions surface-panel">
         @if (a.estado === 'SOLICITADO' && !own()) {
           <p-button appRequiereDeshabilitar="finanzas.gasto.aprobar" [label]="ui.APPROVE" icon="pi pi-check" (onClick)="open('approve')" />
           <p-button appRequiereDeshabilitar="finanzas.gasto.aprobar" [label]="ui.REJECT" icon="pi pi-times" severity="danger"
@@ -61,7 +61,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'deliver' | 'return';
           <p-button [label]="ui.VOID" icon="pi pi-ban" severity="secondary" [outlined]="true" (onClick)="open('void')" />
         }
       </div>
-      <dl class="facts">
+      <dl class="facts surface-panel">
         <div><dt>{{ ui.EMPLOYEE }}</dt><dd>{{ a.empleadoNombre }}</dd></div>
         <div><dt>{{ ui.DATE }}</dt><dd>{{ a.fecha | isoDay }}</dd></div>
         @if (a.sucursalId) { <div><dt>{{ ui.BRANCH }}</dt><dd>{{ funds.branchName(a.sucursalId) }}</dd></div> }
@@ -73,7 +73,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'deliver' | 'return';
         @if (a.motivoDecision) { <div><dt>{{ ui.DECISION_NOTE }}</dt><dd>{{ a.motivoDecision }}</dd></div> }
       </dl>
       <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()"
-        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [error]="command.error() || funds.error()"
+        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [error]="command.error() || funds.error()" [fieldErrors]="command.fieldErrors()"
         (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>

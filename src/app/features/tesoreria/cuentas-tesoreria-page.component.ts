@@ -28,14 +28,14 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     <p-toast />
     <div class="page-header">
       <div><h1>{{ ui.ACCOUNTS.TITLE }}</h1><p>{{ ui.ACCOUNTS.SUBTITLE }}</p></div>
-      <div class="actions">
+      <div class="actions surface-panel">
         <p-button appRequiereDeshabilitar="tesoreria.cuenta.gestionar" [label]="ui.ACCOUNTS.POLICY" icon="pi pi-sliders-h"
           severity="secondary" [outlined]="true" (onClick)="openPolicy()" />
         <p-button appRequiereDeshabilitar="tesoreria.cuenta.gestionar" [label]="ui.ACCOUNTS.NEW" icon="pi pi-plus" (onClick)="openAccount(null)" />
       </div>
     </div>
     @if (balance(); as b) {
-      <dl class="facts" aria-live="polite">
+      <dl class="facts surface-panel" aria-live="polite">
         <div><dt>{{ ui.ACCOUNTS.BALANCE_OF(balanceName()) }}</dt><dd>{{ b.saldo | usd }}</dd></div>
         <div><dt>{{ ui.ACCOUNTS.PENDING_OUT }}</dt><dd>{{ b.salidasPendientes | usd }}</dd></div>
         <div><dt>{{ ui.ACCOUNTS.AVAILABLE }}</dt><dd><strong>{{ b.disponible | usd }}</strong></dd></div>
@@ -43,33 +43,35 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
       </dl>
     }
     @if (command.error() && !visible()) { <app-load-error [message]="command.error()" (retry)="command.clear()" /> }
-    @if (error()) {
-      <app-load-error [message]="error()" (retry)="resource.reload()" />
-    } @else {
-      <p-table [value]="rows()" [loading]="resource.isLoading()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.ACCOUNT }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.BANK }}</th><th class="num">{{ ui.BALANCE }}</th>
-            <th>{{ ui.STATE }}</th><th><span class="sr-only">{{ ui.ACTIONS }}</span></th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>{{ row.codigo }} · {{ row.nombre }}</td>
-            <td>{{ typeName(row.tipo) }}</td>
-            <td>{{ row.banco }} @if (row.ultimosDigitos) { <span class="muted">···· {{ row.ultimosDigitos }}</span> }</td>
-            <td class="num">{{ row.saldo | usd }}</td>
-            <td><p-tag [value]="row.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="row.activa ? 'success' : 'contrast'" /></td>
-            <td><div class="cell-actions">
-              <p-button icon="pi pi-eye" [text]="true" severity="secondary" [ariaLabel]="ui.ACCOUNTS.DETAIL(row.codigo)" (onClick)="showBalance(row)" />
-              <p-button appRequiereDeshabilitar="tesoreria.cuenta.gestionar" icon="pi pi-pencil" [text]="true" severity="secondary"
-                [ariaLabel]="ui.ACCOUNTS.EDIT(row.codigo)" (onClick)="openAccount(row)" />
-            </div></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="6" class="empty">{{ ui.ACCOUNTS.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+    <div class="surface-panel">
+      @if (error()) {
+        <app-load-error [message]="error()" (retry)="resource.reload()" />
+      } @else {
+        <p-table [value]="rows()" [loading]="resource.isLoading()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.ACCOUNT }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.BANK }}</th><th class="num">{{ ui.BALANCE }}</th>
+              <th>{{ ui.STATE }}</th><th><span class="sr-only">{{ ui.ACTIONS }}</span></th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.codigo }} · {{ row.nombre }}</td>
+              <td>{{ typeName(row.tipo) }}</td>
+              <td>{{ row.banco }} @if (row.ultimosDigitos) { <span class="muted">···· {{ row.ultimosDigitos }}</span> }</td>
+              <td class="num">{{ row.saldo | usd }}</td>
+              <td><p-tag [value]="row.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="row.activa ? 'success' : 'contrast'" /></td>
+              <td><div class="cell-actions">
+                <p-button icon="pi pi-eye" [text]="true" severity="secondary" [ariaLabel]="ui.ACCOUNTS.DETAIL(row.codigo)" (onClick)="showBalance(row)" />
+                <p-button appRequiereDeshabilitar="tesoreria.cuenta.gestionar" icon="pi pi-pencil" [text]="true" severity="secondary"
+                  [ariaLabel]="ui.ACCOUNTS.EDIT(row.codigo)" (onClick)="openAccount(row)" />
+              </div></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="6" class="empty">{{ ui.ACCOUNTS.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </div>
     <app-data-dialog [(visible)]="visible" [heading]="heading()" [confirmLabel]="ui.SAVE" [fields]="fields()"
-      [help]="mode() === 'policy' ? ui.ACCOUNTS.POLICY_HELP : ''" [busy]="command.busy()" [error]="command.error()" (confirmed)="save($event)" />
+      [help]="mode() === 'policy' ? ui.ACCOUNTS.POLICY_HELP : ''" [busy]="command.busy()" [error]="command.error()" [fieldErrors]="command.fieldErrors()" (confirmed)="save($event)" />
   `,
 })
 export class CuentasTesoreriaPageComponent {

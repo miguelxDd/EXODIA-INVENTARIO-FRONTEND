@@ -38,7 +38,7 @@ type Dialog = 'line' | 'authorize';
     @if (error()) {
       <app-load-error [message]="error()" (retry)="resource.reload()" />
     } @else if (data(); as d) {
-      <div class="actions">
+      <div class="actions surface-panel">
         <p-button appRequiereDeshabilitar="finanzas.credito.gestionar" [label]="ui.EDIT" icon="pi pi-pencil" (onClick)="open('line')" />
         <p-button appRequiereDeshabilitar="finanzas.credito.autorizar" [label]="ui.AUTHORIZE" icon="pi pi-check-circle"
           severity="secondary" [outlined]="true" (onClick)="open('authorize')" />
@@ -54,7 +54,7 @@ type Dialog = 'line' | 'authorize';
           <ul>@for (cause of d.credit.causas; track cause.codigo) { <li>{{ cause.mensaje }} ({{ cause.codigo }})</li> }</ul>
         </p-message>
       }
-      <dl class="facts">
+      <dl class="facts surface-panel">
         <div><dt>{{ ui.LIMIT }}</dt><dd>{{ d.credit.limite | usd }}</dd></div>
         <div><dt>{{ ui.DAYS }}</dt><dd>{{ d.credit.diasCredito }}</dd></div>
         <div><dt>{{ ui.RECEIVABLE }}</dt><dd>{{ d.credit.porCobrar | usd }}</dd></div>
@@ -65,7 +65,7 @@ type Dialog = 'line' | 'authorize';
         <div><dt>{{ ui.OVERDUE }}</dt><dd>{{ d.credit.vencido | usd }}</dd></div>
         <div><dt>{{ ui.BLOCKED }}</dt><dd>{{ d.credit.bloqueado ? d.credit.bloqueoMotivo : ui.NOT_BLOCKED }}</dd></div>
       </dl>
-      <section aria-labelledby="estado-cuenta">
+      <section class="surface-panel" aria-labelledby="estado-cuenta">
         <h2 id="estado-cuenta">{{ ui.STATEMENT }}</h2>
         <p>{{ ui.CURRENT_BALANCE }}: <strong>{{ abs(d.statement.saldo) | usd }}</strong>
           @if (d.statement.saldo < 0) { <p-tag [value]="ui.IN_FAVOR" severity="success" /> }
@@ -100,7 +100,7 @@ type Dialog = 'line' | 'authorize';
 
     <app-data-dialog [(visible)]="visible" [heading]="dialog() === 'line' ? ui.EDIT_TITLE : ui.AUTHORIZE_TITLE"
       [help]="dialog() === 'line' ? '' : ui.AUTHORIZE_HELP" [confirmLabel]="dialog() === 'line' ? ui.SAVE : ui.AUTHORIZE"
-      [fields]="fields()" [busy]="command.busy()" [error]="command.error()" (confirmed)="confirm($event)" />
+      [fields]="fields()" [busy]="command.busy()" [error]="command.error()" [fieldErrors]="command.fieldErrors()" (confirmed)="confirm($event)" />
   `,
 })
 export class ClienteCreditoPageComponent {

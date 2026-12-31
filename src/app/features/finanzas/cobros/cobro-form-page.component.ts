@@ -40,44 +40,44 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
       <div><h1>{{ ui.NEW }}</h1></div>
       <p-button [label]="back" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/finanzas/cobros" />
     </div>
-    @if (command.error() || localError()) { <p-message severity="error" role="alert" [text]="localError() || command.error()" /> }
+    @if (command.error()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
     @if (funds.error()) { <p-message severity="warn" role="status" [text]="funds.error()" /> }
 
-    <form class="form" [formGroup]="form" (ngSubmit)="save()">
+    <form class="form surface-panel" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-grid">
-        <app-form-field class="span-full" [label]="ui.CLIENT" for="cobro-cliente" [control]="form.controls.clienteId">
+        <app-form-field class="span-full" [label]="ui.CLIENT" for="cobro-cliente" [control]="form.controls.clienteId" [error]="command.field('clienteId')">
           <app-tercero-picker inputId="cobro-cliente" formControlName="clienteId" partyRole="CLIENTE" />
         </app-form-field>
-        <app-form-field [label]="ui.DATE" for="cobro-fecha" [control]="form.controls.fecha">
+        <app-form-field [label]="ui.DATE" for="cobro-fecha" [control]="form.controls.fecha" [error]="command.field('fecha')">
           <p-datepicker inputId="cobro-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today"
             appendTo="body" />
         </app-form-field>
-        <app-form-field [label]="ui.METHOD" for="cobro-forma" [control]="form.controls.formaPago">
+        <app-form-field [label]="ui.METHOD" for="cobro-forma" [control]="form.controls.formaPago" [error]="command.field('formaPago')">
           <p-select inputId="cobro-forma" formControlName="formaPago" [options]="methods" optionLabel="label" optionValue="value"
             appendTo="body" />
         </app-form-field>
-        <app-form-field [label]="ui.ORIGIN" for="cobro-origen" [control]="form.controls.origen">
+        <app-form-field [label]="ui.ORIGIN" for="cobro-origen" [control]="form.controls.origen" [error]="command.field('origen')">
           <p-select inputId="cobro-origen" formControlName="origen" [options]="$any(ui.ORIGINS)" optionLabel="label" optionValue="value"
             appendTo="body" />
         </app-form-field>
         @if (origin() === 'cuenta') {
-          <app-form-field [label]="ui.ACCOUNT" for="cobro-cuenta" [control]="form.controls.cuentaFinancieraId">
+          <app-form-field [label]="ui.ACCOUNT" for="cobro-cuenta" [control]="form.controls.cuentaFinancieraId" [error]="command.field('cuentaFinancieraId')">
             <p-select inputId="cobro-cuenta" formControlName="cuentaFinancieraId" [options]="funds.accountOptions()" optionLabel="label"
               optionValue="value" [filter]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
         } @else if (origin() === 'caja') {
-          <app-form-field [label]="ui.REGISTER" for="cobro-caja" [control]="form.controls.puntoVentaId">
+          <app-form-field [label]="ui.REGISTER" for="cobro-caja" [control]="form.controls.puntoVentaId" [error]="command.field('puntoVentaId')">
             <p-select inputId="cobro-caja" formControlName="puntoVentaId" [options]="$any(funds.registers())" optionLabel="label"
               optionValue="value" [filter]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
         }
-        <app-form-field [label]="ui.REFERENCE" for="cobro-referencia" [control]="form.controls.referenciaBancaria">
+        <app-form-field [label]="ui.REFERENCE" for="cobro-referencia" [control]="form.controls.referenciaBancaria" [error]="command.field('referenciaBancaria')">
           <input pInputText id="cobro-referencia" formControlName="referenciaBancaria" maxlength="80" />
         </app-form-field>
-        <app-form-field [label]="ui.IMPORT" for="cobro-importe" [control]="form.controls.importe" [hint]="ui.IMPORT_HINT">
+        <app-form-field [label]="ui.IMPORT" for="cobro-importe" [control]="form.controls.importe" [error]="localError() || command.field('importe')" [hint]="ui.IMPORT_HINT">
           <p-inputnumber inputId="cobro-importe" formControlName="importe" mode="currency" currency="USD" locale="en-US" [min]="0.01" />
         </app-form-field>
-        <app-form-field [label]="ui.COMMENT" for="cobro-comentario" [control]="form.controls.comentario">
+        <app-form-field [label]="ui.COMMENT" for="cobro-comentario" [control]="form.controls.comentario" [error]="command.field('comentario')">
           <input pInputText id="cobro-comentario" formControlName="comentario" maxlength="500" />
         </app-form-field>
       </div>
@@ -85,7 +85,7 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
       @if (documentsError()) {
         <app-load-error [message]="documentsError()" (retry)="documents.reload()" />
       } @else if (documents.isLoading() || documents.hasValue()) {
-        <section aria-labelledby="cobro-documentos">
+        <section class="surface-panel" aria-labelledby="cobro-documentos">
           <h2 id="cobro-documentos">{{ ui.DOCUMENTS }}</h2>
           <p class="muted">{{ ui.SEPARATE_HINT }}</p>
           <p-table [value]="rows()" [loading]="documents.isLoading()" styleClass="p-datatable-sm" [scrollable]="true">
@@ -107,6 +107,7 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
                       <p-button type="button" icon="pi pi-check" severity="secondary" [text]="true"
                         [ariaLabel]="ui.APPLY_ALL(row.referencia)" (onClick)="control.setValue(row.saldo)" />
                     </div>
+                    @if (lineError(row.id); as message) { <small class="field-error" role="alert">{{ message }}</small> }
                   }
                 </td>
               </tr>
@@ -137,6 +138,8 @@ export class CobroFormPageComponent {
   readonly today = new Date();
   readonly command = injectCommand();
   readonly localError = signal('');
+  // Server paths point at the position in the list that was sent.
+  private sentLines: number[] = [];
   readonly form = new FormGroup({
     clienteId: new FormControl<number | null>(null, Validators.required),
     fecha: new FormControl<Date | null>(new Date(), Validators.required),
@@ -166,6 +169,8 @@ export class CobroFormPageComponent {
   });
 
   constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
+    this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
     this.funds.loadAccounts();
     this.funds.loadRegisters();
     this.form.controls.clienteId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.buildAmounts([]));
@@ -205,6 +210,7 @@ export class CobroFormPageComponent {
       this.localError.set(this.ui.LESS_THAN_APPLIED);
       return;
     }
+    this.sentLines = (request.aplicaciones ?? []).map(line => line.documentoId);
     this.command.run(this.api.cobrar(request, this.submission.keyFor(request)), this.ui.SAVE,
       payment => void this.router.navigate(['/finanzas/cobros', payment.id]));
   }
@@ -215,5 +221,10 @@ export class CobroFormPageComponent {
     for (const row of rows) {
       this.amounts.addControl(String(row.id), new FormControl<number | null>(row.id === wanted ? row.saldo : null));
     }
+  }
+
+  lineError(documentId: number): string | null {
+    const index = this.sentLines.indexOf(documentId);
+    return index < 0 ? null : this.command.field(`aplicaciones.${index}.importe`);
   }
 }

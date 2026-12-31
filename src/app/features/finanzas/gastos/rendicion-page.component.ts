@@ -43,7 +43,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
       <app-load-error [message]="error()" (retry)="resource.reload()" />
     } @else if (report(); as r) {
       @if (own() && (r.estado === 'ENVIADA' || r.estado === 'APROBADA')) { <p-message severity="info" [text]="ui.OWN" /> }
-      <div class="actions">
+      <div class="actions surface-panel">
         @if (r.estado === 'ENVIADA' && !own()) {
           <p-button appRequiereDeshabilitar="finanzas.gasto.aprobar" [label]="ui.APPROVE" icon="pi pi-check" (onClick)="open('approve')" />
           <p-button appRequiereDeshabilitar="finanzas.gasto.aprobar" [label]="ui.REJECT" icon="pi pi-times" severity="danger"
@@ -57,7 +57,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
             [outlined]="true" (onClick)="open('void')" />
         }
       </div>
-      <dl class="facts">
+      <dl class="facts surface-panel">
         <div><dt>{{ ui.EMPLOYEE }}</dt><dd>{{ r.empleadoNombre }}</dd></div>
         <div><dt>{{ ui.DATE }}</dt><dd>{{ r.fecha | isoDay }}</dd></div>
         @if (r.sucursalId) { <div><dt>{{ ui.BRANCH }}</dt><dd>{{ funds.branchName(r.sucursalId) }}</dd></div> }
@@ -71,7 +71,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
         <div><dt>{{ ui.TO_REIMBURSE }}</dt><dd><strong>{{ r.porReembolsar | usd }}</strong></dd></div>
         @if (r.motivoDecision) { <div><dt>{{ ui.DECISION_NOTE }}</dt><dd>{{ r.motivoDecision }}</dd></div> }
       </dl>
-      <section aria-labelledby="comprobantes">
+      <section class="surface-panel" aria-labelledby="comprobantes">
         <h2 id="comprobantes">{{ ui.VOUCHERS }}</h2>
         <p-table [value]="r.comprobantes" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
@@ -94,7 +94,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
         </p-table>
       </section>
       <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()"
-        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [error]="command.error() || funds.error()"
+        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [error]="command.error() || funds.error()" [fieldErrors]="command.fieldErrors()"
         (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>

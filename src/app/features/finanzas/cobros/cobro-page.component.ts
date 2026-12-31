@@ -56,7 +56,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
             [outlined]="true" (onClick)="open('reverse')" />
         </div>
       }
-      <dl class="facts">
+      <dl class="facts surface-panel">
         <div><dt>{{ ui.CLIENT }}</dt><dd><a [routerLink]="['/finanzas/clientes', p.clienteId]">
           {{ p.clienteCodigo }} · {{ p.clienteNombre }}</a></dd></div>
         <div><dt>{{ ui.DATE }}</dt><dd>{{ p.fecha | isoDay }}</dd></div>
@@ -73,7 +73,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
         @if (p.revertidoPor) { <div><dt>{{ ui.REVERSED_BY }}</dt><dd><app-usuario-nombre [id]="p.revertidoPor" /></dd></div> }
         @if (p.motivoReverso) { <div><dt>{{ ui.REVERSE_REASON }}</dt><dd>{{ p.motivoReverso }}</dd></div> }
       </dl>
-      <section aria-labelledby="cobro-aplicado">
+      <section class="surface-panel" aria-labelledby="cobro-aplicado">
         <h2 id="cobro-aplicado">{{ applications }}</h2>
         <p-table [value]="p.aplicaciones" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
@@ -97,7 +97,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
         </p-table>
       </section>
       <app-data-dialog [(visible)]="visible" [heading]="heading()" [help]="help()" [confirmLabel]="confirmLabel()"
-        [danger]="dialog() === 'reverse'" [fields]="fields()" [busy]="command.busy()" [error]="command.error() || funds.error()"
+        [danger]="dialog() === 'reverse'" [fields]="fields()" [busy]="command.busy()" [error]="command.error() || funds.error()" [fieldErrors]="command.fieldErrors()"
         (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>

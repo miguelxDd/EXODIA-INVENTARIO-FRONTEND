@@ -35,56 +35,58 @@ type Action = 'new' | 'reject' | 'revert';
       <div><h1>{{ ui.MOVEMENTS.TITLE }}</h1><p>{{ ui.MOVEMENTS.SUBTITLE }}</p></div>
       <p-button appRequiereDeshabilitar="tesoreria.movimiento.registrar" [label]="ui.MOVEMENTS.NEW" icon="pi pi-plus" (onClick)="open('new')" />
     </div>
-    <div class="page-toolbar">
-      <p-select [options]="accountFilterOptions()" [formControl]="account" optionLabel="label" optionValue="value" [showClear]="true"
-        [filter]="true" filterBy="label" [placeholder]="ui.ALL_ACCOUNTS" [ariaLabel]="ui.ACCOUNT" appendTo="body" />
-      <p-select [options]="states" [formControl]="state" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.ALL_STATES" [ariaLabel]="ui.STATE" appendTo="body" />
-    </div>
-    @if (funds.error()) { <app-load-error [message]="funds.error()" (retry)="funds.loadAccounts()" /> }
-    @if (command.error() && !visible()) { <app-load-error [message]="command.error()" (retry)="resource.reload(); command.clear()" /> }
-    @if (error()) {
-      <app-load-error [message]="error()" (retry)="resource.reload()" />
-    } @else {
-      <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
-        [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.ACCOUNT }}</th><th>{{ ui.CONCEPT }}</th>
-            <th class="num">{{ ui.AMOUNT }}</th><th>{{ ui.STATE }}</th><th><span class="sr-only">{{ ui.ACTIONS }}</span></th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>{{ row.numero }}</td>
-            <td>{{ row.fecha | isoDay }}</td>
-            <td>{{ funds.accountName(row.cuentaId) }}</td>
-            <td class="wrap">{{ row.concepto }}
-              @if (row.tercero || row.referenciaBancaria) { <span class="muted">{{ row.tercero }} {{ row.referenciaBancaria }}</span> }
-              @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }
-            </td>
-            <td class="num">{{ (row.sentido === 'SALIDA' ? -row.importe : row.importe) | usd }}</td>
-            <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
-            <td><div class="cell-actions">
-              @if (row.estado === 'PENDIENTE_APROBACION') {
-                @if (row.registradoPor === me()) {
-                  <span class="muted">{{ ui.OWN }}</span>
-                } @else {
-                  <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
-                  <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.REJECT" size="small" severity="danger"
-                    [outlined]="true" (onClick)="open('reject', row)" />
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-select [options]="accountFilterOptions()" [formControl]="account" optionLabel="label" optionValue="value" [showClear]="true"
+          [filter]="true" filterBy="label" [placeholder]="ui.ALL_ACCOUNTS" [ariaLabel]="ui.ACCOUNT" appendTo="body" />
+        <p-select [options]="states" [formControl]="state" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.ALL_STATES" [ariaLabel]="ui.STATE" appendTo="body" />
+      </div>
+      @if (funds.error()) { <app-load-error [message]="funds.error()" (retry)="funds.loadAccounts()" /> }
+      @if (command.error() && !visible()) { <app-load-error [message]="command.error()" (retry)="resource.reload(); command.clear()" /> }
+      @if (error()) {
+        <app-load-error [message]="error()" (retry)="resource.reload()" />
+      } @else {
+        <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.ACCOUNT }}</th><th>{{ ui.CONCEPT }}</th>
+              <th class="num">{{ ui.AMOUNT }}</th><th>{{ ui.STATE }}</th><th><span class="sr-only">{{ ui.ACTIONS }}</span></th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.numero }}</td>
+              <td>{{ row.fecha | isoDay }}</td>
+              <td>{{ funds.accountName(row.cuentaId) }}</td>
+              <td class="wrap">{{ row.concepto }}
+                @if (row.tercero || row.referenciaBancaria) { <span class="muted">{{ row.tercero }} {{ row.referenciaBancaria }}</span> }
+                @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }
+              </td>
+              <td class="num">{{ (row.sentido === 'SALIDA' ? -row.importe : row.importe) | usd }}</td>
+              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
+              <td><div class="cell-actions">
+                @if (row.estado === 'PENDIENTE_APROBACION') {
+                  @if (row.registradoPor === me()) {
+                    <span class="muted">{{ ui.OWN }}</span>
+                  } @else {
+                    <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
+                    <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.REJECT" size="small" severity="danger"
+                      [outlined]="true" (onClick)="open('reject', row)" />
+                  }
                 }
-              }
-              @if (canRevert(row)) {
-                <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.MOVEMENTS.REVERT" size="small"
-                  severity="secondary" [text]="true" (onClick)="open('revert', row)" />
-              }
-            </div></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.MOVEMENTS.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+                @if (canRevert(row)) {
+                  <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.MOVEMENTS.REVERT" size="small"
+                    severity="secondary" [text]="true" (onClick)="open('revert', row)" />
+                }
+              </div></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.MOVEMENTS.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </div>
     <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [danger]="action() !== 'new'"
-      [busy]="command.busy()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
+      [busy]="command.busy()" [error]="command.error() || funds.error()" [fieldErrors]="command.fieldErrors()" (confirmed)="confirm($event)" />
   `,
 })
 export class MovimientosTesoreriaPageComponent {

@@ -35,53 +35,55 @@ type Action = 'new' | 'reject' | 'confirm';
       <div><h1>{{ ui.TRANSFERS.TITLE }}</h1><p>{{ ui.TRANSFERS.SUBTITLE }}</p></div>
       <p-button appRequiereDeshabilitar="tesoreria.transferencia.registrar" [label]="ui.TRANSFERS.NEW" icon="pi pi-plus" (onClick)="open('new')" />
     </div>
-    <div class="page-toolbar">
-      <p-select [options]="states" [formControl]="state" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.ALL_STATES" [ariaLabel]="ui.STATE" appendTo="body" />
-    </div>
-    @if (funds.error()) { <app-load-error [message]="funds.error()" (retry)="funds.loadAccounts()" /> }
-    @if (command.error() && !visible()) { <app-load-error [message]="command.error()" (retry)="resource.reload(); command.clear()" /> }
-    @if (error()) {
-      <app-load-error [message]="error()" (retry)="resource.reload()" />
-    } @else {
-      <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
-        [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.TRANSFERS.FROM }}</th><th>{{ ui.TRANSFERS.TO }}</th>
-            <th>{{ ui.CONCEPT }}</th><th class="num">{{ ui.AMOUNT }}</th><th>{{ ui.STATE }}</th>
-            <th><span class="sr-only">{{ ui.ACTIONS }}</span></th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>{{ row.numero }}</td>
-            <td>{{ row.fecha | isoDay }}</td>
-            <td>{{ funds.accountName(row.cuentaOrigenId) }}</td>
-            <td>{{ funds.accountName(row.cuentaDestinoId) }}</td>
-            <td class="wrap">{{ row.concepto }} @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }</td>
-            <td class="num">{{ row.importe | usd }}</td>
-            <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
-            <td><div class="cell-actions">
-              @if (row.estado === 'PENDIENTE_APROBACION') {
-                @if (row.registradaPor === me()) {
-                  <span class="muted">{{ ui.OWN }}</span>
-                } @else {
-                  <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
-                  <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.REJECT" size="small" severity="danger"
-                    [outlined]="true" (onClick)="open('reject', row)" />
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-select [options]="states" [formControl]="state" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.ALL_STATES" [ariaLabel]="ui.STATE" appendTo="body" />
+      </div>
+      @if (funds.error()) { <app-load-error [message]="funds.error()" (retry)="funds.loadAccounts()" /> }
+      @if (command.error() && !visible()) { <app-load-error [message]="command.error()" (retry)="resource.reload(); command.clear()" /> }
+      @if (error()) {
+        <app-load-error [message]="error()" (retry)="resource.reload()" />
+      } @else {
+        <p-table [value]="rows()" [loading]="resource.isLoading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
+          [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.TRANSFERS.FROM }}</th><th>{{ ui.TRANSFERS.TO }}</th>
+              <th>{{ ui.CONCEPT }}</th><th class="num">{{ ui.AMOUNT }}</th><th>{{ ui.STATE }}</th>
+              <th><span class="sr-only">{{ ui.ACTIONS }}</span></th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>{{ row.numero }}</td>
+              <td>{{ row.fecha | isoDay }}</td>
+              <td>{{ funds.accountName(row.cuentaOrigenId) }}</td>
+              <td>{{ funds.accountName(row.cuentaDestinoId) }}</td>
+              <td class="wrap">{{ row.concepto }} @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }</td>
+              <td class="num">{{ row.importe | usd }}</td>
+              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
+              <td><div class="cell-actions">
+                @if (row.estado === 'PENDIENTE_APROBACION') {
+                  @if (row.registradaPor === me()) {
+                    <span class="muted">{{ ui.OWN }}</span>
+                  } @else {
+                    <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
+                    <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.REJECT" size="small" severity="danger"
+                      [outlined]="true" (onClick)="open('reject', row)" />
+                  }
                 }
-              }
-              @if (row.estado === 'EN_TRANSITO') {
-                <p-button appRequiereDeshabilitar="tesoreria.transferencia.confirmar" [label]="ui.TRANSFERS.CONFIRM" size="small"
-                  (onClick)="open('confirm', row)" />
-              }
-            </div></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="8" class="empty">{{ ui.TRANSFERS.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+                @if (row.estado === 'EN_TRANSITO') {
+                  <p-button appRequiereDeshabilitar="tesoreria.transferencia.confirmar" [label]="ui.TRANSFERS.CONFIRM" size="small"
+                    (onClick)="open('confirm', row)" />
+                }
+              </div></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="8" class="empty">{{ ui.TRANSFERS.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </div>
     <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [danger]="action() === 'reject'"
-      [busy]="command.busy()" [error]="localError() || command.error() || funds.error()" (confirmed)="confirm($event)" />
+      [busy]="command.busy()" [error]="command.error() || funds.error()" [fieldErrors]="localFields().length ? localFields() : command.fieldErrors()" (confirmed)="confirm($event)" />
   `,
 })
 export class TransferenciasPageComponent {
@@ -99,7 +101,7 @@ export class TransferenciasPageComponent {
   readonly first = signal(0);
   readonly visible = signal(false);
   readonly action = signal<Action>('new');
-  readonly localError = signal('');
+  readonly localFields = signal<readonly { campo: string; mensaje: string }[]>([]);
   private target: Transferencia | null = null;
   private readonly stateValue = toSignal(this.state.valueChanges, { initialValue: null });
   readonly resource = rxResource({
@@ -142,7 +144,7 @@ export class TransferenciasPageComponent {
   open(action: Action, row: Transferencia | null = null): void {
     this.action.set(action);
     this.target = row;
-    this.localError.set('');
+    this.localFields.set([]);
     this.command.clear();
     this.visible.set(true);
   }
@@ -152,7 +154,7 @@ export class TransferenciasPageComponent {
   }
 
   confirm(values: DataValues): void {
-    this.localError.set('');
+    this.localFields.set([]);
     const done = () => {
       this.visible.set(false);
       this.submission.reset();
@@ -160,7 +162,7 @@ export class TransferenciasPageComponent {
     };
     if (this.action() === 'new') {
       if (values['cuentaOrigenId'] === values['cuentaDestinoId']) {
-        this.localError.set(this.ui.TRANSFERS.SAME);
+        this.localFields.set([{ campo: 'cuentaDestinoId', mensaje: this.ui.TRANSFERS.SAME }]);
         return;
       }
       this.command.run(this.api.registrarTransferencia(values, this.submission.keyFor(values)), this.ui.DONE, done);

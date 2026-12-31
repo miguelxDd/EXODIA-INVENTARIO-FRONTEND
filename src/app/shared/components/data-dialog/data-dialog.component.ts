@@ -52,10 +52,11 @@ export interface DataField {
             <div class="form-check">
               <p-checkbox [inputId]="'data-' + field.key" [formControlName]="field.key" [binary]="true" />
               <label [for]="'data-' + field.key">{{ field.label }}</label>
+              @if (serverError(field.key); as message) { <small class="field-error" role="alert">{{ message }}</small> }
             </div>
           } @else {
             <app-form-field [label]="field.label" [for]="'data-' + field.key" [control]="form.controls[field.key]"
-              [hint]="field.hint ?? ''">
+              [hint]="field.hint ?? ''" [error]="serverError(field.key)">
               @switch (field.type) {
                 @case ('textarea') {
                   <textarea pTextarea rows="3" [id]="'data-' + field.key" [formControlName]="field.key"
@@ -106,6 +107,9 @@ export class DataDialogComponent {
   readonly fields = input.required<readonly DataField[]>();
   readonly help = input('');
   readonly error = input('');
+  /** Rejections tied to a field (by `campo`); they show under it until the person edits it. */
+  readonly fieldErrors = input<readonly { campo?: string | null; mensaje: string }[]>([]);
+  private readonly serverErrors = signal<Readonly<Record<string, string>>>({});
   readonly busy = input(false);
   readonly danger = input(false);
   readonly confirmed = output<DataValues>();
@@ -116,6 +120,13 @@ export class DataDialogComponent {
 
   constructor() {
     effect(() => {
+      const found = this.fieldErrors();
+      untracked(() => {
+        this.serverErrors.set(Object.fromEntries(found.map(e => [e.campo?.split('.').pop() ?? '', e.mensaje])));
+        if (found.length) focusFirstError(this.injector);
+      });
+    });
+    effect(() => {
       if (this.visible()) untracked(() => this.build());
     });
     // Options usually arrive after the dialog is open.
@@ -125,6 +136,10 @@ export class DataDialogComponent {
         if (this.visible() && Object.keys(this.form.controls).length) this.refresh();
       });
     });
+  }
+
+  serverError(key: string): string | null {
+    return this.serverErrors()[key] ?? null;
   }
 
   values(): DataValues {
@@ -160,7 +175,11 @@ export class DataDialogComponent {
       if (field.max !== undefined) validators.push(Validators.max(field.max));
       if (field.pattern) validators.push(Validators.pattern(field.pattern));
       const initial = field.value ?? (field.type === 'checkbox' ? false : field.type === 'text' || field.type === 'textarea' ? '' : null);
-      this.form.addControl(field.key, new FormControl<DataValue>(initial, validators));
+      const control = new FormControl<DataValue>(initial, validators);
+      control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        if (this.serverErrors()[field.key]) this.serverErrors.update(({ [field.key]: _, ...rest }) => rest);
+      });
+      this.form.addControl(field.key, control);
     }
     this.refresh();
     this.changes = this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());

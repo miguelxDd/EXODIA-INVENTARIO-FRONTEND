@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import { resourceError } from '@core/utils/money-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 
 const MAX_CONTENT = 500_000;
@@ -29,15 +30,15 @@ const MAX_CONTENT = 500_000;
   styleUrl: '../../shared/styles/money.scss',
   template: `
     <div class="page-header"><div><h1>{{ ui.RECONCILIATION.TITLE }}</h1><p>{{ ui.RECONCILIATION.SUBTITLE }}</p></div></div>
-    <div class="page-toolbar">
-      <p-select inputId="con-cuenta" [options]="accountOptions()" [formControl]="account" optionLabel="label" optionValue="value"
-        [filter]="true" filterBy="label" [placeholder]="ui.ACCOUNT" [ariaLabel]="ui.ACCOUNT" appendTo="body" />
-    </div>
-    @if (funds.error()) { <app-load-error [message]="funds.error()" (retry)="funds.loadAccounts()" /> }
-    @if (!accountId()) {
-      <p class="empty">{{ ui.RECONCILIATION.CHOOSE }}</p>
-    } @else {
-      @if (error()) {
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-select inputId="con-cuenta" [options]="accountOptions()" [formControl]="account" optionLabel="label" optionValue="value"
+          [filter]="true" filterBy="label" [placeholder]="ui.ACCOUNT" [ariaLabel]="ui.ACCOUNT" appendTo="body" />
+      </div>
+      @if (funds.error()) { <app-load-error [message]="funds.error()" (retry)="funds.loadAccounts()" /> }
+      @if (!accountId()) {
+        <p class="empty">{{ ui.RECONCILIATION.CHOOSE }}</p>
+      } @else if (error()) {
         <app-load-error [message]="error()" (retry)="resource.reload()" />
       } @else {
         <p-table [value]="rows()" [loading]="resource.isLoading()" styleClass="p-datatable-sm" [scrollable]="true">
@@ -54,22 +55,26 @@ const MAX_CONTENT = 500_000;
           <ng-template #emptymessage><tr><td colspan="4" class="empty">{{ ui.RECONCILIATION.EMPTY }}</td></tr></ng-template>
         </p-table>
       }
-      <section *appRequiere="'tesoreria.conciliacion.gestionar'" aria-labelledby="importar">
+    </div>
+    @if (accountId()) {
+      <section *appRequiere="'tesoreria.conciliacion.gestionar'" class="surface-panel" aria-labelledby="importar">
         <h2 id="importar">{{ ui.RECONCILIATION.IMPORT }}</h2>
-        @if (localError() || command.error()) { <p-message severity="error" role="alert" [text]="localError() || command.error()" /> }
+        @if (command.error()) { <p-message severity="error" role="alert" [text]="command.error()" /> }
         <form class="form" [formGroup]="form" (ngSubmit)="import()">
           <div class="form-grid">
-            <app-form-field [label]="ui.NAME" for="ext-nombre" [control]="form.controls.nombre">
+            <app-form-field [label]="ui.NAME" for="ext-nombre" [control]="form.controls.nombre" [error]="command.field('nombre')">
               <input pInputText id="ext-nombre" formControlName="nombre" maxlength="150" />
             </app-form-field>
-            <div class="form-field">
-              <label for="ext-archivo">{{ ui.RECONCILIATION.FILE }}</label>
+            <app-form-field [label]="ui.RECONCILIATION.FILE" for="ext-archivo" [required]="true"
+              [error]="localError() || command.field('contenido')">
               <input id="ext-archivo" type="file" accept=".csv,text/csv,text/plain" (change)="choose($event)" />
-            </div>
-            <app-form-field [label]="ui.RECONCILIATION.OPENING" for="ext-inicial" [control]="form.controls.saldoInicial">
+            </app-form-field>
+            <app-form-field [label]="ui.RECONCILIATION.OPENING" for="ext-inicial" [control]="form.controls.saldoInicial"
+              [error]="command.field('saldoInicial')">
               <p-inputnumber inputId="ext-inicial" formControlName="saldoInicial" mode="currency" currency="USD" locale="en-US" />
             </app-form-field>
-            <app-form-field [label]="ui.RECONCILIATION.CLOSING" for="ext-final" [control]="form.controls.saldoFinal">
+            <app-form-field [label]="ui.RECONCILIATION.CLOSING" for="ext-final" [control]="form.controls.saldoFinal"
+              [error]="command.field('saldoFinal')">
               <p-inputnumber inputId="ext-final" formControlName="saldoFinal" mode="currency" currency="USD" locale="en-US" />
             </app-form-field>
           </div>
@@ -87,6 +92,7 @@ export class ConciliacionPageComponent {
   readonly ui = TESORERIA_UI;
   readonly command = injectCommand();
   readonly localError = signal('');
+  private readonly injector = inject(Injector);
   private content = '';
   readonly account = new FormControl<number | null>(null);
   readonly accountId = toSignal(this.account.valueChanges, { initialValue: null });
@@ -103,6 +109,7 @@ export class ConciliacionPageComponent {
   constructor() {
     this.funds.loadAccounts();
     this.account.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
   }
 
   day(value: string): string { return value.slice(0, 10).split('-').reverse().join('/'); }
@@ -113,6 +120,8 @@ export class ConciliacionPageComponent {
 
   async choose(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
+    this.localError.set('');
+    this.command.clear();
     this.content = file ? await file.text() : '';
     if (file && !this.form.controls.nombre.value) this.form.controls.nombre.setValue(file.name.slice(0, 150));
   }
@@ -121,10 +130,12 @@ export class ConciliacionPageComponent {
     this.localError.set('');
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     if (!this.content.trim() || this.content.length > MAX_CONTENT) {
       this.localError.set(this.content.trim() ? this.ui.RECONCILIATION.BIG_FILE : this.ui.RECONCILIATION.NO_FILE);
+      focusFirstError(this.injector);
       return;
     }
     const value = this.form.getRawValue();

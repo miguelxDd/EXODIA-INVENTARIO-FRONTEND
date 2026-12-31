@@ -30,7 +30,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     <p-toast />
     <div class="page-header">
       <div><h1>{{ statement()?.nombre ?? ui.RECONCILIATION.TITLE }}</h1></div>
-      <div class="actions">
+      <div class="actions surface-panel">
         <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/tesoreria/conciliacion" />
         <p-button *appRequiere="'tesoreria.conciliacion.gestionar'" [label]="ui.RECONCILIATION.AUTO" icon="pi pi-bolt"
           [loading]="command.busy()" (onClick)="auto()" />
@@ -40,6 +40,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     @if (error()) {
       <app-load-error [message]="error()" (retry)="reload()" />
     } @else if (statement(); as s) {
+      <div class="surface-panel">
       @if (s.lineasOmitidas > 0) { <p-message severity="info" [text]="ui.RECONCILIATION.SKIPPED(s.lineasOmitidas)" /> }
       <p>{{ ui.RECONCILIATION.PENDING(pending()) }}</p>
       <p-table [value]="s.lineas" styleClass="p-datatable-sm" [scrollable]="true">
@@ -68,7 +69,8 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
           </tr>
         </ng-template>
       </p-table>
-      <section aria-labelledby="solo-libros">
+      </div>
+      <section class="surface-panel" aria-labelledby="solo-libros">
         <h2 id="solo-libros">{{ ui.RECONCILIATION.ONLY_BOOKS }}</h2>
         <p-table [value]="onlyBooks()" styleClass="p-datatable-sm" [scrollable]="true">
           <ng-template #header>
@@ -82,7 +84,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         </p-table>
       </section>
       <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [busy]="command.busy()"
-        [error]="command.error()" (confirmed)="confirm($event)" />
+        [error]="command.error()" [fieldErrors]="command.fieldErrors()" (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     }
