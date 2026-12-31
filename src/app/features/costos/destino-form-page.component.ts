@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -11,7 +11,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { forkJoin, switchMap } from 'rxjs';
 import { BASE_REPARTO, COSTOS_UI, TIPO_COSTO } from '@core/constants/costos.constants';
-import { BaseReparto, TipoCosto } from '@core/models/costos.model';
+import { BaseReparto, ConfiguracionReparto, TipoCosto } from '@core/models/costos.model';
 import { OrdenCompraResumen } from '@core/models';
 import { CostoService } from '@core/services/costo.service';
 import { OrdenCompraService } from '@core/services/orden-compra.service';
@@ -60,7 +60,8 @@ const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
             [maxFractionDigits]="2" [min]="0.01" fluid />
         </app-form-field>
         <app-form-field [label]="ui.BASE" for="cost-base" [control]="form.controls.base" [error]="saving.of('base')">
-          <p-select inputId="cost-base" formControlName="base" [options]="bases" optionLabel="label" optionValue="value" appendTo="body" fluid />
+          <p-select inputId="cost-base" formControlName="base" [options]="bases" optionLabel="label" optionValue="value"
+            [placeholder]="configuredBase()" [showClear]="true" appendTo="body" fluid />
         </app-form-field>
         <app-form-field class="span-full" [label]="ui.ORDERS" for="cost-orders" [control]="form.controls.ordenIds" [hint]="ui.ORDERS_HINT" [error]="saving.of('ordenIds')">
           <p-multiselect inputId="cost-orders" formControlName="ordenIds" [options]="orderOptions()" optionLabel="label"
@@ -98,13 +99,25 @@ export class DestinoFormPageComponent {
     fecha: new FormControl<Date | null>(new Date(), Validators.required),
     proveedorId: new FormControl<number | null>(null, Validators.required),
     importe: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
-    base: new FormControl<BaseReparto>('VALOR', { nonNullable: true }),
+    base: new FormControl<BaseReparto | null>(null),
     ordenIds: new FormControl<number[]>([], { nonNullable: true, validators: Validators.required }),
+  });
+  private readonly type = toSignal(this.form.controls.tipo.valueChanges, { initialValue: this.form.controls.tipo.value });
+  private readonly proration = signal<ConfiguracionReparto | null>(null);
+  readonly configuredBase = computed(() => {
+    const settings = this.proration();
+    return settings ? this.ui.BASE_CONFIGURED(BASE_REPARTO[settings.porTipo[this.type()] ?? settings.base])
+      : this.ui.BASE_DEFAULT;
   });
   readonly saving = command(['tipo', 'numero', 'fecha', 'proveedorId', 'importe', 'base', 'ordenIds'], this.form);
 
   constructor() {
     this.loadOrders();
+    this.api.configuracionReparto().pipe(takeUntilDestroyed()).subscribe({
+      next: settings => this.proration.set(settings),
+      // The server applies it anyway; only the hint of which one is lost.
+      error: () => this.proration.set(null),
+    });
   }
 
   loadOrders(): void {
@@ -140,7 +153,7 @@ export class DestinoFormPageComponent {
     const raw = this.form.getRawValue();
     const body = {
       tipo: raw.tipo, numero: raw.numero.trim(), fecha: toIsoDate(raw.fecha!), proveedorId: raw.proveedorId,
-      importe: raw.importe!, base: raw.base, ordenIds: raw.ordenIds,
+      importe: raw.importe!, base: raw.base ?? undefined, ordenIds: raw.ordenIds,
     };
     this.saving.run(
       this.suppliers.obtenerPorId(raw.proveedorId!).pipe(

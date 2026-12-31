@@ -35,8 +35,15 @@ export interface RegistrarCosto {
   proveedorId: number | null;
   proveedorNombre: string;
   importe: number;
-  base: BaseReparto;
+  /** Without it the company setting for the type applies. */
+  base?: BaseReparto;
   ordenIds: number[];
+}
+
+export interface ConfiguracionReparto {
+  base: BaseReparto;
+  porTipo: Partial<Record<TipoCosto, BaseReparto>>;
+  basesDisponibles: BaseReparto[];
 }
 
 export interface FilaRentabilidad {
