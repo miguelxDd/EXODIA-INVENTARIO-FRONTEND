@@ -51,7 +51,7 @@ const COMMON = NOTIFICACIONES_UI.COMMON;
     } @else if (!rows().length) {
       <p class="empty-msg">{{ ui.EMPTY }}</p>
     } @else {
-      <div class="bulk">
+      <div class="bulk surface-panel">
         <div class="limit">
           <label for="reprocess-limit">{{ ui.LIMIT }}</label>
           <p-inputnumber inputId="reprocess-limit" [formControl]="limit" [useGrouping]="false" [min]="1" [max]="1000" />

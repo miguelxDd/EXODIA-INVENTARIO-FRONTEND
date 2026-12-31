@@ -1,7 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, computed, effect, inject, input, output,
-  signal, viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
@@ -21,6 +18,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = NOTIFICACIONES_UI.TEMPLATES;
 const COMMON = NOTIFICACIONES_UI.COMMON;
@@ -50,14 +48,14 @@ const COMMON = NOTIFICACIONES_UI.COMMON;
           <p-message severity="info" [text]="ui.PRIVATE" />
         }
         <div class="form-grid">
-          <app-form-field [label]="ui.LANGUAGE" for="template-language">
+          <app-form-field [error]="fieldErrors.of('idioma')" [label]="ui.LANGUAGE" for="template-language">
             <p-select inputId="template-language" formControlName="idioma" [options]="languages" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
         </div>
-        <app-form-field [label]="ui.SUBJECT" for="template-subject" [control]="form.controls.asunto">
+        <app-form-field [error]="fieldErrors.of('asunto')" [label]="ui.SUBJECT" for="template-subject" [control]="form.controls.asunto">
           <input pInputText id="template-subject" formControlName="asunto" maxlength="200" (focus)="lastField = 'asunto'" />
         </app-form-field>
-        <app-form-field [label]="ui.BODY" for="template-body" [control]="form.controls.cuerpo">
+        <app-form-field [error]="fieldErrors.of('cuerpo')" [label]="ui.BODY" for="template-body" [control]="form.controls.cuerpo">
           <textarea pTextarea id="template-body" rows="8" formControlName="cuerpo" maxlength="4000" (focus)="lastField = 'cuerpo'"></textarea>
         </app-form-field>
 
@@ -147,6 +145,8 @@ export class PlantillaDialogComponent implements OnInit {
     asunto: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(200)] }),
     cuerpo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(4000)] }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
   lastField: 'asunto' | 'cuerpo' = 'cuerpo';
 
   readonly current = signal<Plantilla | null>(null);
@@ -273,6 +273,7 @@ export class PlantillaDialogComponent implements OnInit {
         this.saved.emit(message);
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         if (errorStatus(error) === 409) this.conflict.set(true);
         else this.error.set(notificacionError(error, UI.SAVE_ERROR));

@@ -19,6 +19,7 @@ import { NotificacionService, RolService, SessionService } from '@core/services'
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = NOTIFICACIONES_UI.RULES;
 const COMMON = NOTIFICACIONES_UI.COMMON;
@@ -154,11 +155,11 @@ function recipients(rule: Regla, actionName: (code: string) => string): string {
           <div class="form-check"><p-checkbox inputId="rule-mail" formControlName="correo" [binary]="true" /><label for="rule-mail">{{ channelLabels['correo'] }}</label></div>
         </fieldset>
         <div class="form-check"><p-checkbox inputId="rule-receiver" formControlName="alReceptor" [binary]="true" /><label for="rule-receiver">{{ ui.TO_RECEIVER }}</label></div>
-        <app-form-field [label]="ui.MODULES" for="rule-modules">
+        <app-form-field [error]="fieldErrors.of('modulos')" [label]="ui.MODULES" for="rule-modules">
           <p-multiselect inputId="rule-modules" formControlName="modulos" [options]="modules" optionLabel="label" optionValue="value"
             [filter]="false" display="chip" appendTo="body" />
         </app-form-field>
-        <app-form-field [label]="ui.ACTIONS" for="rule-actions" [hint]="ui.ACTIONS_HINT" [control]="form.controls.acciones"
+        <app-form-field [error]="fieldErrors.of('acciones')" [label]="ui.ACTIONS" for="rule-actions" [hint]="ui.ACTIONS_HINT" [control]="form.controls.acciones"
           [messages]="{ tooMany: ui.ACTIONS_TOO_MANY }">
           <p-multiselect inputId="rule-actions" formControlName="acciones" [options]="actionGroups()" [group]="true"
             optionGroupLabel="label" optionGroupChildren="items" optionLabel="label" optionValue="value"
@@ -168,7 +169,7 @@ function recipients(rule: Regla, actionName: (code: string) => string): string {
         @if (catalogFailed() && !editing()?.privado) { <p-message severity="warn" [text]="ui.ACTIONS_UNAVAILABLE" /> }
         <div class="form-check"><p-checkbox inputId="rule-users-mail" formControlName="correoAUsuarios" [binary]="true" /><label for="rule-users-mail">{{ ui.USERS_BY_EMAIL }}</label></div>
         @if (!editing()?.privado) { <p class="muted">{{ ui.USERS_BY_EMAIL_HINT }}</p> }
-        <app-form-field [label]="ui.ADDRESSES" for="rule-addresses" [hint]="ui.ADDRESSES_HINT" [control]="form.controls.correos"
+        <app-form-field [error]="fieldErrors.of('correos')" [label]="ui.ADDRESSES" for="rule-addresses" [hint]="ui.ADDRESSES_HINT" [control]="form.controls.correos"
           [messages]="{ addresses: ui.ADDRESSES_INVALID }">
           <textarea pTextarea id="rule-addresses" rows="3" formControlName="correos"></textarea>
         </app-form-field>
@@ -227,6 +228,8 @@ export class ReglasPageComponent {
     correos: new FormControl('', { nonNullable: true, validators: [addresses] }),
     reenviarInciertos: new FormControl(false, { nonNullable: true }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   private readonly names = computed(() => new Map(this.types().map(type => [type.codigo, type.nombre])));
   private readonly actionName = computed(() => actionNames(this.catalog()));
@@ -287,6 +290,7 @@ export class ReglasPageComponent {
         this.notice.set(UI.SAVED);
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         if (errorStatus(error) === 409) this.conflict.set(true);
         else this.saveError.set(notificacionError(error, UI.SAVE_ERROR));
