@@ -18,6 +18,7 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 type Action = 'charge' | 'refund';
 
@@ -25,7 +26,7 @@ type Action = 'charge' | 'refund';
   selector: 'app-cobro-recaudo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -80,13 +81,13 @@ type Action = 'charge' | 'refund';
           <ng-template #header><tr><th>{{ ui.DATE }}</th><th>{{ ui.TYPE }}</th><th class="num">{{ ui.AMOUNT }}</th>
             <th>{{ ui.INTENTS.TREASURY }}</th></tr></ng-template>
           <ng-template #body let-row>
-            <tr><td>{{ row.fecha }}</td><td>{{ text(ui.INTENTS.OPERATION_TYPES, row.tipo) }}</td><td class="num">{{ row.importe | usd }}</td>
+            <tr><td>{{ row.fecha | isoDate }}</td><td>{{ text(ui.INTENTS.OPERATION_TYPES, row.tipo) }}</td><td class="num">{{ row.importe | usd }}</td>
               <td class="wrap">{{ text(ui.INTENTS.TREASURY_STATES, row.tesoreria) }} <span class="muted">{{ row.errorTesoreria }}</span></td></tr>
           </ng-template>
           <ng-template #emptymessage><tr><td colspan="4" class="empty">{{ ui.INTENTS.NO_OPERATIONS }}</td></tr></ng-template>
         </p-table>
       </section>
-      <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [busy]="command.busy()"
+      <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="action() === 'refund' ? ui.SAVE : label()" [fields]="fields()" [busy]="command.busy()"
         [failure]="command.failure()" (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>

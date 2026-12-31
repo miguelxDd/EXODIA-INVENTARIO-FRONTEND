@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, Injector, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -21,6 +21,7 @@ import { notBlank } from '@shared/forms/form-validators';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 @Component({
   selector: 'app-lote-form-page',
@@ -82,6 +83,7 @@ export class LoteFormPageComponent {
   private readonly api = inject(CuentaPorPagarService);
   private readonly router = inject(Router);
   private readonly submission = new IdempotentSubmission();
+  private readonly injector = inject(Injector);
 
   readonly ui = LOTES_UI;
     readonly localError = signal('');
@@ -116,6 +118,7 @@ export class LoteFormPageComponent {
     this.localError.set('');
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const detalle = Object.entries(this.amounts.getRawValue()).filter(([, v]) => (v ?? 0) > 0)

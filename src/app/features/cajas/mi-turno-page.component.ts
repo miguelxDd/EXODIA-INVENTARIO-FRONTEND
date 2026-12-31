@@ -53,7 +53,7 @@ export const DENOMINATIONS = [100, 50, 20, 10, 5, 1, 0.25, 0.1, 0.05, 0.01] as c
               severity="secondary" [outlined]="true" (onClick)="open('withdraw')" />
             <p-button appRequiereDeshabilitar="tesoreria.efectivo.retirar" [label]="ui.SHIFT.DEPOSIT" icon="pi pi-building-columns"
               severity="secondary" [outlined]="true" (onClick)="open('deposit')" />
-            <p-button [label]="ui.SHIFT.COUNT" icon="pi pi-calculator" severity="contrast" (onClick)="open('count')" />
+            <p-button [label]="ui.SHIFT.COUNT" icon="pi pi-calculator" severity="secondary" (onClick)="open('count')" />
           </div>
         } @else {
           <p-message severity="warn" [text]="ui.SHIFT.PENDING" />
@@ -65,7 +65,7 @@ export const DENOMINATIONS = [100, 50, 20, 10, 5, 1, 0.25, 0.1, 0.05, 0.01] as c
         <p-button [label]="ui.SHIFT.OPEN" icon="pi pi-lock-open" (onClick)="open('open')" />
       </div>
     }
-    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()"
+    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="action() === 'entry' ? ui.PETTY.SAVE : label()" [fields]="fields()"
       [help]="action() === 'count' ? ui.SHIFT.COUNT_HELP : ''" [busy]="command.busy()" [failure]="command.failure()" [error]="funds.error()"
       (confirmed)="confirm($event)" />
   `,

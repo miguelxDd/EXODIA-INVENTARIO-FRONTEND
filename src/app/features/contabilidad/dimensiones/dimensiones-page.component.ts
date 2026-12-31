@@ -45,7 +45,7 @@ import { command, resource } from '@shared/utils/resource';
             <tr>
               <td>{{ row.codigo }}</td>
               <td>{{ row.nombre }}</td>
-              <td><p-tag [value]="row.activo ? common.ACTIVE : common.INACTIVE" [severity]="row.activo ? 'success' : 'contrast'" /></td>
+              <td><p-tag [value]="row.activo ? common.ACTIVE : common.INACTIVE" [severity]="row.activo ? 'success' : 'secondary'" /></td>
               <td style="text-align: right">
                 <p-button *appRequiere="'contabilidad.libro.gestionar'" icon="pi pi-pencil" severity="secondary" [text]="true"
                   [ariaLabel]="ui.EDIT_TITLE(row.nombre)" (onClick)="open(row)" />

@@ -29,10 +29,11 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
-      <p-button *appRequiere="'finanzas.pago.registrar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/finanzas/pagos/nuevo" />
-    </div>
-    <div class="rules" *appRequiere="'finanzas.politica.gestionar'">
-      <p-button [label]="rules.BUTTON" icon="pi pi-sliders-h" severity="secondary" [outlined]="true" (onClick)="openRules()" />
+      <div class="header-actions">
+        <p-button *appRequiere="'finanzas.politica.gestionar'" [label]="rules.BUTTON" icon="pi pi-sliders-h" severity="secondary"
+          [outlined]="true" (onClick)="openRules()" />
+        <p-button *appRequiere="'finanzas.pago.registrar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/finanzas/pagos/nuevo" />
+      </div>
     </div>
     <app-data-dialog [(visible)]="rulesVisible" [heading]="rules.TITLE" [confirmLabel]="rules.SAVE" [fields]="ruleFields()"
       [busy]="command.busy()" [failure]="command.failure()" [error]="command.error()" (confirmed)="saveRules($event)" />
@@ -42,6 +43,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
         <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
       </div>
     } @else {
+      <div class="surface-panel">
       <p-table [value]="rows()" [loading]="loading()" [lazy]="true" (onLazyLoad)="page($event)" [paginator]="total() > size"
         [rows]="size" [first]="first()" [totalRecords]="total()" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
@@ -62,12 +64,13 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
+      </div>
     }
   `,
   styles: `
     .num { text-align: right; white-space: nowrap; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
-    .rules { margin-bottom: 1rem; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   `,
 })
 export class PagosPageComponent {

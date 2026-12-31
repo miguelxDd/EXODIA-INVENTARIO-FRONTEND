@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,7 +11,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { ANTICIPOS_PAGO_UI, FORM_UI, PAGOS_UI } from '@core/constants';
+import { ANTICIPOS_PAGO_UI, PAGOS_UI } from '@core/constants';
 import { CuentaResumen, FormaPago, PagoRequest } from '@core/models';
 import { CuentaPorPagarService, SessionService } from '@core/services';
 import { FundsLookup } from '@core/services/funds-lookup.service';
@@ -20,6 +20,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 @Component({
@@ -34,17 +35,18 @@ import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directiv
     .reason { color: var(--p-text-muted-color); display: block; font-size: 0.85rem; }
     .pay-cell { display: flex; gap: 0.25rem; justify-content: flex-end; align-items: center; }
     .total { text-align: right; font-size: 1.1rem; margin: 0.75rem 0; }
+    .form-check { margin-bottom: var(--space-md); }
   `,
 })
 export class PagoFormPageComponent {
   private readonly api = inject(CuentaPorPagarService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = PAGOS_UI;
-  readonly required = FORM_UI.REASON.REQUIRED;
   readonly today = new Date();
   readonly form = new FormGroup({
     anticipo: new FormControl(false, { nonNullable: true }),
@@ -120,6 +122,7 @@ export class PagoFormPageComponent {
     this.error.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const request = this.request();

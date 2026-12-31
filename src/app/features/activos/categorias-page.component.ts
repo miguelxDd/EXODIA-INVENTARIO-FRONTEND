@@ -40,7 +40,7 @@ import { command, resource } from '@shared/utils/resource';
           <ng-template #body let-row>
             <tr><td>{{ row.codigo }}</td><td class="wrap">{{ row.nombre }}</td><td class="num">{{ row.vidaUtilMeses }}</td>
               <td class="num">{{ row.residualPorcentaje }} %</td>
-              <td><p-tag [value]="row.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="row.activa ? 'success' : 'contrast'" /></td>
+              <td><p-tag [value]="row.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="row.activa ? 'success' : 'secondary'" /></td>
               <td><p-button *appRequiere="'activos.categoria.gestionar'" icon="pi pi-pencil" [text]="true" [rounded]="true"
                 [ariaLabel]="ui.EDIT_LABEL(row.nombre)" (onClick)="open(row)" /></td></tr>
           </ng-template>

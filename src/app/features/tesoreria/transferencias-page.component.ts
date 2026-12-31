@@ -82,7 +82,7 @@ type Action = 'new' | 'reject' | 'confirm';
         </p-table>
       }
     </div>
-    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [danger]="action() === 'reject'"
+    <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="action() === 'new' ? ui.SAVE : label()" [fields]="fields()" [danger]="action() === 'reject'"
       [busy]="command.busy()" [failure]="command.failure()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
   `,
 })

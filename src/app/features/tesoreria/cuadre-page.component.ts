@@ -19,6 +19,7 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar'>; id: number };
 
@@ -26,7 +27,7 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
   selector: 'app-cuadre-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -42,7 +43,7 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
       <div class="surface-panel">
         <dl class="facts">
           <div><dt>{{ ui.TYPE }}</dt><dd>{{ ui.TYPES[r.tipo] }}</dd></div>
-          @if (r.desde) { <div><dt>{{ ui.RANGE }}</dt><dd>{{ r.desde }} — {{ r.hasta }}</dd></div> }
+          @if (r.desde) { <div><dt>{{ ui.RANGE }}</dt><dd>{{ r.desde | isoDate }} — {{ r.hasta | isoDate }}</dd></div> }
           <div><dt>{{ ui.STATE }}</dt><dd><p-tag [value]="ui.STATES[r.estado]" [severity]="r.estado === 'CERRADA' ? 'success' : 'warn'" /></dd></div>
           <div><dt>{{ ui.TOTAL_A }}</dt><dd>{{ r.totalA | usd }}</dd></div>
           <div><dt>{{ ui.TOTAL_B }}</dt><dd>{{ r.totalB | usd }}</dd></div>
