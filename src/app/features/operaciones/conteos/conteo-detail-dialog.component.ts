@@ -27,6 +27,7 @@ import { CountScanService } from './conteo-scan.service';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = INVENTARIO_UI.CONTEOS;
 
@@ -144,11 +145,11 @@ interface PendingCount {
                     </span>
                   </div>
                 } @else {
-                  <app-form-field [label]="form_.CONTAINER" for="cd-cont" [control]="form.controls.contenedorId">
+                  <app-form-field [error]="fieldErrors.of('contenedorId')" [label]="form_.CONTAINER" for="cd-cont" [control]="form.controls.contenedorId">
                     <app-contenedor-picker inputId="cd-cont" formControlName="contenedorId" [bodegaId]="c.bodegaId" />
                   </app-form-field>
                 }
-                <app-form-field [label]="ui.COUNTED_QUANTITY" for="cd-qty" [control]="form.controls.cantidadContada">
+                <app-form-field [error]="fieldErrors.of('cantidadContada')" [label]="ui.COUNTED_QUANTITY" for="cd-qty" [control]="form.controls.cantidadContada">
                   <p-inputNumber inputId="cd-qty" formControlName="cantidadContada" [min]="0" [maxFractionDigits]="4" />
                 </app-form-field>
               </div>
@@ -239,6 +240,8 @@ export class ConteoDetailDialogComponent {
     contenedorId: new FormControl<number | null>(null, Validators.required),
     cantidadContada: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.scanScopes.bind({ handle: code => this.onScan(code) }, () => this.visible() && this.editable());
@@ -304,6 +307,7 @@ export class ConteoDetailDialogComponent {
           this.updated.emit(updated);
         },
         error: err => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.saving.set(false);
           this.message.set({ severity: 'error', text: inventarioErrorMessage(err, UI.REGISTER_ERROR) });
         },

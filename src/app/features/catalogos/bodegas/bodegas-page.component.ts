@@ -127,118 +127,120 @@ const BODEGA_LIMITS = {
       [branchesLoading]="branchesLoading()" [branchesFailed]="branchesFailed()" [revision]="pendingRevision()"
       (retryBranches)="cargarSucursales()" (assigned)="onBranchAssigned()" />
 
-    <div class="page-toolbar">
-      <p-select class="branch-filter" [ariaLabel]="branch.FILTER_LABEL" [formControl]="branchFilter" [options]="branchOptions()"
-        optionLabel="label" optionValue="id" [placeholder]="branch.FILTER_ALL" [showClear]="true" [filter]="true" filterBy="label"
-        [loading]="branchesLoading()" appendTo="body" />
-      @if (branchesFailed()) {
-        <p-message severity="warn" [text]="branch.LOAD_ERROR" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargarSucursales()" />
-      }
-    </div>
+    <section class="surface-panel">
+      <div class="page-toolbar">
+        <p-select class="branch-filter" [ariaLabel]="branch.FILTER_LABEL" [formControl]="branchFilter" [options]="branchOptions()"
+          optionLabel="label" optionValue="id" [placeholder]="branch.FILTER_ALL" [showClear]="true" [filter]="true" filterBy="label"
+          [loading]="branchesLoading()" appendTo="body" />
+        @if (branchesFailed()) {
+          <p-message severity="warn" [text]="branch.LOAD_ERROR" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargarSucursales()" />
+        }
+      </div>
 
-    @if (cargando()) {
-      <div class="loading-center"><p-progressSpinner strokeWidth="3" /></div>
-    } @else if (error()) {
-      <p-message severity="error" [text]="error()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargar()" />
-    } @else {
-      <div class="surface-panel">
-        <p-table [value]="rows()" [rowHover]="true" [scrollable]="true" styleClass="p-datatable-sm" [attr.aria-label]="ui.LIST_LABEL">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>{{ common.CODE }}</th>
-              <th>{{ common.NAME }}</th>
-              <th>{{ branch.COLUMN }}</th>
-              <th>{{ ui.ADDRESS }}</th>
-              <th>{{ ui.CITY }}</th>
-              <th>{{ ui.COUNTRY }}</th>
-              <th>
-                {{ ui.FINISHED_PRODUCT_SHORT }}
-                <i class="pi pi-info-circle info-icon" [pTooltip]="ui.FINISHED_PRODUCT_TOOLTIP" tooltipPosition="top"></i>
-              </th>
-              <th>
-                {{ ui.CONSIGNMENT }}
-                <i class="pi pi-info-circle info-icon" [pTooltip]="ui.CONSIGNMENT_TOOLTIP" tooltipPosition="top"></i>
-              </th>
-              <th>{{ map.COLUMN }}</th>
-              <th style="width: 12rem"></th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-b>
-            <tr>
-              <td><code>{{ b.codigo }}</code></td>
-              <td>{{ b.nombre }}</td>
-              <td>
-                {{ b.sucursalLabel }}
-                @if (b.sucursalCode) { <code class="branch-code">{{ b.sucursalCode }}</code> }
-              </td>
-              <td>{{ b.direccionLabel }}</td>
-              <td>{{ b.ciudadLabel }}</td>
-              <td>{{ b.paisLabel }}</td>
-              <td>{{ b.productoTerminadoLabel }}</td>
-              <td>{{ b.consignacionLabel }}</td>
-              <td class="map-cell">
-                @if (b.mapUrl) {
-                  <a [href]="b.mapUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="b.mapLinkLabel">{{ map.VIEW }}</a>
-                } @else {
-                  <span class="unlocated">{{ map.NOT_LOCATED }}</span>
-                }
-              </td>
-              <td>
-                <div class="action-buttons">
-                  @if (b.point) {
-                    <p-button
-                      icon="pi pi-map"
+      @if (cargando()) {
+        <div class="loading-center"><p-progressSpinner strokeWidth="3" /></div>
+      } @else if (error()) {
+        <p-message severity="error" [text]="error()!" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" [text]="true" (onClick)="cargar()" />
+      } @else {
+        <div>
+          <p-table [value]="rows()" [rowHover]="true" [scrollable]="true" styleClass="p-datatable-sm" [attr.aria-label]="ui.LIST_LABEL">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>{{ common.CODE }}</th>
+                <th>{{ common.NAME }}</th>
+                <th>{{ branch.COLUMN }}</th>
+                <th>{{ ui.ADDRESS }}</th>
+                <th>{{ ui.CITY }}</th>
+                <th>{{ ui.COUNTRY }}</th>
+                <th>
+                  {{ ui.FINISHED_PRODUCT_SHORT }}
+                  <i class="pi pi-info-circle info-icon" [pTooltip]="ui.FINISHED_PRODUCT_TOOLTIP" tooltipPosition="top"></i>
+                </th>
+                <th>
+                  {{ ui.CONSIGNMENT }}
+                  <i class="pi pi-info-circle info-icon" [pTooltip]="ui.CONSIGNMENT_TOOLTIP" tooltipPosition="top"></i>
+                </th>
+                <th>{{ map.COLUMN }}</th>
+                <th style="width: 12rem"></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-b>
+              <tr>
+                <td><code>{{ b.codigo }}</code></td>
+                <td>{{ b.nombre }}</td>
+                <td>
+                  {{ b.sucursalLabel }}
+                  @if (b.sucursalCode) { <code class="branch-code">{{ b.sucursalCode }}</code> }
+                </td>
+                <td>{{ b.direccionLabel }}</td>
+                <td>{{ b.ciudadLabel }}</td>
+                <td>{{ b.paisLabel }}</td>
+                <td>{{ b.productoTerminadoLabel }}</td>
+                <td>{{ b.consignacionLabel }}</td>
+                <td class="map-cell">
+                  @if (b.mapUrl) {
+                    <a [href]="b.mapUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="b.mapLinkLabel">{{ map.VIEW }}</a>
+                  } @else {
+                    <span class="unlocated">{{ map.NOT_LOCATED }}</span>
+                  }
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    @if (b.point) {
+                      <p-button
+                        icon="pi pi-map"
+                        [text]="true"
+                        [rounded]="true"
+                        severity="secondary"
+                        [ariaLabel]="b.previewLabel"
+                        [pTooltip]="map.PREVIEW_ACTION"
+                        tooltipPosition="top"
+                        (onClick)="openPreview(b)"
+                      />
+                    }
+                    <p-button *appRequiere="'inventario.etiqueta.imprimir'"
+                      icon="pi pi-qrcode"
                       [text]="true"
                       [rounded]="true"
                       severity="secondary"
-                      [ariaLabel]="b.previewLabel"
-                      [pTooltip]="map.PREVIEW_ACTION"
+                      [ariaLabel]="b.labelLabel"
+                      [pTooltip]="ui.LABEL_ACTION"
                       tooltipPosition="top"
-                      (onClick)="openPreview(b)"
+                      (onClick)="abrirEtiqueta(b)"
                     />
-                  }
-                  <p-button *appRequiere="'inventario.etiqueta.imprimir'"
-                    icon="pi pi-qrcode"
-                    [text]="true"
-                    [rounded]="true"
-                    severity="secondary"
-                    [ariaLabel]="b.labelLabel"
-                    [pTooltip]="ui.LABEL_ACTION"
-                    tooltipPosition="top"
-                    (onClick)="abrirEtiqueta(b)"
-                  />
-                  <p-button appRequiereDeshabilitar="inventario.bodega.gestionar"
-                    icon="pi pi-pencil"
-                    [ariaLabel]="b.editLabel"
-                    [text]="true"
-                    [rounded]="true"
-                    severity="secondary"
-                    [requiereAyuda]="common.EDIT"
+                    <p-button appRequiereDeshabilitar="inventario.bodega.gestionar"
+                      icon="pi pi-pencil"
+                      [ariaLabel]="b.editLabel"
+                      [text]="true"
+                      [rounded]="true"
+                      severity="secondary"
+                      [requiereAyuda]="common.EDIT"
                    
-                    (onClick)="abrirEdicion(b)"
-                  />
-                  <p-button appRequiereDeshabilitar="inventario.bodega.gestionar"
-                    icon="pi pi-trash"
-                    [ariaLabel]="b.deactivateLabel"
-                    [text]="true"
-                    [rounded]="true"
-                    severity="danger"
-                    [requiereAyuda]="common.DEACTIVATE"
+                      (onClick)="abrirEdicion(b)"
+                    />
+                    <p-button appRequiereDeshabilitar="inventario.bodega.gestionar"
+                      icon="pi pi-trash"
+                      [ariaLabel]="b.deactivateLabel"
+                      [text]="true"
+                      [rounded]="true"
+                      severity="danger"
+                      [requiereAyuda]="common.DEACTIVATE"
                    
-                    (onClick)="confirmarDesactivar(b)"
-                  />
-                </div>
-              </td>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="emptymessage">
-            <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
-          </ng-template>
-        </p-table>
-      </div>
-    }
+                      (onClick)="confirmarDesactivar(b)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    </section>
 
     <app-label-preview-dialog [(visible)]="labelVisible" [title]="labelTitle()" [source]="labelSource()" />
 

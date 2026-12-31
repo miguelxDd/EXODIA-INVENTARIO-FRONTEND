@@ -48,99 +48,101 @@ const PAGE_SIZE = 20;
       </div>
       <p-button *appRequiere="'inventario.ajuste.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
     </div>
+    <section class="surface-panel">
 
-    @if (error()) {
-      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
-    }
-    @if (warehouses.bodegasFailed()) {
-      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
-    }
-    <div aria-live="polite">
-      @if (feedback(); as message) {
-        <p-message [severity]="message.severity" [text]="message.text" />
+      @if (error()) {
+        <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
       }
-    </div>
+      @if (warehouses.bodegasFailed()) {
+        <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
+      }
+      <div aria-live="polite">
+        @if (feedback(); as message) {
+          <p-message [severity]="message.severity" [text]="message.text" />
+        }
+      </div>
 
-    @if (focus.error()) {
-      <p-message severity="error" [text]="focus.error()!" />
-    }
-    @if (focus.document(); as focused) {
-      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroAjuste)" />
-      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
-    }
+      @if (focus.error()) {
+        <p-message severity="error" [text]="focus.error()!" />
+      }
+      @if (focus.document(); as focused) {
+        <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroAjuste)" />
+        <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+      }
 
-    <app-document-filters [states]="ui.STATE_LABELS" [initialStates]="initialStates" (changed)="applyFilters($event)" />
+      <app-document-filters [states]="ui.STATE_LABELS" [initialStates]="initialStates" (changed)="applyFilters($event)" />
 
-    @if (!error() || focus.document()) {
-    <p-table
-        dataKey="id"
-        [expandedRowKeys]="focusedKeys()"
-        [paginator]="!focus.document()"
-        [value]="rows()"
-        [loading]="cargando()"
-        [rows]="pageSize"
-        [first]="currentPage() * pageSize"
-        [totalRecords]="datos().totalElementos"
-        [lazy]="true"
-        (onLazyLoad)="onPageChange($event)"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="{first} - {last} de {totalRecords}"
-        [rowHover]="true"
-        styleClass="p-datatable-sm"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th style="width:3rem"></th>
-            <th>{{ ui.COLUMNS.NUMBER }}</th>
-            <th>{{ ui.COLUMNS.TYPE }}</th>
-            <th>{{ ui.COLUMNS.BODEGA }}</th>
-            <th>{{ ui.COLUMNS.REASON }}</th>
-            <th>{{ ui.COLUMNS.STATE }}</th>
-            <th>{{ ui.COLUMNS.LINES }}</th>
-            <th>{{ ui.COLUMNS.DATE }}</th>
-            <th>{{ authorUi.REGISTERED_BY }}</th>
-            <th [attr.aria-label]="respaldoUi.ATTACH"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-a let-expanded="expanded">
-          <tr>
-            <td>
-              <p-button type="button" [pRowToggler]="a" [text]="true" [rounded]="true" size="small"
-                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
-            </td>
-            <td><code>{{ a.numeroAjuste }}</code></td>
-            <td>{{ a.tipoAjusteNombre }}</td>
-            <td><app-bodega-label [id]="a.bodegaId" /></td>
-            <td>{{ a.motivoLabel }}</td>
-            <td><p-tag [value]="a.estadoLabel" [severity]="a.estadoSeverity" /></td>
-            <td>{{ a.lineCount }}</td>
-            <td>{{ a.creadoEn | appDayTime }}</td>
-            <td><app-usuario-nombre [id]="a.creadoPor" /></td>
-            <td>
-              @if (a.estado === 'APLICADO') {
-                <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
-                  [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(a)" />
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="expandedrow" let-a>
-          <tr>
-            <td></td>
-            <td colspan="9">
-              <app-ajuste-detail [ajuste]="a" [units]="units()" (resolve)="resolution.set($event)" />
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+      @if (!error() || focus.document()) {
+      <p-table
+          dataKey="id"
+          [expandedRowKeys]="focusedKeys()"
+          [paginator]="!focus.document()"
+          [value]="rows()"
+          [loading]="cargando()"
+          [rows]="pageSize"
+          [first]="currentPage() * pageSize"
+          [totalRecords]="datos().totalElementos"
+          [lazy]="true"
+          (onLazyLoad)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} - {last} de {totalRecords}"
+          [rowHover]="true"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width:3rem"></th>
+              <th>{{ ui.COLUMNS.NUMBER }}</th>
+              <th>{{ ui.COLUMNS.TYPE }}</th>
+              <th>{{ ui.COLUMNS.BODEGA }}</th>
+              <th>{{ ui.COLUMNS.REASON }}</th>
+              <th>{{ ui.COLUMNS.STATE }}</th>
+              <th>{{ ui.COLUMNS.LINES }}</th>
+              <th>{{ ui.COLUMNS.DATE }}</th>
+              <th>{{ authorUi.REGISTERED_BY }}</th>
+              <th [attr.aria-label]="respaldoUi.ATTACH"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-a let-expanded="expanded">
+            <tr>
+              <td>
+                <p-button type="button" [pRowToggler]="a" [text]="true" [rounded]="true" size="small"
+                  [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
+              </td>
+              <td><code>{{ a.numeroAjuste }}</code></td>
+              <td>{{ a.tipoAjusteNombre }}</td>
+              <td><app-bodega-label [id]="a.bodegaId" /></td>
+              <td>{{ a.motivoLabel }}</td>
+              <td><p-tag [value]="a.estadoLabel" [severity]="a.estadoSeverity" /></td>
+              <td>{{ a.lineCount }}</td>
+              <td>{{ a.creadoEn | appDayTime }}</td>
+              <td><app-usuario-nombre [id]="a.creadoPor" /></td>
+              <td>
+                @if (a.estado === 'APLICADO') {
+                  <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                    [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(a)" />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="expandedrow" let-a>
+            <tr>
+              <td></td>
+              <td colspan="9">
+                <app-ajuste-detail [ajuste]="a" [units]="units()" (resolve)="resolution.set($event)" />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
 
-      <app-ajuste-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
-      <app-ajuste-resolution-dialog [(request)]="resolution" (finished)="onResolved($event)" />
-      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
+        <app-ajuste-form-dialog [(visible)]="formVisible" (created)="onCreated($event)" />
+        <app-ajuste-resolution-dialog [(request)]="resolution" (finished)="onResolved($event)" />
+        <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
+    </section>
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }

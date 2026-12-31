@@ -16,6 +16,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = INVENTARIO_UI.TRANSFERENCIAS;
 
@@ -39,11 +40,11 @@ const UI = INVENTARIO_UI.TRANSFERENCIAS;
             }
           </tbody>
         </table>
-        <app-form-field [label]="ui.CLOSE_SHORT_REASON" for="ts-motivo" [control]="form.controls.motivo"
+        <app-form-field [error]="fieldErrors.of('motivo')" [label]="ui.CLOSE_SHORT_REASON" for="ts-motivo" [control]="form.controls.motivo"
           [messages]="{ required: ui.CLOSE_SHORT_REASON_REQUIRED }">
           <textarea pTextarea id="ts-motivo" formControlName="motivo" rows="3" maxlength="2000"></textarea>
         </app-form-field>
-        <app-form-field [label]="ui.CLOSE_SHORT_ADJUSTMENT_REASON" for="ts-catalogo"
+        <app-form-field [error]="fieldErrors.of('motivoAjusteId')" [label]="ui.CLOSE_SHORT_ADJUSTMENT_REASON" for="ts-catalogo"
           [hint]="!reasonsFailed() && !loadingReasons() && reasons().length === 0 ? ui.CLOSE_SHORT_NO_REASONS : null">
           <p-select inputId="ts-catalogo" formControlName="motivoAjusteId" [options]="reasonOptions()" optionLabel="label" optionValue="id"
             [placeholder]="ui.CLOSE_SHORT_ADJUSTMENT_PLACEHOLDER" [loading]="loadingReasons()" [showClear]="true" [filter]="true"
@@ -97,6 +98,8 @@ export class TransferenciaShortageDialogComponent {
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     motivoAjusteId: new FormControl<number | null>(null),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     effect(() => {
@@ -139,6 +142,7 @@ export class TransferenciaShortageDialogComponent {
           this.closed.emit(updated);
         },
         error: err => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.saving.set(false);
           this.submitError.set(inventarioErrorMessage(err, UI.CLOSE_SHORT_ERROR));
         },

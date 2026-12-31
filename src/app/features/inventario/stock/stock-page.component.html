@@ -17,143 +17,145 @@
       (onClick)="bulkRows.set(selection())" />
   </div>
 </div>
+<section class="surface-panel">
 
-<p-selectbutton class="views" [options]="views" optionLabel="label" optionValue="value" [allowEmpty]="false"
-  [formControl]="viewControl" [ariaLabel]="ui.VIEWS_ARIA" />
+  <p-selectbutton class="views" [options]="views" optionLabel="label" optionValue="value" [allowEmpty]="false"
+    [formControl]="viewControl" [ariaLabel]="ui.VIEWS_ARIA" />
 
-<div class="page-toolbar">
-  <p-multiselect class="filter-warehouse" [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" [filter]="true"
-    filterBy="label" optionValue="id" [placeholder]="ui.FILTER_BODEGA" [showClear]="true" [maxSelectedLabels]="1"
-    [selectedItemsLabel]="ui.WAREHOUSES_SELECTED" [ariaLabel]="ui.FILTER_BODEGA" (onChange)="filter()" (onClear)="filter()" />
-  @if (catalogReadable) {
-    <div class="filter-product">
-      <app-producto-picker [formControl]="productoControl" [placeholder]="ui.ADD_PRODUCT" />
-    </div>
-  }
-  @if (view() === 'containers') {
-    <input pInputText [placeholder]="ui.BARCODE_PLACEHOLDER" [formControl]="codigoBarrasControl" [attr.aria-label]="ui.BARCODE_ARIA"
-      scanInput (scanned)="scanBarcode($event)" (keyup.enter)="filter()" />
-    <app-destination-location class="filter-location" inputId="stock-location" [control]="ubicacionControl" [bodegaId]="bodegaId()"
-      [label]="ui.FILTER_LOCATION" [placeholder]="ui.FILTER_LOCATION" [needsWarehouse]="ui.FILTER_LOCATION" [hint]="false"
-      (changed)="filter()" />
-    <input pInputText [placeholder]="ui.FILTER_LOT" [formControl]="loteControl" [attr.aria-label]="ui.FILTER_LOT" (keyup.enter)="filter()" />
+  <div class="page-toolbar">
+    <p-multiselect class="filter-warehouse" [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" [filter]="true"
+      filterBy="label" optionValue="id" [placeholder]="ui.FILTER_BODEGA" [showClear]="true" [maxSelectedLabels]="1"
+      [selectedItemsLabel]="ui.WAREHOUSES_SELECTED" [ariaLabel]="ui.FILTER_BODEGA" (onChange)="filter()" (onClear)="filter()" />
     @if (catalogReadable) {
       <div class="filter-product">
-        <app-tercero-picker [formControl]="proveedorControl" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER" />
+        <app-producto-picker [formControl]="productoControl" [placeholder]="ui.ADD_PRODUCT" />
       </div>
     }
-  }
-</div>
-
-@if (productIds().length) {
-  <ul class="chosen-products" [attr.aria-label]="ui.CHOSEN_PRODUCTS">
-    @for (id of productIds(); track id) {
-      <li>
-        <app-producto-label [id]="id" />
-        <p-button type="button" icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary" size="small"
-          [ariaLabel]="ui.REMOVE_PRODUCT($index + 1)" (onClick)="removeProduct(id)" />
-      </li>
+    @if (view() === 'containers') {
+      <input pInputText [placeholder]="ui.BARCODE_PLACEHOLDER" [formControl]="codigoBarrasControl" [attr.aria-label]="ui.BARCODE_ARIA"
+        scanInput (scanned)="scanBarcode($event)" (keyup.enter)="filter()" />
+      <app-destination-location class="filter-location" inputId="stock-location" [control]="ubicacionControl" [bodegaId]="bodegaId()"
+        [label]="ui.FILTER_LOCATION" [placeholder]="ui.FILTER_LOCATION" [needsWarehouse]="ui.FILTER_LOCATION" [hint]="false"
+        (changed)="filter()" />
+      <input pInputText [placeholder]="ui.FILTER_LOT" [formControl]="loteControl" [attr.aria-label]="ui.FILTER_LOT" (keyup.enter)="filter()" />
+      @if (catalogReadable) {
+        <div class="filter-product">
+          <app-tercero-picker [formControl]="proveedorControl" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER" />
+        </div>
+      }
     }
-  </ul>
-}
-
-@if (error() && view() === 'containers') {
-  <app-load-error [message]="error()!" (retry)="retry()" />
-}
-@if (warehouses.bodegasFailed()) {
-  <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
-}
-
-@if (view() === 'products') {
-  <app-stock-by-product [bodegaIds]="bodegaIds()" [productoIds]="productIds()" [unitNames]="unitNames()" />
-} @else if (!error()) {
-
-<div class="total" role="status">
-  @if (expiring()) {
-    @if (!cargando()) { {{ ui.EXPIRING_TOTAL(datos().totalElementos.toString(), alertDays()) }} }
-  } @else if (totalLabel(); as total) { {{ total }} } @else if (totalFailed()) { {{ ui.TOTAL_ERROR }} }
-</div>
-
-@if (selection().length) {
-  <div class="selection-bar" role="region" [attr.aria-label]="moveUi.ACTIONS">
-    <strong role="status">{{ moveUi.SELECTED(selection().length) }}</strong>
-    <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="moveUi.MOVE" icon="pi pi-arrow-right-arrow-left" size="small" (onClick)="bulkRows.set(selection())" />
-    <p-select [options]="symbologies" [formControl]="symbology" optionLabel="label" optionValue="value" size="small"
-      [ariaLabel]="moveUi.LABELS_SYMBOLOGY" />
-    <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="moveUi.LABELS" icon="pi pi-download" size="small" severity="secondary" [outlined]="true"
-      [loading]="labelling()" (onClick)="downloadLabels()" />
-    <p-button type="button" [label]="moveUi.CLEAR_SELECTION" size="small" severity="secondary" [text]="true" (onClick)="selection.set([])" />
   </div>
-}
 
-<p-table
-  [value]="rows()"
-  dataKey="contenedorId"
-  [selection]="selection()"
-  (selectionChange)="selection.set($event)"
-  [loading]="cargando()"
-  [paginator]="true"
-  [rows]="pageSize"
-  [first]="currentPage() * pageSize"
-  [totalRecords]="datos().totalElementos"
-  [lazy]="true"
-  (onLazyLoad)="onPageChange($event)"
-  [showCurrentPageReport]="true"
-  currentPageReportTemplate="{first} - {last} de {totalRecords}"
-  [rowHover]="true"
-  styleClass="p-datatable-sm"
-  [tableStyle]="{ 'min-width': '82rem' }"
->
-  <ng-template pTemplate="header">
-    <tr>
-      <th class="check"><p-tableHeaderCheckbox [ariaLabel]="moveUi.SELECT_ALL" /></th>
-      <th>{{ ui.COLUMNS.BARCODE }}</th>
-      <th>{{ ui.COLUMNS.PRODUCT }}</th>
-      <th>{{ ui.COLUMNS.LOCATION }}</th>
-      <th>{{ ui.COLUMNS.SUPPLIER }}</th>
-      <th>{{ ui.COLUMNS.LOT }}</th>
-      <th>{{ ui.COLUMNS.EXPIRY }}</th>
-      <th>{{ ui.COLUMNS.STATE }}</th>
-      <th class="num">{{ ui.COLUMNS.STOCK }}</th>
-      <th class="num">{{ ui.COLUMNS.RESERVED }}</th>
-      <th class="num">{{ ui.COLUMNS.AVAILABLE }}</th>
-      <th>{{ ui.COLUMNS.UNIT }}</th>
-      @if (seesCosts()) { <th class="num">{{ ui.COLUMNS.PRICE }}</th> }
-      @if (seesCosts()) { <th class="num">{{ ui.COLUMNS.VALUE }}</th> }
-      <th class="check"><span class="sr-only">{{ moveUi.ACTIONS }}</span></th>
-    </tr>
-  </ng-template>
-  <ng-template pTemplate="body" let-item>
-    <tr>
-      <td><p-tableCheckbox [value]="item" [ariaLabel]="moveUi.SELECT_ROW(item.codigoBarras)" /></td>
-      <td><code>{{ item.codigoBarras }}</code>@if (item.sscc) { <small class="sscc">SSCC {{ item.sscc }}</small> }</td>
-      <td><app-producto-label [id]="item.productoId" /></td>
-      <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" [compact]="true" /></td>
-      <td>
-        @if (item.proveedorId) { <app-tercero-label [id]="item.proveedorId" /> } @else { {{ emptyValue }} }
-      </td>
-      <td>{{ item.numeroLoteLabel }}</td>
-      <td>{{ item.fechaVencimientoLabel }}</td>
-      <td><p-tag [value]="item.estadoLabel" [severity]="item.estadoSeverity" /></td>
-      <td class="num strong">{{ item.stockCantidad }}</td>
-      <td class="num">{{ item.cantidadReservadaLabel }}</td>
-      <td class="num">{{ item.cantidadDisponibleLabel }}</td>
-      <td>{{ item.unitLabel }}</td>
-      @if (seesCosts()) { <td class="num">{{ item.priceLabel }}</td> }
-      @if (seesCosts()) { <td class="num">{{ item.valueLabel }}</td> }
-      <td>
-        <p-button type="button" icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" size="small"
-          [ariaLabel]="moveUi.ACTIONS_ARIA(item.codigoBarras)" aria-haspopup="menu" (onClick)="openActions($event, actionsMenu, item)" />
-      </td>
-    </tr>
-  </ng-template>
-  <ng-template pTemplate="emptymessage">
-    <tr><td colspan="15" class="empty-msg">{{ expiring() ? ui.EXPIRING_EMPTY(alertDays()) : ui.EMPTY }}</td></tr>
-  </ng-template>
-</p-table>
+  @if (productIds().length) {
+    <ul class="chosen-products" [attr.aria-label]="ui.CHOSEN_PRODUCTS">
+      @for (id of productIds(); track id) {
+        <li>
+          <app-producto-label [id]="id" />
+          <p-button type="button" icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary" size="small"
+            [ariaLabel]="ui.REMOVE_PRODUCT($index + 1)" (onClick)="removeProduct(id)" />
+        </li>
+      }
+    </ul>
+  }
 
-<p-menu #actionsMenu [model]="rowActions()" [popup]="true" appendTo="body" />
-}
+  @if (error() && view() === 'containers') {
+    <app-load-error [message]="error()!" (retry)="retry()" />
+  }
+  @if (warehouses.bodegasFailed()) {
+    <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
+  }
+
+  @if (view() === 'products') {
+    <app-stock-by-product [bodegaIds]="bodegaIds()" [productoIds]="productIds()" [unitNames]="unitNames()" />
+  } @else if (!error()) {
+
+  <div class="total" role="status">
+    @if (expiring()) {
+      @if (!cargando()) { {{ ui.EXPIRING_TOTAL(datos().totalElementos.toString(), alertDays()) }} }
+    } @else if (totalLabel(); as total) { {{ total }} } @else if (totalFailed()) { {{ ui.TOTAL_ERROR }} }
+  </div>
+
+  @if (selection().length) {
+    <div class="selection-bar" role="region" [attr.aria-label]="moveUi.ACTIONS">
+      <strong role="status">{{ moveUi.SELECTED(selection().length) }}</strong>
+      <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="moveUi.MOVE" icon="pi pi-arrow-right-arrow-left" size="small" (onClick)="bulkRows.set(selection())" />
+      <p-select [options]="symbologies" [formControl]="symbology" optionLabel="label" optionValue="value" size="small"
+        [ariaLabel]="moveUi.LABELS_SYMBOLOGY" />
+      <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="moveUi.LABELS" icon="pi pi-download" size="small" severity="secondary" [outlined]="true"
+        [loading]="labelling()" (onClick)="downloadLabels()" />
+      <p-button type="button" [label]="moveUi.CLEAR_SELECTION" size="small" severity="secondary" [text]="true" (onClick)="selection.set([])" />
+    </div>
+  }
+
+  <p-table
+    [value]="rows()"
+    dataKey="contenedorId"
+    [selection]="selection()"
+    (selectionChange)="selection.set($event)"
+    [loading]="cargando()"
+    [paginator]="true"
+    [rows]="pageSize"
+    [first]="currentPage() * pageSize"
+    [totalRecords]="datos().totalElementos"
+    [lazy]="true"
+    (onLazyLoad)="onPageChange($event)"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first} - {last} de {totalRecords}"
+    [rowHover]="true"
+    styleClass="p-datatable-sm"
+    [tableStyle]="{ 'min-width': '82rem' }"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="check"><p-tableHeaderCheckbox [ariaLabel]="moveUi.SELECT_ALL" /></th>
+        <th>{{ ui.COLUMNS.BARCODE }}</th>
+        <th>{{ ui.COLUMNS.PRODUCT }}</th>
+        <th>{{ ui.COLUMNS.LOCATION }}</th>
+        <th>{{ ui.COLUMNS.SUPPLIER }}</th>
+        <th>{{ ui.COLUMNS.LOT }}</th>
+        <th>{{ ui.COLUMNS.EXPIRY }}</th>
+        <th>{{ ui.COLUMNS.STATE }}</th>
+        <th class="num">{{ ui.COLUMNS.STOCK }}</th>
+        <th class="num">{{ ui.COLUMNS.RESERVED }}</th>
+        <th class="num">{{ ui.COLUMNS.AVAILABLE }}</th>
+        <th>{{ ui.COLUMNS.UNIT }}</th>
+        @if (seesCosts()) { <th class="num">{{ ui.COLUMNS.PRICE }}</th> }
+        @if (seesCosts()) { <th class="num">{{ ui.COLUMNS.VALUE }}</th> }
+        <th class="check"><span class="sr-only">{{ moveUi.ACTIONS }}</span></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-item>
+      <tr>
+        <td><p-tableCheckbox [value]="item" [ariaLabel]="moveUi.SELECT_ROW(item.codigoBarras)" /></td>
+        <td><code>{{ item.codigoBarras }}</code>@if (item.sscc) { <small class="sscc">SSCC {{ item.sscc }}</small> }</td>
+        <td><app-producto-label [id]="item.productoId" /></td>
+        <td><app-location-label [bodegaId]="item.bodegaId" [ubicacionId]="item.ubicacionId" [compact]="true" /></td>
+        <td>
+          @if (item.proveedorId) { <app-tercero-label [id]="item.proveedorId" /> } @else { {{ emptyValue }} }
+        </td>
+        <td>{{ item.numeroLoteLabel }}</td>
+        <td>{{ item.fechaVencimientoLabel }}</td>
+        <td><p-tag [value]="item.estadoLabel" [severity]="item.estadoSeverity" /></td>
+        <td class="num strong">{{ item.stockCantidad }}</td>
+        <td class="num">{{ item.cantidadReservadaLabel }}</td>
+        <td class="num">{{ item.cantidadDisponibleLabel }}</td>
+        <td>{{ item.unitLabel }}</td>
+        @if (seesCosts()) { <td class="num">{{ item.priceLabel }}</td> }
+        @if (seesCosts()) { <td class="num">{{ item.valueLabel }}</td> }
+        <td>
+          <p-button type="button" icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" size="small"
+            [ariaLabel]="moveUi.ACTIONS_ARIA(item.codigoBarras)" aria-haspopup="menu" (onClick)="openActions($event, actionsMenu, item)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="15" class="empty-msg">{{ expiring() ? ui.EXPIRING_EMPTY(alertDays()) : ui.EMPTY }}</td></tr>
+    </ng-template>
+  </p-table>
+
+  <p-menu #actionsMenu [model]="rowActions()" [popup]="true" appendTo="body" />
+  }
+</section>
 
 @if (converting(); as target) {
   <app-convert-container-dialog [row]="target" (converted)="onConverted($event)" (closed)="converting.set(null)" />

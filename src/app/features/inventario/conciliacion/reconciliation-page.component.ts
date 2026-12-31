@@ -33,39 +33,41 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
       </div>
       }
     </div>
+    <section class="surface-panel">
 
-    @if (!allowed) {
-      <p-message severity="info" [text]="ui.NEEDS_COMPANY_SCOPE" />
-    } @else if (loading()) {
-      <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.RUN" /></div>
-    } @else if (error()) {
-      <app-load-error [message]="error()!" (retry)="run(false)" />
-    } @else if (result(); as r) {
-      <p-message [severity]="r.cuadra ? 'success' : 'warn'" [text]="r.cuadra ? ui.BALANCED : ui.UNBALANCED(r.totalDiferencias)" />
-      <p class="field-hint">{{ ui.RUN_AT }} {{ r.ejecutadaEn | appDayTime }}</p>
+      @if (!allowed) {
+        <p-message severity="info" [text]="ui.NEEDS_COMPANY_SCOPE" />
+      } @else if (loading()) {
+        <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [attr.aria-label]="ui.RUN" /></div>
+      } @else if (error()) {
+        <app-load-error [message]="error()!" (retry)="run(false)" />
+      } @else if (result(); as r) {
+        <p-message [severity]="r.cuadra ? 'success' : 'warn'" [text]="r.cuadra ? ui.BALANCED : ui.UNBALANCED(r.totalDiferencias)" />
+        <p class="field-hint">{{ ui.RUN_AT }} {{ r.ejecutadaEn | appDayTime }}</p>
 
-      @if (rows().length) {
-        <h2 class="section-title">{{ ui.DIFFERENCES }}</h2>
-        <p-table [value]="rows()" responsiveLayout="scroll" styleClass="p-datatable-sm">
+        @if (rows().length) {
+          <h2 class="section-title">{{ ui.DIFFERENCES }}</h2>
+          <p-table [value]="rows()" responsiveLayout="scroll" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr><th>{{ ui.COLUMNS.RULE }}</th><th>{{ ui.COLUMNS.RECORD }}</th><th>{{ ui.COLUMNS.EXPECTED }}</th><th>{{ ui.COLUMNS.FOUND }}</th></tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-d>
+              <tr><td>{{ d.rule }}</td><td>{{ d.record }}</td><td>{{ d.expected }}</td><td>{{ d.found }}</td></tr>
+            </ng-template>
+          </p-table>
+        }
+
+        <h2 class="section-title">{{ ui.RULES }}</h2>
+        <p-table [value]="r.reglas" responsiveLayout="scroll" styleClass="p-datatable-sm">
           <ng-template pTemplate="header">
-            <tr><th>{{ ui.COLUMNS.RULE }}</th><th>{{ ui.COLUMNS.RECORD }}</th><th>{{ ui.COLUMNS.EXPECTED }}</th><th>{{ ui.COLUMNS.FOUND }}</th></tr>
+            <tr><th>{{ ui.COLUMNS.RULE }}</th><th class="num">{{ ui.COLUMNS.COUNT }}</th></tr>
           </ng-template>
-          <ng-template pTemplate="body" let-d>
-            <tr><td>{{ d.rule }}</td><td>{{ d.record }}</td><td>{{ d.expected }}</td><td>{{ d.found }}</td></tr>
+          <ng-template pTemplate="body" let-rule>
+            <tr><td>{{ rule.descripcion }}</td><td class="num">{{ rule.diferencias }}</td></tr>
           </ng-template>
         </p-table>
       }
-
-      <h2 class="section-title">{{ ui.RULES }}</h2>
-      <p-table [value]="r.reglas" responsiveLayout="scroll" styleClass="p-datatable-sm">
-        <ng-template pTemplate="header">
-          <tr><th>{{ ui.COLUMNS.RULE }}</th><th class="num">{{ ui.COLUMNS.COUNT }}</th></tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-rule>
-          <tr><td>{{ rule.descripcion }}</td><td class="num">{{ rule.diferencias }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+    </section>
   `,
   styles: `
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

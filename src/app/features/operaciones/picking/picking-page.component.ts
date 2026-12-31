@@ -62,142 +62,144 @@ const SEVERITY: Record<string, TagSeverity> = { COMPLETADO: 'success', CANCELADO
       </div>
       <p-button *appRequiere="'inventario.picking.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="formVisible.set(true)" />
     </div>
+    <section class="surface-panel">
 
-    @if (error()) {
-      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
-    }
-    @if (warehouses.bodegasFailed()) {
-      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
-    }
-    @if (feedback()) {
-      <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
-    }
+      @if (error()) {
+        <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
+      }
+      @if (warehouses.bodegasFailed()) {
+        <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
+      }
+      @if (feedback()) {
+        <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
+      }
 
-    @if (focus.error()) {
-      <p-message severity="error" [text]="focus.error()!" />
-    }
-    @if (focus.document(); as focused) {
-      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroOrden)" />
-      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
-    }
+      @if (focus.error()) {
+        <p-message severity="error" [text]="focus.error()!" />
+      }
+      @if (focus.document(); as focused) {
+        <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroOrden)" />
+        <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+      }
 
-    <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
+      <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
 
-    @if (!error() || focus.document()) {
-    <p-table
-        [value]="rows()"
-        [loading]="cargando()"
-        [paginator]="!focus.document()"
-        [rows]="pageSize"
-        [first]="currentPage() * pageSize"
-        [totalRecords]="datos().totalElementos"
-        [lazy]="true"
-        (onLazyLoad)="onPageChange($event)"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="{first} - {last} de {totalRecords}"
-        [rowHover]="true"
-        dataKey="id"
-        [expandedRowKeys]="focusedKeys()"
-        styleClass="p-datatable-sm"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th style="width:3rem"></th>
-            <th>{{ ui.COLUMNS.NUMBER }}</th>
-            <th>{{ ui.COLUMNS.TYPE }}</th>
-            <th>{{ ui.COLUMNS.BODEGA }}</th>
-            <th>{{ ui.COLUMNS.REFERENCE }}</th>
-            <th>{{ ui.COLUMNS.STATE }}</th>
-            <th>{{ ui.COLUMNS.LINES }}</th>
-            <th>{{ ui.COLUMNS.DATE }}</th>
-            <th>{{ authorUi.REGISTERED_BY }}</th>
-            <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-p let-expanded="expanded">
-          <tr [class.focused-row]="focus.id() === p.id">
-            <td>
-              <p-button type="button" [pRowToggler]="p" [text]="true" [rounded]="true" size="small"
-                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
-            </td>
-            <td><code>{{ p.numeroOrden }}</code></td>
-            <td>{{ p.tipoLabel }}</td>
-            <td><app-bodega-label [id]="p.bodegaId" /></td>
-            <td><app-document-ref [type]="p.tipoReferencia" [id]="p.referenciaId" /></td>
-            <td><p-tag [value]="p.estadoLabel" [severity]="p.estadoSeverity" /></td>
-            <td>{{ p.lineCount }}</td>
-            <td>{{ p.creadoEn | appDayTime }}</td>
-            <td><app-usuario-nombre [id]="p.creadoPor" /></td>
-            <td class="actions">
-              @if (p.canAttach) {
-                <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH" [ariaLabel]="respaldoUi.ATTACH"
-                  [disabled]="p.actionsDisabled" (onClick)="askAttach(p)" />
-              }
-              @if (p.canPick) {
-                <p-button *appRequiere="'inventario.picking.surtir'" icon="pi pi-qrcode" [text]="true" [rounded]="true" [pTooltip]="ui.PICK" [ariaLabel]="ui.PICK"
-                  [disabled]="p.actionsDisabled" (onClick)="openPick(p)" />
-                <p-button *appRequiere="'inventario.picking.ejecutar'" icon="pi pi-lock" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.CLOSE_ORDER" [ariaLabel]="ui.CLOSE_ORDER"
-                  [disabled]="p.actionsDisabled" (onClick)="askClose(p)" />
-              }
-              @if (p.canAct) {
-                <p-button *appRequiere="'inventario.picking.ejecutar'" icon="pi pi-play" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.EXECUTE" [ariaLabel]="ui.EXECUTE"
-                  [loading]="p.executeLoading" [disabled]="p.actionsDisabled" (onClick)="askExecute(p)" />
-                <p-button appRequiereDeshabilitar="inventario.picking.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
-                  [loading]="p.cancelLoading" [disabled]="p.actionsDisabled" (onClick)="askCancel(p.id)" />
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="expandedrow" let-p>
-          <tr>
-            <td></td>
-            <td colspan="9">
-              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="p.creadoPor" [detail]="true" /></p>
-              @if (p.comentarios) { <p class="note"><strong>{{ ui.COMMENTS }}:</strong> {{ p.comentarios }}</p> }
-              @if (p.motivoCierre) { <p class="note"><strong>{{ ui.CLOSE_REASON }}:</strong> {{ p.motivoCierre }}</p> }
-              <table class="lines-table">
-                <thead>
-                  <tr>
-                    <th>{{ ui.LINE_COLUMNS.PRODUCT }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.REQUESTED }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.PICKED }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.PENDING }}</th>
-                    <th>{{ ui.LINE_COLUMNS.TAKEN }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (l of p.lineas; track l.id) {
+      @if (!error() || focus.document()) {
+      <p-table
+          [value]="rows()"
+          [loading]="cargando()"
+          [paginator]="!focus.document()"
+          [rows]="pageSize"
+          [first]="currentPage() * pageSize"
+          [totalRecords]="datos().totalElementos"
+          [lazy]="true"
+          (onLazyLoad)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} - {last} de {totalRecords}"
+          [rowHover]="true"
+          dataKey="id"
+          [expandedRowKeys]="focusedKeys()"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width:3rem"></th>
+              <th>{{ ui.COLUMNS.NUMBER }}</th>
+              <th>{{ ui.COLUMNS.TYPE }}</th>
+              <th>{{ ui.COLUMNS.BODEGA }}</th>
+              <th>{{ ui.COLUMNS.REFERENCE }}</th>
+              <th>{{ ui.COLUMNS.STATE }}</th>
+              <th>{{ ui.COLUMNS.LINES }}</th>
+              <th>{{ ui.COLUMNS.DATE }}</th>
+              <th>{{ authorUi.REGISTERED_BY }}</th>
+              <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-p let-expanded="expanded">
+            <tr [class.focused-row]="focus.id() === p.id">
+              <td>
+                <p-button type="button" [pRowToggler]="p" [text]="true" [rounded]="true" size="small"
+                  [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
+              </td>
+              <td><code>{{ p.numeroOrden }}</code></td>
+              <td>{{ p.tipoLabel }}</td>
+              <td><app-bodega-label [id]="p.bodegaId" /></td>
+              <td><app-document-ref [type]="p.tipoReferencia" [id]="p.referenciaId" /></td>
+              <td><p-tag [value]="p.estadoLabel" [severity]="p.estadoSeverity" /></td>
+              <td>{{ p.lineCount }}</td>
+              <td>{{ p.creadoEn | appDayTime }}</td>
+              <td><app-usuario-nombre [id]="p.creadoPor" /></td>
+              <td class="actions">
+                @if (p.canAttach) {
+                  <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH" [ariaLabel]="respaldoUi.ATTACH"
+                    [disabled]="p.actionsDisabled" (onClick)="askAttach(p)" />
+                }
+                @if (p.canPick) {
+                  <p-button *appRequiere="'inventario.picking.surtir'" icon="pi pi-qrcode" [text]="true" [rounded]="true" [pTooltip]="ui.PICK" [ariaLabel]="ui.PICK"
+                    [disabled]="p.actionsDisabled" (onClick)="openPick(p)" />
+                  <p-button *appRequiere="'inventario.picking.ejecutar'" icon="pi pi-lock" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.CLOSE_ORDER" [ariaLabel]="ui.CLOSE_ORDER"
+                    [disabled]="p.actionsDisabled" (onClick)="askClose(p)" />
+                }
+                @if (p.canAct) {
+                  <p-button *appRequiere="'inventario.picking.ejecutar'" icon="pi pi-play" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.EXECUTE" [ariaLabel]="ui.EXECUTE"
+                    [loading]="p.executeLoading" [disabled]="p.actionsDisabled" (onClick)="askExecute(p)" />
+                  <p-button appRequiereDeshabilitar="inventario.picking.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                    [loading]="p.cancelLoading" [disabled]="p.actionsDisabled" (onClick)="askCancel(p.id)" />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="expandedrow" let-p>
+            <tr>
+              <td></td>
+              <td colspan="9">
+                <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="p.creadoPor" [detail]="true" /></p>
+                @if (p.comentarios) { <p class="note"><strong>{{ ui.COMMENTS }}:</strong> {{ p.comentarios }}</p> }
+                @if (p.motivoCierre) { <p class="note"><strong>{{ ui.CLOSE_REASON }}:</strong> {{ p.motivoCierre }}</p> }
+                <table class="lines-table">
+                  <thead>
                     <tr>
-                      <td><app-producto-label [id]="l.productoId" /></td>
-                      <td class="num">{{ l.cantidadSolicitada }}</td>
-                      <td class="num">{{ l.cantidadPickeada ?? emptyValue }}</td>
-                      <td class="num">{{ l.cantidadPendiente }}</td>
-                      <td>
-                        @for (a of l.asignaciones; track a.id) { <code class="taken">{{ ui.TAKEN(a.codigoBarras, a.cantidadPickeada) }}</code> }
-                        @empty { {{ emptyValue }} }
-                      </td>
+                      <th>{{ ui.LINE_COLUMNS.PRODUCT }}</th>
+                      <th class="num">{{ ui.LINE_COLUMNS.REQUESTED }}</th>
+                      <th class="num">{{ ui.LINE_COLUMNS.PICKED }}</th>
+                      <th class="num">{{ ui.LINE_COLUMNS.PENDING }}</th>
+                      <th>{{ ui.LINE_COLUMNS.TAKEN }}</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
-              @if (p.canPick) { <app-picking-reservations [orderId]="p.id" [warehouseId]="p.bodegaId" /> }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+                  </thead>
+                  <tbody>
+                    @for (l of p.lineas; track l.id) {
+                      <tr>
+                        <td><app-producto-label [id]="l.productoId" /></td>
+                        <td class="num">{{ l.cantidadSolicitada }}</td>
+                        <td class="num">{{ l.cantidadPickeada ?? emptyValue }}</td>
+                        <td class="num">{{ l.cantidadPendiente }}</td>
+                        <td>
+                          @for (a of l.asignaciones; track a.id) { <code class="taken">{{ ui.TAKEN(a.codigoBarras, a.cantidadPickeada) }}</code> }
+                          @empty { {{ emptyValue }} }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                @if (p.canPick) { <app-picking-reservations [orderId]="p.id" [warehouseId]="p.bodegaId" /> }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
 
-      <app-picking-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
-      <app-picking-surtido-dialog [(visible)]="pickVisible" [orden]="picking()" (updated)="onPicked($event)" />
-      <app-motivo-dialog [(visible)]="closeVisible" [heading]="ui.CLOSE_TITLE(closing()?.numeroOrden ?? '')" [help]="ui.CLOSE_HELP"
-        [confirmLabel]="ui.CLOSE_CONFIRM" [maxLength]="500" [busy]="active()?.type === 'close'" [error]="closeError()"
-        (confirmed)="close($event)" />
-      <app-picking-execute-dialog [(visible)]="executeVisible" [orden]="executing()" (confirmed)="execute($event)" />
-      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
-      <p-confirmdialog />
+        <app-picking-form-dialog [(visible)]="formVisible" (created)="onCreated()" />
+        <app-picking-surtido-dialog [(visible)]="pickVisible" [orden]="picking()" (updated)="onPicked($event)" />
+        <app-motivo-dialog [(visible)]="closeVisible" [heading]="ui.CLOSE_TITLE(closing()?.numeroOrden ?? '')" [help]="ui.CLOSE_HELP"
+          [confirmLabel]="ui.CLOSE_CONFIRM" [maxLength]="500" [busy]="active()?.type === 'close'" [error]="closeError()"
+          (confirmed)="close($event)" />
+        <app-picking-execute-dialog [(visible)]="executeVisible" [orden]="executing()" (confirmed)="execute($event)" />
+        <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
+        <p-confirmdialog />
+    </section>
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }

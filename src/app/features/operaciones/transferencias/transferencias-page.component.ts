@@ -69,145 +69,147 @@ const SEVERITY: Record<string, TagSeverity> = {
       </div>
       <p-button *appRequiere="'inventario.transferencia.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
     </div>
+    <section class="surface-panel">
 
-    @if (error()) {
-      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
-    }
-    @if (warehouses.bodegasFailed()) {
-      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
-    }
-    @if (feedback()) {
-      <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
-    }
+      @if (error()) {
+        <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
+      }
+      @if (warehouses.bodegasFailed()) {
+        <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
+      }
+      @if (feedback()) {
+        <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
+      }
 
-    @if (focus.error()) {
-      <p-message severity="error" [text]="focus.error()!" />
-    }
-    @if (focus.document(); as focused) {
-      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroTransferencia)" />
-      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
-    }
+      @if (focus.error()) {
+        <p-message severity="error" [text]="focus.error()!" />
+      }
+      @if (focus.document(); as focused) {
+        <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroTransferencia)" />
+        <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+      }
 
-    <app-document-filters [states]="ui.STATE_LABELS" [transfer]="true" (changed)="applyFilters($event)" />
+      <app-document-filters [states]="ui.STATE_LABELS" [transfer]="true" (changed)="applyFilters($event)" />
 
-    @if (!error() || focus.document()) {
-    <p-table
-        [value]="rows()"
-        [loading]="cargando()"
-        [paginator]="!focus.document()"
-        [rows]="pageSize"
-        [first]="currentPage() * pageSize"
-        [totalRecords]="datos().totalElementos"
-        [lazy]="true"
-        (onLazyLoad)="onPageChange($event)"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="{first} - {last} de {totalRecords}"
-        [rowHover]="true"
-        dataKey="id"
-        [expandedRowKeys]="focusedKeys()"
-        styleClass="p-datatable-sm"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th style="width:3rem"></th>
-            <th>{{ ui.COLUMNS.NUMBER }}</th>
-            <th>{{ ui.COLUMNS.TYPE }}</th>
-            <th>{{ ui.COLUMNS.ORIGIN }}</th>
-            <th>{{ ui.COLUMNS.DESTINATION }}</th>
-            <th>{{ ui.COLUMNS.STATE }}</th>
-            <th>{{ ui.COLUMNS.LINES }}</th>
-            <th>{{ ui.COLUMNS.DATE }}</th>
-            <th>{{ authorUi.REGISTERED_BY }}</th>
-            <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-t let-expanded="expanded">
-          <tr [class.focused-row]="focus.id() === t.id">
-            <td>
-              <p-button type="button" [pRowToggler]="t" [text]="true" [rounded]="true" size="small"
-                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.ROW_DETAIL" />
-            </td>
-            <td><code>{{ t.numeroTransferencia }}</code></td>
-            <td>{{ t.tipoLabel }}</td>
-            <td><app-bodega-label [id]="t.bodegaOrigenId" /></td>
-            <td><app-bodega-label [id]="t.bodegaDestinoId" /></td>
-            <td><p-tag [value]="t.estadoLabel" [severity]="t.estadoSeverity" /></td>
-            <td>{{ t.lineCount }}</td>
-            <td>{{ t.creadoEn | appDayTime }}</td>
-            <td><app-usuario-nombre [id]="t.creadoPor" /></td>
-            <td class="actions">
-              @if (t.canConfirm) {
-                <p-button appRequiereDeshabilitar="inventario.transferencia.confirmar" icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [requiereAyuda]="ui.CONFIRM" [ariaLabel]="ui.CONFIRM"
-                  [loading]="t.confirmLoading" [disabled]="t.actionsDisabled" (onClick)="askConfirm(t)" />
-                <p-button *appRequiere="'inventario.transferencia.crear'" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.EDIT_LINES" [ariaLabel]="ui.EDIT_LINES"
-                  [disabled]="t.actionsDisabled" (onClick)="openForm(t)" />
-              }
-              @if (t.canDispatch) {
-                <p-button *appRequiere="'inventario.transferencia.despachar'" icon="pi pi-send" [text]="true" [rounded]="true" severity="info" [pTooltip]="ui.DISPATCH" [ariaLabel]="ui.DISPATCH"
-                  [loading]="t.dispatchLoading" [disabled]="t.actionsDisabled" (onClick)="askDispatch(t.id)" />
-              }
-              @if (t.canReceive) {
-                <p-button *appRequiere="'inventario.transferencia.recibir'" icon="pi pi-inbox" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.RECEIVE" [ariaLabel]="ui.RECEIVE"
-                  [disabled]="t.actionsDisabled" (onClick)="openReceive(t)" />
-              }
-              @if (t.canCloseShort) {
-                <p-button appRequiereDeshabilitar="inventario.transferencia.cerrar_forzado" icon="pi pi-lock" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CLOSE_SHORT" [ariaLabel]="ui.CLOSE_SHORT"
-                  [disabled]="t.actionsDisabled" (onClick)="openShortage(t)" />
-              }
-              @if (t.canCancel) {
-                <p-button appRequiereDeshabilitar="inventario.transferencia.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
-                  [loading]="t.cancelLoading" [disabled]="t.actionsDisabled" (onClick)="askCancel(t.id)" />
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="expandedrow" let-t>
-          <tr>
-            <td></td>
-            <td colspan="9">
-              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="t.creadoPor" [detail]="true" /></p>
-              @if (t.motivoCierre) {
-                <p class="note"><strong>{{ ui.CLOSED_REASON }}:</strong> {{ t.motivoCierre }}</p>
-                <p class="note"><strong>{{ ui.CLOSED_AT }}:</strong> {{ t.fechaCierre | appDayTime }}
-                  · <strong>{{ ui.CLOSED_ADJUSTMENT }}:</strong> <app-document-ref type="AJUSTE" [id]="t.ajusteCierreId" /></p>
-              }
-              @if (t.fechaDespacho || t.fechaRecepcion) {
-                <p class="note">
-                  @if (t.fechaDespacho) { <strong>{{ ui.DISPATCHED_AT }}:</strong> {{ t.fechaDespacho | appDayTime }} }
-                  @if (t.fechaRecepcion) { · <strong>{{ ui.RECEIVED_AT }}:</strong> {{ t.fechaRecepcion | appDayTime }} }
-                </p>
-              }
-              @if (t.comentarios) { <p class="note"><strong>{{ form.COMMENTS }}:</strong> {{ t.comentarios }}</p> }
-              <table class="lines-table">
-                <thead>
-                  <tr>
-                    <th>{{ form.PRODUCT }}</th>
-                    <th class="num">{{ ui.LINE_QUANTITIES }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (l of t.lineas; track l.id) {
+      @if (!error() || focus.document()) {
+      <p-table
+          [value]="rows()"
+          [loading]="cargando()"
+          [paginator]="!focus.document()"
+          [rows]="pageSize"
+          [first]="currentPage() * pageSize"
+          [totalRecords]="datos().totalElementos"
+          [lazy]="true"
+          (onLazyLoad)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} - {last} de {totalRecords}"
+          [rowHover]="true"
+          dataKey="id"
+          [expandedRowKeys]="focusedKeys()"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width:3rem"></th>
+              <th>{{ ui.COLUMNS.NUMBER }}</th>
+              <th>{{ ui.COLUMNS.TYPE }}</th>
+              <th>{{ ui.COLUMNS.ORIGIN }}</th>
+              <th>{{ ui.COLUMNS.DESTINATION }}</th>
+              <th>{{ ui.COLUMNS.STATE }}</th>
+              <th>{{ ui.COLUMNS.LINES }}</th>
+              <th>{{ ui.COLUMNS.DATE }}</th>
+              <th>{{ authorUi.REGISTERED_BY }}</th>
+              <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-t let-expanded="expanded">
+            <tr [class.focused-row]="focus.id() === t.id">
+              <td>
+                <p-button type="button" [pRowToggler]="t" [text]="true" [rounded]="true" size="small"
+                  [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.ROW_DETAIL" />
+              </td>
+              <td><code>{{ t.numeroTransferencia }}</code></td>
+              <td>{{ t.tipoLabel }}</td>
+              <td><app-bodega-label [id]="t.bodegaOrigenId" /></td>
+              <td><app-bodega-label [id]="t.bodegaDestinoId" /></td>
+              <td><p-tag [value]="t.estadoLabel" [severity]="t.estadoSeverity" /></td>
+              <td>{{ t.lineCount }}</td>
+              <td>{{ t.creadoEn | appDayTime }}</td>
+              <td><app-usuario-nombre [id]="t.creadoPor" /></td>
+              <td class="actions">
+                @if (t.canConfirm) {
+                  <p-button appRequiereDeshabilitar="inventario.transferencia.confirmar" icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [requiereAyuda]="ui.CONFIRM" [ariaLabel]="ui.CONFIRM"
+                    [loading]="t.confirmLoading" [disabled]="t.actionsDisabled" (onClick)="askConfirm(t)" />
+                  <p-button *appRequiere="'inventario.transferencia.crear'" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.EDIT_LINES" [ariaLabel]="ui.EDIT_LINES"
+                    [disabled]="t.actionsDisabled" (onClick)="openForm(t)" />
+                }
+                @if (t.canDispatch) {
+                  <p-button *appRequiere="'inventario.transferencia.despachar'" icon="pi pi-send" [text]="true" [rounded]="true" severity="info" [pTooltip]="ui.DISPATCH" [ariaLabel]="ui.DISPATCH"
+                    [loading]="t.dispatchLoading" [disabled]="t.actionsDisabled" (onClick)="askDispatch(t.id)" />
+                }
+                @if (t.canReceive) {
+                  <p-button *appRequiere="'inventario.transferencia.recibir'" icon="pi pi-inbox" [text]="true" [rounded]="true" severity="success" [pTooltip]="ui.RECEIVE" [ariaLabel]="ui.RECEIVE"
+                    [disabled]="t.actionsDisabled" (onClick)="openReceive(t)" />
+                }
+                @if (t.canCloseShort) {
+                  <p-button appRequiereDeshabilitar="inventario.transferencia.cerrar_forzado" icon="pi pi-lock" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CLOSE_SHORT" [ariaLabel]="ui.CLOSE_SHORT"
+                    [disabled]="t.actionsDisabled" (onClick)="openShortage(t)" />
+                }
+                @if (t.canCancel) {
+                  <p-button appRequiereDeshabilitar="inventario.transferencia.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                    [loading]="t.cancelLoading" [disabled]="t.actionsDisabled" (onClick)="askCancel(t.id)" />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="expandedrow" let-t>
+            <tr>
+              <td></td>
+              <td colspan="9">
+                <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="t.creadoPor" [detail]="true" /></p>
+                @if (t.motivoCierre) {
+                  <p class="note"><strong>{{ ui.CLOSED_REASON }}:</strong> {{ t.motivoCierre }}</p>
+                  <p class="note"><strong>{{ ui.CLOSED_AT }}:</strong> {{ t.fechaCierre | appDayTime }}
+                    · <strong>{{ ui.CLOSED_ADJUSTMENT }}:</strong> <app-document-ref type="AJUSTE" [id]="t.ajusteCierreId" /></p>
+                }
+                @if (t.fechaDespacho || t.fechaRecepcion) {
+                  <p class="note">
+                    @if (t.fechaDespacho) { <strong>{{ ui.DISPATCHED_AT }}:</strong> {{ t.fechaDespacho | appDayTime }} }
+                    @if (t.fechaRecepcion) { · <strong>{{ ui.RECEIVED_AT }}:</strong> {{ t.fechaRecepcion | appDayTime }} }
+                  </p>
+                }
+                @if (t.comentarios) { <p class="note"><strong>{{ form.COMMENTS }}:</strong> {{ t.comentarios }}</p> }
+                <table class="lines-table">
+                  <thead>
                     <tr>
-                      <td><app-producto-label [id]="l.productoId" /></td>
-                      <td class="num">{{ l.cantidadSolicitada }} / {{ l.cantidadDespachada ?? emptyValue }} / {{ l.cantidadRecibida ?? emptyValue }}</td>
+                      <th>{{ form.PRODUCT }}</th>
+                      <th class="num">{{ ui.LINE_QUANTITIES }}</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+                  </thead>
+                  <tbody>
+                    @for (l of t.lineas; track l.id) {
+                      <tr>
+                        <td><app-producto-label [id]="l.productoId" /></td>
+                        <td class="num">{{ l.cantidadSolicitada }} / {{ l.cantidadDespachada ?? emptyValue }} / {{ l.cantidadRecibida ?? emptyValue }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="10" class="empty-msg">{{ emptyText() }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
 
-      <app-transferencia-form-dialog [(visible)]="formVisible" [editing]="editing()" (created)="onCreated()" (updated)="onEdited($event)" />
-      <app-transferencia-confirm-dialog [(visible)]="confirmVisible" [transferencia]="confirming()" (confirmed)="confirmTransfer($event.id, $event.reserve)" />
-      <app-transferencia-receive-dialog [(visible)]="receiveVisible" [transferencia]="receiving()" (received)="onReceived($event)" />
-      <app-transferencia-shortage-dialog [(visible)]="shortageVisible" [transferencia]="shortage()" (closed)="onClosedShort($event)" />
-      <p-confirmdialog />
+        <app-transferencia-form-dialog [(visible)]="formVisible" [editing]="editing()" (created)="onCreated()" (updated)="onEdited($event)" />
+        <app-transferencia-confirm-dialog [(visible)]="confirmVisible" [transferencia]="confirming()" (confirmed)="confirmTransfer($event.id, $event.reserve)" />
+        <app-transferencia-receive-dialog [(visible)]="receiveVisible" [transferencia]="receiving()" (received)="onReceived($event)" />
+        <app-transferencia-shortage-dialog [(visible)]="shortageVisible" [transferencia]="shortage()" (closed)="onClosedShort($event)" />
+        <p-confirmdialog />
+    </section>
   `,
   styles: [`
     .empty-msg { text-align: center; padding: 2rem; color: var(--p-text-muted-color); }

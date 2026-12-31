@@ -63,93 +63,95 @@ const SEVERITY: Record<string, TagSeverity> = { APLICADO: 'success', CANCELADO: 
       </div>
       <p-button *appRequiere="'inventario.conteo.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm()" />
     </div>
+    <section class="surface-panel">
 
-    @if (error()) {
-      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
-    }
-    @if (warehouses.bodegasFailed()) {
-      <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
-    }
-    @if (focus.error()) {
-      <p-message severity="error" [text]="focus.error()!" />
-    }
-    @if (feedback()) {
-      <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
-    }
+      @if (error()) {
+        <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
+      }
+      @if (warehouses.bodegasFailed()) {
+        <app-load-error severity="warn" [message]="warehouseUi.BODEGAS_ERROR" (retry)="warehouses.loadBodegas(true)" />
+      }
+      @if (focus.error()) {
+        <p-message severity="error" [text]="focus.error()!" />
+      }
+      @if (feedback()) {
+        <p-message [severity]="feedback()!.severity" [text]="feedback()!.text" />
+      }
 
-    <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
+      <app-document-filters [states]="ui.STATE_LABELS" (changed)="applyFilters($event)" />
 
-    @if (!error()) {
-    <p-table
-        [value]="rows()"
-        [loading]="cargando()"
-        [paginator]="true"
-        [rows]="pageSize"
-        [first]="currentPage() * pageSize"
-        [totalRecords]="datos().totalElementos"
-        [lazy]="true"
-        (onLazyLoad)="onPageChange($event)"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="{first} - {last} de {totalRecords}"
-        [rowHover]="true"
-        styleClass="p-datatable-sm"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th>{{ ui.COLUMNS.NUMBER }}</th>
-            <th>{{ ui.COLUMNS.BODEGA }}</th>
-            <th>{{ ui.COLUMNS.STATE }}</th>
-            <th>{{ ui.COLUMNS.LINES }}</th>
-            <th>{{ ui.COLUMNS.ADJUSTMENT }}</th>
-            <th>{{ ui.COLUMNS.DATE }}</th>
-            <th>{{ authorUi.REGISTERED_BY }}</th>
-            <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-c>
-          <tr>
-            <td><code>{{ c.numeroConteo }}</code></td>
-            <td><app-bodega-label [id]="c.bodegaId" /></td>
-            <td>
-              <p-tag [value]="c.estadoLabel" [severity]="c.estadoSeverity" />
-              @if (c.ciego) { <p-tag [value]="ui.BLIND_TAG" severity="info" /> }
-            </td>
-            <td>{{ c.alcanceTipo && c.inProgress ? c.counted + ' / ' + c.lineCount : c.lineCount }}</td>
-            <td><app-document-ref [type]="c.ajusteGeneradoId ? 'AJUSTE' : null" [id]="c.ajusteGeneradoId" /></td>
-            <td>{{ c.fechaConteo | appDayTime }}</td>
-            <td><app-usuario-nombre [id]="c.creadoPor" /></td>
-            <td class="actions">
-              <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
-                [pTooltip]="c.inProgress ? ui.COUNT : ui.VIEW" [ariaLabel]="c.inProgress ? ui.COUNT : ui.VIEW" (onClick)="openDetail(c)" />
-              @if (c.estado === 'APLICADO') {
-                <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
-                [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(c)" />
-              }
-              @if (c.inProgress) {
-                <p-button appRequiereDeshabilitar="inventario.conteo.aplicar" icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [requiereAyuda]="ui.APPLY" [ariaLabel]="ui.APPLY"
-                  [loading]="c.applyLoading" [disabled]="c.actionsDisabled || c.countedByMe" (onClick)="askApply(c.id)" />
-                <p-button appRequiereDeshabilitar="inventario.conteo.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
-                  [loading]="c.cancelLoading" [disabled]="c.actionsDisabled" (onClick)="askCancel(c.id)" />
-                @if (c.countedByMe) { <small class="own-count">{{ ui.APPLY_BLOCKED }}</small> }
-                @if (c.counters.length) {
-                  <small class="own-count">{{ ui.COUNTED_BY }}:
-                    @for (id of c.counters; track id; let last = $last) { <app-usuario-nombre [id]="id" />@if (!last) {, } }
-                  </small>
+      @if (!error()) {
+      <p-table
+          [value]="rows()"
+          [loading]="cargando()"
+          [paginator]="true"
+          [rows]="pageSize"
+          [first]="currentPage() * pageSize"
+          [totalRecords]="datos().totalElementos"
+          [lazy]="true"
+          (onLazyLoad)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} - {last} de {totalRecords}"
+          [rowHover]="true"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>{{ ui.COLUMNS.NUMBER }}</th>
+              <th>{{ ui.COLUMNS.BODEGA }}</th>
+              <th>{{ ui.COLUMNS.STATE }}</th>
+              <th>{{ ui.COLUMNS.LINES }}</th>
+              <th>{{ ui.COLUMNS.ADJUSTMENT }}</th>
+              <th>{{ ui.COLUMNS.DATE }}</th>
+              <th>{{ authorUi.REGISTERED_BY }}</th>
+              <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-c>
+            <tr>
+              <td><code>{{ c.numeroConteo }}</code></td>
+              <td><app-bodega-label [id]="c.bodegaId" /></td>
+              <td>
+                <p-tag [value]="c.estadoLabel" [severity]="c.estadoSeverity" />
+                @if (c.ciego) { <p-tag [value]="ui.BLIND_TAG" severity="info" /> }
+              </td>
+              <td>{{ c.alcanceTipo && c.inProgress ? c.counted + ' / ' + c.lineCount : c.lineCount }}</td>
+              <td><app-document-ref [type]="c.ajusteGeneradoId ? 'AJUSTE' : null" [id]="c.ajusteGeneradoId" /></td>
+              <td>{{ c.fechaConteo | appDayTime }}</td>
+              <td><app-usuario-nombre [id]="c.creadoPor" /></td>
+              <td class="actions">
+                <p-button [icon]="c.inProgress ? 'pi pi-list-check' : 'pi pi-eye'" [text]="true" [rounded]="true" severity="info"
+                  [pTooltip]="c.inProgress ? ui.COUNT : ui.VIEW" [ariaLabel]="c.inProgress ? ui.COUNT : ui.VIEW" (onClick)="openDetail(c)" />
+                @if (c.estado === 'APLICADO') {
+                  <p-button *appRequiere="'inventario.registro_control.adjuntar'" icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                  [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(c)" />
                 }
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="empty-msg">{{ emptyText() }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+                @if (c.inProgress) {
+                  <p-button appRequiereDeshabilitar="inventario.conteo.aplicar" icon="pi pi-check" [text]="true" [rounded]="true" severity="success" [requiereAyuda]="ui.APPLY" [ariaLabel]="ui.APPLY"
+                    [loading]="c.applyLoading" [disabled]="c.actionsDisabled || c.countedByMe" (onClick)="askApply(c.id)" />
+                  <p-button appRequiereDeshabilitar="inventario.conteo.cancelar" icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" [requiereAyuda]="ui.CANCEL" [ariaLabel]="ui.CANCEL"
+                    [loading]="c.cancelLoading" [disabled]="c.actionsDisabled" (onClick)="askCancel(c.id)" />
+                  @if (c.countedByMe) { <small class="own-count">{{ ui.APPLY_BLOCKED }}</small> }
+                  @if (c.counters.length) {
+                    <small class="own-count">{{ ui.COUNTED_BY }}:
+                      @for (id of c.counters; track id; let last = $last) { <app-usuario-nombre [id]="id" />@if (!last) {, } }
+                    </small>
+                  }
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="8" class="empty-msg">{{ emptyText() }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
 
-      <app-conteo-form-dialog [(visible)]="formVisible" [preset]="preset()" (created)="onCreated($event)" />
-      <app-conteo-detail-dialog [visible]="detailVisible()" (visibleChange)="onDetailVisibleChange($event)" [conteo]="detail()" (updated)="onUpdated($event)" />
-      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
-      <p-confirmdialog />
+        <app-conteo-form-dialog [(visible)]="formVisible" [preset]="preset()" (created)="onCreated($event)" />
+        <app-conteo-detail-dialog [visible]="detailVisible()" (visibleChange)="onDetailVisibleChange($event)" [conteo]="detail()" (updated)="onUpdated($event)" />
+        <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
+        <p-confirmdialog />
+    </section>
   `,
   styles: [`
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }
