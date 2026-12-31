@@ -384,6 +384,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['cotizacion', 'comparativo', 'oferta', 'proveedor'],
       },
       {
+        id: 'purchasing-sync',
+        label: 'Pendientes de sincronizar',
+        description: 'Lo que falta por llegar a Inventario, Finanzas, Activos o Presupuestos.',
+        path: '/compras/sincronizaciones',
+        icon: 'pi pi-sync',
+        featureKey: 'purchasing.sync',
+        module: 'compras',
+        requires: 'compras.sincronizacion.consultar',
+        keywords: ['sincronizar', 'pendiente', 'reintentar', 'integracion'],
+      },
+      {
         id: 'purchasing-prices',
         label: 'Precios',
         description: 'Historial de precios por proveedor y producto.',
