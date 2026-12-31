@@ -60,7 +60,7 @@ describe('BulkMoveDialogComponent', () => {
     dialog.submit();
 
     expect(movements.moverEnBloque).not.toHaveBeenCalled();
-    expect(dialog.incomplete()).toBe(MOVEMENT_UI.DESTINATION_REQUIRED);
+    expect(dialog.destinationError()).toBe(MOVEMENT_UI.DESTINATION_REQUIRED);
   });
 
   it('should not move a selection from several warehouses', () => {

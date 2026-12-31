@@ -1,5 +1,5 @@
 // Uso: @if (open()) { <app-bulk-move-dialog [rows]="seleccion" (moved)="..." (closed)="..." /> }; con [lot] mueve ese lote y con [receptionId] esa recepción.
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,10 +17,13 @@ import {
 import { InventoryScanService } from '@core/services/scan/inventory-scan.service';
 import { CommandKey } from '@core/utils/command-key';
 import { codedErrorMessage } from '@core/utils/inventario-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-scope-bar.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { DestinationLocationComponent } from './destination-location.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { MovementFieldErrors, movementFieldErrors } from './movement-rules';
 
 export interface BulkLot {
   readonly loteId: number;
@@ -34,7 +37,7 @@ type Source = 'list' | 'lot' | 'reception';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DayTimePipe,
     ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, SelectButtonModule, TextareaModule,
-    ScanInputDirective, ScanScopeBarComponent, DestinationLocationComponent,
+    ScanInputDirective, ScanScopeBarComponent, FormFieldComponent, DestinationLocationComponent,
   ],
   template: `
     <p-dialog [header]="ui.BULK_TITLE" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" styleClass="dialog-md">
@@ -63,32 +66,28 @@ type Source = 'list' | 'lot' | 'reception';
               @if (lot(); as fixed) {
                 <div class="form-field"><span class="field-label">{{ ui.LOT }}</span><strong>{{ fixed.numeroLote }}</strong></div>
               }
-              <div class="form-field">
-                <label class="field-label" for="bulk-warehouse">{{ ui.WAREHOUSE }}</label>
+              <app-form-field [label]="ui.WAREHOUSE" for="bulk-warehouse">
                 <p-select inputId="bulk-warehouse" formControlName="bodegaId" [options]="warehouseOptions()" optionLabel="label"
                   optionValue="id" [filter]="true" filterBy="label" appendTo="body" [placeholder]="ui.WAREHOUSE_PLACEHOLDER"
                   [style]="{ width: '100%' }" />
-              </div>
+              </app-form-field>
               @if (!lot()) {
-                <div class="form-field">
-                  <label class="field-label" for="bulk-lot">{{ ui.LOT }}</label>
+                <app-form-field [label]="ui.LOT" for="bulk-lot" [error]="sourceError()">
                   <p-select inputId="bulk-lot" formControlName="loteId" [options]="lotOptions()" optionLabel="label" optionValue="id"
                     [filter]="true" filterBy="label" appendTo="body" [loading]="loading()" [placeholder]="ui.LOT_PLACEHOLDER"
                     [emptyMessage]="ui.LOT_EMPTY" [style]="{ width: '100%' }" />
-                </div>
+                </app-form-field>
               }
               @if (chosenLot(); as chosen) { <small class="field-hint" role="status">{{ ui.LOT_SUMMARY(chosen.contenedores) }}</small> }
             }
             @case ('reception') {
-              <div class="form-field">
-                <label class="field-label" for="bulk-reception">{{ ui.RECEPTION }}</label>
+              <app-form-field [label]="ui.RECEPTION" for="bulk-reception" [hint]="ui.RECEPTION_HINT" [error]="sourceError()">
                 <p-select inputId="bulk-reception" formControlName="recepcionId" [options]="receptions()" optionLabel="numeroRecepcion"
                   optionValue="id" [filter]="true" filterBy="numeroRecepcion" appendTo="body" [loading]="loading()"
                   [placeholder]="ui.RECEPTION_PLACEHOLDER" [emptyMessage]="ui.RECEPTION_EMPTY" [style]="{ width: '100%' }">
                   <ng-template #item let-r>{{ r.numeroRecepcion }} · {{ r.creadoEn | appDayTime }}</ng-template>
                 </p-select>
-                <small class="field-hint">{{ ui.RECEPTION_HINT }}</small>
-              </div>
+              </app-form-field>
             }
           }
           @if (loadError()) {
@@ -96,16 +95,13 @@ type Source = 'list' | 'lot' | 'reception';
             <p-button type="button" [label]="retryLabel" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadSource()" />
           }
 
-          <div class="form-field">
-            <label class="field-label" for="move-destination">{{ ui.DESTINATION }}</label>
+          <app-form-field [label]="ui.DESTINATION" for="move-destination" [error]="destinationError()">
             <app-destination-location [control]="form.controls.ubicacionId" [bodegaId]="warehouseId()" />
-          </div>
-          <div class="form-field">
-            <label class="field-label" for="bulk-comments">{{ ui.COMMENTS }}</label>
+          </app-form-field>
+          <app-form-field [label]="ui.COMMENTS" for="bulk-comments" [error]="rejected().comentarios ?? null">
             <textarea pTextarea id="bulk-comments" formControlName="comentarios" rows="2" maxlength="500"></textarea>
-          </div>
+          </app-form-field>
         </div>
-        @if (incomplete()) { <small class="field-error" role="alert">{{ incomplete() }}</small> }
         <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ ui.SUBMIT_MOVE }}</button>
       </form>
       <ng-template #footer>
@@ -118,6 +114,7 @@ type Source = 'list' | 'lot' | 'reception';
 })
 export class BulkMoveDialogComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly movements = inject(MovimientoService);
   private readonly lotStock = inject(ExistenciasLoteService);
   private readonly recepcionService = inject(RecepcionService);
@@ -154,7 +151,11 @@ export class BulkMoveDialogComponent implements OnInit {
   readonly loadError = signal(false);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-  readonly incomplete = signal<string | null>(null);
+  readonly missing = signal<'source' | 'destination' | null>(null);
+  readonly rejected = signal<MovementFieldErrors>({});
+  readonly sourceError = computed(() => this.missing() === 'source' ? MOVEMENT_UI.SOURCE_REQUIRED : null);
+  readonly destinationError = computed(() =>
+    this.missing() === 'destination' ? MOVEMENT_UI.DESTINATION_REQUIRED : this.rejected().ubicacionId ?? null);
 
   readonly sources = computed(() => {
     const available: Source[] = this.lot() ? ['lot'] : this.receptionId() != null ? ['reception']
@@ -189,7 +190,7 @@ export class BulkMoveDialogComponent implements OnInit {
     this.scopes.bind({ handle: code => this.onScan(code) });
     this.sourceControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.form.patchValue({ bodegaId: null, loteId: null, recepcionId: null, ubicacionId: null });
-      this.incomplete.set(null);
+      this.missing.set(null);
       this.loadSource();
     });
     this.form.controls.bodegaId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -198,7 +199,10 @@ export class BulkMoveDialogComponent implements OnInit {
     });
     this.form.controls.recepcionId.valueChanges.pipe(takeUntilDestroyed())
       .subscribe(() => this.form.controls.ubicacionId.setValue(null));
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.incomplete.set(null));
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.missing.set(null);
+      this.rejected.set({});
+    });
   }
 
   ngOnInit(): void {
@@ -235,11 +239,16 @@ export class BulkMoveDialogComponent implements OnInit {
     if (!request) return;
     this.saving.set(true);
     this.error.set(null);
+    this.rejected.set({});
     this.movements.moverEnBloque(request, this.keys.for(request)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => this.moved.emit(result.total),
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(codedErrorMessage(err, MOVEMENT_UI.BULK_ERROR));
+        const message = codedErrorMessage(err, MOVEMENT_UI.BULK_ERROR);
+        const fields = movementFieldErrors(err, message);
+        this.rejected.set(fields);
+        if (Object.keys(fields).length) focusFirstError(this.injector);
+        else this.error.set(message);
       },
     });
   }
@@ -253,11 +262,13 @@ export class BulkMoveDialogComponent implements OnInit {
         ? (this.lot() || loteId != null ? { loteId: this.lot()?.loteId ?? loteId! } : null)
         : (recepcionId != null ? { recepcionId } : null);
     if (!selected) {
-      this.incomplete.set(MOVEMENT_UI.SOURCE_REQUIRED);
+      this.missing.set('source');
+      focusFirstError(this.injector);
       return null;
     }
     if (ubicacionId == null || this.warehouseId() == null) {
-      this.incomplete.set(MOVEMENT_UI.DESTINATION_REQUIRED);
+      this.missing.set('destination');
+      focusFirstError(this.injector);
       return null;
     }
     return { ubicacionDestinoId: ubicacionId, ...selected, comentarios: comentarios.trim() || undefined };

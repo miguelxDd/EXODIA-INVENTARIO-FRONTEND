@@ -1,5 +1,5 @@
 import { ContenedorStockResponse, UbicacionResponse } from '@core/models';
-import { destinationsFor, isMovable } from './movement-rules';
+import { destinationsFor, isMovable, movementFieldErrors } from './movement-rules';
 
 const row = (change: Partial<ContenedorStockResponse> = {}): ContenedorStockResponse => ({
   contenedorId: 1, codigoBarras: 'INV1', productoId: 2, unidadId: 3, bodegaId: 4, estadoCodigo: 'DISPONIBLE', stockCantidad: 5,
@@ -22,5 +22,20 @@ describe('movement rules', () => {
 
     expect(destinationsFor(locations, 1, false).map(l => l.id)).toEqual([2, 3]);
     expect(destinationsFor(locations, 1, true).map(l => l.id)).toEqual([3]);
+  });
+});
+
+describe('movementFieldErrors', () => {
+  const rejected = (codigo: string, errores: unknown[] = []) => ({ status: 422, error: { codigo, errores } });
+
+  it('should put the destination rules under the destination', () => {
+    expect(movementFieldErrors(rejected('INV-045'), 'Sin espacio')).toEqual({ ubicacionId: 'Sin espacio' });
+    expect(movementFieldErrors(rejected('INV-044'), 'Indica el motivo')).toEqual({ comentarios: 'Indica el motivo' });
+  });
+
+  it('should use the field the server names and leave the rest to the banner', () => {
+    const named = rejected('INV-000', [{ campo: 'ubicacionDestinoId', mensaje: 'no debe ser nulo' }]);
+    expect(movementFieldErrors(named, 'x')).toEqual({ ubicacionId: 'no debe ser nulo' });
+    expect(movementFieldErrors(rejected('INV-004'), 'Tiene reservas')).toEqual({});
   });
 });
