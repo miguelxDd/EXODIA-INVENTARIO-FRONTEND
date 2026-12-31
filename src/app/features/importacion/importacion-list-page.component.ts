@@ -35,63 +35,65 @@ const PAGE_SIZE = 20;
       <p-button [label]="ui.NEW" icon="pi pi-upload" (onClick)="create()" />
     </div>
 
-    <div class="page-toolbar">
-      <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
-        [placeholder]="ui.FILTER_STATE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
-      <p-select [options]="typeOptions" [formControl]="type" optionLabel="label" optionValue="value"
-        [placeholder]="ui.FILTER_TYPE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_TYPE" appendTo="body" />
-      @if (hasFilters()) {
-        <p-button [label]="ui.CLEAR_FILTERS" icon="pi pi-filter-slash" severity="secondary" [text]="true"
-          (onClick)="clearFilters()" />
-      }
-    </div>
-
-    @if (loadError()) {
-      <div class="note" role="alert">
-        <p-message severity="error" [text]="loadError()!" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+    <section class="surface-panel">
+      <div class="page-toolbar">
+        <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
+          [placeholder]="ui.FILTER_STATE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
+        <p-select [options]="typeOptions" [formControl]="type" optionLabel="label" optionValue="value"
+          [placeholder]="ui.FILTER_TYPE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_TYPE" appendTo="body" />
+        @if (hasFilters()) {
+          <p-button [label]="ui.CLEAR_FILTERS" icon="pi pi-filter-slash" severity="secondary" [text]="true"
+            (onClick)="clearFilters()" />
+        }
       </div>
-    }
 
-    <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true"
-      styleClass="p-datatable-sm" currentPageReportTemplate="{first} - {last} de {totalRecords}"
-      [showCurrentPageReport]="true">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.COLUMNS.TYPE }}</th>
-          <th>{{ ui.COLUMNS.FILE }}</th>
-          <th>{{ ui.COLUMNS.STATE }}</th>
-          <th class="progress-col">{{ ui.COLUMNS.PROGRESS }}</th>
-          <th>{{ ui.COLUMNS.DATE }}</th>
-          <th class="actions-col"><span class="sr-only">{{ common.ACTIONS }}</span></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.nombreArchivo"
-          (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
-          <td>{{ typeLabel(row.tipo) }}</td>
-          <td class="file-cell">{{ row.nombreArchivo }}</td>
-          <td><app-importacion-estado-tag [estado]="row.estado" /></td>
-          <td class="progress-col">
-            <p-progressbar [value]="percent(row)" [showValue]="false" styleClass="slim" />
-            <small class="muted">{{ ui.PROGRESS_OF(done(row), row.totalFilas - row.progreso.invalidas) }}</small>
-          </td>
-          <td>{{ row.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
-          <td class="actions-col">
-            <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
-              [pTooltip]="ui.OPEN" [ariaLabel]="ui.OPEN + ' ' + row.id" (onClick)="open(row.id, $any($event))" />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="6" class="empty-msg">
-          @if (!loadError()) {
-            <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
-          }
-        </td></tr>
-      </ng-template>
-    </p-table>
+      @if (loadError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="loadError()!" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+        </div>
+      }
+
+      <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true"
+        styleClass="p-datatable-sm" currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [showCurrentPageReport]="true">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.TYPE }}</th>
+            <th>{{ ui.COLUMNS.FILE }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+            <th class="progress-col">{{ ui.COLUMNS.PROGRESS }}</th>
+            <th>{{ ui.COLUMNS.DATE }}</th>
+            <th class="actions-col"><span class="sr-only">{{ common.ACTIONS }}</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.nombreArchivo"
+            (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
+            <td>{{ typeLabel(row.tipo) }}</td>
+            <td class="file-cell">{{ row.nombreArchivo }}</td>
+            <td><app-importacion-estado-tag [estado]="row.estado" /></td>
+            <td class="progress-col">
+              <p-progressbar [value]="percent(row)" [showValue]="false" styleClass="slim" />
+              <small class="muted">{{ ui.PROGRESS_OF(done(row), row.totalFilas - row.progreso.invalidas) }}</small>
+            </td>
+            <td>{{ row.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="actions-col">
+              <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
+                [pTooltip]="ui.OPEN" [ariaLabel]="ui.OPEN + ' ' + row.id" (onClick)="open(row.id, $any($event))" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="6" class="empty-msg">
+            @if (!loadError()) {
+              <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
+            }
+          </td></tr>
+        </ng-template>
+      </p-table>
+    </section>
   `,
   styles: `
     .row-link { cursor: pointer; }
