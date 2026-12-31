@@ -12,6 +12,7 @@ export {
 } from './navigation.constants';
 export { CATALOGO_UI, PRODUCT_IMAGE_RULES } from './catalogo.constants';
 export { PRESUPUESTOS_UI, PRESUPUESTO_ESTADO, PRESUPUESTO_SEVERITY, CONTROL_LABELS, COMPROMISO_ESTADO } from './presupuestos.constants';
+export { TIPO_ESCENARIO, ESCENARIO_ESTADO, ESCENARIO_SEVERITY, DRIVERS, RUBROS, ESTADOS_PROYECTADOS, PLANIFICACION_UI } from './planificacion.constants';
 export { CUENTAS_UI, PAGOS_UI, NOTAS_UI, ANTICIPOS_PAGO_UI, REGLAS_PAGO_UI, LOTES_UI } from './finanzas.constants';
 export { COBRAR_UI, CREDITO_UI, COBROS_UI } from './cobrar.constants';
 export { COSTOS_UI, TIPO_COSTO, BASE_REPARTO, COSTO_ESTADO, COSTO_SEVERITY, AGRUPACION } from './costos.constants';

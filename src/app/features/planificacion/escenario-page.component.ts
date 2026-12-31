@@ -1,0 +1,276 @@
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { DatePickerModule } from 'primeng/datepicker';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import {
+  CifraTipo, DRIVERS, ESCENARIO_ESTADO, ESCENARIO_SEVERITY, ESTADOS_PROYECTADOS, PLANIFICACION_UI, RUBROS, TIPO_ESCENARIO,
+} from '@core/constants/planificacion.constants';
+import { Comparativo, Driver, Escenario, MesProyectado, Proyeccion, Rubro, Supuesto, VersionEscenario } from '@core/models/planificacion.model';
+import { PlanificacionService } from '@core/services/planificacion.service';
+import { SessionService } from '@core/services/session.service';
+import { gestionError } from '@core/utils/gestion-error';
+import { IdempotentSubmission } from '@core/utils/idempotent-submission';
+import { periodoLabel, toPeriodo } from '@core/utils/periodo';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { CashChartComponent } from './cash-chart.component';
+
+type SupuestoForm = FormGroup<{
+  driver: FormControl<Driver>;
+  desde: FormControl<Date | null>;
+  hasta: FormControl<Date | null>;
+  valor: FormControl<number | null>;
+}>;
+
+const toDate = (periodo: string | null) => (periodo ? new Date(Number(periodo.slice(0, 4)), Number(periodo.slice(5, 7)) - 1, 1) : null);
+
+export function supuestoForm(s?: Supuesto): SupuestoForm {
+  return new FormGroup({
+    driver: new FormControl<Driver>(s?.driver ?? 'CRECIMIENTO_INGRESOS', { nonNullable: true }),
+    desde: new FormControl<Date | null>(toDate(s?.desde ?? null)),
+    hasta: new FormControl<Date | null>(toDate(s?.hasta ?? null)),
+    valor: new FormControl<number | null>(s?.valor ?? null, Validators.required),
+  });
+}
+
+@Component({
+  selector: 'app-escenario-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [MessageService],
+  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, DialogModule,
+    InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, SelectButtonModule, TableModule, TagModule,
+    ToastModule, LoadErrorComponent, RequiereDeshabilitarDirective, CashChartComponent],
+  templateUrl: './escenario-page.component.html',
+  styleUrl: './escenario-page.component.scss',
+})
+export class EscenarioPageComponent {
+  private readonly api = inject(PlanificacionService);
+  private readonly session = inject(SessionService);
+  private readonly toast = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly submission = new IdempotentSubmission();
+  private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+
+  readonly ui = PLANIFICACION_UI;
+  readonly types = TIPO_ESCENARIO;
+  readonly states = ESCENARIO_ESTADO;
+  readonly severity = ESCENARIO_SEVERITY;
+  readonly statements = ESTADOS_PROYECTADOS;
+  readonly statementOptions = ESTADOS_PROYECTADOS.map(e => ({ value: e.id, label: e.label }));
+  readonly drivers = (Object.keys(DRIVERS) as Driver[]).map(value => ({ value, label: `${DRIVERS[value].label} (${DRIVERS[value].unit})` }));
+
+  readonly scenario = signal<Escenario | null>(null);
+  readonly version = signal<VersionEscenario | null>(null);
+  readonly projection = signal<Proyeccion | null>(null);
+  readonly compare = signal<Comparativo | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly actionError = signal<string | null>(null);
+  readonly projectionError = signal<string | null>(null);
+  readonly compareError = signal<string | null>(null);
+  readonly busy = signal(false);
+  readonly dirty = signal(false);
+  readonly approving = signal(false);
+  readonly count = signal(0);
+
+  readonly versionControl = new FormControl<number | null>(null);
+  readonly statement = new FormControl<(typeof ESTADOS_PROYECTADOS)[number]['id']>('resultado', { nonNullable: true });
+  readonly statementId = signal<(typeof ESTADOS_PROYECTADOS)[number]['id']>('resultado');
+  readonly month = new FormControl<Date | null>(null);
+  readonly note = new FormControl('', { nonNullable: true });
+  readonly rows = new FormArray<SupuestoForm>([]);
+
+  readonly editable = computed(() => this.version() !== null && this.version()!.estado !== 'APROBADA'
+    && this.session.can('planificacion.escenario.preparar'));
+  readonly versionOptions = computed(() => (this.scenario()?.versiones ?? [])
+    .map(v => ({ value: v.id, label: `${this.ui.VERSION(v.numero)} · ${this.states[v.estado]}` })));
+  readonly months = computed(() => this.projection()?.meses ?? []);
+  readonly current = computed(() => this.statements.find(s => s.id === this.statementId())!);
+
+  constructor() {
+    this.versionControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => {
+      const version = this.scenario()?.versiones.find(v => v.id === id);
+      if (version) this.select(version);
+    });
+    this.statement.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => this.statementId.set(id));
+    this.month.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.loadCompare());
+    this.rows.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.dirty.set(true));
+    this.note.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.dirty.set(true));
+    this.load();
+  }
+
+  rubroLabel(rubro: Rubro): string {
+    return RUBROS[rubro];
+  }
+
+  label(periodo: string): string {
+    return periodoLabel(periodo);
+  }
+
+  value(month: MesProyectado, key: string): number | null {
+    const id = this.statementId();
+    return (month[id] as Record<string, number | null>)[key];
+  }
+
+  kind(row: { type?: CifraTipo }): CifraTipo {
+    return row.type ?? 'dinero';
+  }
+
+  load(selected?: number): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.obtener(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: scenario => {
+        this.scenario.set(scenario);
+        this.loading.set(false);
+        const version = scenario.versiones.find(v => v.id === selected) ?? scenario.versiones.at(-1);
+        if (version) this.select(version);
+      },
+      error: (e: unknown) => { this.error.set(gestionError(e, this.ui.LOAD_ERROR)); this.loading.set(false); },
+    });
+  }
+
+  add(): void {
+    this.rows.push(supuestoForm());
+    this.count.set(this.rows.length);
+  }
+
+  remove(index: number): void {
+    this.rows.removeAt(index);
+    this.count.set(this.rows.length);
+  }
+
+  save(): void {
+    const version = this.version();
+    if (!version || this.busy()) return;
+    if (this.rows.invalid) {
+      this.rows.markAllAsTouched();
+      return;
+    }
+    const assumptions = this.rows.getRawValue().map(r => ({
+      driver: r.driver, desde: r.desde ? toPeriodo(r.desde) : null, hasta: r.hasta ? toPeriodo(r.hasta) : null, valor: r.valor!,
+    }));
+    if (assumptions.some(a => a.desde && a.hasta && a.hasta < a.desde)) {
+      this.actionError.set(this.ui.RANGE_ORDER);
+      return;
+    }
+    this.start();
+    this.api.guardarSupuestos(version.id, assumptions, this.note.value.trim() || null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => { this.busy.set(false); this.replace(saved); this.done(this.ui.SAVED); },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  calculate(): void {
+    const version = this.version();
+    if (!version || this.busy()) return;
+    this.start();
+    this.api.calcular(version.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: projection => {
+        this.busy.set(false);
+        this.replace(projection.version);
+        this.projection.set(projection);
+        this.projectionError.set(null);
+        this.done(this.ui.CALCULATED);
+      },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  approve(): void {
+    const version = this.version();
+    if (!version || this.busy()) return;
+    this.start();
+    this.api.aprobar(version.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: approved => { this.busy.set(false); this.approving.set(false); this.replace(approved); this.done(this.ui.APPROVED); },
+      error: (e: unknown) => { this.approving.set(false); this.fail(e); },
+    });
+  }
+
+  newVersion(): void {
+    if (this.busy()) return;
+    this.start();
+    const key = this.submission.keyFor({ versions: this.scenario()?.versiones.length });
+    this.api.nuevaVersion(this.id, key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: created => { this.busy.set(false); this.done(this.ui.NEW_VERSION_DONE); this.load(created.id); },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  loadCompare(): void {
+    const version = this.version();
+    const month = this.month.value;
+    this.compare.set(null);
+    this.compareError.set(null);
+    if (!version || !month || version.estado === 'BORRADOR') return;
+    this.api.comparativo(version.id, toPeriodo(month)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: compare => this.compare.set(compare),
+      error: (e: unknown) => this.compareError.set(gestionError(e, this.ui.LOAD_ERROR)),
+    });
+  }
+
+  loadProjection(): void {
+    const version = this.version();
+    this.projection.set(null);
+    this.projectionError.set(null);
+    if (!version || version.estado === 'BORRADOR') return;
+    this.api.proyeccion(version.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: projection => this.projection.set(projection),
+      error: (e: unknown) => this.projectionError.set(gestionError(e, this.ui.LOAD_ERROR)),
+    });
+  }
+
+  private select(version: VersionEscenario): void {
+    this.version.set(version);
+    this.versionControl.setValue(version.id, { emitEvent: false });
+    this.actionError.set(null);
+    this.rows.clear({ emitEvent: false });
+    version.supuestos.forEach(s => this.rows.push(supuestoForm(s), { emitEvent: false }));
+    this.note.setValue(version.nota ?? '', { emitEvent: false });
+    if (!this.editable()) {
+      this.rows.disable({ emitEvent: false });
+      this.note.disable({ emitEvent: false });
+    } else {
+      this.note.enable({ emitEvent: false });
+    }
+    this.count.set(this.rows.length);
+    this.dirty.set(false);
+    this.compare.set(null);
+    this.month.setValue(null, { emitEvent: false });
+    this.loadProjection();
+  }
+
+  private replace(version: VersionEscenario): void {
+    this.scenario.update(s => s && ({ ...s, versiones: s.versiones.map(v => (v.id === version.id ? version : v)) }));
+    const projection = this.projection();
+    this.select(version);
+    if (version.estado !== 'BORRADOR' && projection) this.projection.set({ ...projection, version });
+  }
+
+  private start(): void {
+    this.busy.set(true);
+    this.actionError.set(null);
+  }
+
+  private done(summary: string): void {
+    this.toast.add({ severity: 'success', summary });
+  }
+
+  private fail(e: unknown): void {
+    this.busy.set(false);
+    this.actionError.set(gestionError(e, this.ui.ACTION_ERROR));
+  }
+}
