@@ -60,6 +60,9 @@ const emptyLine = (): ChargeLine => ({ descripcion: '', cantidad: 1, precioUnita
                 <td>
                   <p-tag [value]="note.stateLabel" [severity]="note.severity" />
                   @if (note.error) { <small class="block field-error">{{ note.error }}</small> }
+                  @if (note.reintegrado) {
+                    <small class="block muted">{{ ui.REFUND_DONE((note.reintegroImporte | currency: 'USD' : 'symbol' : '1.2-2') ?? '', note.reintegroReferencia) }}</small>
+                  }
                 </td>
                 <td class="num">{{ note.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                 <td>
@@ -208,7 +211,7 @@ export class VentaNotasComponent {
     typeLabel: VENTAS_NOTAS_UI.TYPES[note.tipo],
     stateLabel: VENTAS_NOTAS_UI.STATES[note.estado],
     severity: VENTAS_NOTAS_UI.SEVERITY[note.estado],
-    refundable: note.tipo === '05' && note.estado === 'EMITIDA' && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
+    refundable: note.tipo === '05' && note.estado === 'EMITIDA' && !note.reintegrado && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
   })));
   readonly chargeReady = computed(() => !this.noteCharge.busy() && !!this.reason().trim() && this.lines().every(l =>
     !!l.descripcion.trim() && (l.cantidad ?? 0) > 0 && (l.precioUnitario ?? 0) > 0));

@@ -63,4 +63,24 @@ describe('VentaCobrosComponent', () => {
     expect(caja.cobrar.calls.argsFor(0)[2]).toBe(caja.cobrar.calls.argsFor(1)[2]);
     expect(component.noShift()).toBeTrue();
   });
+
+  it('reads the charges again when the answer is lost, before offering a retry', () => {
+    const component = render(state());
+    caja.cobrar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 504 })));
+    component.openCharge();
+    caja.cobros.and.returnValue(of(state({ cobros: [{ id: 5, estado: 'PENDIENTE' } as CobrosVenta['cobros'][number]] })));
+    component.charge();
+    expect(component.charging()).toBeFalse();
+    expect(component.notice()).not.toBeNull();
+  });
+
+  it('keeps the dialog and the key when the lost charge never got registered', () => {
+    const component = render(state());
+    caja.cobrar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 504 })));
+    component.openCharge();
+    component.charge();
+    component.charge();
+    expect(component.charging()).toBeTrue();
+    expect(caja.cobrar.calls.argsFor(0)[2]).toBe(caja.cobrar.calls.argsFor(1)[2]);
+  });
 });

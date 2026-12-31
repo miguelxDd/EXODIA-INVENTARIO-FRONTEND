@@ -31,52 +31,54 @@ const PAGE_SIZE = 20;
       </div>
     </div>
 
-    <div class="page-toolbar">
-      <p-selectbutton [options]="filters" [formControl]="resolved" optionLabel="label" optionValue="value"
-        [allowEmpty]="false" [attr.aria-label]="ui.FILTER_LABEL" />
-    </div>
-
-    @if (loadError()) {
-      <div class="note" role="alert">
-        <p-message severity="error" [text]="loadError()!" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-selectbutton [options]="filters" [formControl]="resolved" optionLabel="label" optionValue="value"
+          [allowEmpty]="false" [attr.aria-label]="ui.FILTER_LABEL" />
       </div>
-    }
 
-    <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.COLUMNS.SALE }}</th>
-          <th>{{ ui.COLUMNS.CUSTOMER }}</th>
-          <th>{{ ui.COLUMNS.DOCUMENT }}</th>
-          <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
-          <th>{{ ui.COLUMNS.CAUSE }}</th>
-          <th>{{ ui.COLUMNS.REASON }}</th>
-          <th>{{ ui.COLUMNS.DEADLINE }}</th>
-          <th>{{ ui.COLUMNS.STATE }}</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td><a class="link" [routerLink]="['/ventas/ventas', row.ventaId]" [attr.aria-label]="ui.VIEW_SALE + ' ' + row.ventaNumero">{{ row.ventaNumero }}</a></td>
-          <td><app-tercero-label [id]="row.clienteId" /></td>
-          <td>{{ row.document }}</td>
-          <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-          <td>{{ row.cause }}</td>
-          <td class="reason">{{ row.motivo || common.NO_VALUE }}</td>
-          <td>{{ row.deadline }}
-            @if (row.fueraDePlazo) { <p-tag [value]="ui.OVERDUE" severity="warn" /> }
-          </td>
-          <td><p-tag [value]="row.state" [severity]="row.severity" /></td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="8" class="empty-msg">
-          @if (!loadError()) { {{ emptyText() }} }
-        </td></tr>
-      </ng-template>
-    </p-table>
+      @if (loadError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="loadError()!" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+        </div>
+      }
+
+      <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.SALE }}</th>
+            <th>{{ ui.COLUMNS.CUSTOMER }}</th>
+            <th>{{ ui.COLUMNS.DOCUMENT }}</th>
+            <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
+            <th>{{ ui.COLUMNS.CAUSE }}</th>
+            <th>{{ ui.COLUMNS.REASON }}</th>
+            <th>{{ ui.COLUMNS.DEADLINE }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td><a class="link" [routerLink]="['/ventas/ventas', row.ventaId]" [attr.aria-label]="ui.VIEW_SALE + ' ' + row.ventaNumero">{{ row.ventaNumero }}</a></td>
+            <td><app-tercero-label [id]="row.clienteId" /></td>
+            <td>{{ row.document }}</td>
+            <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+            <td>{{ row.cause }}</td>
+            <td class="reason">{{ row.motivo || common.NO_VALUE }}</td>
+            <td>{{ row.deadline }}
+              @if (row.fueraDePlazo) { <p-tag [value]="ui.OVERDUE" severity="warn" /> }
+            </td>
+            <td><p-tag [value]="row.state" [severity]="row.severity" /></td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="8" class="empty-msg">
+            @if (!loadError()) { {{ emptyText() }} }
+          </td></tr>
+        </ng-template>
+      </p-table>
+    </div>
   `,
   styles: `
     .num { text-align: right; white-space: nowrap; }

@@ -100,6 +100,7 @@ export interface DiferenciaVenta {
   detalle: string;
   ventaId: number;
   numero: string;
+  clienteId: number;
   clienteNombre: string | null;
   fecha: string;
   total: number;

@@ -14,6 +14,7 @@ import { ConciliacionCajaVentas, ConciliacionVentas, DiferenciaVenta } from '@co
 import { VentaCajaService, VentaGestionService } from '@core/services';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { UiError, errorText, toIsoDate } from '../ventas/venta-utils';
 
 const DAY = 86_400_000;
@@ -23,7 +24,7 @@ const RECEIVABLE = 'SIN_CUENTA_POR_COBRAR';
   selector: 'app-conciliacion-ventas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, FormsModule, RouterLink, ButtonModule, DatePickerModule, MessageModule, TableModule, TabsModule, TagModule,
-    LoadErrorComponent, RequiereDirective],
+    LoadErrorComponent, RequiereDirective, TerceroLabelComponent],
   template: `
     <div class="page-header">
       <div>
@@ -67,7 +68,7 @@ const RECEIVABLE = 'SIN_CUENTA_POR_COBRAR';
               <ng-template #body let-row>
                 <tr>
                   <td><a [routerLink]="['/ventas/ventas', row.ventaId]">{{ row.numero }}</a></td>
-                  <td>{{ row.clienteNombre }}</td>
+                  <td>@if (row.clienteNombre) { {{ row.clienteNombre }} } @else { <app-tercero-label [id]="row.clienteId" /> }</td>
                   <td>
                     <p-tag [value]="row.severityLabel" [severity]="row.gravedad === 'INCIDENCIA' ? 'danger' : 'warn'" />
                     {{ row.detalle }}

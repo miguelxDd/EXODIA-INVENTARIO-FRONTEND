@@ -54,6 +54,11 @@ describe('VentaNotasComponent', () => {
     expect(caja.reintegrarNota).toHaveBeenCalledWith(7, 4, { formaPago: 'EFECTIVO', puntoVentaId: 2, motivo: 'Devolvió la mercadería' });
   });
 
+  it('never offers a second refund of a note', () => {
+    const done = { ...credit, reintegrado: true, reintegroImporte: 5 };
+    expect(render({ condicion: 'CONTADO' }, [done], 5).rows()[0].refundable).toBeFalse();
+  });
+
   it('never offers to refund a credit sale', () => {
     expect(render({ condicion: 'CREDITO' }, [credit], 5).rows()[0].refundable).toBeFalse();
   });

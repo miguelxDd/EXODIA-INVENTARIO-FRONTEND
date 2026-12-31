@@ -62,101 +62,103 @@ const reservationBadge = (sale: VentaResumen): ReservationBadge | null => {
       <div class="note"><p-message severity="info" [text]="ui.READ_ONLY_NOTE" /></div>
     }
 
-    <div class="page-toolbar">
-      <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
-        [placeholder]="ui.FILTER_STATE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
-      <p-select [options]="reservationOptions" [formControl]="reservation" optionLabel="label" optionValue="value"
-        [placeholder]="ui.FILTER_RESERVATION_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_RESERVATION" appendTo="body" />
-      <div class="customer-filter">
-        <app-tercero-picker [formControl]="customer" partyRole="CLIENTE" [placeholder]="ui.FILTER_CUSTOMER_PLACEHOLDER" />
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
+          [placeholder]="ui.FILTER_STATE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
+        <p-select [options]="reservationOptions" [formControl]="reservation" optionLabel="label" optionValue="value"
+          [placeholder]="ui.FILTER_RESERVATION_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_RESERVATION" appendTo="body" />
+        <div class="customer-filter">
+          <app-tercero-picker [formControl]="customer" partyRole="CLIENTE" [placeholder]="ui.FILTER_CUSTOMER_PLACEHOLDER" />
+        </div>
+        <p-datepicker [formControl]="from" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body"
+          [placeholder]="ui.FILTER_FROM" [ariaLabel]="ui.FILTER_FROM" [maxDate]="to.value" />
+        <p-datepicker [formControl]="to" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body"
+          [placeholder]="ui.FILTER_TO" [ariaLabel]="ui.FILTER_TO" [minDate]="from.value" />
+        @if (branchOptions().length > 1) {
+          <p-select [options]="branchOptions()" [formControl]="branch" optionLabel="label" optionValue="id"
+            [placeholder]="place.ALL_BRANCHES" [showClear]="true" [ariaLabel]="place.BRANCH" appendTo="body" />
+        }
+        @if (hasRegisterFilter()) {
+          <p-select [options]="registerFilterOptions()" [formControl]="register" optionLabel="label" optionValue="id"
+            [placeholder]="place.ALL_REGISTERS" [showClear]="true" [ariaLabel]="place.REGISTER" appendTo="body" />
+        }
+        <input pInputText type="search" [formControl]="number" [placeholder]="ui.FILTER_NUMBER_PLACEHOLDER"
+          [attr.aria-label]="ui.FILTER_NUMBER" maxlength="20" class="number-filter" />
+        @if (hasFilters()) {
+          <p-button [label]="ui.CLEAR_FILTERS" icon="pi pi-filter-slash" severity="secondary" [text]="true"
+            (onClick)="clearFilters()" />
+        }
       </div>
-      <p-datepicker [formControl]="from" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body"
-        [placeholder]="ui.FILTER_FROM" [ariaLabel]="ui.FILTER_FROM" [maxDate]="to.value" />
-      <p-datepicker [formControl]="to" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body"
-        [placeholder]="ui.FILTER_TO" [ariaLabel]="ui.FILTER_TO" [minDate]="from.value" />
-      @if (branchOptions().length > 1) {
-        <p-select [options]="branchOptions()" [formControl]="branch" optionLabel="label" optionValue="id"
-          [placeholder]="place.ALL_BRANCHES" [showClear]="true" [ariaLabel]="place.BRANCH" appendTo="body" />
-      }
-      @if (hasRegisterFilter()) {
-        <p-select [options]="registerFilterOptions()" [formControl]="register" optionLabel="label" optionValue="id"
-          [placeholder]="place.ALL_REGISTERS" [showClear]="true" [ariaLabel]="place.REGISTER" appendTo="body" />
-      }
-      <input pInputText type="search" [formControl]="number" [placeholder]="ui.FILTER_NUMBER_PLACEHOLDER"
-        [attr.aria-label]="ui.FILTER_NUMBER" maxlength="20" class="number-filter" />
-      @if (hasFilters()) {
-        <p-button [label]="ui.CLEAR_FILTERS" icon="pi pi-filter-slash" severity="secondary" [text]="true"
-          (onClick)="clearFilters()" />
-      }
-    </div>
 
-    @if (branchesFailed()) {
-      <div class="note" role="alert">
-        <p-message severity="warn" [text]="place.FILTERS_ERROR" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBranches()" />
-      </div>
-    }
+      @if (branchesFailed()) {
+        <div class="note" role="alert">
+          <p-message severity="warn" [text]="place.FILTERS_ERROR" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBranches()" />
+        </div>
+      }
 
-    @if (loadError()) {
-      <div class="note" role="alert">
-        <p-message severity="error" [text]="loadError()!" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
-      </div>
-    }
+      @if (loadError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="loadError()!" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+        </div>
+      }
 
-    <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true"
-      styleClass="p-datatable-sm sales-table" currentPageReportTemplate="{first} - {last} de {totalRecords}"
-      [showCurrentPageReport]="true">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.COLUMNS.NUMBER }}</th>
-          <th>{{ ui.COLUMNS.CUSTOMER }}</th>
-          <th>{{ ui.COLUMNS.DATE }}</th>
-          <th>{{ place.COLUMN }}</th>
-          <th>{{ ui.COLUMNS.DOCUMENT }}</th>
-          <th>{{ ui.COLUMNS.STATE }}</th>
-          <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
-          <th class="actions-col"><span class="sr-only">{{ common.ACTIONS }}</span></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero + (row.badge ? '. ' + row.badge.detail : '')"
-          (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
-          <td class="number"><strong>{{ row.numero }}</strong></td>
-          <td class="customer"><app-tercero-label [id]="row.clienteId" /></td>
-          <td>{{ row.fecha | isoDate }}</td>
-          <td class="place">
-            @if (row.sucursal || row.puntoVenta) {
-              <span>{{ row.branchName }}</span><small class="register">{{ row.registerName }}</small>
-            } @else {
-              <span class="unassigned">{{ place.UNASSIGNED }}</span>
-            }
-          </td>
-          <td>{{ row.documento }}</td>
-          <td class="state">
-            <span class="tags">
-              <app-venta-estado-tag [estado]="row.estado" />
-              @if (row.badge; as badge) {
-                <p-tag [value]="badge.label" [severity]="badge.severity" [title]="badge.detail" />
+      <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true"
+        styleClass="p-datatable-sm sales-table" currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [showCurrentPageReport]="true">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.NUMBER }}</th>
+            <th>{{ ui.COLUMNS.CUSTOMER }}</th>
+            <th>{{ ui.COLUMNS.DATE }}</th>
+            <th>{{ place.COLUMN }}</th>
+            <th>{{ ui.COLUMNS.DOCUMENT }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+            <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
+            <th class="actions-col"><span class="sr-only">{{ common.ACTIONS }}</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero + (row.badge ? '. ' + row.badge.detail : '')"
+            (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
+            <td class="number"><strong>{{ row.numero }}</strong></td>
+            <td class="customer"><app-tercero-label [id]="row.clienteId" /></td>
+            <td>{{ row.fecha | isoDate }}</td>
+            <td class="place">
+              @if (row.sucursal || row.puntoVenta) {
+                <span>{{ row.branchName }}</span><small class="register">{{ row.registerName }}</small>
+              } @else {
+                <span class="unassigned">{{ place.UNASSIGNED }}</span>
               }
-            </span>
-          </td>
-          <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-          <td class="actions-col">
-            <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
-              [pTooltip]="ui.OPEN" [ariaLabel]="ui.OPEN + ' ' + row.numero" (onClick)="open(row.id, $any($event))" />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="8" class="empty-msg">
-          @if (!loadError()) {
-            <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
-          }
-        </td></tr>
-      </ng-template>
-    </p-table>
+            </td>
+            <td>{{ row.documento }}</td>
+            <td class="state">
+              <span class="tags">
+                <app-venta-estado-tag [estado]="row.estado" />
+                @if (row.badge; as badge) {
+                  <p-tag [value]="badge.label" [severity]="badge.severity" [title]="badge.detail" />
+                }
+              </span>
+            </td>
+            <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+            <td class="actions-col">
+              <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
+                [pTooltip]="ui.OPEN" [ariaLabel]="ui.OPEN + ' ' + row.numero" (onClick)="open(row.id, $any($event))" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="8" class="empty-msg">
+            @if (!loadError()) {
+              <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
+            }
+          </td></tr>
+        </ng-template>
+      </p-table>
+    </div>
   `,
   styles: `
     .customer-filter { width: min(20rem, 100%); }

@@ -50,7 +50,7 @@ describe('CotizacionDetailPageComponent', () => {
     component.openReason('rechazar');
     component.submitDialog();
     expect(service.ejecutar).not.toHaveBeenCalled();
-    expect(component.dialogError()).toContain('motivo');
+    expect(component.reasonError()).toContain('motivo');
   });
 
   it('warns when the stock does not cover the line, without blocking', () => {
