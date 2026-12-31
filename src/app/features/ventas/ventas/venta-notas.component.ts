@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -60,6 +60,9 @@ const emptyLine = (): ChargeLine => ({ descripcion: '', cantidad: 1, precioUnita
                 <td>
                   <p-tag [value]="note.stateLabel" [severity]="note.severity" />
                   @if (note.error) { <small class="block field-error">{{ note.error }}</small> }
+                  @if (note.reintegrado) {
+                    <small class="block muted">{{ ui.REFUND_DONE((note.reintegroImporte | currency: 'USD' : 'symbol' : '1.2-2') ?? '', note.reintegroReferencia) }}</small>
+                  }
                 </td>
                 <td class="num">{{ note.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                 <td>
@@ -170,6 +173,8 @@ export class VentaNotasComponent {
   private readonly injector = inject(Injector);
 
   readonly sale = input.required<Venta>();
+  /** Money or notes changed, so the other panels of the sale are out of date. */
+  readonly moved = output<void>();
   readonly ui = VENTAS_NOTAS_UI;
   readonly retry = 'Reintentar';
   readonly sources = [...VENTAS_NOTAS_UI.SOURCES];
@@ -208,7 +213,7 @@ export class VentaNotasComponent {
     typeLabel: VENTAS_NOTAS_UI.TYPES[note.tipo],
     stateLabel: VENTAS_NOTAS_UI.STATES[note.estado],
     severity: VENTAS_NOTAS_UI.SEVERITY[note.estado],
-    refundable: note.tipo === '05' && note.estado === 'EMITIDA' && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
+    refundable: note.tipo === '05' && note.estado === 'EMITIDA' && !note.reintegrado && this.sale().condicion !== 'CREDITO' && this.porReintegrar() > 0,
   })));
   readonly chargeReady = computed(() => !this.noteCharge.busy() && !!this.reason().trim() && this.lines().every(l =>
     !!l.descripcion.trim() && (l.cantidad ?? 0) > 0 && (l.precioUnitario ?? 0) > 0));
@@ -334,6 +339,7 @@ export class VentaNotasComponent {
     }), () => {
       this.refunding.set(null);
       this.notice.set(this.ui.REFUNDED);
+      this.moved.emit();
       this.load();
     });
   }

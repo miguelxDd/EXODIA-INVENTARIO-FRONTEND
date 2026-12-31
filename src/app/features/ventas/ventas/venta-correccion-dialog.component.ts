@@ -1,20 +1,20 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { TIPO_DOCUMENTO_LABELS, VENTAS_CORRECCION_UI, VENTAS_UI } from '@core/constants';
+import { FORM_UI, TIPO_DOCUMENTO_LABELS, VENTAS_CORRECCION_UI } from '@core/constants';
 import { CalculoCorreccion, LineaCorreccionRequest, PersonaAnulacion, TipoDocumentoVenta, Venta } from '@core/models';
 import { VentaService } from '@core/services';
-import { forbiddenText } from '@core/utils/api-error';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
+import { command } from '@shared/utils/resource';
+import { PERSON_FIELDS, PersonaAnulacionFieldsComponent, completePerson, emptyPerson } from './persona-anulacion-fields.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
-import { UiError, serverDetail } from './venta-utils';
 
 interface Fila {
   lineaId: number;
@@ -25,70 +25,49 @@ interface Fila {
   descuentoEditado: boolean;
 }
 
-const persona = (): PersonaAnulacion => ({ nombre: '', tipoDocumento: '13', numDocumento: '' });
 
 /** Precio, descuento y tipo de documento de una venta entregada, con el total anterior y el nuevo a la vista. */
 @Component({
   selector: 'app-venta-correccion-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, TextareaModule,
-    FormsModule, CurrencyPipe, DecimalPipe, ProductoLabelComponent],
+  imports: [ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectModule, TextareaModule,
+    FormsModule, CurrencyPipe, DecimalPipe, ProductoLabelComponent, FormFieldComponent, PersonaAnulacionFieldsComponent],
   template: `
     <p-dialog [header]="ui.TITLE(sale().numero)" [(visible)]="visible" [modal]="true" styleClass="dialog-lg">
       <div class="stack">
         <p class="muted">{{ ui.INTRO }}</p>
         @if (sale().estado === 'FACTURADA') { <p-message severity="warn" [text]="ui.ACCEPTED_WARNING" /> }
-        @if (error()) { <p-message severity="error" [text]="error()!" role="alert" /> }
+        @if (saving.error() ?? calculation.error(); as message) { <p-message severity="error" [text]="message" role="alert" /> }
 
-        <div class="field">
-          <label for="co-tipo">{{ ui.DOCUMENT_TYPE }}</label>
+        <app-form-field [label]="ui.DOCUMENT_TYPE" for="co-tipo" [error]="problem('tipoDocumento')">
           <p-select inputId="co-tipo" [options]="types" optionLabel="label" optionValue="value" [ngModel]="type()"
-            (ngModelChange)="changeType($event)" appendTo="body" />
-        </div>
+            (ngModelChange)="changeType($event)" [disabled]="calculation.busy()" appendTo="body" />
+        </app-form-field>
 
         @for (row of rows(); track row.lineaId; let i = $index) {
           <fieldset class="line">
             <legend><app-producto-label [id]="row.productoId" /></legend>
             <span class="muted">{{ ui.QUANTITY }}: {{ row.cantidad | number:'1.0-4' }}</span>
-            <div class="field">
-              <label [for]="'co-precio-' + i">{{ ui.PRICE[type()] }}</label>
+            <app-form-field [label]="ui.PRICE[type()]" [for]="'co-precio-' + i" [error]="problem('lineas.' + i + '.precioUnitario')">
               <p-inputNumber [inputId]="'co-precio-' + i" mode="currency" currency="USD" locale="en-US" [min]="0"
                 [minFractionDigits]="2" [maxFractionDigits]="6" [ngModel]="row.precio" (ngModelChange)="price(i, $event)" />
-            </div>
-            <div class="field">
-              <label [for]="'co-descuento-' + i">{{ ui.DISCOUNT }}</label>
+            </app-form-field>
+            <app-form-field [label]="ui.DISCOUNT" [for]="'co-descuento-' + i" [error]="problem('lineas.' + i + '.descuento')">
               <p-inputNumber [inputId]="'co-descuento-' + i" mode="currency" currency="USD" locale="en-US" [min]="0"
                 [ngModel]="row.descuento" (ngModelChange)="discount(i, $event)" />
-            </div>
+            </app-form-field>
           </fieldset>
         }
 
-        <div class="field">
-          <label for="co-motivo">{{ ui.REASON }}</label>
-          <textarea pTextarea id="co-motivo" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-        </div>
+        <app-form-field [label]="ui.REASON" for="co-motivo" [required]="true" [error]="reasonError()">
+          <textarea pTextarea id="co-motivo" rows="2" maxlength="500" [ngModel]="reason()" (ngModelChange)="editReason($event)"></textarea>
+        </app-form-field>
 
-        @if (sale().estado === 'FACTURADA') {
-          @for (who of people; track who.id) {
-            <fieldset class="line">
-              <legend>{{ who.title }}</legend>
-              <div class="field">
-                <label [for]="who.id + '-nombre'">{{ ui.NAME }}</label>
-                <input pInputText [id]="who.id + '-nombre'" maxlength="200" [ngModel]="who.value().nombre"
-                  (ngModelChange)="person(who.value, 'nombre', $event)" />
-              </div>
-              <div class="field">
-                <label [for]="who.id + '-tipo'">{{ ui.ID_TYPE }}</label>
-                <p-select [inputId]="who.id + '-tipo'" [options]="idTypes" optionLabel="label" optionValue="value"
-                  [ngModel]="who.value().tipoDocumento" (ngModelChange)="person(who.value, 'tipoDocumento', $event)" appendTo="body" />
-              </div>
-              <div class="field">
-                <label [for]="who.id + '-numero'">{{ ui.ID_NUMBER }}</label>
-                <input pInputText [id]="who.id + '-numero'" maxlength="25" [ngModel]="who.value().numDocumento"
-                  (ngModelChange)="person(who.value, 'numDocumento', $event)" />
-              </div>
-            </fieldset>
-          }
+        @if (needsPeople()) {
+          <app-persona-anulacion-fields prefix="co-autoriza" path="responsable" [heading]="ui.AUTHORIZER" [person]="authorizer()"
+            (personChange)="edit(authorizer, $event)" [tried]="tried() && !!result()?.invalidaAnterior" [serverError]="saving.of" />
+          <app-persona-anulacion-fields prefix="co-solicita" path="solicitante" [heading]="ui.REQUESTER" [person]="requester()"
+            (personChange)="edit(requester, $event)" [tried]="tried() && !!result()?.invalidaAnterior" [serverError]="saving.of" />
         }
 
         @if (result(); as c) {
@@ -101,15 +80,14 @@ const persona = (): PersonaAnulacion => ({ nombre: '', tipoDocumento: '13', numD
       </div>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
-        <p-button type="button" [label]="ui.CALCULATE" severity="secondary" icon="pi pi-calculator" [loading]="calculating()"
+        <p-button type="button" [label]="ui.CALCULATE" severity="secondary" icon="pi pi-calculator" [loading]="calculation.busy()"
           (onClick)="calculate()" />
-        <p-button type="button" [label]="ui.SUBMIT" icon="pi pi-send" [loading]="sending()" [disabled]="!ready()" (onClick)="submit()" />
+        <p-button type="button" [label]="ui.SUBMIT" icon="pi pi-send" [loading]="saving.busy()" [disabled]="!result()" (onClick)="submit()" />
       </ng-template>
     </p-dialog>
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 0.75rem; }
-    .field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; border: 1px solid var(--p-content-border-color); }
     .totals { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 0.25rem 1.5rem; margin: 0; }
     .totals dd { margin: 0; text-align: right; }
@@ -118,7 +96,7 @@ const persona = (): PersonaAnulacion => ({ nombre: '', tipoDocumento: '13', numD
   `,
 })
 export class VentaCorreccionDialogComponent {
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly ventas = inject(VentaService);
 
   readonly sale = input.required<Venta>();
@@ -130,28 +108,24 @@ export class VentaCorreccionDialogComponent {
   readonly ui = VENTAS_CORRECCION_UI;
   readonly types = (Object.keys(TIPO_DOCUMENTO_LABELS) as TipoDocumentoVenta[])
     .map(value => ({ value, label: TIPO_DOCUMENTO_LABELS[value] }));
-  readonly idTypes = [...VENTAS_CORRECCION_UI.ID_TYPES];
 
   readonly type = signal<TipoDocumentoVenta>('01');
   readonly rows = signal<Fila[]>([]);
   readonly reason = signal('');
-  readonly authorizer = signal(persona());
-  readonly requester = signal(persona());
+  readonly authorizer = signal(emptyPerson());
+  readonly requester = signal(emptyPerson());
   readonly result = signal<CalculoCorreccion | null>(null);
-  readonly error = signal<string | null>(null);
-  readonly calculating = signal(false);
-  readonly sending = signal(false);
+  readonly tried = signal(false);
+  private readonly fields = ['tipoDocumento', 'lineas.*.precioUnitario', 'lineas.*.descuento'];
+  readonly calculation = command(this.fields);
+  readonly saving = command([...this.fields, 'motivo', ...PERSON_FIELDS]);
 
-  readonly people = [
-    { id: 'co-autoriza', title: VENTAS_CORRECCION_UI.AUTHORIZER, value: this.authorizer },
-    { id: 'co-solicita', title: VENTAS_CORRECCION_UI.REQUESTER, value: this.requester },
-  ];
+  readonly needsPeople = computed(() => this.sale().estado === 'FACTURADA');
 
   readonly ready = computed(() => {
-    const complete = (p: PersonaAnulacion) => !!p.nombre.trim() && !!p.numDocumento.trim();
     const result = this.result();
     return !!result && !!this.reason().trim()
-      && (!result.invalidaAnterior || complete(this.authorizer()) && complete(this.requester()));
+      && (!result.invalidaAnterior || completePerson(this.authorizer()) && completePerson(this.requester()));
   });
 
   constructor() {
@@ -168,10 +142,12 @@ export class VentaCorreccionDialogComponent {
       descuento: line.descuento ?? 0, descuentoEditado: false,
     })));
     this.reason.set('');
-    this.authorizer.set(persona());
-    this.requester.set(persona());
+    this.authorizer.set(emptyPerson());
+    this.requester.set(emptyPerson());
     this.result.set(null);
-    this.error.set(null);
+    this.tried.set(false);
+    this.calculation.reset();
+    this.saving.reset();
   }
 
   /** El servidor convierte los precios al régimen del otro documento. */
@@ -197,10 +173,26 @@ export class VentaCorreccionDialogComponent {
     if (Object.entries(change).every(([key, value]) => current[key as keyof Fila] === value)) return;
     this.rows.update(rows => rows.map((row, i) => i === index ? { ...row, ...change } : row));
     this.result.set(null);
+    this.calculation.reset();
+    this.saving.reset();
   }
 
-  person(target: ReturnType<typeof signal<PersonaAnulacion>>, field: keyof PersonaAnulacion, value: string): void {
-    target.update(current => ({ ...current, [field]: value }));
+  problem(path: string): string | null {
+    return this.saving.of(path) ?? this.calculation.of(path);
+  }
+
+  reasonError(): string | null {
+    return this.saving.of('motivo') ?? (this.tried() && !this.reason().trim() ? FORM_UI.ERRORS.REQUIRED : null);
+  }
+
+  editReason(value: string): void {
+    this.reason.set(value);
+    this.saving.reset();
+  }
+
+  edit(target: typeof this.authorizer, value: PersonaAnulacion): void {
+    target.set(value);
+    this.saving.reset();
   }
 
   calculate(): void {
@@ -214,48 +206,29 @@ export class VentaCorreccionDialogComponent {
   }
 
   private request(lines?: LineaCorreccionRequest[], then?: (result: CalculoCorreccion) => void): void {
-    this.calculating.set(true);
-    this.error.set(null);
+    this.saving.reset();
     this.result.set(null);
-    this.ventas.calcularCorreccion(this.sale().id, this.type(), lines).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: result => {
-        this.calculating.set(false);
-        then?.(result);
-        this.result.set(result);
-      },
-      error: (err: UiError) => {
-        this.calculating.set(false);
-        this.error.set(this.message(err, this.ui.CALCULATE_FAILED));
-      },
+    this.calculation.run(this.ventas.calcularCorreccion(this.sale().id, this.type(), lines), result => {
+      then?.(result);
+      this.result.set(result);
     });
   }
 
   submit(): void {
     const result = this.result();
-    if (!result || !this.ready()) return;
-    this.sending.set(true);
-    this.error.set(null);
-    this.ventas.corregir(this.sale().id, {
+    if (!result) return;
+    if (!this.ready()) {
+      this.tried.set(true);
+      focusFirstError(this.injector);
+      return;
+    }
+    this.saving.run(this.ventas.corregir(this.sale().id, {
       version: this.sale().version, tipoDocumento: this.type(), lineas: this.lines(), motivo: this.reason().trim(),
       totalConfirmado: result.totalNuevo,
       ...(result.invalidaAnterior ? { responsable: this.authorizer(), solicitante: this.requester() } : {}),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: sale => {
-        this.sending.set(false);
-        this.visible.set(false);
-        this.done.emit(sale);
-      },
-      error: (err: UiError) => {
-        this.sending.set(false);
-        this.error.set(this.message(err, this.ui.FAILED));
-        this.stale.emit();
-      },
-    });
-  }
-
-  private message(err: UiError, base: string): string {
-    if (err.status === 403) return forbiddenText(err, VENTAS_UI.COMMON.FORBIDDEN_HINT);
-    const detail = serverDetail(err);
-    return detail ? `${base} (${detail})` : base;
+    }), sale => {
+      this.visible.set(false);
+      this.done.emit(sale);
+    }, () => this.stale.emit());
   }
 }

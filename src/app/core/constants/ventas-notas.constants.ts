@@ -32,6 +32,8 @@ export const VENTAS_NOTAS_UI = {
   ACCOUNT: 'Cuenta de origen',
   NO_ACCOUNTS: 'No hay cuentas disponibles. Pide a quien administra Tesorería una cuenta o el permiso para consultarlas.',
   REFUND_SEND: 'Reintegrar',
+  REFUND_DONE: (amount: string, reference: string | null) =>
+    `Reintegrado ${amount}${reference ? ` · ${reference}` : ''}`,
   REFUNDED: 'Saldo reintegrado.',
   ERROR: 'No se pudo completar la acción.',
 } as const;

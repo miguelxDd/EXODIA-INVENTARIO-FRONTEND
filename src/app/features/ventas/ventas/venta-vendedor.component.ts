@@ -7,7 +7,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { VENTAS_VENDEDOR_UI } from '@core/constants';
 import { Venta } from '@core/models';
-import { UsuarioService, VentaGestionService } from '@core/services';
+import { VentaGestionService } from '@core/services';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -48,7 +48,6 @@ import { UiError, errorText } from './venta-utils';
 export class VentaVendedorComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaGestionService);
-  private readonly usuarios = inject(UsuarioService);
 
   readonly sale = input.required<Venta>();
   readonly changed = output<Venta>();
@@ -67,9 +66,9 @@ export class VentaVendedorComponent {
     this.saving.reset();
     this.editing.set(true);
     this.loading.set(true);
-    this.usuarios.list(0, 200).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: users => {
-        this.users.set(users.filter(u => u.activo).map(u => ({ id: u.usuarioId, label: u.nombre ? `${u.nombre} · ${u.usuario}` : u.usuario })));
+    this.ventas.vendedores().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: sellers => {
+        this.users.set(sellers.map(s => ({ id: s.usuarioId, label: s.nombre })));
         this.loading.set(false);
       },
       error: (err: UiError) => {
