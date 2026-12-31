@@ -29,42 +29,44 @@ const PAGE_SIZE = 20;
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
       <p-button *appRequiere="'activos.activo.registrar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
-    <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="load(0)">
-      <input pInputText formControlName="buscar" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" size="30" />
-      <p-select formControlName="estado" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.STATE" [ariaLabel]="ui.STATE" />
-      <p-select formControlName="categoriaId" [options]="categoryOptions()" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.CATEGORY" [ariaLabel]="ui.CATEGORY" />
-      <p-select formControlName="sucursalId" [options]="branchOptions()" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.BRANCH" [ariaLabel]="ui.BRANCH" />
-      <p-button type="submit" [label]="ui.QUERY" icon="pi pi-search" />
-    </form>
-    @if (items.error()) {
-      <app-load-error [message]="items.error()!" (retry)="load(page())" />
-    } @else {
-      <p-table [value]="items.data()?.contenido ?? []" [lazy]="true" (onLazyLoad)="paginate($event)" [paginator]="true" [rows]="size"
-        [first]="page() * size" [totalRecords]="items.data()?.totalElementos ?? 0" [loading]="items.loading()"
-        styleClass="p-datatable-sm" [scrollable]="true">
-        <ng-template #header>
-          <tr><th>{{ ui.CODE }}</th><th>{{ ui.NAME }}</th><th>{{ ui.CATEGORY }}</th><th>{{ ui.BRANCH }}</th>
-            <th class="num">{{ ui.COST }}</th><th class="num">{{ ui.NET }}</th><th>{{ ui.STATE }}</th></tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td><a [routerLink]="[row.id]">{{ row.codigo }}</a></td>
-            <td class="wrap">{{ row.nombre }}</td>
-            <td>{{ row.categoriaNombre }}</td>
-            <td>{{ branchName(row.sucursalId) }}</td>
-            <td class="num">{{ row.costo | usd }}</td>
-            <td class="num">{{ row.valorNeto | usd }}</td>
-            <td><p-tag [value]="stateName(row)" [severity]="severity(row)" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
-      </p-table>
-    }
+    <section class="surface-panel">
+      <form class="page-toolbar" [formGroup]="filters" (ngSubmit)="load(0)">
+        <input pInputText formControlName="buscar" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" size="30" />
+        <p-select formControlName="estado" [options]="states" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.STATE" [ariaLabel]="ui.STATE" />
+        <p-select formControlName="categoriaId" [options]="categoryOptions()" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.CATEGORY" [ariaLabel]="ui.CATEGORY" />
+        <p-select formControlName="sucursalId" [options]="branchOptions()" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.BRANCH" [ariaLabel]="ui.BRANCH" />
+        <p-button type="submit" [label]="ui.QUERY" icon="pi pi-search" />
+      </form>
+      @if (items.error()) {
+        <app-load-error [message]="items.error()!" (retry)="load(page())" />
+      } @else {
+        <p-table [value]="items.data()?.contenido ?? []" [lazy]="true" (onLazyLoad)="paginate($event)" [paginator]="true" [rows]="size"
+          [first]="page() * size" [totalRecords]="items.data()?.totalElementos ?? 0" [loading]="items.loading()"
+          styleClass="p-datatable-sm" [scrollable]="true">
+          <ng-template #header>
+            <tr><th>{{ ui.CODE }}</th><th>{{ ui.NAME }}</th><th>{{ ui.CATEGORY }}</th><th>{{ ui.BRANCH }}</th>
+              <th class="num">{{ ui.COST }}</th><th class="num">{{ ui.NET }}</th><th>{{ ui.STATE }}</th></tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><a [routerLink]="[row.id]">{{ row.codigo }}</a></td>
+              <td class="wrap">{{ row.nombre }}</td>
+              <td>{{ row.categoriaNombre }}</td>
+              <td>{{ branchName(row.sucursalId) }}</td>
+              <td class="num">{{ row.costo | usd }}</td>
+              <td class="num">{{ row.valorNeto | usd }}</td>
+              <td><p-tag [value]="stateName(row)" [severity]="severity(row)" /></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="7" class="empty">{{ ui.EMPTY }}</td></tr></ng-template>
+        </p-table>
+      }
+    </section>
     <app-data-dialog [(visible)]="creating" [heading]="ui.NEW" [confirmLabel]="ui.SAVE" [fields]="fields()" [busy]="saving.busy()"
-      [error]="saving.error() ?? ''" (confirmed)="save($event)" />
+      [failure]="saving.failure()" (confirmed)="save($event)" />
   `,
 })
 export class ActivosPageComponent {
@@ -132,7 +134,7 @@ export class ActivosPageComponent {
   }
 
   open(): void {
-    this.saving.error.set(null);
+    this.saving.reset();
     this.submission.reset();
     this.creating.set(true);
   }

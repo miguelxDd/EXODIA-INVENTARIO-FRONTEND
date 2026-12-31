@@ -60,7 +60,6 @@ export class ReglasPageComponent {
   readonly sides = Object.entries(CONTA_UI.SIDES).map(([value, label]) => ({ value, label }));
   readonly rules = resource<ReglaContable[]>();
   private readonly accounts = resource<CuentaContable[]>();
-  readonly saving = command();
   readonly acting = command();
   readonly simulating = command();
   readonly search = new FormControl('', { nonNullable: true });
@@ -81,6 +80,10 @@ export class ReglasPageComponent {
     return (this.rules.data() ?? []).filter(r => !term || `${r.nombre} ${r.tipoEvento}`.toLowerCase().includes(term));
   });
 
+  readonly saving = command([
+    'codigo', 'nombre', 'tipoEvento', 'vigenteDesde', 'vigenteHasta', 'prioridad', 'definicion.concepto', 'definicion.lineas.*.sentido', 'definicion.lineas.*.importe', 'definicion.lineas.*.cuenta', 'version.vigenteDesde', 'version.vigenteHasta', 'version.prioridad', 'version.definicion.concepto', 'version.definicion.lineas.*.sentido', 'version.definicion.lineas.*.importe', 'version.definicion.lineas.*.cuenta',
+  ]);
+
   constructor() {
     this.accounts.load(this.api.cuentas());
     this.load();
@@ -88,6 +91,11 @@ export class ReglasPageComponent {
 
   load(): void {
     this.rules.load(this.api.reglas());
+  }
+
+  /** A new rule sends the version nested; a new version of a rule sends it as the body. */
+  versionError(path: string): string | null {
+    return this.saving.of(path) ?? this.saving.of(`version.${path}`);
   }
 
   mine(version: VersionRegla): boolean {
@@ -108,7 +116,7 @@ export class ReglasPageComponent {
 
   openForm(rule: ReglaContable | 'new'): void {
     this.form = ruleForm();
-    this.saving.error.set(null);
+    this.saving.reset();
     this.incomplete.set(false);
     if (rule !== 'new') {
       const latest = [...rule.versiones].sort((a, b) => b.numero - a.numero)[0];
@@ -159,7 +167,7 @@ export class ReglasPageComponent {
 
   openSimulation(rule: ReglaContable, version: VersionRegla): void {
     const inputs = definitionInputs(version.definicion);
-    this.simulating.error.set(null);
+    this.simulating.reset();
     this.result.set(null);
     this.simulation.set({
       regla: rule,

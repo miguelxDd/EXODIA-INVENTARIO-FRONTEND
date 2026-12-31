@@ -49,34 +49,36 @@ import { toIsoDate } from '../compras/ordenes/orden-utils';
     @if (item.loading() && !item.data()) {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     } @else if (item.data(); as l) {
-      <div class="page-toolbar">
-        @if (l.estado === 'BORRADOR') {
-          <p-button *appRequiere="'tributacion.liquidacion.calcular'" [label]="ui.RECALCULATE" icon="pi pi-refresh" severity="secondary"
-            [outlined]="true" [loading]="acting.busy()" (onClick)="recalculate()" />
-          @if (!mine()) {
-            <p-button appRequiereDeshabilitar="tributacion.liquidacion.aprobar" [label]="ui.APPROVE" icon="pi pi-lock"
-              [loading]="acting.busy()" (onClick)="approve()" />
+      <section class="surface-panel">
+        <div class="page-toolbar">
+          @if (l.estado === 'BORRADOR') {
+            <p-button *appRequiere="'tributacion.liquidacion.calcular'" [label]="ui.RECALCULATE" icon="pi pi-refresh" severity="secondary"
+              [outlined]="true" [loading]="acting.busy()" (onClick)="recalculate()" />
+            @if (!mine()) {
+              <p-button appRequiereDeshabilitar="tributacion.liquidacion.aprobar" [label]="ui.APPROVE" icon="pi pi-lock"
+                [loading]="acting.busy()" (onClick)="approve()" />
+            }
           }
-        }
-        @if (l.estado === 'APROBADA') {
-          <p-button *appRequiere="'tributacion.liquidacion.calcular'" [label]="ui.RECTIFY" icon="pi pi-pencil" severity="warn"
-            [outlined]="true" (onClick)="rectifying.set(true)" />
-          @if (!l.presentacionReferencia) {
-            <p-button appRequiereDeshabilitar="tributacion.liquidacion.aprobar" [label]="ui.PRESENT" icon="pi pi-send" severity="secondary"
-              [outlined]="true" (onClick)="openPresentation()" />
+          @if (l.estado === 'APROBADA') {
+            <p-button *appRequiere="'tributacion.liquidacion.calcular'" [label]="ui.RECTIFY" icon="pi pi-pencil" severity="warn"
+              [outlined]="true" (onClick)="rectifying.set(true)" />
+            @if (!l.presentacionReferencia) {
+              <p-button appRequiereDeshabilitar="tributacion.liquidacion.aprobar" [label]="ui.PRESENT" icon="pi pi-send" severity="secondary"
+                [outlined]="true" (onClick)="openPresentation()" />
+            }
           }
+        </div>
+        @if (l.estado === 'BORRADOR' && mine()) { <p-message severity="info" [text]="ui.OWN" /> }
+        @if (l.presentacionReferencia) {
+          <p-message severity="success" [text]="ui.PRESENTATION(l.presentacionReferencia) + ' (' + (l.presentadaEn | isoDate) + ')'" />
         }
-      </div>
-      @if (l.estado === 'BORRADOR' && mine()) { <p-message severity="info" [text]="ui.OWN" /> }
-      @if (l.presentacionReferencia) {
-        <p-message severity="success" [text]="ui.PRESENTATION(l.presentacionReferencia) + ' (' + (l.presentadaEn | isoDate) + ')'" />
-      }
-      <dl class="facts">
-        <div><dt>{{ ui.CALCULATED_BY }}</dt><dd><app-usuario-nombre [id]="l.calculadaPor" [detail]="true" /></dd></div>
-        @if (l.aprobadaPor) { <div><dt>{{ ui.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="l.aprobadaPor" /></dd></div> }
-        @if (l.motivoRectificacion) { <div><dt>{{ ui.REASON }}</dt><dd>{{ l.motivoRectificacion }}</dd></div> }
-      </dl>
-      <section aria-labelledby="calculo">
+        <dl class="facts">
+          <div><dt>{{ ui.CALCULATED_BY }}</dt><dd><app-usuario-nombre [id]="l.calculadaPor" [detail]="true" /></dd></div>
+          @if (l.aprobadaPor) { <div><dt>{{ ui.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="l.aprobadaPor" /></dd></div> }
+          @if (l.motivoRectificacion) { <div><dt>{{ ui.REASON }}</dt><dd>{{ l.motivoRectificacion }}</dd></div> }
+        </dl>
+      </section>
+      <section class="surface-panel" aria-labelledby="calculo">
         <h2 id="calculo">{{ ui.BREAKDOWN }}</h2>
         <table>
           <tbody>
@@ -88,7 +90,7 @@ import { toIsoDate } from '../compras/ordenes/orden-utils';
         </table>
       </section>
       @if (l.observaciones) {
-        <section aria-labelledby="obs"><h2 id="obs">{{ ui.OBSERVATIONS }}</h2><p class="pre">{{ l.observaciones }}</p></section>
+        <section class="surface-panel" aria-labelledby="obs"><h2 id="obs">{{ ui.OBSERVATIONS }}</h2><p class="pre">{{ l.observaciones }}</p></section>
       }
 
       <app-motivo-dialog [(visible)]="rectifying" [heading]="ui.RECTIFY_TITLE" [help]="ui.RECTIFY_HELP" [confirmLabel]="ui.RECTIFY"
@@ -98,10 +100,10 @@ import { toIsoDate } from '../compras/ordenes/orden-utils';
         <form class="form" (submit)="$event.preventDefault(); present()">
           <p>{{ ui.PRESENT_HELP }}</p>
           @if (acting.error()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
-          <app-form-field [label]="ui.REFERENCE" for="referencia" [control]="reference">
+          <app-form-field [error]="acting.of('referencia')" [label]="ui.REFERENCE" for="referencia" [control]="reference">
             <input pInputText id="referencia" [formControl]="reference" maxlength="100" />
           </app-form-field>
-          <app-form-field [label]="ui.DATE" for="fecha" [control]="date">
+          <app-form-field [error]="acting.of('fecha')" [label]="ui.DATE" for="fecha" [control]="date">
             <input pInputText type="date" id="fecha" [formControl]="date" />
           </app-form-field>
           <button type="submit" class="sr-only">{{ ui.PRESENT }}</button>
@@ -135,7 +137,6 @@ export class LiquidacionDetailPageComponent {
   readonly ui = LIQUIDACIONES_UI;
   readonly common = TRIBUTACION_UI;
   readonly item = resource<Liquidacion>();
-  readonly acting = command();
   readonly rectifying = signal(false);
   readonly presenting = signal(false);
   readonly reference = new FormControl('', { nonNullable: true, validators: [Validators.required] });
@@ -148,6 +149,8 @@ export class LiquidacionDetailPageComponent {
       key, label: LIQUIDACIONES_UI.ROWS[key], value: data[key], strong: key === 'impuesto' || key === 'totalPagar',
     })) : [];
   });
+
+  readonly acting = command(['referencia', 'fecha'], [this.reference, this.date]);
 
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(map(p => Number(p.get('id'))), takeUntilDestroyed()).subscribe(id => {
@@ -177,7 +180,7 @@ export class LiquidacionDetailPageComponent {
   }
 
   openPresentation(): void {
-    this.acting.error.set(null);
+    this.acting.reset();
     this.reference.reset();
     this.presenting.set(true);
   }
