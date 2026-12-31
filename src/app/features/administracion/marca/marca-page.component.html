@@ -29,22 +29,22 @@
             </div>
             <small class="field-hint">{{ ui.DOCUMENT_NAME_HELP }}</small>
           </div>
-          <app-form-field class="span-full" [label]="labels.eslogan" for="brand-eslogan" [control]="form.controls.eslogan">
+          <app-form-field [error]="fieldErrors.of('eslogan')" class="span-full" [label]="labels.eslogan" for="brand-eslogan" [control]="form.controls.eslogan">
             <input id="brand-eslogan" pInputText formControlName="eslogan" maxlength="300" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="labels.web" for="brand-web" [control]="form.controls.web">
+          <app-form-field [error]="fieldErrors.of('web')" [label]="labels.web" for="brand-web" [control]="form.controls.web">
             <input id="brand-web" pInputText formControlName="web" maxlength="200" autocomplete="off" inputmode="url" />
           </app-form-field>
-          <app-form-field [label]="labels.telefono" for="brand-telefono" [control]="form.controls.telefono">
+          <app-form-field [error]="fieldErrors.of('telefono')" [label]="labels.telefono" for="brand-telefono" [control]="form.controls.telefono">
             <input id="brand-telefono" pInputText formControlName="telefono" maxlength="30" autocomplete="off" inputmode="tel" />
           </app-form-field>
-          <app-form-field class="span-full" [label]="labels.correoSoporte" for="brand-correo" [control]="form.controls.correoSoporte">
+          <app-form-field [error]="fieldErrors.of('correoSoporte')" class="span-full" [label]="labels.correoSoporte" for="brand-correo" [control]="form.controls.correoSoporte">
             <input id="brand-correo" pInputText formControlName="correoSoporte" maxlength="150" autocomplete="off" inputmode="email" />
           </app-form-field>
-          <app-form-field class="span-full" [label]="labels.piePaginaDocumentos" for="brand-pie" [control]="form.controls.piePaginaDocumentos">
+          <app-form-field [error]="fieldErrors.of('piePaginaDocumentos')" class="span-full" [label]="labels.piePaginaDocumentos" for="brand-pie" [control]="form.controls.piePaginaDocumentos">
             <textarea id="brand-pie" pTextarea formControlName="piePaginaDocumentos" rows="2" maxlength="500"></textarea>
           </app-form-field>
-          <app-form-field class="span-full" [label]="labels.terminosCondiciones" for="brand-terminos" [control]="form.controls.terminosCondiciones">
+          <app-form-field [error]="fieldErrors.of('terminosCondiciones')" class="span-full" [label]="labels.terminosCondiciones" for="brand-terminos" [control]="form.controls.terminosCondiciones">
             <textarea id="brand-terminos" pTextarea formControlName="terminosCondiciones" rows="4" maxlength="4000"></textarea>
           </app-form-field>
         </div>
@@ -52,14 +52,14 @@
 
       <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_COLORS">
         <div class="form-grid">
-          <app-form-field [label]="labels.colorPrimario" for="brand-primary-text" [control]="form.controls.colorPrimario" [messages]="{ pattern: common.INVALID_COLOR }">
+          <app-form-field [error]="fieldErrors.of('colorPrimario')" [label]="labels.colorPrimario" for="brand-primary-text" [control]="form.controls.colorPrimario" [messages]="{ pattern: common.INVALID_COLOR }">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="colorValue('colorPrimario')" [attr.aria-label]="labels.colorPrimario"
                 (input)="setColor('colorPrimario', $event)" />
               <input id="brand-primary-text" pInputText formControlName="colorPrimario" maxlength="9" autocomplete="off" />
             </div>
           </app-form-field>
-          <app-form-field [label]="labels.colorSecundario" for="brand-secondary-text" [control]="form.controls.colorSecundario" [messages]="{ pattern: common.INVALID_COLOR }">
+          <app-form-field [error]="fieldErrors.of('colorSecundario')" [label]="labels.colorSecundario" for="brand-secondary-text" [control]="form.controls.colorSecundario" [messages]="{ pattern: common.INVALID_COLOR }">
             <div class="color-row">
               <input type="color" class="color-swatch" [value]="colorValue('colorSecundario')" [attr.aria-label]="labels.colorSecundario"
                 (input)="setColor('colorSecundario', $event)" />

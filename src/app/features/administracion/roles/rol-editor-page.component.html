@@ -32,10 +32,10 @@
               optionValue="value" [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.START_BLANK" appendTo="body" />
           </app-form-field>
         }
-        <app-form-field [label]="ui.NAME" for="role-name" [control]="form.controls.nombre">
+        <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.NAME" for="role-name" [control]="form.controls.nombre">
           <input id="role-name" pInputText formControlName="nombre" maxlength="80" autocomplete="off" [readonly]="!!lock()" />
         </app-form-field>
-        <app-form-field [label]="ui.DESCRIPTION" for="role-description" [control]="form.controls.descripcion" [hint]="ui.DESCRIPTION_HINT">
+        <app-form-field [error]="fieldErrors.of('descripcion')" [label]="ui.DESCRIPTION" for="role-description" [control]="form.controls.descripcion" [hint]="ui.DESCRIPTION_HINT">
           <textarea id="role-description" pTextarea formControlName="descripcion" maxlength="300" rows="2" [readonly]="!!lock()"></textarea>
         </app-form-field>
       </div>

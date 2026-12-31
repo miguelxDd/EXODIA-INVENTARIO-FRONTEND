@@ -16,6 +16,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { readApiError } from '@core/utils/api-error';
 import { adminErrorMessage } from '../admin-errors';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 @Component({
   selector: 'app-seguridad-page',
@@ -37,18 +38,18 @@ import { adminErrorMessage } from '../admin-errors';
     } @else {
       <section class="account-panel">
         <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <app-form-field [label]="ui.MFA" for="policy-mfa" [control]="form.controls.mfa" [hint]="ui.MFA_HELP">
+          <app-form-field [error]="fieldErrors.of('mfa')" [label]="ui.MFA" for="policy-mfa" [control]="form.controls.mfa" [hint]="ui.MFA_HELP">
             <p-select inputId="policy-mfa" formControlName="mfa" [options]="options" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.GRACE" for="policy-grace" [control]="form.controls.mfaGraciaDias" [hint]="ui.GRACE_HELP"
+          <app-form-field [error]="fieldErrors.of('mfaGraciaDias')" [label]="ui.GRACE" for="policy-grace" [control]="form.controls.mfaGraciaDias" [hint]="ui.GRACE_HELP"
             [messages]="{ required: ui.GRACE_RANGE, min: ui.GRACE_RANGE, max: ui.GRACE_RANGE }">
             <p-inputNumber inputId="policy-grace" formControlName="mfaGraciaDias" [useGrouping]="false" />
           </app-form-field>
-          <app-form-field [label]="ui.SESSION" for="policy-session" [control]="form.controls.duracionSesionMinutos" [hint]="ui.SESSION_HELP"
+          <app-form-field [error]="fieldErrors.of('duracionSesionMinutos')" [label]="ui.SESSION" for="policy-session" [control]="form.controls.duracionSesionMinutos" [hint]="ui.SESSION_HELP"
             [messages]="{ min: ui.SESSION_RANGE, max: ui.SESSION_RANGE }">
             <p-inputNumber inputId="policy-session" formControlName="duracionSesionMinutos" [useGrouping]="false" />
           </app-form-field>
-          <app-form-field [label]="ui.REVOCATION" for="policy-revocation" [control]="form.controls.revocacion" [hint]="ui.REVOCATION_HELP">
+          <app-form-field [error]="fieldErrors.of('revocacion')" [label]="ui.REVOCATION" for="policy-revocation" [control]="form.controls.revocacion" [hint]="ui.REVOCATION_HELP">
             <p-select inputId="policy-revocation" formControlName="revocacion" [options]="revocationOptions" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
           @if (error()) { <p-message severity="error" role="alert">{{ error() }}</p-message> }
@@ -83,6 +84,9 @@ export class SeguridadPageComponent {
     duracionSesionMinutos: new FormControl<number | null>(null, [Validators.min(15), Validators.max(1440)]),
     revocacion: new FormControl<RevocacionPolitica>('AL_RESTRINGIR', { nonNullable: true }),
   });
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.load();
@@ -144,6 +148,7 @@ export class SeguridadPageComponent {
   }
 
   private fail(error: unknown): void {
+    if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
     this.saving.set(false);
     const { codigo, estado } = readApiError(error);
     if (codigo === 'ACC-057') {

@@ -12,114 +12,116 @@
   </div>
 </div>
 
-<div class="page-toolbar">
-  <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [ariaLabel]="ui.SEARCH"
-    [value]="search()" (input)="onSearch($event)" />
-  <p-select class="filter" [formControl]="roleFilter" [options]="roleOptions()" optionLabel="label" optionValue="value"
-    [ariaLabel]="rolesUi.FILTER_ROLE" [placeholder]="rolesUi.FILTER_ROLE_ALL" [filter]="true" filterBy="label" [showClear]="true" appendTo="body" />
-  <p-select class="filter" [formControl]="stateFilter" [options]="stateOptions" optionLabel="label" optionValue="value"
-    [ariaLabel]="rolesUi.FILTER_STATE" [placeholder]="rolesUi.FILTER_STATE_ALL" [showClear]="true" appendTo="body" />
-</div>
+<section class="surface-panel">
+  <div class="page-toolbar">
+    <input pInputText type="search" class="search" [placeholder]="ui.SEARCH" [ariaLabel]="ui.SEARCH"
+      [value]="search()" (input)="onSearch($event)" />
+    <p-select class="filter" [formControl]="roleFilter" [options]="roleOptions()" optionLabel="label" optionValue="value"
+      [ariaLabel]="rolesUi.FILTER_ROLE" [placeholder]="rolesUi.FILTER_ROLE_ALL" [filter]="true" filterBy="label" [showClear]="true" appendTo="body" />
+    <p-select class="filter" [formControl]="stateFilter" [options]="stateOptions" optionLabel="label" optionValue="value"
+      [ariaLabel]="rolesUi.FILTER_STATE" [placeholder]="rolesUi.FILTER_STATE_ALL" [showClear]="true" appendTo="body" />
+  </div>
 
-@if (loading()) {
-  <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
-} @else if (loadError()) {
-  <p-message severity="error" [text]="loadError()" />
-  <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
-} @else {
-  <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" [scrollable]="true">
-    <ng-template #header>
-      <tr>
-        <th>{{ ui.COLUMNS.user }}</th>
-        <th>{{ rolesUi.ROLES }}</th>
-        <th>{{ scopeUi.COLUMN }}</th>
-        <th>{{ rolesUi.MFA }}</th>
-        <th>{{ rolesUi.LAST_SESSION }}</th>
-        <th>{{ ui.COLUMNS.status }}</th>
-        <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="pinActions()"><span class="sr-only">{{ ui.COLUMNS.actions }}</span></th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-u>
-      <tr>
-        <td class="who">
-          <a [routerLink]="['/administracion/usuarios', u.usuarioId]"><strong>{{ u.usuario }}</strong></a>
-          @if (u.self) { <p-tag class="self-tag" [value]="ui.SELF" severity="info" /> }
-          @if (u.nombre) { <span class="scope-line">{{ u.nombre }}</span> }
-          @if (u.correo) {
-            <span class="scope-line muted">{{ u.correo }}</span>
-            @if (!u.correoVerificado) { <p-tag [value]="userUi.UNVERIFIED" severity="warn" /> }
-          }
-        </td>
-        <td class="roles-cell">
-          <span class="chips">
-            @if (u.administrator) { <p-tag [value]="ui.ADMIN" severity="info" /> }
-            @for (role of u.roles.slice(0, 3); track role.id) {
-              <p-tag [value]="role.nombre" severity="secondary" />
-            } @empty {
-              <span class="muted">{{ userUi.NO_ROLES }}</span>
+  @if (loading()) {
+    <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+  } @else if (loadError()) {
+    <p-message severity="error" [text]="loadError()" />
+    <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+  } @else {
+    <p-table [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" [scrollable]="true">
+      <ng-template #header>
+        <tr>
+          <th>{{ ui.COLUMNS.user }}</th>
+          <th>{{ rolesUi.ROLES }}</th>
+          <th>{{ scopeUi.COLUMN }}</th>
+          <th>{{ rolesUi.MFA }}</th>
+          <th>{{ rolesUi.LAST_SESSION }}</th>
+          <th>{{ ui.COLUMNS.status }}</th>
+          <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="pinActions()"><span class="sr-only">{{ ui.COLUMNS.actions }}</span></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-u>
+        <tr>
+          <td class="who">
+            <a [routerLink]="['/administracion/usuarios', u.usuarioId]"><strong>{{ u.usuario }}</strong></a>
+            @if (u.self) { <p-tag class="self-tag" [value]="ui.SELF" severity="info" /> }
+            @if (u.nombre) { <span class="scope-line">{{ u.nombre }}</span> }
+            @if (u.correo) {
+              <span class="scope-line muted">{{ u.correo }}</span>
+              @if (!u.correoVerificado) { <p-tag [value]="userUi.UNVERIFIED" severity="warn" /> }
             }
-            @if (u.roles.length > 3) {
-              <a class="more-roles" [routerLink]="['/administracion/usuarios', u.usuarioId]">{{ rolesUi.MORE_ROLES(u.roles.length - 3) }}</a>
+          </td>
+          <td class="roles-cell">
+            <span class="chips">
+              @if (u.administrator) { <p-tag [value]="ui.ADMIN" severity="info" /> }
+              @for (role of u.roles.slice(0, 3); track role.id) {
+                <p-tag [value]="role.nombre" severity="secondary" />
+              } @empty {
+                <span class="muted">{{ userUi.NO_ROLES }}</span>
+              }
+              @if (u.roles.length > 3) {
+                <a class="more-roles" [routerLink]="['/administracion/usuarios', u.usuarioId]">{{ rolesUi.MORE_ROLES(u.roles.length - 3) }}</a>
+              }
+            </span>
+          </td>
+          <td class="scope-cell">
+            @if (u.restricted) {
+              @for (line of u.scopeLines; track $index) { <span class="scope-line">{{ line }}</span> }
+            } @else {
+              <p-tag [value]="scopeUi.SUMMARY_ALL" severity="secondary" />
             }
-          </span>
-        </td>
-        <td class="scope-cell">
-          @if (u.restricted) {
-            @for (line of u.scopeLines; track $index) { <span class="scope-line">{{ line }}</span> }
-          } @else {
-            <p-tag [value]="scopeUi.SUMMARY_ALL" severity="secondary" />
-          }
-        </td>
-        <td><p-tag [value]="u.mfaActivo ? userUi.MFA_ON : userUi.MFA_OFF" [severity]="u.mfaActivo ? 'success' : 'secondary'" /></td>
-        <td class="session-cell">{{ u.ultimaSesionEn ? (u.ultimaSesionEn | date: 'dd/MM/yyyy HH:mm') : userUi.NEVER }}</td>
-        <td><p-tag [value]="u.activo ? ui.ACTIVE : ui.SUSPENDED" [severity]="u.activo ? 'success' : 'warn'" /></td>
-        <td pFrozenColumn alignFrozen="right" [frozen]="pinActions()" class="actions-col">
-          <div class="row-actions">
-            <p-button icon="pi pi-history" [text]="true" [rounded]="true" severity="secondary"
-              appRequiereDeshabilitar="accesos.auditoria.consultar" [requiereAyuda]="ui.ACTIONS.ACTIVITY" [ariaLabel]="ui.ACTIONS.ACTIVITY + ': ' + u.usuario"
-              routerLink="/administracion/auditoria" [queryParams]="{ usuarioId: u.usuarioId }" />
-            <p-button icon="pi pi-id-card" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="rolesUi.DETAIL"
-              tooltipPosition="top" [ariaLabel]="rolesUi.DETAIL + ': ' + u.usuario" [routerLink]="['/administracion/usuarios', u.usuarioId]" />
-            <p-button icon="pi pi-sitemap" [text]="true" [rounded]="true" severity="secondary"
-              appRequiereDeshabilitar="accesos.usuario.asignar_permisos"
-              [requiereAyuda]="u.self ? scopeUi.SELF_HINT : scopeUi.ACTION" [ariaLabel]="scopeUi.ACTION + ': ' + u.usuario"
-              [disabled]="u.self || busyId() === u.usuarioId" (onClick)="scopeTarget.set(u)" />
-            <p-button [icon]="u.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
-              [severity]="u.activo ? 'danger' : 'success'"
-              appRequiereDeshabilitar="accesos.usuario.cambiar_estado" [requiereAyuda]="u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE"
-              [ariaLabel]="(u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE) + ': ' + u.usuario"
-              [disabled]="u.self || busyId() === u.usuarioId" [loading]="busyId() === u.usuarioId" (onClick)="confirmToggle(u)" />
-            <p-button icon="pi pi-shield" [text]="true" [rounded]="true" severity="secondary"
-              appRequiereDeshabilitar="accesos.usuario.consultar" [requiereAyuda]="securityUi.ACTION" [ariaLabel]="securityUi.ACTION + ': ' + u.usuario"
-              (onClick)="securityTarget.set(u)" />
-            <p-button icon="pi pi-sign-out" [text]="true" [rounded]="true" severity="danger"
-              appRequiereDeshabilitar="accesos.usuario.cerrar_sesiones" [requiereAyuda]="ui.ACTIONS.SESSIONS" [ariaLabel]="ui.ACTIONS.SESSIONS + ': ' + u.usuario"
-              [disabled]="u.self || busyId() === u.usuarioId" (onClick)="confirmCloseSessions(u)" />
-          </div>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr><td colspan="8" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTER : ui.EMPTY }}</td></tr>
-    </ng-template>
-  </p-table>
-  @if (hasMore()) {
-    <div class="load-more">
-      <p-button [label]="ui.LOAD_MORE" icon="pi pi-angle-down" severity="secondary" [outlined]="true"
-        [loading]="loadingMore()" (onClick)="loadMore()" />
-    </div>
+          </td>
+          <td><p-tag [value]="u.mfaActivo ? userUi.MFA_ON : userUi.MFA_OFF" [severity]="u.mfaActivo ? 'success' : 'secondary'" /></td>
+          <td class="session-cell">{{ u.ultimaSesionEn ? (u.ultimaSesionEn | date: 'dd/MM/yyyy HH:mm') : userUi.NEVER }}</td>
+          <td><p-tag [value]="u.activo ? ui.ACTIVE : ui.SUSPENDED" [severity]="u.activo ? 'success' : 'warn'" /></td>
+          <td pFrozenColumn alignFrozen="right" [frozen]="pinActions()" class="actions-col">
+            <div class="row-actions">
+              <p-button icon="pi pi-history" [text]="true" [rounded]="true" severity="secondary"
+                appRequiereDeshabilitar="accesos.auditoria.consultar" [requiereAyuda]="ui.ACTIONS.ACTIVITY" [ariaLabel]="ui.ACTIONS.ACTIVITY + ': ' + u.usuario"
+                routerLink="/administracion/auditoria" [queryParams]="{ usuarioId: u.usuarioId }" />
+              <p-button icon="pi pi-id-card" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="rolesUi.DETAIL"
+                tooltipPosition="top" [ariaLabel]="rolesUi.DETAIL + ': ' + u.usuario" [routerLink]="['/administracion/usuarios', u.usuarioId]" />
+              <p-button icon="pi pi-sitemap" [text]="true" [rounded]="true" severity="secondary"
+                appRequiereDeshabilitar="accesos.usuario.asignar_permisos"
+                [requiereAyuda]="u.self ? scopeUi.SELF_HINT : scopeUi.ACTION" [ariaLabel]="scopeUi.ACTION + ': ' + u.usuario"
+                [disabled]="u.self || busyId() === u.usuarioId" (onClick)="scopeTarget.set(u)" />
+              <p-button [icon]="u.activo ? 'pi pi-ban' : 'pi pi-check-circle'" [text]="true" [rounded]="true"
+                [severity]="u.activo ? 'danger' : 'success'"
+                appRequiereDeshabilitar="accesos.usuario.cambiar_estado" [requiereAyuda]="u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE"
+                [ariaLabel]="(u.activo ? ui.ACTIONS.DEACTIVATE : ui.ACTIONS.ACTIVATE) + ': ' + u.usuario"
+                [disabled]="u.self || busyId() === u.usuarioId" [loading]="busyId() === u.usuarioId" (onClick)="confirmToggle(u)" />
+              <p-button icon="pi pi-shield" [text]="true" [rounded]="true" severity="secondary"
+                appRequiereDeshabilitar="accesos.usuario.consultar" [requiereAyuda]="securityUi.ACTION" [ariaLabel]="securityUi.ACTION + ': ' + u.usuario"
+                (onClick)="securityTarget.set(u)" />
+              <p-button icon="pi pi-sign-out" [text]="true" [rounded]="true" severity="danger"
+                appRequiereDeshabilitar="accesos.usuario.cerrar_sesiones" [requiereAyuda]="ui.ACTIONS.SESSIONS" [ariaLabel]="ui.ACTIONS.SESSIONS + ': ' + u.usuario"
+                [disabled]="u.self || busyId() === u.usuarioId" (onClick)="confirmCloseSessions(u)" />
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="8" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTER : ui.EMPTY }}</td></tr>
+      </ng-template>
+    </p-table>
+    @if (hasMore()) {
+      <div class="load-more">
+        <p-button [label]="ui.LOAD_MORE" icon="pi pi-angle-down" severity="secondary" [outlined]="true"
+          [loading]="loadingMore()" (onClick)="loadMore()" />
+      </div>
+    }
   }
-}
+</section>
 
 <p-dialog [header]="ui.CREATE.TITLE" [(visible)]="createVisible" [modal]="true" [draggable]="false" styleClass="dialog-md"
   (onHide)="closeCreate()">
   <form class="form" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
     @if (createError()) { <p-message class="form-alert" severity="error" [text]="createError()" /> }
     <div class="form-grid">
-      <app-form-field [label]="ui.CREATE.USERNAME" for="user-name" [control]="createForm.controls.usuario" [hint]="ui.CREATE.USERNAME_HELP" [messages]="{ pattern: ui.CREATE.USERNAME_INVALID }">
+      <app-form-field [error]="fieldErrors.of('usuario')" [label]="ui.CREATE.USERNAME" for="user-name" [control]="createForm.controls.usuario" [hint]="ui.CREATE.USERNAME_HELP" [messages]="{ pattern: ui.CREATE.USERNAME_INVALID }">
         <input id="user-name" pInputText formControlName="usuario" maxlength="120" autocomplete="off" />
       </app-form-field>
-      <app-form-field [label]="ui.CREATE.PASSWORD" for="user-password" [control]="createForm.controls.clave" [hint]="ui.CREATE.PASSWORD_HELP" [messages]="{ minlength: ui.CREATE.PASSWORD_INVALID, maxlength: ui.CREATE.PASSWORD_INVALID, pattern: ui.CREATE.PASSWORD_INVALID }">
+      <app-form-field [error]="fieldErrors.of('clave')" [label]="ui.CREATE.PASSWORD" for="user-password" [control]="createForm.controls.clave" [hint]="ui.CREATE.PASSWORD_HELP" [messages]="{ minlength: ui.CREATE.PASSWORD_INVALID, maxlength: ui.CREATE.PASSWORD_INVALID, pattern: ui.CREATE.PASSWORD_INVALID }">
         <input id="user-password" pInputText type="password" formControlName="clave" [maxlength]="passwordRules.MAX" autocomplete="new-password" />
       </app-form-field>
     </div>
