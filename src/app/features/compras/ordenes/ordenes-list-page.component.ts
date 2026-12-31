@@ -44,96 +44,98 @@ const SCAN_MAX_PAGES = 10;
       <p-button *appRequiere="'compras.orden.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
     </div>
 
-    @if (!canCreate()) {
-      <div class="note"><p-message severity="info" [text]="ui.READ_ONLY_NOTE" /></div>
-    }
-
-    <div class="page-toolbar">
-      <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
-        [placeholder]="ui.FILTER_STATE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
-      <div class="supplier-filter">
-        <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER_PLACEHOLDER" />
-      </div>
-      @if (showBranch()) {
-        <p-select [options]="branchOptions()" [formControl]="branch" optionLabel="label" optionValue="id"
-          [placeholder]="branchPlaceholder()" [showClear]="true" [filter]="branchOptions().length > 8" filterBy="label"
-          [ariaLabel]="ui.FILTER_BRANCH" appendTo="body" />
+    <section class="surface-panel">
+      @if (!canCreate()) {
+        <div class="note"><p-message severity="info" [text]="ui.READ_ONLY_NOTE" /></div>
       }
-      @if (numberFilter()) {
-        <span class="number-filter">{{ ui.FILTER_NUMBER }}: <strong>{{ numberFilter() }}</strong></span>
-      }
-      @if (hasFilters()) {
-        <p-button [label]="ui.CLEAR_FILTERS" icon="pi pi-filter-slash" severity="secondary" [text]="true"
-          (onClick)="clearFilters()" />
-      }
-    </div>
 
-    @if (branchesFailed()) {
-      <div class="note" role="alert">
-        <p-message severity="warn" [text]="common.BRANCHES_ERROR" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBranches()" />
+      <div class="page-toolbar">
+        <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
+          [placeholder]="ui.FILTER_STATE_ALL" [showClear]="true" [ariaLabel]="ui.FILTER_STATE" appendTo="body" />
+        <div class="supplier-filter">
+          <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER_PLACEHOLDER" />
+        </div>
+        @if (showBranch()) {
+          <p-select [options]="branchOptions()" [formControl]="branch" optionLabel="label" optionValue="id"
+            [placeholder]="branchPlaceholder()" [showClear]="true" [filter]="branchOptions().length > 8" filterBy="label"
+            [ariaLabel]="ui.FILTER_BRANCH" appendTo="body" />
+        }
+        @if (numberFilter()) {
+          <span class="number-filter">{{ ui.FILTER_NUMBER }}: <strong>{{ numberFilter() }}</strong></span>
+        }
+        @if (hasFilters()) {
+          <p-button [label]="ui.CLEAR_FILTERS" icon="pi pi-filter-slash" severity="secondary" [text]="true"
+            (onClick)="clearFilters()" />
+        }
       </div>
-    }
 
-    @if (loadError()) {
-      <div class="note" role="alert">
-        <p-message severity="error" [text]="loadError()!" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
-      </div>
-    }
+      @if (branchesFailed()) {
+        <div class="note" role="alert">
+          <p-message severity="warn" [text]="common.BRANCHES_ERROR" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadBranches()" />
+        </div>
+      }
 
-    <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true"
-      styleClass="p-datatable-sm" currentPageReportTemplate="{first} - {last} de {totalRecords}"
-      [showCurrentPageReport]="true">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.COLUMNS.NUMBER }}</th>
-          <th>{{ ui.COLUMNS.SUPPLIER }}</th>
-          @if (showBranchColumn()) { <th>{{ ui.COLUMNS.BRANCH }}</th> }
-          <th>{{ ui.COLUMNS.WAREHOUSE }}</th>
-          <th>{{ ui.COLUMNS.ISSUE_DATE }}</th>
-          <th>{{ ui.COLUMNS.EXPECTED_DATE }}</th>
-          <th>{{ ui.COLUMNS.STATE }}</th>
-          <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
-          <th class="num">{{ ui.COLUMNS.PENDING }}</th>
-          <th class="actions-col"><span class="sr-only">{{ common.ACTIONS }}</span></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero"
-          (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
-          <td><strong>{{ row.numero }}</strong></td>
-          <td><app-tercero-label [id]="row.proveedorId" /></td>
-          @if (showBranchColumn()) { <td>{{ row.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</td> }
-          <td><app-orden-destino [id]="row.bodegaDestinoId" [warehouse]="row.bodegaDestino" /></td>
-          <td>{{ row.fechaEmision | isoDate }}</td>
-          <td>{{ row.fechaEntregaEsperada | isoDate }}</td>
-          <td><app-orden-estado-tag [estado]="row.estado" /></td>
-          <td class="num">
-            {{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}
-          </td>
-          <td class="num">
-            @if (row.pending === null) {
-              <p-skeleton width="5rem" />
-            } @else {
-              {{ row.pending }}
+      @if (loadError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="loadError()!" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+        </div>
+      }
+
+      <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true"
+        styleClass="p-datatable-sm" currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [showCurrentPageReport]="true">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.NUMBER }}</th>
+            <th>{{ ui.COLUMNS.SUPPLIER }}</th>
+            @if (showBranchColumn()) { <th>{{ ui.COLUMNS.BRANCH }}</th> }
+            <th>{{ ui.COLUMNS.WAREHOUSE }}</th>
+            <th>{{ ui.COLUMNS.ISSUE_DATE }}</th>
+            <th>{{ ui.COLUMNS.EXPECTED_DATE }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+            <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
+            <th class="num">{{ ui.COLUMNS.PENDING }}</th>
+            <th class="actions-col"><span class="sr-only">{{ common.ACTIONS }}</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr class="row-link" tabindex="0" [attr.aria-label]="ui.OPEN + ' ' + row.numero"
+            (click)="open(row.id)" (keydown.enter)="open(row.id)" (keydown.space)="open(row.id); $event.preventDefault()">
+            <td><strong>{{ row.numero }}</strong></td>
+            <td><app-tercero-label [id]="row.proveedorId" /></td>
+            @if (showBranchColumn()) { <td>{{ row.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</td> }
+            <td><app-orden-destino [id]="row.bodegaDestinoId" [warehouse]="row.bodegaDestino" /></td>
+            <td>{{ row.fechaEmision | isoDate }}</td>
+            <td>{{ row.fechaEntregaEsperada | isoDate }}</td>
+            <td><app-orden-estado-tag [estado]="row.estado" /></td>
+            <td class="num">
+              {{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}
+            </td>
+            <td class="num">
+              @if (row.pending === null) {
+                <p-skeleton width="5rem" />
+              } @else {
+                {{ row.pending }}
+              }
+            </td>
+            <td class="actions-col">
+              <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
+                [pTooltip]="ui.OPEN" [ariaLabel]="ui.OPEN + ' ' + row.numero" (onClick)="open(row.id, $any($event))" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td [attr.colspan]="showBranchColumn() ? 10 : 9" class="empty-msg">
+            @if (!loadError()) {
+              <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
             }
-          </td>
-          <td class="actions-col">
-            <p-button icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary"
-              [pTooltip]="ui.OPEN" [ariaLabel]="ui.OPEN + ' ' + row.numero" (onClick)="open(row.id, $any($event))" />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td [attr.colspan]="showBranchColumn() ? 10 : 9" class="empty-msg">
-          @if (!loadError()) {
-            <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
-          }
-        </td></tr>
-      </ng-template>
-    </p-table>
+          </td></tr>
+        </ng-template>
+      </p-table>
+    </section>
   `,
   styles: `
     .supplier-filter { width: min(22rem, 100%); }

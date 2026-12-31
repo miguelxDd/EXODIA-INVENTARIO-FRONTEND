@@ -48,162 +48,164 @@ interface Answer {
       <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/cotizaciones" />
     </div>
 
-    @if (notice()) { <div role="status"><p-message severity="success" [text]="notice()!" /></div> }
-    @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
+    <section class="surface-panel">
+      @if (notice()) { <div role="status"><p-message severity="success" [text]="notice()!" /></div> }
+      @if (error()) { <div role="alert"><p-message severity="error" [text]="error()!" /></div> }
 
-    @if (loading()) {
-      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
-    } @else if (quote(); as q) {
-      <div class="stack">
-        <div class="actions">
-          <p-tag [value]="ui.STATES[q.estado]" [severity]="ui.SEVERITY[q.estado]" />
-          <span>{{ q.sucursalNombre ?? common.UNKNOWN_BRANCH }}</span>
-          @if (q.solicitud) {
-            <a *appRequiere="'compras.solicitud.consultar'" [routerLink]="['/compras/solicitudes', q.solicitud.id]">{{ q.solicitud.numero }}</a>
+      @if (loading()) {
+        <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+      } @else if (quote(); as q) {
+        <div class="stack">
+          <div class="actions">
+            <p-tag [value]="ui.STATES[q.estado]" [severity]="ui.SEVERITY[q.estado]" />
+            <span>{{ q.sucursalNombre ?? common.UNKNOWN_BRANCH }}</span>
+            @if (q.solicitud) {
+              <a *appRequiere="'compras.solicitud.consultar'" [routerLink]="['/compras/solicitudes', q.solicitud.id]">{{ q.solicitud.numero }}</a>
+            }
+            @if (q.estado === 'ABIERTA') {
+              <ng-container *appRequiere="'compras.cotizacion.gestionar'">
+                <p-button [label]="ui.ANSWER" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="edit(null)" />
+                <p-button [label]="ui.DISCARD" icon="pi pi-ban" severity="secondary" [text]="true" (onClick)="discard(q)" />
+              </ng-container>
+            }
+          </div>
+
+          @if (answer(); as a) {
+            <form class="stack panel" (ngSubmit)="saveAnswer(q)" aria-labelledby="co-respuesta">
+              <h2 id="co-respuesta">{{ ui.ANSWER_OF }}</h2>
+              <div class="grid">
+                <div class="field"><label for="co-proveedor">{{ ui.FIELDS.SUPPLIERS }}</label>
+                  <app-tercero-picker inputId="co-proveedor" partyRole="PROVEEDOR" name="proveedor" [(ngModel)]="a.supplier" />
+                </div>
+                <label class="field">{{ ui.FIELDS.REFERENCE }}<input pInputText name="referencia" maxlength="60" [(ngModel)]="a.reference" /></label>
+                <label class="field">{{ ui.FIELDS.OFFER_DATE }}
+                  <p-datepicker name="fecha" dateFormat="dd/mm/yy" [(ngModel)]="a.date" appendTo="body" />
+                </label>
+                <label class="field">{{ ui.FIELDS.VALID_UNTIL }}
+                  <p-datepicker name="vigencia" dateFormat="dd/mm/yy" [(ngModel)]="a.until" [showClear]="true" appendTo="body" />
+                </label>
+                <label class="field">{{ ui.FIELDS.DELIVERY_DAYS }}<p-inputNumber name="plazo" [min]="0" [(ngModel)]="a.delivery" [inputStyle]="{ width: '100%' }" /></label>
+                <label class="field">{{ ui.FIELDS.CREDIT_DAYS }}<p-inputNumber name="credito" [min]="0" [(ngModel)]="a.credit" [inputStyle]="{ width: '100%' }" /></label>
+                <label class="field">{{ ui.FIELDS.FREIGHT }}
+                  <p-inputNumber name="flete" [min]="0" mode="currency" currency="USD" locale="en-US" [(ngModel)]="a.freight" [inputStyle]="{ width: '100%' }" />
+                </label>
+                <label class="field">{{ ui.FIELDS.CONDITIONS }}<input pInputText name="condiciones" maxlength="300" [(ngModel)]="a.conditions" /></label>
+              </div>
+              <label class="check"><p-checkbox name="iva" [binary]="true" [(ngModel)]="a.vat" /> {{ ui.FIELDS.VAT_INCLUDED }}</label>
+              @for (line of q.lineas; track line.id) {
+                <div class="line">
+                  <span class="name"><app-producto-label [id]="line.productoId" />
+                    <small class="muted">{{ line.cantidad | number: '1.0-6' }} {{ line.unidadNombre }}</small></span>
+                  <label class="field">{{ ui.FIELDS.PRICE }}
+                    <p-inputNumber [name]="'p' + line.id" [min]="0" mode="currency" currency="USD" locale="en-US"
+                      [maxFractionDigits]="6" [minFractionDigits]="2" [ngModel]="a.prices[line.id] ?? null"
+                      (onInput)="a.prices[line.id] = amount($event.value)" />
+                  </label>
+                </div>
+              }
+              <div class="actions">
+                <p-button type="submit" [label]="ui.SAVE_ANSWER" icon="pi pi-check" [loading]="acting()" />
+                <p-button type="button" [label]="ui.CLOSE" severity="secondary" [text]="true" (onClick)="answer.set(null)" />
+              </div>
+            </form>
           }
+
+          <section aria-labelledby="co-comparativo">
+            <h2 id="co-comparativo">{{ ui.COMPARISON }}</h2>
+            <small class="muted">{{ ui.COMPARISON_HINT }}</small>
+            <div class="matrix">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ ui.FIELDS.PRODUCT }}</th>
+                    @for (offer of q.ofertas; track offer.proveedorId) {
+                      <th scope="col">
+                        <app-tercero-label [id]="offer.proveedorId" />
+                        @if (offer.vencida) { <p-tag severity="danger" [value]="ui.EXPIRED" /> }
+                        @if (offer.respondida) {
+                          <small class="muted block">{{ ui.FIELDS.DELIVERY_DAYS }}: {{ offer.plazoDias ?? common.NO_VALUE }} ·
+                            {{ ui.FIELDS.CREDIT_DAYS }}: {{ offer.diasCredito ?? common.NO_VALUE }}</small>
+                          @if (offer.condiciones) { <small class="muted block">{{ offer.condiciones }}</small> }
+                          @if (q.estado === 'ABIERTA') {
+                            <p-button *appRequiere="'compras.cotizacion.gestionar'" [label]="ui.ANSWER" [link]="true" size="small"
+                              (onClick)="edit(offer.proveedorId)" />
+                          }
+                        } @else {
+                          <small class="muted block">{{ ui.NO_ANSWER }}</small>
+                        }
+                      </th>
+                    }
+                    @if (q.estado === 'ABIERTA') { <th scope="col">{{ ui.AWARDED }}</th> }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of q.lineas; track line.id) {
+                    <tr>
+                      <th scope="row"><app-producto-label [id]="line.productoId" />
+                        <small class="muted block">{{ line.cantidad | number: '1.0-6' }} {{ line.unidadNombre }}</small></th>
+                      @for (offer of q.ofertas; track offer.proveedorId) {
+                        <td [class.best]="price(offer.precios, line.id)?.mejor">
+                          @if (price(offer.precios, line.id); as p) {
+                            <strong>{{ p.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</strong>
+                            <small class="block">{{ ui.LANDED((p.costoBase | currency: 'USD' : 'symbol' : '1.2-6') ?? '') }}</small>
+                            @if (p.ultimoPagado !== null) {
+                              <small class="muted block">{{ ui.LAST_PAID((p.ultimoPagado | currency: 'USD' : 'symbol' : '1.2-6') ?? '') }}</small>
+                            }
+                            @if (p.mejor) { <p-tag severity="success" [value]="ui.BEST" /> }
+                            @if (p.adjudicada) { <p-tag severity="info" [value]="ui.AWARDED" /> }
+                          } @else {
+                            <small class="muted">{{ ui.NOT_QUOTED }}</small>
+                          }
+                        </td>
+                      }
+                      @if (q.estado === 'ABIERTA') {
+                        <td class="pick">
+                          <p-select [options]="choices()[line.id] ?? []" optionLabel="label" optionValue="value" [showClear]="true"
+                            [placeholder]="ui.NONE_AWARD" [ariaLabel]="ui.AWARDED" appendTo="body" [ngModel]="picks[line.id] ?? null"
+                            (ngModelChange)="picks[line.id] = $event">
+                            <ng-template #selectedItem let-item><app-tercero-label [id]="item.value" /></ng-template>
+                            <ng-template #item let-item><app-tercero-label [id]="item.value" /></ng-template>
+                          </p-select>
+                          @if (needsReason(q, line.id)) {
+                            <input pInputText [attr.aria-label]="ui.FIELDS.WHY" [placeholder]="ui.FIELDS.WHY" maxlength="200"
+                              [ngModel]="reasons[line.id] ?? ''" (ngModelChange)="reasons[line.id] = $event" />
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+
           @if (q.estado === 'ABIERTA') {
-            <ng-container *appRequiere="'compras.cotizacion.gestionar'">
-              <p-button [label]="ui.ANSWER" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="edit(null)" />
-              <p-button [label]="ui.DISCARD" icon="pi pi-ban" severity="secondary" [text]="true" (onClick)="discard(q)" />
-            </ng-container>
+            <form class="grid" *appRequiere="'compras.cotizacion.adjudicar'" (ngSubmit)="award(q)">
+              <label class="field">{{ ui.FIELDS.WAREHOUSE }}
+                <p-select name="bodega" [options]="warehouses()" optionLabel="label" optionValue="id" [(ngModel)]="warehouse"
+                  [filter]="true" filterBy="label" appendTo="body" />
+              </label>
+              <label class="field">{{ ui.FIELDS.ISSUE_DATE }}
+                <p-datepicker name="emision" dateFormat="dd/mm/yy" [(ngModel)]="issued" appendTo="body" />
+              </label>
+              <div class="end"><p-button type="submit" [label]="ui.AWARD" icon="pi pi-check-square" [loading]="acting()" /></div>
+            </form>
+          }
+
+          @if (q.ordenes.length) {
+            <section aria-labelledby="co-ordenes">
+              <h2 id="co-ordenes">{{ ui.ORDERS }}</h2>
+              <ul>
+                @for (o of q.ordenes; track o.id) {
+                  <li><a [routerLink]="['/compras/ordenes', o.id]">{{ o.numero }}</a> · <app-tercero-label [id]="o.proveedorId" />
+                    · {{ orderStates[o.estado] }}</li>
+                }
+              </ul>
+            </section>
           }
         </div>
-
-        @if (answer(); as a) {
-          <form class="stack panel" (ngSubmit)="saveAnswer(q)" aria-labelledby="co-respuesta">
-            <h2 id="co-respuesta">{{ ui.ANSWER_OF }}</h2>
-            <div class="grid">
-              <div class="field"><label for="co-proveedor">{{ ui.FIELDS.SUPPLIERS }}</label>
-                <app-tercero-picker inputId="co-proveedor" partyRole="PROVEEDOR" name="proveedor" [(ngModel)]="a.supplier" />
-              </div>
-              <label class="field">{{ ui.FIELDS.REFERENCE }}<input pInputText name="referencia" maxlength="60" [(ngModel)]="a.reference" /></label>
-              <label class="field">{{ ui.FIELDS.OFFER_DATE }}
-                <p-datepicker name="fecha" dateFormat="dd/mm/yy" [(ngModel)]="a.date" appendTo="body" />
-              </label>
-              <label class="field">{{ ui.FIELDS.VALID_UNTIL }}
-                <p-datepicker name="vigencia" dateFormat="dd/mm/yy" [(ngModel)]="a.until" [showClear]="true" appendTo="body" />
-              </label>
-              <label class="field">{{ ui.FIELDS.DELIVERY_DAYS }}<p-inputNumber name="plazo" [min]="0" [(ngModel)]="a.delivery" [inputStyle]="{ width: '100%' }" /></label>
-              <label class="field">{{ ui.FIELDS.CREDIT_DAYS }}<p-inputNumber name="credito" [min]="0" [(ngModel)]="a.credit" [inputStyle]="{ width: '100%' }" /></label>
-              <label class="field">{{ ui.FIELDS.FREIGHT }}
-                <p-inputNumber name="flete" [min]="0" mode="currency" currency="USD" locale="en-US" [(ngModel)]="a.freight" [inputStyle]="{ width: '100%' }" />
-              </label>
-              <label class="field">{{ ui.FIELDS.CONDITIONS }}<input pInputText name="condiciones" maxlength="300" [(ngModel)]="a.conditions" /></label>
-            </div>
-            <label class="check"><p-checkbox name="iva" [binary]="true" [(ngModel)]="a.vat" /> {{ ui.FIELDS.VAT_INCLUDED }}</label>
-            @for (line of q.lineas; track line.id) {
-              <div class="line">
-                <span class="name"><app-producto-label [id]="line.productoId" />
-                  <small class="muted">{{ line.cantidad | number: '1.0-6' }} {{ line.unidadNombre }}</small></span>
-                <label class="field">{{ ui.FIELDS.PRICE }}
-                  <p-inputNumber [name]="'p' + line.id" [min]="0" mode="currency" currency="USD" locale="en-US"
-                    [maxFractionDigits]="6" [minFractionDigits]="2" [ngModel]="a.prices[line.id] ?? null"
-                    (onInput)="a.prices[line.id] = amount($event.value)" />
-                </label>
-              </div>
-            }
-            <div class="actions">
-              <p-button type="submit" [label]="ui.SAVE_ANSWER" icon="pi pi-check" [loading]="acting()" />
-              <p-button type="button" [label]="ui.CLOSE" severity="secondary" [text]="true" (onClick)="answer.set(null)" />
-            </div>
-          </form>
-        }
-
-        <section aria-labelledby="co-comparativo">
-          <h2 id="co-comparativo">{{ ui.COMPARISON }}</h2>
-          <small class="muted">{{ ui.COMPARISON_HINT }}</small>
-          <div class="matrix">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{{ ui.FIELDS.PRODUCT }}</th>
-                  @for (offer of q.ofertas; track offer.proveedorId) {
-                    <th scope="col">
-                      <app-tercero-label [id]="offer.proveedorId" />
-                      @if (offer.vencida) { <p-tag severity="danger" [value]="ui.EXPIRED" /> }
-                      @if (offer.respondida) {
-                        <small class="muted block">{{ ui.FIELDS.DELIVERY_DAYS }}: {{ offer.plazoDias ?? common.NO_VALUE }} ·
-                          {{ ui.FIELDS.CREDIT_DAYS }}: {{ offer.diasCredito ?? common.NO_VALUE }}</small>
-                        @if (offer.condiciones) { <small class="muted block">{{ offer.condiciones }}</small> }
-                        @if (q.estado === 'ABIERTA') {
-                          <p-button *appRequiere="'compras.cotizacion.gestionar'" [label]="ui.ANSWER" [link]="true" size="small"
-                            (onClick)="edit(offer.proveedorId)" />
-                        }
-                      } @else {
-                        <small class="muted block">{{ ui.NO_ANSWER }}</small>
-                      }
-                    </th>
-                  }
-                  @if (q.estado === 'ABIERTA') { <th scope="col">{{ ui.AWARDED }}</th> }
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of q.lineas; track line.id) {
-                  <tr>
-                    <th scope="row"><app-producto-label [id]="line.productoId" />
-                      <small class="muted block">{{ line.cantidad | number: '1.0-6' }} {{ line.unidadNombre }}</small></th>
-                    @for (offer of q.ofertas; track offer.proveedorId) {
-                      <td [class.best]="price(offer.precios, line.id)?.mejor">
-                        @if (price(offer.precios, line.id); as p) {
-                          <strong>{{ p.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}</strong>
-                          <small class="block">{{ ui.LANDED((p.costoBase | currency: 'USD' : 'symbol' : '1.2-6') ?? '') }}</small>
-                          @if (p.ultimoPagado !== null) {
-                            <small class="muted block">{{ ui.LAST_PAID((p.ultimoPagado | currency: 'USD' : 'symbol' : '1.2-6') ?? '') }}</small>
-                          }
-                          @if (p.mejor) { <p-tag severity="success" [value]="ui.BEST" /> }
-                          @if (p.adjudicada) { <p-tag severity="info" [value]="ui.AWARDED" /> }
-                        } @else {
-                          <small class="muted">{{ ui.NOT_QUOTED }}</small>
-                        }
-                      </td>
-                    }
-                    @if (q.estado === 'ABIERTA') {
-                      <td class="pick">
-                        <p-select [options]="choices()[line.id] ?? []" optionLabel="label" optionValue="value" [showClear]="true"
-                          [placeholder]="ui.NONE_AWARD" [ariaLabel]="ui.AWARDED" appendTo="body" [ngModel]="picks[line.id] ?? null"
-                          (ngModelChange)="picks[line.id] = $event">
-                          <ng-template #selectedItem let-item><app-tercero-label [id]="item.value" /></ng-template>
-                          <ng-template #item let-item><app-tercero-label [id]="item.value" /></ng-template>
-                        </p-select>
-                        @if (needsReason(q, line.id)) {
-                          <input pInputText [attr.aria-label]="ui.FIELDS.WHY" [placeholder]="ui.FIELDS.WHY" maxlength="200"
-                            [ngModel]="reasons[line.id] ?? ''" (ngModelChange)="reasons[line.id] = $event" />
-                        }
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        @if (q.estado === 'ABIERTA') {
-          <form class="grid" *appRequiere="'compras.cotizacion.adjudicar'" (ngSubmit)="award(q)">
-            <label class="field">{{ ui.FIELDS.WAREHOUSE }}
-              <p-select name="bodega" [options]="warehouses()" optionLabel="label" optionValue="id" [(ngModel)]="warehouse"
-                [filter]="true" filterBy="label" appendTo="body" />
-            </label>
-            <label class="field">{{ ui.FIELDS.ISSUE_DATE }}
-              <p-datepicker name="emision" dateFormat="dd/mm/yy" [(ngModel)]="issued" appendTo="body" />
-            </label>
-            <div class="end"><p-button type="submit" [label]="ui.AWARD" icon="pi pi-check-square" [loading]="acting()" /></div>
-          </form>
-        }
-
-        @if (q.ordenes.length) {
-          <section aria-labelledby="co-ordenes">
-            <h2 id="co-ordenes">{{ ui.ORDERS }}</h2>
-            <ul>
-              @for (o of q.ordenes; track o.id) {
-                <li><a [routerLink]="['/compras/ordenes', o.id]">{{ o.numero }}</a> · <app-tercero-label [id]="o.proveedorId" />
-                  · {{ orderStates[o.estado] }}</li>
-              }
-            </ul>
-          </section>
-        }
-      </div>
-    }
+      }
+    </section>
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }

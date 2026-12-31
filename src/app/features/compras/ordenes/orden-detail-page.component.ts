@@ -52,171 +52,173 @@ const OWN_APPROVAL_CODE = 'COM-APR-001';
       <p-button [label]="common.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="back()" />
     </div>
 
-    @if (loading()) {
-      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
-    } @else if (loadError()) {
-      <div role="alert" class="stack">
-        <p-message severity="error" [text]="loadError()!" />
-        <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
-      </div>
-    } @else if (order(); as o) {
-      <div class="stack">
-        @if (actionError()) { <p-message severity="error" [text]="actionError()!" role="alert" /> }
+    <section class="surface-panel">
+      @if (loading()) {
+        <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+      } @else if (loadError()) {
+        <div role="alert" class="stack">
+          <p-message severity="error" [text]="loadError()!" />
+          <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
+        </div>
+      } @else if (order(); as o) {
+        <div class="stack">
+          @if (actionError()) { <p-message severity="error" [text]="actionError()!" role="alert" /> }
 
-        @for (warning of priceWarnings(); track warning.id) {
-          <div role="status"><p-message severity="warn"><app-producto-label [id]="warning.id" />: {{ warning.text }}</p-message></div>
-        }
-        @if (pendingReceipts()) {
-          <div class="notice" role="status">
-            <p-message severity="warn" [text]="ui.PENDING_RECEIPTS(pendingReceipts())" />
-            @if (session.can('compras.orden.editar')) {
-              <p-button [label]="ui.CHECK_RECEIPTS" icon="pi pi-refresh" severity="secondary" [loading]="checking()"
-                (onClick)="checkReceipts()" />
+          @for (warning of priceWarnings(); track warning.id) {
+            <div role="status"><p-message severity="warn"><app-producto-label [id]="warning.id" />: {{ warning.text }}</p-message></div>
+          }
+          @if (pendingReceipts()) {
+            <div class="notice" role="status">
+              <p-message severity="warn" [text]="ui.PENDING_RECEIPTS(pendingReceipts())" />
+              @if (session.can('compras.orden.editar')) {
+                <p-button [label]="ui.CHECK_RECEIPTS" icon="pi pi-refresh" severity="secondary" [loading]="checking()"
+                  (onClick)="checkReceipts()" />
+              }
+            </div>
+          }
+
+          <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
+            @if (canEdit()) {
+              <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
+            }
+            @if (canSend()) {
+              <p-button [label]="approval.SEND" icon="pi pi-send" [severity]="order()!.requiereEnvio ? undefined : 'secondary'"
+                [loading]="acting()" (onClick)="confirmSend()" />
+            }
+            @if (canApprove()) {
+              <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()"
+                appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
+            }
+            @if (canReject()) {
+              <p-button [label]="approval.REJECT" icon="pi pi-undo" severity="danger" [outlined]="true" (onClick)="rejectVisible.set(true)"
+                appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
+            }
+            @if (canInvoice()) {
+              <p-button [label]="invoiceLabel" icon="pi pi-receipt" severity="secondary"
+                [outlined]="true" (onClick)="invoice()" />
+            }
+            @if (canReturn()) {
+              <p-button [label]="returnLabel" icon="pi pi-replay" severity="secondary" [outlined]="true" (onClick)="returnGoods()" />
+            }
+            @if (canReceive()) {
+              <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
+                (onClick)="receiptVisible.set(true)" />
+            }
+            @if (canClose()) {
+              <p-button [label]="ui.CLOSE_ORDER" icon="pi pi-lock" severity="secondary" (onClick)="closeVisible.set(true)"
+                appRequiereDeshabilitar="compras.orden.cerrar" [requiereBloqueo]="closeBlock()" />
+            }
+            @if (canCancel()) {
+              <p-button [label]="ui.CANCEL_ORDER" icon="pi pi-times" severity="danger" [outlined]="true"
+                [loading]="acting()" (onClick)="confirmCancel()" appRequiereDeshabilitar="compras.orden.cancelar" />
             }
           </div>
-        }
+          @if (receivable() && !session.can('inventario.recepcion.crear')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
+          @if (cancelBlocked()) { <small class="muted">{{ ui.CANCEL_BLOCKED }}</small> }
 
-        <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
-          @if (canEdit()) {
-            <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
+          <dl class="summary">
+            <div><dt>{{ ui.SUPPLIER }}</dt><dd><app-tercero-label [id]="o.proveedorId" /></dd></div>
+            <div><dt>{{ common.BRANCH }}</dt><dd>{{ o.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</dd></div>
+            <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-orden-destino [id]="o.bodegaDestinoId" [warehouse]="o.bodegaDestino" /></dd></div>
+            <div><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ o.fechaEmision | isoDate }}</dd></div>
+            <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
+            <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+            @if (o.iva) {
+              <div><dt>{{ splitUi.VAT }}</dt><dd>{{ o.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+              <div><dt>{{ splitUi.TOTAL_WITH_VAT }}</dt><dd><strong>{{ o.totalConIva | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+            }
+            <div><dt>{{ ui.PENDING_TOTAL }}</dt><dd><strong>{{ pending() }}</strong></dd></div>
+            @if (o.estado === 'CERRADA') {
+              <div><dt>{{ ui.CLOSED_ON }}</dt><dd>{{ o.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+              <div class="wide"><dt>{{ ui.CLOSE_REASON }}</dt><dd>{{ o.motivoCierre || common.NO_VALUE }}</dd></div>
+            }
+            @if (o.cotizacion) {
+              <div class="wide"><dt>{{ quoteLabel }}</dt><dd>
+                <a class="origin" *appRequiere="'compras.cotizacion.consultar'" [routerLink]="['/compras/cotizaciones', o.cotizacion.id]">{{ o.cotizacion.numero }}</a>
+              </dd></div>
+            }
+            @if (o.solicitudes?.length) {
+              <div class="wide"><dt>{{ originLabel }}</dt><dd>
+                @for (s of o.solicitudes; track s.id) {
+                  <a class="origin" *appRequiere="'compras.solicitud.consultar'" [routerLink]="['/compras/solicitudes', s.id]">{{ s.numero }}</a>
+                }
+              </dd></div>
+            }
+            <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ o.observaciones || common.NO_VALUE }}</dd></div>
+          </dl>
+
+          @if (o.aprobaciones?.length) {
+            <section aria-labelledby="oc-det-firmas">
+              <h2 id="oc-det-firmas">{{ approval.SECTION }}</h2>
+              <app-orden-firmas [firmas]="o.aprobaciones!" />
+            </section>
           }
-          @if (canSend()) {
-            <p-button [label]="approval.SEND" icon="pi pi-send" [severity]="order()!.requiereEnvio ? undefined : 'secondary'"
-              [loading]="acting()" (onClick)="confirmSend()" />
-          }
-          @if (canApprove()) {
-            <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()"
-              appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
-          }
-          @if (canReject()) {
-            <p-button [label]="approval.REJECT" icon="pi pi-undo" severity="danger" [outlined]="true" (onClick)="rejectVisible.set(true)"
-              appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
-          }
-          @if (canInvoice()) {
-            <p-button [label]="invoiceLabel" icon="pi pi-receipt" severity="secondary"
-              [outlined]="true" (onClick)="invoice()" />
-          }
-          @if (canReturn()) {
-            <p-button [label]="returnLabel" icon="pi pi-replay" severity="secondary" [outlined]="true" (onClick)="returnGoods()" />
-          }
-          @if (canReceive()) {
-            <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
-              (onClick)="receiptVisible.set(true)" />
-          }
-          @if (canClose()) {
-            <p-button [label]="ui.CLOSE_ORDER" icon="pi pi-lock" severity="secondary" (onClick)="closeVisible.set(true)"
-              appRequiereDeshabilitar="compras.orden.cerrar" [requiereBloqueo]="closeBlock()" />
-          }
-          @if (canCancel()) {
-            <p-button [label]="ui.CANCEL_ORDER" icon="pi pi-times" severity="danger" [outlined]="true"
-              [loading]="acting()" (onClick)="confirmCancel()" appRequiereDeshabilitar="compras.orden.cancelar" />
+
+          <section aria-labelledby="oc-det-lines">
+            <h2 id="oc-det-lines">{{ ui.LINES }}</h2>
+            <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
+              <ng-template #header>
+                <tr>
+                  <th>{{ ui.COLUMNS.PRODUCT }}</th>
+                  <th class="num">{{ ui.COLUMNS.ORDERED }}</th>
+                  <th class="num">{{ ui.COLUMNS.RECEIVED }}</th>
+                  <th class="num">{{ ui.COLUMNS.BALANCE }}</th>
+                  <th class="num">{{ ui.COLUMNS.PRICE }}</th>
+                  <th class="num">{{ ui.COLUMNS.SUBTOTAL }}</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-line>
+                <tr>
+                  <td><app-producto-label [id]="line.productoId" /></td>
+                  <td class="num">{{ line.ordered }}
+                    @if (line.orderedBase) { <small class="muted base">{{ line.orderedBase }}</small> }
+                  </td>
+                  <td class="num">{{ line.received }}
+                    @if (line.receivedBase) { <small class="muted base">{{ line.receivedBase }}</small> }
+                  </td>
+                  <td class="num"><strong>{{ line.balance }}</strong>
+                    @if (line.balanceBase) { <small class="muted base">{{ line.balanceBase }}</small> }
+                  </td>
+                  <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}
+                    @if (line.factor && line.factor !== 1) {
+                      <small class="muted base">{{ ui.COLUMNS.PRICE_PER_BASE((line.precioBase | currency: 'USD' : 'symbol' : '1.2-6') ?? '', line.baseName) }}</small>
+                    }
+                  </td>
+                  <td class="num">{{ line.cantidad * line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                </tr>
+              </ng-template>
+              <ng-template #emptymessage>
+                <tr><td colspan="6" class="empty-msg">{{ ui.LINES_EMPTY }}</td></tr>
+              </ng-template>
+            </p-table>
+          </section>
+
+          @if (split(); as calculo) {
+            <section aria-labelledby="oc-det-split">
+              <h2 id="oc-det-split">{{ splitUi.TITLE }}</h2>
+              <ul class="charge-list">
+                @for (charge of o.cargos; track $index) {
+                  <li>{{ chargeText(charge) }} · <strong>{{ charge.monto | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></li>
+                }
+              </ul>
+              <app-orden-reparto [calculo]="calculo" />
+            </section>
           }
         </div>
-        @if (receivable() && !session.can('inventario.recepcion.crear')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
-        @if (cancelBlocked()) { <small class="muted">{{ ui.CANCEL_BLOCKED }}</small> }
 
-        <dl class="summary">
-          <div><dt>{{ ui.SUPPLIER }}</dt><dd><app-tercero-label [id]="o.proveedorId" /></dd></div>
-          <div><dt>{{ common.BRANCH }}</dt><dd>{{ o.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</dd></div>
-          <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-orden-destino [id]="o.bodegaDestinoId" [warehouse]="o.bodegaDestino" /></dd></div>
-          <div><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ o.fechaEmision | isoDate }}</dd></div>
-          <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
-          <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
-          @if (o.iva) {
-            <div><dt>{{ splitUi.VAT }}</dt><dd>{{ o.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
-            <div><dt>{{ splitUi.TOTAL_WITH_VAT }}</dt><dd><strong>{{ o.totalConIva | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
-          }
-          <div><dt>{{ ui.PENDING_TOTAL }}</dt><dd><strong>{{ pending() }}</strong></dd></div>
-          @if (o.estado === 'CERRADA') {
-            <div><dt>{{ ui.CLOSED_ON }}</dt><dd>{{ o.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
-            <div class="wide"><dt>{{ ui.CLOSE_REASON }}</dt><dd>{{ o.motivoCierre || common.NO_VALUE }}</dd></div>
-          }
-          @if (o.cotizacion) {
-            <div class="wide"><dt>{{ quoteLabel }}</dt><dd>
-              <a class="origin" *appRequiere="'compras.cotizacion.consultar'" [routerLink]="['/compras/cotizaciones', o.cotizacion.id]">{{ o.cotizacion.numero }}</a>
-            </dd></div>
-          }
-          @if (o.solicitudes?.length) {
-            <div class="wide"><dt>{{ originLabel }}</dt><dd>
-              @for (s of o.solicitudes; track s.id) {
-                <a class="origin" *appRequiere="'compras.solicitud.consultar'" [routerLink]="['/compras/solicitudes', s.id]">{{ s.numero }}</a>
-              }
-            </dd></div>
-          }
-          <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ o.observaciones || common.NO_VALUE }}</dd></div>
-        </dl>
-
-        @if (o.aprobaciones?.length) {
-          <section aria-labelledby="oc-det-firmas">
-            <h2 id="oc-det-firmas">{{ approval.SECTION }}</h2>
-            <app-orden-firmas [firmas]="o.aprobaciones!" />
-          </section>
+        @if (closeVisible()) {
+          <app-orden-cerrar-dialog [order]="o" [(visible)]="closeVisible" (closed)="onClosed($event)" />
         }
 
-        <section aria-labelledby="oc-det-lines">
-          <h2 id="oc-det-lines">{{ ui.LINES }}</h2>
-          <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
-            <ng-template #header>
-              <tr>
-                <th>{{ ui.COLUMNS.PRODUCT }}</th>
-                <th class="num">{{ ui.COLUMNS.ORDERED }}</th>
-                <th class="num">{{ ui.COLUMNS.RECEIVED }}</th>
-                <th class="num">{{ ui.COLUMNS.BALANCE }}</th>
-                <th class="num">{{ ui.COLUMNS.PRICE }}</th>
-                <th class="num">{{ ui.COLUMNS.SUBTOTAL }}</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-line>
-              <tr>
-                <td><app-producto-label [id]="line.productoId" /></td>
-                <td class="num">{{ line.ordered }}
-                  @if (line.orderedBase) { <small class="muted base">{{ line.orderedBase }}</small> }
-                </td>
-                <td class="num">{{ line.received }}
-                  @if (line.receivedBase) { <small class="muted base">{{ line.receivedBase }}</small> }
-                </td>
-                <td class="num"><strong>{{ line.balance }}</strong>
-                  @if (line.balanceBase) { <small class="muted base">{{ line.balanceBase }}</small> }
-                </td>
-                <td class="num">{{ line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-6' }}
-                  @if (line.factor && line.factor !== 1) {
-                    <small class="muted base">{{ ui.COLUMNS.PRICE_PER_BASE((line.precioBase | currency: 'USD' : 'symbol' : '1.2-6') ?? '', line.baseName) }}</small>
-                  }
-                </td>
-                <td class="num">{{ line.cantidad * line.precioUnitario | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-              </tr>
-            </ng-template>
-            <ng-template #emptymessage>
-              <tr><td colspan="6" class="empty-msg">{{ ui.LINES_EMPTY }}</td></tr>
-            </ng-template>
-          </p-table>
-        </section>
-
-        @if (split(); as calculo) {
-          <section aria-labelledby="oc-det-split">
-            <h2 id="oc-det-split">{{ splitUi.TITLE }}</h2>
-            <ul class="charge-list">
-              @for (charge of o.cargos; track $index) {
-                <li>{{ chargeText(charge) }} · <strong>{{ charge.monto | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></li>
-              }
-            </ul>
-            <app-orden-reparto [calculo]="calculo" />
-          </section>
+        @if (rejectVisible()) {
+          <app-orden-rechazar-dialog [order]="o" [(visible)]="rejectVisible" (rejected)="onRejected($event)" />
         }
-      </div>
 
-      @if (closeVisible()) {
-        <app-orden-cerrar-dialog [order]="o" [(visible)]="closeVisible" (closed)="onClosed($event)" />
+        @if (receiptVisible()) {
+          <app-recepcion-form-dialog [(visible)]="receiptVisible" [orderId]="orderId" (created)="onReceived($event)" />
+        }
       }
-
-      @if (rejectVisible()) {
-        <app-orden-rechazar-dialog [order]="o" [(visible)]="rejectVisible" (rejected)="onRejected($event)" />
-      }
-
-      @if (receiptVisible()) {
-        <app-recepcion-form-dialog [(visible)]="receiptVisible" [orderId]="orderId" (created)="onReceived($event)" />
-      }
-    }
+    </section>
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1.25rem; }

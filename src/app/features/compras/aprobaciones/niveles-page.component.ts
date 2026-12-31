@@ -18,6 +18,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type LevelForm = FormGroup<{
   nombre: FormControl<string>;
@@ -48,49 +49,51 @@ const newLevel = (level?: NivelAprobacion): LevelForm => new FormGroup({
       </div>
     </div>
 
-    @if (loading()) {
-      <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
-    } @else if (loadError()) {
-      <div role="alert" class="stack">
-        <p-message severity="error" [text]="loadError()!" />
-        <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
-      </div>
-    } @else {
-      <form class="form stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
-        @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" role="alert" /> }
-        @if (levels.length === 0) { <p class="muted">{{ ui.EMPTY }}</p> }
-        <div formArrayName="niveles" class="stack">
-          @for (level of levels.controls; track level; let i = $index) {
-            <div class="level" [formGroupName]="i">
-              <span class="position">{{ ui.POSITION(i + 1) }}</span>
-              <app-form-field [label]="ui.NAME" [for]="'nivel-nombre-' + i" [control]="level.controls.nombre">
-                <input pInputText [id]="'nivel-nombre-' + i" formControlName="nombre" maxlength="100" />
-              </app-form-field>
-              <app-form-field [label]="ui.AMOUNT" [for]="'nivel-monto-' + i" [control]="level.controls.montoDesde">
-                <p-inputNumber [inputId]="'nivel-monto-' + i" formControlName="montoDesde" [min]="0" mode="currency"
-                  currency="USD" locale="en-US" />
-              </app-form-field>
-              <app-form-field [label]="common.BRANCH" [for]="'nivel-sucursal-' + i">
-                <p-select [inputId]="'nivel-sucursal-' + i" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
-                  optionValue="id" [showClear]="true" [placeholder]="ui.ALL_BRANCHES" appendTo="body" />
-              </app-form-field>
-              <app-form-field [label]="ui.APPROVERS" [for]="'nivel-resp-' + i"
-                [hint]="level.controls.responsables.value.length === 1 ? ui.ONLY_ONE : null">
-                <p-multiSelect [inputId]="'nivel-resp-' + i" formControlName="responsables" [options]="approvers()"
-                  optionLabel="nombre" optionValue="usuarioId" [placeholder]="ui.ANYONE" appendTo="body" />
-              </app-form-field>
-              <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
-                [ariaLabel]="ui.REMOVE(i + 1)" (onClick)="levels.removeAt(i)" />
-            </div>
-          }
+    <section class="surface-panel">
+      @if (loading()) {
+        <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+      } @else if (loadError()) {
+        <div role="alert" class="stack">
+          <p-message severity="error" [text]="loadError()!" />
+          <div><p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
         </div>
-        <div class="buttons">
-          <p-button type="button" [label]="ui.ADD" icon="pi pi-plus" severity="secondary" [outlined]="true"
-            [disabled]="levels.length >= 10" (onClick)="add()" />
-          <p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" />
-        </div>
-      </form>
-    }
+      } @else {
+        <form class="form stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" role="alert" /> }
+          @if (levels.length === 0) { <p class="muted">{{ ui.EMPTY }}</p> }
+          <div formArrayName="niveles" class="stack">
+            @for (level of levels.controls; track level; let i = $index) {
+              <div class="level" [formGroupName]="i">
+                <span class="position">{{ ui.POSITION(i + 1) }}</span>
+                <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.NAME" [for]="'nivel-nombre-' + i" [control]="level.controls.nombre">
+                  <input pInputText [id]="'nivel-nombre-' + i" formControlName="nombre" maxlength="100" />
+                </app-form-field>
+                <app-form-field [error]="fieldErrors.of('montoDesde')" [label]="ui.AMOUNT" [for]="'nivel-monto-' + i" [control]="level.controls.montoDesde">
+                  <p-inputNumber [inputId]="'nivel-monto-' + i" formControlName="montoDesde" [min]="0" mode="currency"
+                    currency="USD" locale="en-US" />
+                </app-form-field>
+                <app-form-field [error]="fieldErrors.of('sucursalId')" [label]="common.BRANCH" [for]="'nivel-sucursal-' + i">
+                  <p-select [inputId]="'nivel-sucursal-' + i" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
+                    optionValue="id" [showClear]="true" [placeholder]="ui.ALL_BRANCHES" appendTo="body" />
+                </app-form-field>
+                <app-form-field [error]="fieldErrors.of('responsables')" [label]="ui.APPROVERS" [for]="'nivel-resp-' + i"
+                  [hint]="level.controls.responsables.value.length === 1 ? ui.ONLY_ONE : null">
+                  <p-multiSelect [inputId]="'nivel-resp-' + i" formControlName="responsables" [options]="approvers()"
+                    optionLabel="nombre" optionValue="usuarioId" [placeholder]="ui.ANYONE" appendTo="body" />
+                </app-form-field>
+                <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                  [ariaLabel]="ui.REMOVE(i + 1)" (onClick)="levels.removeAt(i)" />
+              </div>
+            }
+          </div>
+          <div class="buttons">
+            <p-button type="button" [label]="ui.ADD" icon="pi pi-plus" severity="secondary" [outlined]="true"
+              [disabled]="levels.length >= 10" (onClick)="add()" />
+            <p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" />
+          </div>
+        </form>
+      }
+    </section>
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -126,6 +129,9 @@ export class NivelesPageComponent {
   readonly form = new FormGroup({ niveles: new FormArray<LevelForm>([]) });
 
   get levels(): FormArray<LevelForm> { return this.form.controls.niveles; }
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() { this.load(); }
 
@@ -168,6 +174,7 @@ export class NivelesPageComponent {
         this.toast.add({ severity: 'success', summary: this.ui.SAVED });
       },
       error: (err: UiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.saveError.set(serverDetail(err) || this.ui.SAVE_ERROR);
       },
