@@ -15,6 +15,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = INVENTARIO_UI.TRANSFERENCIAS;
 
@@ -43,7 +44,7 @@ type RowGroup = ReturnType<typeof receiveRow>;
         } @else {
           <form [formGroup]="form" (ngSubmit)="submit()" id="receive-form" class="form" novalidate>
             @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
-            <app-form-field [label]="ui.RECEIVE_LOCATION" for="rc-ubicacion" [control]="form.controls.ubicacionDestinoId">
+            <app-form-field [error]="fieldErrors.of('ubicacionDestinoId')" [label]="ui.RECEIVE_LOCATION" for="rc-ubicacion" [control]="form.controls.ubicacionDestinoId">
               <app-destination-location inputId="rc-ubicacion" [control]="form.controls.ubicacionDestinoId"
                 [bodegaId]="transferencia()?.bodegaDestinoId" [label]="ui.RECEIVE_LOCATION"
                 [placeholder]="ui.RECEIVE_LOCATION_PLACEHOLDER" [emptyText]="ui.RECEIVE_NO_LOCATIONS" />
@@ -56,7 +57,7 @@ type RowGroup = ReturnType<typeof receiveRow>;
                       <p-checkbox [inputId]="'rc-inc-' + i" formControlName="include" [binary]="true" [ariaLabel]="ui.RECEIVE_BY_ROW" />
                       <label [for]="'rc-inc-' + i"><code>{{ row.controls.code.value }}</code></label>
                     </div>
-                    <app-form-field [label]="ui.RECEIVE_QUANTITY + ' (' + ui.RECEIVE_PENDING + ': ' + row.controls.pending.value + ')'" [for]="'rc-qty-' + i" [control]="row.controls.cantidadRecibida">
+                    <app-form-field [error]="fieldErrors.of('contenedores.' + i + '.cantidadRecibida')" [label]="ui.RECEIVE_QUANTITY + ' (' + ui.RECEIVE_PENDING + ': ' + row.controls.pending.value + ')'" [for]="'rc-qty-' + i" [control]="row.controls.cantidadRecibida">
                       <p-inputNumber [inputId]="'rc-qty-' + i" formControlName="cantidadRecibida" [min]="0" [max]="row.controls.pending.value" [maxFractionDigits]="4" />
                     </app-form-field>
                   </div>
@@ -94,6 +95,8 @@ export class TransferenciaReceiveDialogComponent {
     ubicacionDestinoId: new FormControl<number | null>(null, Validators.required),
     contenedores: this.fb.array<RowGroup>([]),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
   get rows(): FormArray<RowGroup> { return this.form.controls.contenedores; }
 
   constructor() {
@@ -138,6 +141,7 @@ export class TransferenciaReceiveDialogComponent {
         this.received.emit(updated);
       },
       error: err => {
+        if (this.fieldErrors.show(err, { contenedores: selected.map(r => this.rows.controls.indexOf(r)) })) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.submitError.set(inventarioErrorMessage(err, UI.RECEIVE_ERROR));
       },

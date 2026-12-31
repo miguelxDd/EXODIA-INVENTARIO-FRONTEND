@@ -35,7 +35,7 @@ import { VentaDevolucionComponent } from './venta-devolucion.component';
 import { VentaFiscalComponent } from './venta-fiscal.component';
 import { VentaInventarioComponent } from './venta-inventario.component';
 import { VentaPreviewDialogComponent } from './venta-preview-dialog.component';
-import { UiError, longDateTime, serverDetail } from './venta-utils';
+import { UiError, longDateTime, serverDetail, MARGIN_CODE } from './venta-utils';
 import { forbiddenText, readApiError } from '@core/utils/api-error';
 import { establishmentName, ruleField } from './registers';
 
@@ -72,6 +72,12 @@ import { establishmentName, ruleField } from './registers';
     } @else if (sale(); as s) {
       <div class="stack">
         @if (actionError()) { <p-message severity="error" [text]="actionError()!" role="alert" /> }
+        @if (marginBlocked()) {
+          <p class="margin-hint" role="status">
+            {{ ui.MARGIN_HINT }}
+            <a *appRequiere="'ventas.margen.autorizar'" class="link" routerLink="/ventas/aprobaciones">{{ ui.GO_APPROVALS }}</a>
+          </p>
+        }
         @if (actionNotice()) { <p-message severity="warn" [text]="actionNotice()!" role="status" /> }
         @if (s.estado === 'CONFIRMADA' && (s.motivoDespacho || s.despachoIncierto)) {
           <div class="blocker" role="alert">
@@ -227,10 +233,10 @@ import { establishmentName, ruleField } from './registers';
         }
 
         @if (showNotes()) {
-          <app-venta-notas [sale]="s" />
+          <app-venta-notas [sale]="s" (moved)="refresh()" />
         }
         @if (showPayments()) {
-          <app-venta-cobros [sale]="s" />
+          <app-venta-cobros [sale]="s" (charged)="refresh()" />
         }
 
         @if (s.respaldoEstado === 'PENDIENTE') {
@@ -344,6 +350,7 @@ export class VentaDetailPageComponent {
   readonly loadError = signal<string | null>(null);
   readonly acting = signal<AccionVenta | null>(null);
   readonly actionError = signal<string | null>(null);
+  readonly marginBlocked = signal(false);
   readonly actionNotice = signal<string | null>(null);
   readonly justInvoiced = signal(false);
   readonly previewing = signal(false);
@@ -432,6 +439,7 @@ export class VentaDetailPageComponent {
     const notice = state?.['notice'];
     const warning = state?.['warning'];
     if (typeof warning === 'string') { this.actionError.set(warning); }
+    this.marginBlocked.set(state?.['margin'] === true);
     this.load(typeof notice === 'string' ? notice : undefined);
   }
 
@@ -575,6 +583,7 @@ export class VentaDetailPageComponent {
     this.acting.set(action);
     this.actionError.set(null);
     this.actionNotice.set(null);
+    this.marginBlocked.set(false);
     const reserving = action === 'confirmar' && this.sale()?.estado === 'CONFIRMADA';
     this.ventas.ejecutar(this.saleId, action, key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: sale => {
@@ -591,6 +600,7 @@ export class VentaDetailPageComponent {
       },
       error: (err: UiError) => {
         this.acting.set(null);
+        this.marginBlocked.set(readApiError(err).codigo === MARGIN_CODE);
         // A failed dispatch is explained by the reason stored on the sale.
         this.actionError.set(action === 'despachar' && err.status !== 403 ? null : this.actionMessage(action, err));
         if (action === 'despachar' || err.status === 409 || err.status === 422) { this.keys = new Map(); this.refresh(action, err); }

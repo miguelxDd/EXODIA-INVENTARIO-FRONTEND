@@ -32,38 +32,40 @@ const PAGE_SIZE = 20;
       <p-button [label]="ui.MARK_ALL" icon="pi pi-check-circle" severity="secondary" [outlined]="true"
         [disabled]="!avisos.unread()" (onClick)="markAll()" />
     </div>
+    <section class="surface-panel">
 
-    <div class="toolbar">
-      <label class="only" for="only-unread">
-        <p-toggleswitch inputId="only-unread" [ngModel]="onlyUnread()" (ngModelChange)="filter($event)" />
-        {{ ui.ONLY_UNREAD }}
-      </label>
-      <a routerLink="/notificaciones/preferencias">{{ ui.PREFERENCES }}</a>
-    </div>
-
-    @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()" /> }
-
-    @if (loading()) {
-      <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [ariaLabel]="ui.TITLE" /></div>
-    } @else if (loadError()) {
-      <div class="note" role="alert">
-        <p-message severity="error" [text]="loadError()" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+      <div class="toolbar">
+        <label class="only" for="only-unread">
+          <p-toggleswitch inputId="only-unread" [ngModel]="onlyUnread()" (ngModelChange)="filter($event)" />
+          {{ ui.ONLY_UNREAD }}
+        </label>
+        <a routerLink="/notificaciones/preferencias">{{ ui.PREFERENCES }}</a>
       </div>
-    } @else {
-      @if (items().length) {
-        <div class="list">
-          @for (aviso of items(); track aviso.id) {
-            <app-aviso-item [aviso]="aviso" (failed)="actionError.set(ui.MARK_ERROR)" />
-          }
+
+      @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()" /> }
+
+      @if (loading()) {
+        <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [ariaLabel]="ui.TITLE" /></div>
+      } @else if (loadError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="loadError()" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
         </div>
       } @else {
-        <p class="empty-msg">{{ onlyUnread() ? ui.EMPTY_UNREAD : ui.EMPTY }}</p>
+        @if (items().length) {
+          <div class="list">
+            @for (aviso of items(); track aviso.id) {
+              <app-aviso-item [aviso]="aviso" (failed)="actionError.set(ui.MARK_ERROR)" />
+            }
+          </div>
+        } @else {
+          <p class="empty-msg">{{ onlyUnread() ? ui.EMPTY_UNREAD : ui.EMPTY }}</p>
+        }
+        @if (total() > pageSize) {
+          <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
+        }
       }
-      @if (total() > pageSize) {
-        <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
-      }
-    }
+    </section>
   `,
   styles: `
     :host { display: block; max-width: 56rem; }
@@ -71,7 +73,7 @@ const PAGE_SIZE = 20;
     .toolbar a { color: var(--p-primary-color); font-weight: 600; }
     .only { display: inline-flex; align-items: center; gap: 0.5rem; }
     .note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-    .list { background: var(--panel-background); border: 1px solid var(--panel-border); border-radius: var(--radius-sm); }
+    .list { border-radius: var(--radius-sm); }
     .empty-msg { text-align: center; padding: 2rem 1rem; color: var(--p-text-muted-color); }
   `,
 })

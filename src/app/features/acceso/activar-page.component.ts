@@ -1,6 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,6 +14,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { retryCountdown } from '@shared/utils/retry-countdown';
 import { recoveryFailure } from './recovery-failure';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const TOKEN = /^[\w-]{43}$/;
 
@@ -52,7 +51,7 @@ function sameAsNew(control: AbstractControl): ValidationErrors | null {
             <p class="auth-text">{{ help() }}</p>
             <p class="auth-text">{{ ui.USER }}: <strong>{{ pending()?.usuario }}</strong></p>
             <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="sending()">
-              <app-form-field [label]="isNew() ? texts.NEW_PASSWORD : ui.CURRENT_PASSWORD" for="activate-password" [control]="form.controls.password">
+              <app-form-field [error]="fieldErrors.of('clave')" [label]="isNew() ? texts.NEW_PASSWORD : ui.CURRENT_PASSWORD" for="activate-password" [control]="form.controls.password">
                 <input pInputText id="activate-password" type="password" formControlName="password" [maxlength]="rules.MAX"
                   [autocomplete]="isNew() ? 'new-password' : 'current-password'" />
               </app-form-field>
@@ -105,6 +104,8 @@ export class ActivarPageComponent {
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(PASSWORD_RULES.MAX)] }),
     confirm: new FormControl('', { nonNullable: true, validators: [Validators.required, sameAsNew] }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.form.controls.password.valueChanges.pipe(takeUntilDestroyed())
@@ -175,6 +176,7 @@ export class ActivarPageComponent {
   }
 
   private fail(error: unknown): void {
+    if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
     this.sending.set(false);
     const { codigo, estado } = readApiError(error);
     if (codigo === 'ACC-052' || codigo === 'ACC-059') {

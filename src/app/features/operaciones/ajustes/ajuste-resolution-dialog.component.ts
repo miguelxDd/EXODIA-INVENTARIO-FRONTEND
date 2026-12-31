@@ -12,6 +12,7 @@ import { inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = INVENTARIO_UI.AJUSTES.APPROVAL;
 
@@ -39,7 +40,7 @@ type Failure = { codigoError?: string | null; userMessage?: string };
         @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
         <p>{{ rejecting() ? ui.REJECT_CONFIRM : ui.APPROVE_CONFIRM }}</p>
         @if (rejecting()) {
-          <app-form-field [label]="ui.REJECT_REASON" for="rejection-reason" [control]="form.controls.motivo" [hint]="ui.REASON_HINT">
+          <app-form-field [error]="fieldErrors.of('motivo')" [label]="ui.REJECT_REASON" for="rejection-reason" [control]="form.controls.motivo" [hint]="ui.REASON_HINT">
             <textarea pTextarea id="rejection-reason" formControlName="motivo" rows="3" maxlength="500"></textarea>
           </app-form-field>
           <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true"></button>
@@ -75,6 +76,8 @@ export class AjusteResolutionDialogComponent {
   readonly form = new FormGroup({
     motivo: new FormControl('', { nonNullable: true }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     effect(() => {
@@ -110,6 +113,7 @@ export class AjusteResolutionDialogComponent {
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ajuste => this.finish({ ajuste, text: reject ? UI.REJECTED(numeroAjuste) : UI.APPROVED(numeroAjuste) }),
       error: (err: unknown) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         const conflict = conflictText(err);
         if (conflict) {
           this.finish({ ajuste: null, text: conflict });

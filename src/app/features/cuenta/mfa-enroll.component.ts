@@ -11,6 +11,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { accountError } from './account-error';
 import { RecoveryCodesComponent } from './recovery-codes.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const ENROLLMENT_MS = 10 * 60_000;
 const TOTP = /^\s*\d{3}\s?\d{3}\s*$/;
@@ -34,7 +35,7 @@ const TOTP = /^\s*\d{3}\s?\d{3}\s*$/;
       <p class="field-hint" role="status">{{ feedback() }}</p>
       <a class="auth-link" [href]="data.uri">{{ ui.OPEN_APP }}</a>
       <form class="auth-form" (submit)="$event.preventDefault(); confirm()" novalidate>
-        <app-form-field [label]="ui.CODE" for="mfa-confirm-code" [control]="code" [messages]="{ pattern: ui.CODE_INVALID }">
+        <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.CODE" for="mfa-confirm-code" [control]="code" [messages]="{ pattern: ui.CODE_INVALID }">
           <input pInputText id="mfa-confirm-code" [formControl]="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" />
         </app-form-field>
         @if (error()) { <p-message severity="error" role="alert">{{ error() }}</p-message> }
@@ -46,7 +47,7 @@ const TOTP = /^\s*\d{3}\s?\d{3}\s*$/;
     } @else {
       <form class="auth-form" (submit)="$event.preventDefault(); start()" novalidate>
         <p class="field-hint">{{ ui.PASSWORD_STEP }}</p>
-        <app-form-field [label]="passwordLabel" for="mfa-password" [control]="password">
+        <app-form-field [error]="fieldErrors.of('clave')" [label]="passwordLabel" for="mfa-password" [control]="password">
           <input pInputText id="mfa-password" type="password" [formControl]="password" autocomplete="current-password" maxlength="256" />
         </app-form-field>
         @if (error()) { <p-message severity="error" role="alert">{{ error() }}</p-message> }
@@ -81,6 +82,8 @@ export class MfaEnrollComponent {
 
   readonly password = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly code = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(TOTP)] });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.password, this.code]);
 
   start(): void {
     if (this.busy() || !this.check(this.password)) return;
@@ -147,6 +150,7 @@ export class MfaEnrollComponent {
   }
 
   private fail(error: unknown, byCode: Record<string, string>): void {
+    if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
     this.busy.set(false);
     this.error.set(accountError(error, byCode));
   }

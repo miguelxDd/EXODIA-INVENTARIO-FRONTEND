@@ -19,6 +19,7 @@ import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-sc
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = INVENTARIO_UI.PICKING;
 
@@ -73,13 +74,13 @@ const isPending = (line: PickingLineaResponse): boolean => line.cantidadPendient
                     </span>
                   </div>
                 } @else {
-                  <app-form-field [label]="ui.PICK_CONTAINER" for="ps-cont" [control]="form.controls.contenedorId">
+                  <app-form-field [error]="fieldErrors.of('contenedorId')" [label]="ui.PICK_CONTAINER" for="ps-cont" [control]="form.controls.contenedorId">
                     <app-contenedor-picker inputId="ps-cont" formControlName="contenedorId" [bodegaId]="order.bodegaId"
                       [purpose]="order.tipoReferencia ? 'order' : 'picking'"
                       [productoId]="current.productoId" />
                   </app-form-field>
                 }
-                <app-form-field [label]="ui.PICK_QUANTITY(current.unit)" for="ps-qty" [control]="form.controls.cantidad"
+                <app-form-field [error]="fieldErrors.of('cantidad')" [label]="ui.PICK_QUANTITY(current.unit)" for="ps-qty" [control]="form.controls.cantidad"
                   [hint]="ui.PICK_PENDING(current.cantidadPendiente, current.unit)"
                   [messages]="{ required: common.POSITIVE, min: common.POSITIVE }">
                   <p-inputNumber inputId="ps-qty" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
@@ -145,6 +146,8 @@ export class PickingSurtidoDialogComponent {
     contenedorId: new FormControl<number | null>(null, Validators.required),
     cantidad: new FormControl<number | null>(null),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     inject(UnidadService).listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -202,6 +205,7 @@ export class PickingSurtidoDialogComponent {
           }
         },
         error: err => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.saving.set(false);
           this.message.set({ severity: 'error', text: inventarioErrorMessage(err, UI.PICK_ERROR) });
         },

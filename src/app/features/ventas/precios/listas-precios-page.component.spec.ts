@@ -29,7 +29,7 @@ describe('ListasPreciosPageComponent', () => {
     component.addScope();
     component.saveList();
     expect(service.crearLista).not.toHaveBeenCalled();
-    expect(component.saveError()).toBe(component.ui.EMPTY_SCOPE);
+    expect(component.emptyScope()).toBe(0);
   });
 
   it('sends the dates and scopes of a new list', () => {

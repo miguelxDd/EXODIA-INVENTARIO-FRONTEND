@@ -21,7 +21,11 @@ const SIZE = 20;
   template: `
     <div class="page-header">
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
-      <p-button *appRequiere="'costos.destino.registrar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/costos/destino/nuevo" />
+      <div class="actions">
+        <p-button [label]="ui.PRORATION.LINK" icon="pi pi-percentage" severity="secondary" [outlined]="true"
+          routerLink="/costos/destino/prorrateo" />
+        <p-button *appRequiere="'costos.destino.registrar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/costos/destino/nuevo" />
+      </div>
     </div>
     @if (error()) {
       <app-load-error [message]="error()!" (retry)="load()" />
@@ -49,7 +53,8 @@ const SIZE = 20;
       </div>
     }
   `,
-  styles: `.num { text-align: right; white-space: nowrap; }`,
+  styles: `.actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+    .num { text-align: right; white-space: nowrap; }`,
 })
 export class DestinoPageComponent {
   private readonly api = inject(CostoService);

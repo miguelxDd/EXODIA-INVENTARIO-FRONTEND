@@ -53,144 +53,146 @@ const PAGE_SIZE = 20;
 
     <app-devoluciones-por-recibir (receive)="openForm($event)" />
 
-    @if (error()) {
-      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
-    }
+    <section class="surface-panel">
+      @if (error()) {
+        <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
+      }
 
-    @if (feedback()) {
-      <p-message severity="success" [text]="feedback()!" />
-    }
-    @if (actionError()) {
-      <p-message severity="error" [text]="actionError()!" />
-    }
-    @if (lastCreated(); as recent) {
-      <div class="next-steps" role="group" [attr.aria-label]="ui.NEXT_STEPS">
-        <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="ui.PRINT_ALL" icon="pi pi-print" severity="secondary" size="small"
-          [loading]="printing() === recent.id" (onClick)="printAll(recent)" />
-        <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="ui.PUT_AWAY" icon="pi pi-arrow-right-arrow-left" severity="secondary" size="small"
-          (onClick)="askPutAway(recent)" />
-      </div>
-    }
+      @if (feedback()) {
+        <p-message severity="success" [text]="feedback()!" />
+      }
+      @if (actionError()) {
+        <p-message severity="error" [text]="actionError()!" />
+      }
+      @if (lastCreated(); as recent) {
+        <div class="next-steps" role="group" [attr.aria-label]="ui.NEXT_STEPS">
+          <p-button *appRequiere="'inventario.etiqueta.imprimir'" type="button" [label]="ui.PRINT_ALL" icon="pi pi-print" severity="secondary" size="small"
+            [loading]="printing() === recent.id" (onClick)="printAll(recent)" />
+          <p-button *appRequiere="'inventario.movimiento.ejecutar'" type="button" [label]="ui.PUT_AWAY" icon="pi pi-arrow-right-arrow-left" severity="secondary" size="small"
+            (onClick)="askPutAway(recent)" />
+        </div>
+      }
 
-    @if (focus.error()) {
-      <p-message severity="error" [text]="focus.error()!" />
-    }
-    @if (focus.document(); as focused) {
-      <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroRecepcion)" />
-      <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
-    }
+      @if (focus.error()) {
+        <p-message severity="error" [text]="focus.error()!" />
+      }
+      @if (focus.document(); as focused) {
+        <p-message severity="info" [text]="focusUi.SHOWING(focused.numeroRecepcion)" />
+        <p-button type="button" [label]="focusUi.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="focus.clear()" />
+      }
 
-    <app-document-filters (changed)="applyFilters($event)" />
+      <app-document-filters (changed)="applyFilters($event)" />
 
-    @if (!error() || focus.document()) {
-    <p-table
-        [value]="rows()"
-        [loading]="cargando()"
-        [paginator]="!focus.document()"
-        [rows]="pageSize"
-        [first]="currentPage() * pageSize"
-        [totalRecords]="datos().totalElementos"
-        [lazy]="true"
-        (onLazyLoad)="onPageChange($event)"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="{first} - {last} de {totalRecords}"
-        [rowHover]="true"
-        dataKey="id"
-        [expandedRowKeys]="focusedKeys()"
-        styleClass="p-datatable-sm"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th style="width:3rem"></th>
-            <th>{{ ui.COLUMNS.NUMBER }}</th>
-            <th>{{ ui.COLUMNS.TYPE }}</th>
-            <th>{{ ui.COLUMNS.BODEGA }}</th>
-            <th>{{ ui.COLUMNS.STATE }}</th>
-            <th>{{ ui.COLUMNS.LINES }}</th>
-            <th>{{ ui.COLUMNS.DATE }}</th>
-            <th>{{ authorUi.REGISTERED_BY }}</th>
-            <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-r let-expanded="expanded">
-          <tr [class.focused-row]="focus.id() === r.id">
-            <td>
-              <p-button type="button" [pRowToggler]="r" [text]="true" [rounded]="true" size="small"
-                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
-            </td>
-            <td><code>{{ r.numeroRecepcion }}</code></td>
-            <td>{{ r.tipoLabel }}</td>
-            <td><app-bodega-label [id]="r.bodegaId" /></td>
-            <td><p-tag [value]="r.estadoLabel" severity="info" /></td>
-            <td>{{ r.lineCount }}</td>
-            <td>{{ r.creadoEn | appDayTime }}</td>
-            <td><app-usuario-nombre [id]="r.creadoPor" /></td>
-            <td class="actions">
-              <p-button icon="pi pi-print" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PRINT_ALL" [ariaLabel]="ui.PRINT_ALL"
-                [loading]="printing() === r.id" (onClick)="printAll(r)" />
-              <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PUT_AWAY"
-                [ariaLabel]="ui.PUT_AWAY" (onClick)="askPutAway(r)" />
-              <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
-                [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(r)" />
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="expandedrow" let-r>
-          <tr>
-            <td></td>
-            <td colspan="8">
-              <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="r.creadoPor" [detail]="true" /></p>
-              @if (r.proveedorId) { <p class="note"><strong>{{ ui.SUPPLIER_LABEL }}:</strong>&ngsp;<app-tercero-label [id]="r.proveedorId" /></p> }
-              @if (sourceType(r.tipoRecepcion); as type) {
-                <p class="note"><strong>{{ ui.SOURCE_DOCUMENT }}:</strong>&ngsp;<app-document-ref [type]="type" [id]="r.referenciaOrigenId" /></p>
-              }
-              @if (r.comentarios) { <p class="note"><strong>{{ ui.COMMENTS_LABEL }}:</strong> {{ r.comentarios }}</p> }
-              <table class="lines-table">
-                <thead>
-                  <tr>
-                    <th>{{ ui.LINE_COLUMNS.PRODUCT }}</th>
-                    <th class="num">{{ ui.LINE_COLUMNS.QUANTITY }}</th>
-                    <th>{{ ui.LINE_COLUMNS.LOT }}</th>
-                    <th>{{ ui.LINE_COLUMNS.BARCODE }}</th>
-                    <th>{{ ui.LINE_COLUMNS.LOCATION }}</th>
-                    @if (seesCosts()) { <th class="num">{{ ui.UNIT_PRICE_COLUMN }}</th> }
-                    <th>{{ ui.EXPIRY_COLUMN }}</th>
-                    <th class="num">{{ ui.MERMA_COLUMN }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (l of r.lineas; track l.id) {
+      @if (!error() || focus.document()) {
+      <p-table
+          [value]="rows()"
+          [loading]="cargando()"
+          [paginator]="!focus.document()"
+          [rows]="pageSize"
+          [first]="currentPage() * pageSize"
+          [totalRecords]="datos().totalElementos"
+          [lazy]="true"
+          (onLazyLoad)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} - {last} de {totalRecords}"
+          [rowHover]="true"
+          dataKey="id"
+          [expandedRowKeys]="focusedKeys()"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width:3rem"></th>
+              <th>{{ ui.COLUMNS.NUMBER }}</th>
+              <th>{{ ui.COLUMNS.TYPE }}</th>
+              <th>{{ ui.COLUMNS.BODEGA }}</th>
+              <th>{{ ui.COLUMNS.STATE }}</th>
+              <th>{{ ui.COLUMNS.LINES }}</th>
+              <th>{{ ui.COLUMNS.DATE }}</th>
+              <th>{{ authorUi.REGISTERED_BY }}</th>
+              <th [attr.aria-label]="ui.ACTIONS_ARIA"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-r let-expanded="expanded">
+            <tr [class.focused-row]="focus.id() === r.id">
+              <td>
+                <p-button type="button" [pRowToggler]="r" [text]="true" [rounded]="true" size="small"
+                  [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" [ariaLabel]="ui.EXPAND_ROW" />
+              </td>
+              <td><code>{{ r.numeroRecepcion }}</code></td>
+              <td>{{ r.tipoLabel }}</td>
+              <td><app-bodega-label [id]="r.bodegaId" /></td>
+              <td><p-tag [value]="r.estadoLabel" severity="info" /></td>
+              <td>{{ r.lineCount }}</td>
+              <td>{{ r.creadoEn | appDayTime }}</td>
+              <td><app-usuario-nombre [id]="r.creadoPor" /></td>
+              <td class="actions">
+                <p-button icon="pi pi-print" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PRINT_ALL" [ariaLabel]="ui.PRINT_ALL"
+                  [loading]="printing() === r.id" (onClick)="printAll(r)" />
+                <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="ui.PUT_AWAY"
+                  [ariaLabel]="ui.PUT_AWAY" (onClick)="askPutAway(r)" />
+                <p-button icon="pi pi-paperclip" [text]="true" [rounded]="true" severity="secondary" [pTooltip]="respaldoUi.ATTACH"
+                  [ariaLabel]="respaldoUi.ATTACH" (onClick)="askAttach(r)" />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="expandedrow" let-r>
+            <tr>
+              <td></td>
+              <td colspan="8">
+                <p class="note"><strong>{{ authorUi.REGISTERED_BY }}:</strong>&ngsp;<app-usuario-nombre [id]="r.creadoPor" [detail]="true" /></p>
+                @if (r.proveedorId) { <p class="note"><strong>{{ ui.SUPPLIER_LABEL }}:</strong>&ngsp;<app-tercero-label [id]="r.proveedorId" /></p> }
+                @if (sourceType(r.tipoRecepcion); as type) {
+                  <p class="note"><strong>{{ ui.SOURCE_DOCUMENT }}:</strong>&ngsp;<app-document-ref [type]="type" [id]="r.referenciaOrigenId" /></p>
+                }
+                @if (r.comentarios) { <p class="note"><strong>{{ ui.COMMENTS_LABEL }}:</strong> {{ r.comentarios }}</p> }
+                <table class="lines-table">
+                  <thead>
                     <tr>
-                      <td><app-producto-label [id]="l.productoId" /></td>
-                      <td class="num">{{ l.cantidad }} {{ unitName(l.unidadId) }}</td>
-                      <td>{{ l.numeroLote || emptyValue }}</td>
-                      <td><code>{{ l.codigoBarras }}</code>
-                        @if (l.barcodeReutilizado) { <small class="extra">{{ ui.REUSED }}</small> }
-                        @if (l.numeroSerie) { <small class="extra">{{ ui.SERIAL_SHORT }} {{ l.numeroSerie }}</small> }
-                        @if (l.paisOrigenCodigo) { <small class="extra">{{ ui.ORIGIN_SHORT }}: {{ countryName(l.paisOrigenCodigo) }}</small> }
-                        @if (l.infoGarantia) { <small class="extra">{{ ui.WARRANTY }}: {{ l.infoGarantia }}</small> }
-                        @if (l.proveedorId && l.proveedorId !== r.proveedorId) { <small class="extra"><app-tercero-label [id]="l.proveedorId" /></small> }
-                      </td>
-                      <td><app-location-label [bodegaId]="r.bodegaId" [ubicacionId]="l.ubicacionId" [compact]="true" /></td>
-                      @if (seesCosts()) { <td class="num">{{ priceLabel(l.precioUnitario) }}</td> }
-                      <td>{{ l.fechaVencimiento ? (l.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
-                      <td class="num">{{ l.cantidadMerma || emptyValue }}</td>
+                      <th>{{ ui.LINE_COLUMNS.PRODUCT }}</th>
+                      <th class="num">{{ ui.LINE_COLUMNS.QUANTITY }}</th>
+                      <th>{{ ui.LINE_COLUMNS.LOT }}</th>
+                      <th>{{ ui.LINE_COLUMNS.BARCODE }}</th>
+                      <th>{{ ui.LINE_COLUMNS.LOCATION }}</th>
+                      @if (seesCosts()) { <th class="num">{{ ui.UNIT_PRICE_COLUMN }}</th> }
+                      <th>{{ ui.EXPIRY_COLUMN }}</th>
+                      <th class="num">{{ ui.MERMA_COLUMN }}</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
+                  </thead>
+                  <tbody>
+                    @for (l of r.lineas; track l.id) {
+                      <tr>
+                        <td><app-producto-label [id]="l.productoId" /></td>
+                        <td class="num">{{ l.cantidad }} {{ unitName(l.unidadId) }}</td>
+                        <td>{{ l.numeroLote || emptyValue }}</td>
+                        <td><code>{{ l.codigoBarras }}</code>
+                          @if (l.barcodeReutilizado) { <small class="extra">{{ ui.REUSED }}</small> }
+                          @if (l.numeroSerie) { <small class="extra">{{ ui.SERIAL_SHORT }} {{ l.numeroSerie }}</small> }
+                          @if (l.paisOrigenCodigo) { <small class="extra">{{ ui.ORIGIN_SHORT }}: {{ countryName(l.paisOrigenCodigo) }}</small> }
+                          @if (l.infoGarantia) { <small class="extra">{{ ui.WARRANTY }}: {{ l.infoGarantia }}</small> }
+                          @if (l.proveedorId && l.proveedorId !== r.proveedorId) { <small class="extra"><app-tercero-label [id]="l.proveedorId" /></small> }
+                        </td>
+                        <td><app-location-label [bodegaId]="r.bodegaId" [ubicacionId]="l.ubicacionId" [compact]="true" /></td>
+                        @if (seesCosts()) { <td class="num">{{ priceLabel(l.precioUnitario) }}</td> }
+                        <td>{{ l.fechaVencimiento ? (l.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
+                        <td class="num">{{ l.cantidadMerma || emptyValue }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="9" class="empty-msg">{{ emptyText() }}</td></tr>
+          </ng-template>
+        </p-table>
+      }
 
-      <app-recepcion-form-dialog [(visible)]="formVisible" [returnToReceive]="receiving()" (created)="onCreated($event)" />
-      <app-recepcion-ubicar-dialog [(visible)]="putAwayVisible" [recepcion]="puttingAway()" (moved)="onMoved($event)" />
-      <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
+        <app-recepcion-form-dialog [(visible)]="formVisible" [returnToReceive]="receiving()" (created)="onCreated($event)" />
+        <app-recepcion-ubicar-dialog [(visible)]="putAwayVisible" [recepcion]="puttingAway()" (moved)="onMoved($event)" />
+        <app-adjuntar-documento-dialog [(visible)]="attachVisible" [movement]="attaching()" (attached)="onAttached($event)" />
+    </section>
   `,
   styles: [`
     code { font-size: 0.85em; background: var(--p-content-hover-background); padding: 0.15em 0.4em; border-radius: 4px; }

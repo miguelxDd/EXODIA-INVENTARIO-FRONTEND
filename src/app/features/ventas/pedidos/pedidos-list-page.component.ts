@@ -35,45 +35,47 @@ const PAGE_SIZE = 20;
       <p-button *appRequiere="'ventas.pedido.gestionar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
     </div>
 
-    <div class="page-toolbar">
-      <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
-        [placeholder]="ui.FILTER_STATE" [showClear]="true" [ariaLabel]="ui.COLUMNS.STATE" appendTo="body" />
-      <div class="customer-filter">
-        <app-tercero-picker [formControl]="customer" partyRole="CLIENTE" [placeholder]="ui.FILTER_CUSTOMER" />
+    <div class="surface-panel">
+      <div class="page-toolbar">
+        <p-select [options]="stateOptions" [formControl]="state" optionLabel="label" optionValue="value"
+          [placeholder]="ui.FILTER_STATE" [showClear]="true" [ariaLabel]="ui.COLUMNS.STATE" appendTo="body" />
+        <div class="customer-filter">
+          <app-tercero-picker [formControl]="customer" partyRole="CLIENTE" [placeholder]="ui.FILTER_CUSTOMER" />
+        </div>
+        <input pInputText type="search" [formControl]="number" [placeholder]="ui.FILTER_NUMBER"
+          [attr.aria-label]="ui.FILTER_NUMBER" maxlength="30" />
       </div>
-      <input pInputText type="search" [formControl]="number" [placeholder]="ui.FILTER_NUMBER"
-        [attr.aria-label]="ui.FILTER_NUMBER" maxlength="30" />
+
+      @if (loadError()) {
+        <div class="note" role="alert">
+          <p-message severity="error" [text]="loadError()!" />
+          <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+        </div>
+      }
+
+      <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.NUMBER }}</th><th>{{ ui.COLUMNS.CUSTOMER }}</th><th>{{ ui.COLUMNS.DATE }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th><th>{{ ui.COLUMNS.HELD }}</th><th class="num">{{ ui.COLUMNS.TOTAL }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr class="row-link" tabindex="0" [attr.aria-label]="row.numero" (click)="open(row.id)" (keydown.enter)="open(row.id)">
+            <td><strong>{{ row.numero }}</strong></td>
+            <td><app-tercero-label [id]="row.clienteId" /></td>
+            <td>{{ row.fecha | isoDate }}</td>
+            <td><p-tag [value]="row.label" [severity]="row.severity" /></td>
+            <td>{{ row.held }}</td>
+            <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="6" class="empty-msg">@if (!loadError()) { {{ ui.EMPTY }} }</td></tr>
+        </ng-template>
+      </p-table>
     </div>
-
-    @if (loadError()) {
-      <div class="note" role="alert">
-        <p-message severity="error" [text]="loadError()!" />
-        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
-      </div>
-    }
-
-    <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true" [scrollable]="true" styleClass="p-datatable-sm">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.COLUMNS.NUMBER }}</th><th>{{ ui.COLUMNS.CUSTOMER }}</th><th>{{ ui.COLUMNS.DATE }}</th>
-          <th>{{ ui.COLUMNS.STATE }}</th><th>{{ ui.COLUMNS.HELD }}</th><th class="num">{{ ui.COLUMNS.TOTAL }}</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr class="row-link" tabindex="0" [attr.aria-label]="row.numero" (click)="open(row.id)" (keydown.enter)="open(row.id)">
-          <td><strong>{{ row.numero }}</strong></td>
-          <td><app-tercero-label [id]="row.clienteId" /></td>
-          <td>{{ row.fecha | isoDate }}</td>
-          <td><p-tag [value]="row.label" [severity]="row.severity" /></td>
-          <td>{{ row.held }}</td>
-          <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="6" class="empty-msg">@if (!loadError()) { {{ ui.EMPTY }} }</td></tr>
-      </ng-template>
-    </p-table>
   `,
   styles: `
     .customer-filter { width: min(20rem, 100%); }

@@ -80,6 +80,13 @@ export default [
     loadComponent: () => import('./cotizaciones/cotizacion-detail-page.component').then(m => m.CotizacionDetailPageComponent),
   },
   {
+    path: 'sincronizaciones',
+    title: 'Pendientes de sincronizar | Exodia',
+    data: { navId: 'purchasing-sync' },
+    canMatch: [permissionGuard('compras.sincronizacion.consultar')],
+    loadComponent: () => import('./sincronizaciones/sincronizaciones-page.component').then(m => m.SincronizacionesPageComponent),
+  },
+  {
     path: 'precios',
     title: 'Historial de precios | Exodia',
     data: { navId: 'purchasing-prices' },

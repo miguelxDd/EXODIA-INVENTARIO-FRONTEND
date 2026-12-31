@@ -123,6 +123,7 @@ export const VENTAS_COMISION_UI = {
   BASE_AMOUNT: 'Base',
   COMMISSION: 'Comisión',
   NO_NAME: 'Vendedor sin nombre',
+  SELLERS_UNAVAILABLE: 'No tienes permiso para elegir vendedor.',
   ERROR: 'No se pudo completar la acción.',
   CATEGORIES_UNAVAILABLE: 'No puedes consultar categorías en Catálogo.',
 } as const;
@@ -134,7 +135,7 @@ export const VENTAS_VENDEDOR_UI = {
   SAVE: 'Cambiar',
   CANCEL: 'Cancelar',
   SAVED: 'Vendedor cambiado.',
-  LOAD_ERROR: 'No se pudieron cargar los usuarios.',
+  LOAD_ERROR: 'No se pudieron cargar los vendedores.',
   ERROR: 'No se pudo cambiar el vendedor.',
 } as const;
 

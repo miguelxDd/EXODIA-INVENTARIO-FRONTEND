@@ -40,53 +40,55 @@ const PAGE_SIZE = 20;
       <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
     </div>
 
-    <div class="filters" role="search">
-      <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" />
-      <p-select [formControl]="type" [options]="types" optionLabel="label" optionValue="value" [showClear]="true"
-        [placeholder]="ui.ALL_TYPES" [ariaLabel]="ui.TYPE" />
-    </div>
-
-    @if (loadError()) {
-      <div class="stack" role="alert">
-        <p-message severity="error" [text]="loadError()!" />
-        <div><p-button [label]="retry" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
+    <div class="surface-panel">
+      <div class="filters" role="search">
+        <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH" [attr.aria-label]="ui.SEARCH" />
+        <p-select [formControl]="type" [options]="types" optionLabel="label" optionValue="value" [showClear]="true"
+          [placeholder]="ui.ALL_TYPES" [ariaLabel]="ui.TYPE" />
       </div>
-    }
 
-    <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.NAME }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.VALIDITY }}</th><th class="num">{{ ui.USES }}</th>
-          <th>{{ ui.STATE }}</th><th><span class="sr-only">{{ ui.ACTIONS }}</span></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td>
-            <strong>{{ row.nombre }}</strong>
-            @if (row.codigoCupon) { <small class="muted block">{{ ui.COUPON(row.codigoCupon) }}</small> }
-          </td>
-          <td>{{ typeLabels[asType(row)] }}</td>
-          <td>
-            {{ row.vigenteDesde | date: 'dd/MM/yy HH:mm' }} –
-            {{ row.vigenteHasta ? (row.vigenteHasta | date: 'dd/MM/yy HH:mm') : ui.OPEN_END }}
-          </td>
-          <td class="num">{{ row.usos }}{{ row.limiteUsos ? ' / ' + row.limiteUsos : '' }}</td>
-          <td><p-tag [value]="stateLabel(row)" [severity]="stateSeverity(row)" /></td>
-          <td class="actions">
-            <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" icon="pi pi-pencil" [text]="true" [rounded]="true"
-              [requiereAyuda]="ui.EDIT" [ariaLabel]="ui.EDIT + ' ' + row.nombre" (onClick)="edit(row)" />
-            <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" [icon]="row.activa ? 'pi pi-pause' : 'pi pi-play'"
-              [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="row.activa ? ui.DEACTIVATE : ui.ACTIVATE"
-              [ariaLabel]="(row.activa ? ui.DEACTIVATE : ui.ACTIVATE) + ' ' + row.nombre" (onClick)="toggle(row)" />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="6" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
-      </ng-template>
-    </p-table>
+      @if (loadError()) {
+        <div class="stack" role="alert">
+          <p-message severity="error" [text]="loadError()!" />
+          <div><p-button [label]="retry" icon="pi pi-refresh" severity="secondary" (onClick)="load()" /></div>
+        </div>
+      }
+
+      <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.NAME }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.VALIDITY }}</th><th class="num">{{ ui.USES }}</th>
+            <th>{{ ui.STATE }}</th><th><span class="sr-only">{{ ui.ACTIONS }}</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <strong>{{ row.nombre }}</strong>
+              @if (row.codigoCupon) { <small class="muted block">{{ ui.COUPON(row.codigoCupon) }}</small> }
+            </td>
+            <td>{{ typeLabels[asType(row)] }}</td>
+            <td>
+              {{ row.vigenteDesde | date: 'dd/MM/yy HH:mm' }} –
+              {{ row.vigenteHasta ? (row.vigenteHasta | date: 'dd/MM/yy HH:mm') : ui.OPEN_END }}
+            </td>
+            <td class="num">{{ row.usos }}{{ row.limiteUsos ? ' / ' + row.limiteUsos : '' }}</td>
+            <td><p-tag [value]="stateLabel(row)" [severity]="stateSeverity(row)" /></td>
+            <td class="actions">
+              <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" icon="pi pi-pencil" [text]="true" [rounded]="true"
+                [requiereAyuda]="ui.EDIT" [ariaLabel]="ui.EDIT + ' ' + row.nombre" (onClick)="edit(row)" />
+              <p-button appRequiereDeshabilitar="ventas.promocion.gestionar" [icon]="row.activa ? 'pi pi-pause' : 'pi pi-play'"
+                [text]="true" [rounded]="true" severity="secondary" [requiereAyuda]="row.activa ? ui.DEACTIVATE : ui.ACTIVATE"
+                [ariaLabel]="(row.activa ? ui.DEACTIVATE : ui.ACTIVATE) + ' ' + row.nombre" (onClick)="toggle(row)" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="6" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+    </div>
 
   `,
   styles: `

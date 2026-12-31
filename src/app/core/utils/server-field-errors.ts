@@ -3,30 +3,41 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { readApiError } from './api-error';
 
+/** For each list of the request, the form row each of its items came from. */
+export type SentRows = Readonly<Record<string, readonly number[]>>;
+
 /** The `errores[]` of a rejected request, to show under each `app-form-field`. Paths read `lineas.0.cantidad`. */
 export class ServerFieldErrors {
   private readonly errors = signal<ReadonlyMap<string, string>>(new Map());
 
-  // `aliases` renames a request field to the one of the form, whatever its line.
+  // `aliases` renames a request field or list to the one of the form, whatever its line.
   constructor(private readonly aliases: Readonly<Record<string, string>> = {}) {}
 
   of(path: string): string | null {
     return this.errors().get(path) ?? null;
   }
 
-  /** True when the response named at least one field. */
-  show(error: unknown): boolean {
+  /** True when the response named at least one field. `rows` is needed when not every row of a list was sent. */
+  show(error: unknown, rows: SentRows = {}): boolean {
     const found = new Map<string, string>();
     for (const { campo, mensaje } of readApiError(error).errores) {
       if (!campo) continue;
-      const path = campo.replace(/\[(\d+)\]/g, '.$1');
-      const name = path.slice(path.lastIndexOf('.') + 1);
-      const key = path.slice(0, path.length - name.length) + (this.aliases[name] ?? name);
+      const key = this.formPath(campo, rows);
       const former = found.get(key);
       found.set(key, former ? `${former}. ${mensaje}` : mensaje);
     }
     this.errors.set(found);
     return found.size > 0;
+  }
+
+  private formPath(campo: string, rows: SentRows): string {
+    const parts = campo.replace(/\[(\d+)\]/g, '.$1').split('.');
+    return parts
+      .map((part, i) => {
+        const row = /^\d+$/.test(part) ? rows[parts[i - 1]]?.[Number(part)] : undefined;
+        return row === undefined ? (this.aliases[part] ?? part) : String(row);
+      })
+      .join('.');
   }
 
   clear(): void {

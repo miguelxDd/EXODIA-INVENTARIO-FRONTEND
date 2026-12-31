@@ -17,6 +17,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { trimmedPattern } from '@shared/forms/form-validators';
 import { retryCountdown } from '@shared/utils/retry-countdown';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type Mode = 'new' | 'existing';
 type Failure = { status?: number; headers?: { get(name: string): string | null } };
@@ -82,6 +83,8 @@ export class InvitacionPageComponent {
   });
   readonly code = codeControl();
   readonly acceptForm = new FormGroup({ code: this.code });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.registerForm, this.acceptForm]);
 
   private readonly password = toSignal(this.registerForm.controls.password.valueChanges, { initialValue: '' });
   readonly meter = computed(() => {
@@ -160,6 +163,7 @@ export class InvitacionPageComponent {
   }
 
   private fail(failure: Failure, denied: string, conflict: string): void {
+    if (this.fieldErrors.show(failure)) focusFirstError(this.fieldInjector);
     this.sending.set(false);
     const errors = this.ui.ERRORS;
     switch (failure.status) {

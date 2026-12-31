@@ -32,6 +32,18 @@ describe('ServerFieldErrors', () => {
     expect(errors.of('lineas.0.cantidad')).toBe('requerida. positiva');
   });
 
+  it('should rename a list and point to the row that was sent', () => {
+    const errors = new ServerFieldErrors({ lineas: 'lines', cantidadSolicitada: 'cantidad' });
+
+    errors.show(
+      failure([{ campo: 'lineas[1].cantidadSolicitada', mensaje: 'requerida' }]),
+      { lineas: [0, 3] },
+    );
+
+    expect(errors.of('lines.3.cantidad')).toBe('requerida');
+    expect(errors.of('lines.1.cantidad')).toBeNull();
+  });
+
   it('should name nothing for a rule without fields', () => {
     expect(new ServerFieldErrors().show({ status: 409, error: { mensaje: 'Sin existencias' } })).toBeFalse();
   });

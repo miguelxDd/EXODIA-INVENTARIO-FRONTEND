@@ -56,110 +56,112 @@ const PAGE_SIZE = 20;
         <p>{{ ui.SUBTITLE }}</p>
       </div>
     </div>
+    <section class="surface-panel">
 
-    <div class="page-toolbar">
-      @if (catalogReadable) {
-        <div class="filter-product">
-          <app-producto-picker [formControl]="productoControl" />
-        </div>
-      }
-      <input pInputText [placeholder]="ui.BARCODE_PLACEHOLDER" [formControl]="codigoBarrasControl" [attr.aria-label]="ui.BARCODE_ARIA"
-        scanInput (scanned)="scanBarcode($event)" (keyup.enter)="search()" />
-      <p-select [formControl]="bodegaControl" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
-        [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.FILTER_BODEGA" [ariaLabel]="ui.FILTER_BODEGA"
-        (onChange)="onBodega()" />
-      <app-destination-location class="filter-location" inputId="kardex-location" [control]="ubicacionControl"
-        [bodegaId]="bodegaId()" [label]="ui.FILTER_LOCATION" [placeholder]="ui.FILTER_LOCATION"
-        [needsWarehouse]="ui.FILTER_LOCATION" [hint]="false" (changed)="cargar()" />
-      <p-multiselect [formControl]="tipoControl" [options]="typeOptions" optionLabel="label" optionValue="value" [filter]="true" display="chip" [maxSelectedLabels]="2"
-        filterBy="label" [showClear]="true" [placeholder]="ui.FILTER_TYPE" [ariaLabel]="ui.FILTER_TYPE" (onChange)="cargar()" />
-      <p-datepicker [formControl]="desdeControl" dateFormat="dd/mm/yy" [showClear]="true" [showIcon]="true" appendTo="body"
-        [placeholder]="ui.FILTER_FROM" [ariaLabel]="ui.FILTER_FROM" (onSelect)="cargar()" (onClear)="cargar()" />
-      <p-datepicker [formControl]="hastaControl" dateFormat="dd/mm/yy" [showClear]="true" [showIcon]="true" appendTo="body"
-        [placeholder]="ui.FILTER_TO" [ariaLabel]="ui.FILTER_TO" (onSelect)="cargar()" (onClear)="cargar()" />
-      <input pInputText [placeholder]="ui.FILTER_LOT" [formControl]="loteControl" [attr.aria-label]="ui.FILTER_LOT"
-        (keyup.enter)="cargar()" />
-      @if (catalogReadable) {
-        <div class="filter-product">
-          <app-tercero-picker [formControl]="proveedorControl" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER" />
-        </div>
-      }
-      <p-button type="button" [label]="ui.CLEAR_FILTERS" [text]="true" size="small" (onClick)="clearFilters()" />
-    </div>
-
-    @if (dateError()) {
-      <p-message severity="warn" [text]="ui.DATE_ORDER" />
-    }
-    @if (containerId() !== null) {
-      <div class="focus" role="status">
-        <span>{{ moveUi.KARDEX_OF_CONTAINER(codigoBarrasControl.value) }}</span>
-        <p-button type="button" [label]="focusUi.SHOW_ALL" [text]="true" size="small" (onClick)="showAll()" />
+      <div class="page-toolbar">
+        @if (catalogReadable) {
+          <div class="filter-product">
+            <app-producto-picker [formControl]="productoControl" />
+          </div>
+        }
+        <input pInputText [placeholder]="ui.BARCODE_PLACEHOLDER" [formControl]="codigoBarrasControl" [attr.aria-label]="ui.BARCODE_ARIA"
+          scanInput (scanned)="scanBarcode($event)" (keyup.enter)="search()" />
+        <p-select [formControl]="bodegaControl" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
+          [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.FILTER_BODEGA" [ariaLabel]="ui.FILTER_BODEGA"
+          (onChange)="onBodega()" />
+        <app-destination-location class="filter-location" inputId="kardex-location" [control]="ubicacionControl"
+          [bodegaId]="bodegaId()" [label]="ui.FILTER_LOCATION" [placeholder]="ui.FILTER_LOCATION"
+          [needsWarehouse]="ui.FILTER_LOCATION" [hint]="false" (changed)="cargar()" />
+        <p-multiselect [formControl]="tipoControl" [options]="typeOptions" optionLabel="label" optionValue="value" [filter]="true" display="chip" [maxSelectedLabels]="2"
+          filterBy="label" [showClear]="true" [placeholder]="ui.FILTER_TYPE" [ariaLabel]="ui.FILTER_TYPE" (onChange)="cargar()" />
+        <p-datepicker [formControl]="desdeControl" dateFormat="dd/mm/yy" [showClear]="true" [showIcon]="true" appendTo="body"
+          [placeholder]="ui.FILTER_FROM" [ariaLabel]="ui.FILTER_FROM" (onSelect)="cargar()" (onClear)="cargar()" />
+        <p-datepicker [formControl]="hastaControl" dateFormat="dd/mm/yy" [showClear]="true" [showIcon]="true" appendTo="body"
+          [placeholder]="ui.FILTER_TO" [ariaLabel]="ui.FILTER_TO" (onSelect)="cargar()" (onClear)="cargar()" />
+        <input pInputText [placeholder]="ui.FILTER_LOT" [formControl]="loteControl" [attr.aria-label]="ui.FILTER_LOT"
+          (keyup.enter)="cargar()" />
+        @if (catalogReadable) {
+          <div class="filter-product">
+            <app-tercero-picker [formControl]="proveedorControl" partyRole="PROVEEDOR" [placeholder]="ui.FILTER_SUPPLIER" />
+          </div>
+        }
+        <p-button type="button" [label]="ui.CLEAR_FILTERS" [text]="true" size="small" (onClick)="clearFilters()" />
       </div>
-    }
 
-    @if (error()) {
-      <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
-    } @else {
-    <p-table
-      [value]="rows()"
-      [loading]="cargando()"
-      [paginator]="true"
-      [rows]="pageSize"
-      [first]="currentPage() * pageSize"
-      [totalRecords]="datos().totalElementos"
-      [lazy]="true"
-      (onLazyLoad)="onPageChange($event)"
-      [showCurrentPageReport]="true"
-      currentPageReportTemplate="{first} - {last} de {totalRecords}"
-      [rowHover]="true"
-      styleClass="p-datatable-sm"
-      [tableStyle]="{ 'min-width': '98rem' }"
-    >
-        <ng-template pTemplate="header">
-          <tr>
-            <th>{{ ui.COLUMNS.DATE }}</th>
-            <th>{{ ui.COLUMNS.TYPE }}</th>
-            <th>{{ ui.COLUMNS.BARCODE }}</th>
-            <th>{{ ui.COLUMNS.PRODUCT }}</th>
-            <th>{{ ui.COLUMNS.LOCATION }}</th>
-            <th style="text-align:right">{{ ui.COLUMNS.QUANTITY }}</th>
-            <th>{{ ui.COLUMNS.UNIT }}</th>
-            @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.PRICE }}</th> }
-            @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.COST }}</th> }
-            @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.AMOUNT }}</th> }
-            <th>{{ ui.COLUMNS.LOT }}</th>
-            <th>{{ ui.COLUMNS.EXPIRY }}</th>
-            <th>{{ ui.COLUMNS.REFERENCE }}</th>
-            <th>{{ authorUi.DONE_BY }}</th>
-            <th>{{ ui.COLUMNS.COMMENTS }}</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-op>
-          <tr>
-            <td>{{ op.fechaOperacion | appDayTime }}</td>
-            <td><p-tag [value]="op.tipoLabel" [severity]="op.cantidadSeverity" /></td>
-            <td><code>{{ op.codigoBarras }}</code></td>
-            <td><app-producto-label [id]="op.productoId" /></td>
-            <td><app-location-label [bodegaId]="op.bodegaId" [ubicacionId]="op.ubicacionId" [route]="op.ubicacionRuta" [compact]="true" /></td>
-            <td style="text-align:right;font-weight:600" [class.positive]="op.cantidad > 0" [class.negative]="op.cantidad < 0">
-              {{ op.cantidadLabel }}
-            </td>
-            <td>{{ op.unitLabel }}</td>
-            @if (seesCosts()) { <td style="text-align:right">{{ op.precioUnitarioLabel }}</td> }
-            @if (seesCosts()) { <td style="text-align:right">{{ op.costLabel }}</td> }
-            @if (seesCosts()) { <td style="text-align:right">{{ op.amountLabel }}</td> }
-            <td>{{ op.numeroLoteLabel }}</td>
-            <td>{{ op.fechaVencimiento ? (op.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
-            <td><app-document-ref [type]="op.tipoReferencia" [id]="op.referenciaId" [number]="op.numeroDocumento" /></td>
-            <td><app-usuario-nombre [id]="op.creadoPor" /></td>
-            <td class="comments">{{ op.comentarios || emptyValue }}</td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="15" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
-        </ng-template>
-    </p-table>
-    }
+      @if (dateError()) {
+        <p-message severity="warn" [text]="ui.DATE_ORDER" />
+      }
+      @if (containerId() !== null) {
+        <div class="focus" role="status">
+          <span>{{ moveUi.KARDEX_OF_CONTAINER(codigoBarrasControl.value) }}</span>
+          <p-button type="button" [label]="focusUi.SHOW_ALL" [text]="true" size="small" (onClick)="showAll()" />
+        </div>
+      }
+
+      @if (error()) {
+        <app-load-error [message]="error()!" (retry)="cargar(currentPage())" />
+      } @else {
+      <p-table
+        [value]="rows()"
+        [loading]="cargando()"
+        [paginator]="true"
+        [rows]="pageSize"
+        [first]="currentPage() * pageSize"
+        [totalRecords]="datos().totalElementos"
+        [lazy]="true"
+        (onLazyLoad)="onPageChange($event)"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [rowHover]="true"
+        styleClass="p-datatable-sm"
+        [tableStyle]="{ 'min-width': '98rem' }"
+      >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>{{ ui.COLUMNS.DATE }}</th>
+              <th>{{ ui.COLUMNS.TYPE }}</th>
+              <th>{{ ui.COLUMNS.BARCODE }}</th>
+              <th>{{ ui.COLUMNS.PRODUCT }}</th>
+              <th>{{ ui.COLUMNS.LOCATION }}</th>
+              <th style="text-align:right">{{ ui.COLUMNS.QUANTITY }}</th>
+              <th>{{ ui.COLUMNS.UNIT }}</th>
+              @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.PRICE }}</th> }
+              @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.COST }}</th> }
+              @if (seesCosts()) { <th style="text-align:right">{{ ui.COLUMNS.AMOUNT }}</th> }
+              <th>{{ ui.COLUMNS.LOT }}</th>
+              <th>{{ ui.COLUMNS.EXPIRY }}</th>
+              <th>{{ ui.COLUMNS.REFERENCE }}</th>
+              <th>{{ authorUi.DONE_BY }}</th>
+              <th>{{ ui.COLUMNS.COMMENTS }}</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-op>
+            <tr>
+              <td>{{ op.fechaOperacion | appDayTime }}</td>
+              <td><p-tag [value]="op.tipoLabel" [severity]="op.cantidadSeverity" /></td>
+              <td><code>{{ op.codigoBarras }}</code></td>
+              <td><app-producto-label [id]="op.productoId" /></td>
+              <td><app-location-label [bodegaId]="op.bodegaId" [ubicacionId]="op.ubicacionId" [route]="op.ubicacionRuta" [compact]="true" /></td>
+              <td style="text-align:right;font-weight:600" [class.positive]="op.cantidad > 0" [class.negative]="op.cantidad < 0">
+                {{ op.cantidadLabel }}
+              </td>
+              <td>{{ op.unitLabel }}</td>
+              @if (seesCosts()) { <td style="text-align:right">{{ op.precioUnitarioLabel }}</td> }
+              @if (seesCosts()) { <td style="text-align:right">{{ op.costLabel }}</td> }
+              @if (seesCosts()) { <td style="text-align:right">{{ op.amountLabel }}</td> }
+              <td>{{ op.numeroLoteLabel }}</td>
+              <td>{{ op.fechaVencimiento ? (op.fechaVencimiento | date: 'dd/MM/yyyy') : emptyValue }}</td>
+              <td><app-document-ref [type]="op.tipoReferencia" [id]="op.referenciaId" [number]="op.numeroDocumento" /></td>
+              <td><app-usuario-nombre [id]="op.creadoPor" /></td>
+              <td class="comments">{{ op.comentarios || emptyValue }}</td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="15" class="empty-msg">{{ filtered() ? ui.EMPTY_FILTERED : ui.EMPTY }}</td></tr>
+          </ng-template>
+      </p-table>
+      }
+    </section>
   `,
   styles: [`
     .focus { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }

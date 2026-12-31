@@ -51,73 +51,75 @@ interface ReservationPage {
         <p>{{ ui.SUBTITLE }}</p>
       </div>
     </div>
+    <section class="surface-panel">
 
-    <div aria-live="polite">
-      @if (feedback(); as f) { <p-message [severity]="f.severity" [text]="f.text" /> }
-    </div>
-
-    @if (containerId() !== null) {
-      <div class="page-toolbar">
-        <span>{{ containerCode() ? ui.CONTAINER_SCOPE(containerCode()!) : ui.CONTAINER_SCOPE_UNKNOWN }}</span>
-        <p-button type="button" [label]="ui.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="showAll()" />
+      <div aria-live="polite">
+        @if (feedback(); as f) { <p-message [severity]="f.severity" [text]="f.text" /> }
       </div>
-    } @else {
-      <form class="page-toolbar" role="search" [formGroup]="filters" [attr.aria-label]="ui.FILTERS_ARIA">
-        <p-multiselect formControlName="estado" [options]="stateOptions" optionLabel="label" optionValue="value"
-          [placeholder]="ui.STATE_FILTER" [ariaLabel]="ui.STATE_FILTER" [showClear]="true" />
-        <p-select formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
-          [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.WAREHOUSE_FILTER" [ariaLabel]="ui.WAREHOUSE_FILTER" />
-        @if (canReadCatalog) {
-          <app-producto-picker class="product" formControlName="productoId" [placeholder]="ui.PRODUCT_FILTER" />
-        }
-      </form>
-    }
 
-    @if (loadError()) {
-      <app-load-error [message]="loadError()!" (retry)="reload()" />
-    } @else {
-    <p-table [value]="data().contenido" [lazy]="containerId() === null" [paginator]="containerId() === null" [rows]="pageSize"
-      [first]="page() * pageSize" [totalRecords]="data().totalElementos" [loading]="loading()" (onLazyLoad)="onPageChange($event)"
-      responsiveLayout="scroll" styleClass="p-datatable-sm">
-      <ng-template pTemplate="header">
-        <tr>
-          <th>{{ ui.COLUMNS.PRODUCT }}</th>
-          <th>{{ ui.COLUMNS.CONTAINER }}</th>
-          <th>{{ ui.COLUMNS.WAREHOUSE }}</th>
-          <th class="num">{{ ui.COLUMNS.RESERVED }}</th>
-          <th class="num">{{ ui.COLUMNS.PENDING }}</th>
-          <th>{{ ui.COLUMNS.STATE }}</th>
-          <th>{{ ui.COLUMNS.REFERENCE }}</th>
-          <th>{{ ui.COLUMNS.EXPIRES }}</th>
-          <th>{{ authorUi.REGISTERED_BY }}</th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-r>
-        <tr>
-          <td><app-producto-label [id]="r.productoId" /></td>
-          <td><code>{{ r.codigoBarras }}</code></td>
-          <td><app-bodega-label [id]="r.bodegaId" /></td>
-          <td class="num">{{ r.cantidadReservada }}</td>
-          <td class="num">{{ r.cantidadPendiente ?? r.cantidadReservada }}</td>
-          <td><p-tag [value]="stateLabel(r.estado)" [severity]="severity(r.estado)" /></td>
-          <td><app-document-ref [type]="r.tipoReferencia" [id]="r.referenciaId" /></td>
-          <td>{{ r.fechaExpiracion ? (r.fechaExpiracion | appDayTime) : '—' }}</td>
-          <td><app-usuario-nombre [id]="r.creadoPor" /></td>
-          <td>
-            @if (isOpen(r.estado)) {
-              <p-button *appRequiere="'inventario.reserva.gestionar'" type="button" [label]="ui.RELEASE" icon="pi pi-lock-open" size="small" severity="secondary" [outlined]="true"
-                [ariaLabel]="ui.RELEASE_ARIA(r.codigoBarras)" [loading]="releasing() === r.id" [disabled]="releasing() !== null"
-                (onClick)="askRelease(r)" />
-            }
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
-      </ng-template>
-    </p-table>
-    }
+      @if (containerId() !== null) {
+        <div class="page-toolbar">
+          <span>{{ containerCode() ? ui.CONTAINER_SCOPE(containerCode()!) : ui.CONTAINER_SCOPE_UNKNOWN }}</span>
+          <p-button type="button" [label]="ui.SHOW_ALL" icon="pi pi-list" severity="secondary" size="small" (onClick)="showAll()" />
+        </div>
+      } @else {
+        <form class="page-toolbar" role="search" [formGroup]="filters" [attr.aria-label]="ui.FILTERS_ARIA">
+          <p-multiselect formControlName="estado" [options]="stateOptions" optionLabel="label" optionValue="value"
+            [placeholder]="ui.STATE_FILTER" [ariaLabel]="ui.STATE_FILTER" [showClear]="true" />
+          <p-select formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
+            [filter]="true" filterBy="label" [showClear]="true" [placeholder]="ui.WAREHOUSE_FILTER" [ariaLabel]="ui.WAREHOUSE_FILTER" />
+          @if (canReadCatalog) {
+            <app-producto-picker class="product" formControlName="productoId" [placeholder]="ui.PRODUCT_FILTER" />
+          }
+        </form>
+      }
+
+      @if (loadError()) {
+        <app-load-error [message]="loadError()!" (retry)="reload()" />
+      } @else {
+      <p-table [value]="data().contenido" [lazy]="containerId() === null" [paginator]="containerId() === null" [rows]="pageSize"
+        [first]="page() * pageSize" [totalRecords]="data().totalElementos" [loading]="loading()" (onLazyLoad)="onPageChange($event)"
+        responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ ui.COLUMNS.PRODUCT }}</th>
+            <th>{{ ui.COLUMNS.CONTAINER }}</th>
+            <th>{{ ui.COLUMNS.WAREHOUSE }}</th>
+            <th class="num">{{ ui.COLUMNS.RESERVED }}</th>
+            <th class="num">{{ ui.COLUMNS.PENDING }}</th>
+            <th>{{ ui.COLUMNS.STATE }}</th>
+            <th>{{ ui.COLUMNS.REFERENCE }}</th>
+            <th>{{ ui.COLUMNS.EXPIRES }}</th>
+            <th>{{ authorUi.REGISTERED_BY }}</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-r>
+          <tr>
+            <td><app-producto-label [id]="r.productoId" /></td>
+            <td><code>{{ r.codigoBarras }}</code></td>
+            <td><app-bodega-label [id]="r.bodegaId" /></td>
+            <td class="num">{{ r.cantidadReservada }}</td>
+            <td class="num">{{ r.cantidadPendiente ?? r.cantidadReservada }}</td>
+            <td><p-tag [value]="stateLabel(r.estado)" [severity]="severity(r.estado)" /></td>
+            <td><app-document-ref [type]="r.tipoReferencia" [id]="r.referenciaId" /></td>
+            <td>{{ r.fechaExpiracion ? (r.fechaExpiracion | appDayTime) : '—' }}</td>
+            <td><app-usuario-nombre [id]="r.creadoPor" /></td>
+            <td>
+              @if (isOpen(r.estado)) {
+                <p-button *appRequiere="'inventario.reserva.gestionar'" type="button" [label]="ui.RELEASE" icon="pi pi-lock-open" size="small" severity="secondary" [outlined]="true"
+                  [ariaLabel]="ui.RELEASE_ARIA(r.codigoBarras)" [loading]="releasing() === r.id" [disabled]="releasing() !== null"
+                  (onClick)="askRelease(r)" />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr><td colspan="9" class="empty-msg">{{ ui.EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+      }
+    </section>
 
     <p-confirmdialog />
   `,

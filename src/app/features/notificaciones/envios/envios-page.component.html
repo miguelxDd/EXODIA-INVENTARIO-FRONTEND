@@ -5,115 +5,117 @@
   </div>
   <p-button [label]="common.REFRESH" icon="pi pi-refresh" severity="secondary" [outlined]="true" [disabled]="loading()" (onClick)="refresh()" />
 </div>
+<section class="surface-panel">
 
-@if (!canWrite()) { <p class="muted">{{ common.READ_ONLY }}</p> }
+  @if (!canWrite()) { <p class="muted">{{ common.READ_ONLY }}</p> }
 
-<div class="filters" role="search" [formGroup]="filters">
-  <div class="filter">
-    <label for="send-state">{{ ui.FILTER_STATE }}</label>
-    <p-select inputId="send-state" formControlName="estado" [options]="stateOptions" optionLabel="label" optionValue="value"
-      [showClear]="true" [placeholder]="ui.FILTER_STATE_ALL" appendTo="body" />
+  <div class="filters" role="search" [formGroup]="filters">
+    <div class="filter">
+      <label for="send-state">{{ ui.FILTER_STATE }}</label>
+      <p-select inputId="send-state" formControlName="estado" [options]="stateOptions" optionLabel="label" optionValue="value"
+        [showClear]="true" [placeholder]="ui.FILTER_STATE_ALL" appendTo="body" />
+    </div>
+    <div class="filter">
+      <label for="send-type">{{ ui.FILTER_TYPE }}</label>
+      <p-select inputId="send-type" formControlName="tipoEvento" [options]="typeOptions()" optionLabel="label" optionValue="value"
+        [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.FILTER_TYPE_ALL" appendTo="body" />
+    </div>
+    <div class="filter">
+      <label for="send-recipient">{{ ui.FILTER_RECIPIENT }}</label>
+      <input pInputText id="send-recipient" type="search" formControlName="destinatario" maxlength="254" autocomplete="off"
+        [placeholder]="ui.FILTER_RECIPIENT_HINT" />
+    </div>
+    <div class="filter">
+      <label for="send-from">{{ ui.FILTER_FROM }}</label>
+      <p-datepicker inputId="send-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+    </div>
+    <div class="filter">
+      <label for="send-to">{{ ui.FILTER_TO }}</label>
+      <p-datepicker inputId="send-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+    </div>
+    @if (hasFilters()) {
+      <div><p-button [label]="ui.CLEAR" icon="pi pi-filter-slash" severity="secondary" [text]="true" (onClick)="clearFilters()" /></div>
+    }
   </div>
-  <div class="filter">
-    <label for="send-type">{{ ui.FILTER_TYPE }}</label>
-    <p-select inputId="send-type" formControlName="tipoEvento" [options]="typeOptions()" optionLabel="label" optionValue="value"
-      [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.FILTER_TYPE_ALL" appendTo="body" />
-  </div>
-  <div class="filter">
-    <label for="send-recipient">{{ ui.FILTER_RECIPIENT }}</label>
-    <input pInputText id="send-recipient" type="search" formControlName="destinatario" maxlength="254" autocomplete="off"
-      [placeholder]="ui.FILTER_RECIPIENT_HINT" />
-  </div>
-  <div class="filter">
-    <label for="send-from">{{ ui.FILTER_FROM }}</label>
-    <p-datepicker inputId="send-from" formControlName="desde" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
-  </div>
-  <div class="filter">
-    <label for="send-to">{{ ui.FILTER_TO }}</label>
-    <p-datepicker inputId="send-to" formControlName="hasta" dateFormat="dd/mm/yy" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
-  </div>
-  @if (hasFilters()) {
-    <div><p-button [label]="ui.CLEAR" icon="pi pi-filter-slash" severity="secondary" [text]="true" (onClick)="clearFilters()" /></div>
+
+  @if (typesError()) {
+    <div class="note" role="alert">
+      <p-message severity="warn" [text]="common.TYPES_ERROR" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadTypes()" />
+    </div>
   }
-</div>
+  @if (notice()) { <p-message severity="success" role="status" [text]="notice()" /> }
+  @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()" /> }
 
-@if (typesError()) {
-  <div class="note" role="alert">
-    <p-message severity="warn" [text]="common.TYPES_ERROR" />
-    <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="loadTypes()" />
-  </div>
-}
-@if (notice()) { <p-message severity="success" role="status" [text]="notice()" /> }
-@if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()" /> }
-
-@if (rangeInvalid()) {
-  <p-message severity="error" role="alert" [text]="ui.RANGE_ERROR" />
-} @else if (loading()) {
-  <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [ariaLabel]="ui.TITLE" /></div>
-} @else if (loadError()) {
-  <div class="note" role="alert">
-    <p-message severity="error" [text]="loadError()" />
-    <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
-  </div>
-} @else {
-  @if (!rows().length) {
-    <p class="empty-msg">{{ hasFilters() ? ui.EMPTY_FILTERED : ui.EMPTY }}</p>
+  @if (rangeInvalid()) {
+    <p-message severity="error" role="alert" [text]="ui.RANGE_ERROR" />
+  } @else if (loading()) {
+    <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" [ariaLabel]="ui.TITLE" /></div>
+  } @else if (loadError()) {
+    <div class="note" role="alert">
+      <p-message severity="error" [text]="loadError()" />
+      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+    </div>
   } @else {
-    <p-table class="wide" [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" [scrollable]="true">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.COLUMNS.date }}</th>
-          <th>{{ ui.COLUMNS.event }}</th>
-          <th>{{ ui.COLUMNS.recipient }}</th>
-          <th>{{ ui.COLUMNS.subject }}</th>
-          <th>{{ ui.COLUMNS.state }}</th>
-          <th>{{ ui.COLUMNS.actions }}</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td class="nowrap">{{ row.item.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
-          <td>{{ row.event }}</td>
-          <td class="wrap">{{ row.recipient }}</td>
-          <td class="wrap">{{ row.item.asunto }}</td>
-          <td><p-tag [value]="row.state" [severity]="row.severity" /></td>
-          <td class="nowrap"><ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" /></td>
-        </tr>
-      </ng-template>
-    </p-table>
+    @if (!rows().length) {
+      <p class="empty-msg">{{ hasFilters() ? ui.EMPTY_FILTERED : ui.EMPTY }}</p>
+    } @else {
+      <p-table class="wide" [value]="rows()" [rowHover]="true" styleClass="p-datatable-sm" [scrollable]="true">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.COLUMNS.date }}</th>
+            <th>{{ ui.COLUMNS.event }}</th>
+            <th>{{ ui.COLUMNS.recipient }}</th>
+            <th>{{ ui.COLUMNS.subject }}</th>
+            <th>{{ ui.COLUMNS.state }}</th>
+            <th>{{ ui.COLUMNS.actions }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="nowrap">{{ row.item.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ row.event }}</td>
+            <td class="wrap">{{ row.recipient }}</td>
+            <td class="wrap">{{ row.item.asunto }}</td>
+            <td><p-tag [value]="row.state" [severity]="row.severity" /></td>
+            <td class="nowrap"><ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" /></td>
+          </tr>
+        </ng-template>
+      </p-table>
 
-    <ul class="cards">
-      @for (row of rows(); track row.id) {
-        <li class="card">
-          <div class="card-head">
-            <strong>{{ row.event }}</strong>
-            <p-tag [value]="row.state" [severity]="row.severity" />
-          </div>
-          <dl>
-            <dt>{{ ui.COLUMNS.date }}</dt><dd>{{ row.item.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</dd>
-            <dt>{{ ui.COLUMNS.recipient }}</dt><dd>{{ row.recipient }}</dd>
-            <dt>{{ ui.COLUMNS.subject }}</dt><dd>{{ row.item.asunto }}</dd>
-          </dl>
-          <div class="card-actions"><ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" /></div>
-        </li>
-      }
-    </ul>
+      <ul class="cards">
+        @for (row of rows(); track row.id) {
+          <li class="card">
+            <div class="card-head">
+              <strong>{{ row.event }}</strong>
+              <p-tag [value]="row.state" [severity]="row.severity" />
+            </div>
+            <dl>
+              <dt>{{ ui.COLUMNS.date }}</dt><dd>{{ row.item.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</dd>
+              <dt>{{ ui.COLUMNS.recipient }}</dt><dd>{{ row.recipient }}</dd>
+              <dt>{{ ui.COLUMNS.subject }}</dt><dd>{{ row.item.asunto }}</dd>
+            </dl>
+            <div class="card-actions"><ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" /></div>
+          </li>
+        }
+      </ul>
+    }
+    @if (total() > pageSize) {
+      <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
+    }
   }
-  @if (total() > pageSize) {
-    <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="total()" (onPageChange)="onPage($event)" />
-  }
-}
 
-<ng-template #actions let-row>
-  <p-button size="small" icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary" [title]="ui.DETAIL"
-    [ariaLabel]="ui.DETAIL_ARIA(row.item.asunto)" (onClick)="open(row.item)" />
-  @if (row.resend) {
-    <p-button size="small" [label]="ui.RESEND" icon="pi pi-replay" [text]="true" [disabled]="busy()" (onClick)="confirmResend(row.item)" />
-  }
-  @if (row.close) {
-    <p-button size="small" [label]="ui.CLOSE_SEND" icon="pi pi-times-circle" severity="danger" [text]="true" [disabled]="busy()" (onClick)="askClose(row.item)" />
-  }
-</ng-template>
+  <ng-template #actions let-row>
+    <p-button size="small" icon="pi pi-eye" [text]="true" [rounded]="true" severity="secondary" [title]="ui.DETAIL"
+      [ariaLabel]="ui.DETAIL_ARIA(row.item.asunto)" (onClick)="open(row.item)" />
+    @if (row.resend) {
+      <p-button size="small" [label]="ui.RESEND" icon="pi pi-replay" [text]="true" [disabled]="busy()" (onClick)="confirmResend(row.item)" />
+    }
+    @if (row.close) {
+      <p-button size="small" [label]="ui.CLOSE_SEND" icon="pi pi-times-circle" severity="danger" [text]="true" [disabled]="busy()" (onClick)="askClose(row.item)" />
+    }
+  </ng-template>
+</section>
 
 <p-dialog [header]="ui.DETAIL_TITLE" [visible]="!!detail()" (visibleChange)="selected.set(null)" [modal]="true" [draggable]="false" styleClass="dialog-md">
   @if (detail(); as row) {

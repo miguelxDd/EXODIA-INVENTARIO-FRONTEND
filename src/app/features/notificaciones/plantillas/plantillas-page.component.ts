@@ -43,7 +43,7 @@ const UI = NOTIFICACIONES_UI.TEMPLATES;
         <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
       </div>
     } @else {
-      <div class="filters">
+      <div class="filters surface-panel">
         <div class="filter">
           <label for="template-search">{{ ui.SEARCH }}</label>
           <input pInputText id="template-search" type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" />

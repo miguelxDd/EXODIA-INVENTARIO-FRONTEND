@@ -12,6 +12,9 @@ export interface NotaAjusteVenta {
   numeroControl: string | null;
   error: string | null;
   emitidaEn: string | null;
+  reintegrado: boolean;
+  reintegroImporte: number | null;
+  reintegroReferencia: string | null;
   lineas: { descripcion: string; cantidad: number; precioUnitario: number; descuento: number | null }[];
 }
 

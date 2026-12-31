@@ -28,31 +28,33 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
     <div class="page-header">
       <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
     </div>
-    @if (error()) {
-      <div role="alert"><p-message severity="error" [text]="error()!" />
-        <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
-      </div>
-    }
-    <p-table [value]="pending()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.FIELDS.NUMBER }}</th><th>{{ ui.FIELDS.ORDER }}</th><th>{{ ui.FIELDS.SUPPLIER }}</th>
-          <th>{{ ui.FIELDS.WAREHOUSE }}</th><th>{{ ui.FIELDS.REASON }}</th><th></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td>{{ row.numero }}</td>
-          <td>{{ row.ordenNumero }}</td>
-          <td><app-tercero-label [id]="row.proveedorId" /></td>
-          <td><app-bodega-label [id]="row.bodegaId" /></td>
-          <td>{{ row.motivo }}</td>
-          <td><p-button [label]="ui.DISPATCH" icon="pi pi-send" size="small" [loading]="opening() === row.id"
-            (onClick)="open(row.id)" /></td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
-    </p-table>
+    <section class="surface-panel">
+      @if (error()) {
+        <div role="alert"><p-message severity="error" [text]="error()!" />
+          <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+        </div>
+      }
+      <p-table [value]="pending()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.FIELDS.NUMBER }}</th><th>{{ ui.FIELDS.ORDER }}</th><th>{{ ui.FIELDS.SUPPLIER }}</th>
+            <th>{{ ui.FIELDS.WAREHOUSE }}</th><th>{{ ui.FIELDS.REASON }}</th><th></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>{{ row.numero }}</td>
+            <td>{{ row.ordenNumero }}</td>
+            <td><app-tercero-label [id]="row.proveedorId" /></td>
+            <td><app-bodega-label [id]="row.bodegaId" /></td>
+            <td>{{ row.motivo }}</td>
+            <td><p-button [label]="ui.DISPATCH" icon="pi pi-send" size="small" [loading]="opening() === row.id"
+              (onClick)="open(row.id)" /></td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+      </p-table>
+    </section>
 
     <p-dialog [header]="ui.DIALOG_TITLE(current()?.numero ?? '')" [visible]="!!current()" (visibleChange)="close()"
       [modal]="true" [draggable]="false" styleClass="dialog-lg">

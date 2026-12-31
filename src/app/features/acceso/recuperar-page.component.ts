@@ -12,6 +12,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { retryCountdown } from '@shared/utils/retry-countdown';
 import { recoveryFailure } from './recovery-failure';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 @Component({
   selector: 'app-recuperar-page',
@@ -29,7 +30,7 @@ import { recoveryFailure } from './recovery-failure';
         } @else {
           <p class="auth-text">{{ ui.REQUEST_HELP }}</p>
           <form class="auth-form" (submit)="$event.preventDefault(); submit()" novalidate [attr.aria-busy]="sending()">
-            <app-form-field [label]="ui.IDENTIFIER" for="recover-identifier" [control]="identifier">
+            <app-form-field [error]="fieldErrors.of('identificador')" [label]="ui.IDENTIFIER" for="recover-identifier" [control]="identifier">
               <input pInputText id="recover-identifier" [formControl]="identifier" autocomplete="username" maxlength="254" />
             </app-form-field>
             @if (wait(); as blocked) {
@@ -58,6 +59,8 @@ export class RecuperarPageComponent {
   private readonly retryAt = signal(0);
   readonly wait = retryCountdown(this.retryAt, () => this.retryAt.set(0));
   readonly identifier = new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.identifier]);
 
   submit(): void {
     if (this.sending() || this.wait()) return;
@@ -75,6 +78,7 @@ export class RecuperarPageComponent {
         this.sent.set(true);
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.sending.set(false);
         const failure = recoveryFailure(error);
         if (failure.retryAt) this.retryAt.set(failure.retryAt);

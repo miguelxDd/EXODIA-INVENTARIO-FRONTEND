@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
-import { PEDIDOS_VENTA_UI } from '@core/constants';
+import { FORM_UI, PEDIDOS_VENTA_UI } from '@core/constants';
 import { EntregaLineaRequest, PedidoVenta } from '@core/models';
+import { ServerFieldErrors } from '@core/utils/server-field-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { LotChoice, VentaLotePickerComponent } from '../ventas/venta-lote-picker.component';
 
@@ -25,7 +28,7 @@ interface DraftLine {
   selector: 'app-pedido-entrega-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, DecimalPipe, ButtonModule, DialogModule, InputNumberModule, MessageModule, ProductoLabelComponent,
-    VentaLotePickerComponent],
+    VentaLotePickerComponent, FormFieldComponent],
   template: `
     <p-dialog [header]="ui.TITLE(order().numero)" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" styleClass="dialog-lg">
       <p class="muted">{{ ui.HINT }}</p>
@@ -33,12 +36,11 @@ interface DraftLine {
       @for (line of lines(); track line.lineaId; let i = $index) {
         <fieldset class="line">
           <legend><app-producto-label [id]="line.productoId" /></legend>
-          <div class="form-field">
-            <label [for]="'en-cant-' + i">{{ ui.QUANTITY }}</label>
+          <app-form-field [label]="ui.QUANTITY" [for]="'en-cant-' + i" [hint]="ui.PENDING((line.max | number: '1.0-4') ?? '', line.unit)"
+            [error]="lineError(line.lineaId)">
             <p-inputNumber [inputId]="'en-cant-' + i" [min]="0" [max]="line.max" [maxFractionDigits]="4" locale="en-US"
               [ngModel]="line.cantidad" (ngModelChange)="quantity(i, $event)" />
-            <small class="muted">{{ ui.PENDING((line.max | number: '1.0-4') ?? '', line.unit) }}</small>
-          </div>
+          </app-form-field>
           @if (line.cantidad > 0) {
             <app-venta-lote-picker class="lot" [inputId]="'en-lote-' + i" [productoId]="line.productoId" [bodegaId]="order().bodegaId"
               [numeroLote]="line.numeroLote" [contenedorId]="line.contenedorId" [contenedorCodigo]="null"
@@ -62,24 +64,45 @@ export class PedidoEntregaDialogComponent {
   readonly order = input.required<PedidoVenta>();
   readonly sending = input(false);
   readonly failure = input<string | null>(null);
+  /** The rejected response, to show its errors under the line they name. */
+  readonly rejected = input<unknown>(null);
   readonly deliver = output<EntregaLineaRequest[]>();
   readonly closed = output<void>();
 
   readonly ui = PEDIDOS_VENTA_UI.ENTRY;
   readonly dismiss = PEDIDOS_VENTA_UI.DIALOG_DISMISS;
   readonly lines = signal<readonly DraftLine[]>([]);
+  private readonly injector = inject(Injector);
   private readonly invalid = signal(false);
-  readonly error = computed(() => this.invalid() ? this.ui.NOTHING : this.failure());
+  private readonly fields = new ServerFieldErrors();
+  private sent: readonly number[] = [];
+  private readonly named = signal(false);
+  readonly error = computed(() => this.invalid() ? this.ui.NOTHING
+    : this.named() ? FORM_UI.ERRORS.CHECK_FIELDS : this.failure());
 
   constructor() {
     effect(() => {
       const order = this.order();
       untracked(() => this.lines.set(draftOf(order)));
     });
+    effect(() => {
+      const rejected = this.rejected();
+      untracked(() => {
+        this.fields.clear();
+        this.named.set(!!rejected && this.fields.show(rejected) && this.sent.some(id => this.lineError(id) !== null));
+        if (this.named()) focusFirstError(this.injector);
+      });
+    });
+  }
+
+  lineError(lineId: number): string | null {
+    return this.fields.of(`lineas.${this.sent.indexOf(lineId)}.cantidad`);
   }
 
   quantity(index: number, value: number | null): void {
     this.invalid.set(false);
+    this.named.set(false);
+    this.fields.clear();
     this.update(index, { cantidad: value ?? 0 });
   }
 
@@ -95,6 +118,7 @@ export class PedidoEntregaDialogComponent {
       ...(line.contenedorId !== null ? { contenedorId: line.contenedorId } : {}),
     }));
     if (!chosen.length) { this.invalid.set(true); return; }
+    this.sent = chosen.map(line => line.lineaId);
     this.deliver.emit(chosen);
   }
 

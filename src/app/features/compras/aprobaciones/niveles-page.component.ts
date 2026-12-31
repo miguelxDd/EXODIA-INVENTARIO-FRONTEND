@@ -65,18 +65,18 @@ const newLevel = (level?: NivelAprobacion): LevelForm => new FormGroup({
             @for (level of levels.controls; track level; let i = $index) {
               <div class="level" [formGroupName]="i">
                 <span class="position">{{ ui.POSITION(i + 1) }}</span>
-                <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.NAME" [for]="'nivel-nombre-' + i" [control]="level.controls.nombre">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.nombre')" [label]="ui.NAME" [for]="'nivel-nombre-' + i" [control]="level.controls.nombre">
                   <input pInputText [id]="'nivel-nombre-' + i" formControlName="nombre" maxlength="100" />
                 </app-form-field>
-                <app-form-field [error]="fieldErrors.of('montoDesde')" [label]="ui.AMOUNT" [for]="'nivel-monto-' + i" [control]="level.controls.montoDesde">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.montoDesde')" [label]="ui.AMOUNT" [for]="'nivel-monto-' + i" [control]="level.controls.montoDesde">
                   <p-inputNumber [inputId]="'nivel-monto-' + i" formControlName="montoDesde" [min]="0" mode="currency"
                     currency="USD" locale="en-US" />
                 </app-form-field>
-                <app-form-field [error]="fieldErrors.of('sucursalId')" [label]="common.BRANCH" [for]="'nivel-sucursal-' + i">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.sucursalId')" [label]="common.BRANCH" [for]="'nivel-sucursal-' + i">
                   <p-select [inputId]="'nivel-sucursal-' + i" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
                     optionValue="id" [showClear]="true" [placeholder]="ui.ALL_BRANCHES" appendTo="body" />
                 </app-form-field>
-                <app-form-field [error]="fieldErrors.of('responsables')" [label]="ui.APPROVERS" [for]="'nivel-resp-' + i"
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.responsables')" [label]="ui.APPROVERS" [for]="'nivel-resp-' + i"
                   [hint]="level.controls.responsables.value.length === 1 ? ui.ONLY_ONE : null">
                   <p-multiSelect [inputId]="'nivel-resp-' + i" formControlName="responsables" [options]="approvers()"
                     optionLabel="nombre" optionValue="usuarioId" [placeholder]="ui.ANYONE" appendTo="body" />

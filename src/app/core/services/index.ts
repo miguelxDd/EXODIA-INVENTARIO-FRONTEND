@@ -98,3 +98,4 @@ export * from './activos.service';
 export * from './financiamiento.service';
 export { CategoriaService } from './categoria.service';
 export * from './venta-gestion.service';
+export { SincronizacionCompraService } from './sincronizacion-compra.service';

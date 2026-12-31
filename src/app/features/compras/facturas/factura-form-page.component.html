@@ -74,7 +74,7 @@
               <div>
                 <span class="muted">{{ ui.FORM.DOC_LINE }}</span>
                 <div>{{ d.lineas[i].codigo }} {{ d.lineas[i].descripcion }}</div>
-                <app-form-field [error]="fieldErrors.of('lineaOrdenId')" [label]="ui.FORM.ORDER_LINE" [for]="'fp-linea-' + i">
+                <app-form-field [error]="fieldErrors.of('lineas.' + i + '.lineaOrdenId')" [label]="ui.FORM.ORDER_LINE" [for]="'fp-linea-' + i">
                   <p-select [inputId]="'fp-linea-' + i" formControlName="lineaOrdenId" [options]="lineOptions()" optionLabel="label"
                     optionValue="value" appendTo="body" />
                 </app-form-field>
@@ -87,10 +87,10 @@
                 <p-checkbox formControlName="incluir" [binary]="true" [inputId]="'fp-incluir-' + i" />
                 <label [for]="'fp-incluir-' + i"> <app-producto-label [id]="productOf(line.controls.lineaOrdenId.value)" /></label>
               </div>
-              <app-form-field [error]="fieldErrors.of('cantidad')" [label]="ui.FORM.QUANTITY" [for]="'fp-cantidad-' + i">
+              <app-form-field [error]="fieldErrors.of('lineas.' + i + '.cantidad')" [label]="ui.FORM.QUANTITY" [for]="'fp-cantidad-' + i">
                 <p-inputNumber [inputId]="'fp-cantidad-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" locale="en-US" />
               </app-form-field>
-              <app-form-field [error]="fieldErrors.of('precioUnitario')" [label]="ui.FORM.PRICE" [for]="'fp-precio-' + i">
+              <app-form-field [error]="fieldErrors.of('lineas.' + i + '.precioUnitario')" [label]="ui.FORM.PRICE" [for]="'fp-precio-' + i">
                 <p-inputNumber [inputId]="'fp-precio-' + i" formControlName="precioUnitario" [min]="0" mode="currency" currency="USD"
                   locale="en-US" [maxFractionDigits]="6" />
               </app-form-field>

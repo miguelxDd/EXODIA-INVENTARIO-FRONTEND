@@ -15,6 +15,7 @@ import { ScanScopeBarComponent } from '@shared/components/scan-scope-bar/scan-sc
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
 
@@ -29,7 +30,7 @@ const UI = INVENTARIO_UI.RECEPCIONES;
         <p>{{ ui.PUT_AWAY_HELP }}</p>
         @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
         <app-scan-scope-bar [message]="ui.PUT_AWAY_SCAN" />
-        <app-form-field [label]="ui.PUT_AWAY_DESTINATION" for="ubicar-destino" [control]="destination">
+        <app-form-field [error]="fieldErrors.of('ubicacionDestinoId')" [label]="ui.PUT_AWAY_DESTINATION" for="ubicar-destino" [control]="destination">
           <app-destination-location inputId="ubicar-destino" [control]="destination" [bodegaId]="recepcion()?.bodegaId"
             [label]="ui.PUT_AWAY_DESTINATION" [placeholder]="ui.PUT_AWAY_DESTINATION_PLACEHOLDER" [emptyText]="ui.NO_LOCATIONS" />
         </app-form-field>
@@ -57,6 +58,8 @@ export class RecepcionUbicarDialogComponent {
   readonly ui = UI;
   readonly common = INVENTARIO_UI.COMMON;
   readonly destination = new FormControl<number | null>(null, Validators.required);
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.destination]);
   readonly saving = signal(false);
   readonly submitError = signal<string | null>(null);
 
@@ -92,6 +95,7 @@ export class RecepcionUbicarDialogComponent {
           this.moved.emit(UI.PUT_AWAY_DONE(result.total, recepcion.numeroRecepcion));
         },
         error: err => {
+          if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
           this.saving.set(false);
           this.submitError.set(inventarioErrorMessage(err, UI.PUT_AWAY_ERROR));
         },

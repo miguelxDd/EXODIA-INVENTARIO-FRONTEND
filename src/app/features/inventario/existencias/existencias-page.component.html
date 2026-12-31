@@ -18,27 +18,29 @@
     </a>
   }
 </div>
+<section class="surface-panel">
 
-<div class="page-toolbar">
-  <p-select class="warehouse" [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" optionValue="id"
-    [filter]="true" filterBy="label" [loading]="warehouses.bodegasLoading()" [placeholder]="ui.WAREHOUSE_PLACEHOLDER"
-    [ariaLabel]="ui.WAREHOUSE" />
-  <form class="code-search" (submit)="searchCode(); $event.preventDefault()">
-    <input pInputText [formControl]="codeControl" [placeholder]="ui.CODE_PLACEHOLDER" [attr.aria-label]="ui.CODE_LABEL"
-      scanInput (scanned)="searchCode($event)" />
-    <p-button type="submit" icon="pi pi-search" severity="secondary" [ariaLabel]="ui.CODE_SUBMIT" />
-  </form>
-</div>
-
-<app-scan-scope-bar [message]="ui.SCAN_HINT" />
-
-@if (warehouses.bodegasFailed()) {
-  <div class="note" role="alert">
-    <p-message severity="error" [text]="ui.WAREHOUSES_ERROR" />
-    <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true"
-      (onClick)="warehouses.loadBodegas(true)" />
+  <div class="page-toolbar">
+    <p-select class="warehouse" [options]="warehouses.bodegaOptions()" [formControl]="bodegaControl" optionLabel="label" optionValue="id"
+      [filter]="true" filterBy="label" [loading]="warehouses.bodegasLoading()" [placeholder]="ui.WAREHOUSE_PLACEHOLDER"
+      [ariaLabel]="ui.WAREHOUSE" />
+    <form class="code-search" (submit)="searchCode(); $event.preventDefault()">
+      <input pInputText [formControl]="codeControl" [placeholder]="ui.CODE_PLACEHOLDER" [attr.aria-label]="ui.CODE_LABEL"
+        scanInput (scanned)="searchCode($event)" />
+      <p-button type="submit" icon="pi pi-search" severity="secondary" [ariaLabel]="ui.CODE_SUBMIT" />
+    </form>
   </div>
-}
+
+  <app-scan-scope-bar [message]="ui.SCAN_HINT" />
+
+  @if (warehouses.bodegasFailed()) {
+    <div class="note" role="alert">
+      <p-message severity="error" [text]="ui.WAREHOUSES_ERROR" />
+      <p-button type="button" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true"
+        (onClick)="warehouses.loadBodegas(true)" />
+    </div>
+  }
+</section>
 
 @if (!selection()) {
   <app-form-section [panel]="true" [level]="2" [heading]="ui.WAREHOUSES_TITLE">

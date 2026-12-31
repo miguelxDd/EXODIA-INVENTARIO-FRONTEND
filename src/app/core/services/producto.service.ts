@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
-  CatalogoFiltros, CatalogoPagina, ComponenteKitLinea, ComponentesKitResponse, LabelSource,
+  ProductosFiltros, CatalogoPagina, ComponenteKitLinea, ComponentesKitResponse, LabelSource,
   ProductoProveedorRequest, ProductoProveedorResponse, ProductoRequest, ProductoResponse,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -12,12 +12,13 @@ import { ReaderPreferencesService } from './scan/reader-preferences.service';
 export class ProductoService extends BaseApiService {
   private readonly reader = inject(ReaderPreferencesService);
 
-  listar(filtros: CatalogoFiltros = {}): Observable<CatalogoPagina<ProductoResponse>> {
+  listar(filtros: ProductosFiltros = {}): Observable<CatalogoPagina<ProductoResponse>> {
     return this.get<CatalogoPagina<ProductoResponse>>(API.PRODUCTOS, {
       texto: filtros.texto || undefined,
       activo: filtros.activo ?? true,
       pagina: filtros.pagina ?? 0,
       tamano: filtros.tamano ?? 20,
+      categoriaId: filtros.categoriaId ?? undefined,
     });
   }
 

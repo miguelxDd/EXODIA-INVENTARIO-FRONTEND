@@ -23,8 +23,10 @@ import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-p
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
+import { showFieldErrors } from '../field-errors';
 import { PRICE_MESSAGES, UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 
@@ -62,49 +64,51 @@ const PAGE_SIZE = 20;
       </div>
     }
 
-    <div class="filters">
-      <p-select [formControl]="listFilter" [options]="listFilterOptions()" optionLabel="label" optionValue="id"
-        [ariaLabel]="ui.LIST" />
-    </div>
+    <div class="surface-panel">
+      <div class="filters">
+        <p-select [formControl]="listFilter" [options]="listFilterOptions()" optionLabel="label" optionValue="id"
+          [ariaLabel]="ui.LIST" />
+      </div>
 
-    <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
-      <ng-template #header>
-        <tr>
-          <th>{{ ui.PRODUCT }}</th>
-          <th>{{ ui.LIST }}</th>
-          <th>{{ ui.UNIT }}</th>
-          <th class="num">{{ ui.PRICE }}</th>
-          <th>{{ ui.VAT_COLUMN }}</th>
-          <th>{{ ui.FROM }}</th>
-          <th>{{ ui.TO }}</th>
-          <th><span class="sr-only">{{ ui.ACTIONS }}</span></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td><app-producto-label [id]="row.productoId" /></td>
-          <td>{{ listName(row.listaId) }}@if (row.desdeCantidad) { · {{ ui.FROM_QUANTITY }} {{ row.desdeCantidad }} }</td>
-          <td>
-            @switch (units.state(row.productoId).status) {
-              @case ('loading') { <p-skeleton width="6rem" /> }
-              @default { {{ unitName(row) ?? ui.UNIT_UNKNOWN }} }
-            }
-          </td>
-          <td class="num">{{ row.precio | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
-          <td>{{ row.incluyeIva ? ui.WITH_VAT : ui.WITHOUT_VAT }}</td>
-          <td>{{ row.vigenteDesde | isoDate }}</td>
-          <td>{{ row.vigenteHasta ? (row.vigenteHasta | isoDate) : ui.OPEN_END }}</td>
-          <td class="actions">
-            <p-button appRequiereDeshabilitar="ventas.precio.gestionar" icon="pi pi-pencil" [text]="true" [rounded]="true" [requiereAyuda]="ui.EDIT" [ariaLabel]="ui.EDIT" (onClick)="open(row)" />
-            <p-button appRequiereDeshabilitar="ventas.precio.gestionar" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [requiereAyuda]="ui.DELETE" [ariaLabel]="ui.DELETE" (onClick)="remove(row)" />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="8" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
-      </ng-template>
-    </p-table>
+      <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>{{ ui.PRODUCT }}</th>
+            <th>{{ ui.LIST }}</th>
+            <th>{{ ui.UNIT }}</th>
+            <th class="num">{{ ui.PRICE }}</th>
+            <th>{{ ui.VAT_COLUMN }}</th>
+            <th>{{ ui.FROM }}</th>
+            <th>{{ ui.TO }}</th>
+            <th><span class="sr-only">{{ ui.ACTIONS }}</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td><app-producto-label [id]="row.productoId" /></td>
+            <td>{{ listName(row.listaId) }}@if (row.desdeCantidad) { · {{ ui.FROM_QUANTITY }} {{ row.desdeCantidad }} }</td>
+            <td>
+              @switch (units.state(row.productoId).status) {
+                @case ('loading') { <p-skeleton width="6rem" /> }
+                @default { {{ unitName(row) ?? ui.UNIT_UNKNOWN }} }
+              }
+            </td>
+            <td class="num">{{ row.precio | currency: 'USD' : 'symbol' : '1.2-6' }}</td>
+            <td>{{ row.incluyeIva ? ui.WITH_VAT : ui.WITHOUT_VAT }}</td>
+            <td>{{ row.vigenteDesde | isoDate }}</td>
+            <td>{{ row.vigenteHasta ? (row.vigenteHasta | isoDate) : ui.OPEN_END }}</td>
+            <td class="actions">
+              <p-button appRequiereDeshabilitar="ventas.precio.gestionar" icon="pi pi-pencil" [text]="true" [rounded]="true" [requiereAyuda]="ui.EDIT" [ariaLabel]="ui.EDIT" (onClick)="open(row)" />
+              <p-button appRequiereDeshabilitar="ventas.precio.gestionar" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [requiereAyuda]="ui.DELETE" [ariaLabel]="ui.DELETE" (onClick)="remove(row)" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="8" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
+        </ng-template>
+      </p-table>
+    </div>
 
     <p-dialog [header]="editing() ? ui.EDIT : ui.NEW" [visible]="visible()" (visibleChange)="visible.set($event)"
       [modal]="true" styleClass="dialog-sm">
@@ -115,26 +119,25 @@ const PAGE_SIZE = 20;
             <div class="form-field"><span class="field-label">{{ ui.PRODUCT }}</span><app-producto-label [id]="price.productoId" /></div>
             <div class="form-field"><span class="field-label">{{ ui.UNIT }}</span><span>{{ unitName(price) ?? ui.UNIT_UNKNOWN }}</span></div>
           } @else {
-            <app-form-field [label]="ui.PRODUCT" for="pr-producto" [control]="form.controls.productoId">
+            <app-form-field [label]="ui.PRODUCT" for="pr-producto" [control]="form.controls.productoId" [error]="fields.of('productoId')">
               <app-producto-picker formControlName="productoId" inputId="pr-producto" />
             </app-form-field>
             @if (form.controls.productoId.value !== null) {
-              <div class="form-field">
-                <label for="pr-unidad">{{ ui.UNIT }}</label>
+              <app-form-field [label]="ui.UNIT" for="pr-unidad" [error]="fields.of('unidadId') ?? fields.of('presentacionId')">
                 <app-unidad-picker inputId="pr-unidad" [productoId]="form.controls.productoId.value" uso="venta"
                   (selectionChange)="unit.set($event)" />
-              </div>
+              </app-form-field>
             }
           }
           @if (!editing()) {
-            <app-form-field [label]="ui.LIST" for="pr-lista">
+            <app-form-field [label]="ui.LIST" for="pr-lista" [error]="fields.of('listaId')">
               <p-select inputId="pr-lista" formControlName="listaId" [options]="listOptions()" optionLabel="label" optionValue="id" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.FROM_QUANTITY" for="pr-escala" [hint]="ui.FROM_QUANTITY_HINT">
+            <app-form-field [label]="ui.FROM_QUANTITY" for="pr-escala" [hint]="ui.FROM_QUANTITY_HINT" [error]="fields.of('desdeCantidad')">
               <p-inputNumber inputId="pr-escala" formControlName="desdeCantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false" />
             </app-form-field>
           }
-          <app-form-field [label]="ui.PRICE" for="pr-precio" [control]="form.controls.precio" [messages]="priceMessages">
+          <app-form-field [label]="ui.PRICE" for="pr-precio" [control]="form.controls.precio" [messages]="priceMessages" [error]="fields.of('precio')">
             <p-inputNumber inputId="pr-precio" formControlName="precio" mode="currency" currency="USD" locale="en-US"
               [min]="0" [minFractionDigits]="2" [maxFractionDigits]="6" />
           </app-form-field>
@@ -142,10 +145,10 @@ const PAGE_SIZE = 20;
             <p-checkbox inputId="pr-iva" formControlName="incluyeIva" [binary]="true" />
             <label for="pr-iva">{{ ui.INCLUDES_VAT }}</label>
           </div>
-          <app-form-field [label]="ui.FROM" for="pr-desde" [control]="form.controls.vigenteDesde">
+          <app-form-field [label]="ui.FROM" for="pr-desde" [control]="form.controls.vigenteDesde" [error]="fields.of('vigenteDesde')">
             <p-datepicker inputId="pr-desde" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.TO" for="pr-hasta" [control]="form.controls.vigenteHasta">
+          <app-form-field [label]="ui.TO" for="pr-hasta" [control]="form.controls.vigenteHasta" [error]="fields.of('vigenteHasta')">
             <p-datepicker inputId="pr-hasta" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
         </div>
@@ -225,6 +228,7 @@ export class PreciosPageComponent {
     vigenteDesde: new FormControl<Date | null>(null, Validators.required),
     vigenteHasta: new FormControl<Date | null>(null),
   });
+  readonly fields = serverFieldErrors([this.form]);
 
   private idempotencyKey = '';
   private lastSubmitted = '';
@@ -261,6 +265,7 @@ export class PreciosPageComponent {
     this.editing.set(price);
     this.unit.set(null);
     this.saveError.set(null);
+    this.fields.clear();
     this.form.reset({
       listaId: price?.listaId ?? this.listFilter.value ?? 0,
       desdeCantidad: price?.desdeCantidad || null,
@@ -305,6 +310,7 @@ export class PreciosPageComponent {
       : this.ventas.crearPrecio({ productoId: value.productoId!, ...option, ...scope, ...change }, this.idempotencyKey);
     this.saving.set(true);
     this.saveError.set(null);
+    this.fields.clear();
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
@@ -315,7 +321,11 @@ export class PreciosPageComponent {
       },
       error: (err: UiError) => {
         this.saving.set(false);
-        this.saveError.set(serverDetail(err) || (err.userMessage ?? this.ui.SAVE_ERROR));
+        const banner = showFieldErrors(this.fields, err, [
+          'productoId', 'unidadId', 'presentacionId', 'listaId', 'desdeCantidad', 'precio', 'vigenteDesde', 'vigenteHasta',
+        ]);
+        this.saveError.set(banner ?? (serverDetail(err) || (err.userMessage ?? this.ui.SAVE_ERROR)));
+        if (banner) focusFirstError(this.injector);
       },
     });
   }
