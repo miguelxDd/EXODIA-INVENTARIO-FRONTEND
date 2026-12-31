@@ -89,6 +89,16 @@ export const routes: Routes = [
         loadChildren: () => import('./features/contabilidad/contabilidad.routes'),
       },
       {
+        path: 'tributacion',
+        canMatch: [permissionGuard(...sectionActions('tributacion'))],
+        loadChildren: () => import('./features/tributacion/tributacion.routes'),
+      },
+      {
+        path: 'activos',
+        canMatch: [permissionGuard(...sectionActions('activos'))],
+        loadChildren: () => import('./features/activos/activos.routes'),
+      },
+      {
         path: 'ventas',
         canMatch: [permissionGuard(...sectionActions('ventas'))],
         loadChildren: () => import('./features/ventas/ventas.routes'),
