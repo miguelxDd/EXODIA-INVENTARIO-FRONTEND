@@ -72,7 +72,7 @@ export const CONSOLIDACION_UI = {
     OUTDATED: 'Desactualizada', AUTOMATIC: 'Automática', MANUAL: 'Manual', EMPTY: 'No hay eliminaciones en ese período.',
     DIFFERENCES: 'Diferencias intercompañía', DIFFERENCES_HELP: 'Lo que las empresas se deben o facturaron no coincide: no se propone eliminación.',
     DIFFERENCE: 'Diferencia', PAIR: 'Empresas', KIND: 'Tipo',
-    INTERCOMPANY: (a: string, b: string, kind: string) => `Intercompañía ${a} - ${b} · ${kind}`,
+    BETWEEN: (origin: string, target: string) => `${origin} → ${target}`,
   },
   PUBLICATIONS: {
     NUMBER: 'Número', PUBLISHED: 'Publicada', EMPTY: 'Todavía no hay publicaciones.', VIEW: 'Ver',

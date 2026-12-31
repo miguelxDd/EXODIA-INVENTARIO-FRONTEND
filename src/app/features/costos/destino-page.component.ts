@@ -27,7 +27,9 @@ const SIZE = 20;
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else {
       <div class="surface-panel">
-      <p-table [value]="rows()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true">
+      <p-table [value]="rows()" [loading]="loading()" styleClass="p-datatable-sm" [scrollable]="true" [lazy]="true"
+        (onLazyLoad)="go($event.first ?? 0)" [paginator]="total() > size" [rows]="size" [first]="page() * size"
+        [totalRecords]="total()">
         <ng-template #header>
           <tr><th>{{ ui.NUMBER }}</th><th>{{ ui.DATE }}</th><th>{{ ui.TYPE }}</th><th>{{ ui.SUPPLIER }}</th>
             <th class="num">{{ ui.AMOUNT }}</th><th>{{ ui.STATE }}</th></tr>
@@ -44,12 +46,6 @@ const SIZE = 20;
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
       </p-table>
-      @if (page() > 0 || full()) {
-        <div class="action-buttons">
-          <p-button [label]="ui.PREVIOUS" icon="pi pi-chevron-left" [text]="true" [disabled]="page() === 0" (onClick)="go(-1)" />
-          <p-button [label]="ui.NEXT" icon="pi pi-chevron-right" iconPos="right" [text]="true" [disabled]="!full()" (onClick)="go(1)" />
-        </div>
-      }
       </div>
     }
   `,
@@ -65,7 +61,8 @@ export class DestinoPageComponent {
   readonly severity = COSTO_SEVERITY;
   readonly rows = signal<CostoDestino[]>([]);
   readonly page = signal(0);
-  readonly full = signal(false);
+  readonly total = signal(0);
+  readonly size = SIZE;
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
@@ -77,8 +74,10 @@ export class DestinoPageComponent {
 
   state(value: unknown): keyof typeof COSTO_ESTADO { return value as keyof typeof COSTO_ESTADO; }
 
-  go(delta: number): void {
-    this.page.update(p => p + delta);
+  go(first: number): void {
+    const page = Math.floor(first / SIZE);
+    if (page === this.page()) return;
+    this.page.set(page);
     this.load();
   }
 
@@ -86,7 +85,7 @@ export class DestinoPageComponent {
     this.loading.set(true);
     this.error.set(null);
     this.api.listar(this.page(), SIZE).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: rows => { this.rows.set(rows); this.full.set(rows.length === SIZE); this.loading.set(false); },
+      next: result => { this.rows.set(result.contenido); this.total.set(result.total); this.loading.set(false); },
       error: (e: unknown) => { this.error.set(gestionError(e, this.ui.LOAD_ERROR)); this.loading.set(false); },
     });
   }

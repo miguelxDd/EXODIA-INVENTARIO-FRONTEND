@@ -43,9 +43,9 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
             <p-button [label]="ui.VOID" icon="pi pi-ban" severity="danger" [outlined]="true"
               appRequiereDeshabilitar="costos.destino.registrar" (onClick)="confirming.set('anular')" />
           }
-          @if (d.estado === 'BORRADOR' || d.estado === 'APLICANDO') {
+          @if (d.puedeAprobar) {
             <p-button [label]="d.estado === 'APLICANDO' ? ui.APPLY_RETRY : ui.APPLY" icon="pi pi-check" [loading]="busy()"
-              appRequiereDeshabilitar="costos.destino.aplicar" (onClick)="confirming.set('aplicar')" />
+              (onClick)="confirming.set('aplicar')" />
           }
           @if (d.estado === 'APLICADO' || d.estado === 'REVIRTIENDO') {
             <p-button [label]="d.estado === 'REVIRTIENDO' ? ui.REVERT_RETRY : ui.REVERT" icon="pi pi-undo" severity="danger"

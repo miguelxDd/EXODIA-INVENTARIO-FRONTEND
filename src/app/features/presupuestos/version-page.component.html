@@ -21,8 +21,9 @@
         @case ('EN_REVISION') {
           <p-button [label]="ui.STEPS.rechazar" icon="pi pi-times" severity="danger" [outlined]="true"
             appRequiereDeshabilitar="presupuestos.presupuesto.aprobar" (onClick)="ask('rechazar')" />
-          <p-button [label]="ui.STEPS.aprobar" icon="pi pi-check" appRequiereDeshabilitar="presupuestos.presupuesto.aprobar"
-            [loading]="acting.busy()" (onClick)="ask('aprobar')" />
+          @if (v.puedeAprobar) {
+            <p-button [label]="ui.STEPS.aprobar" icon="pi pi-check" [loading]="acting.busy()" (onClick)="ask('aprobar')" />
+          }
         }
         @case ('APROBADO') {
           <p-button [label]="ui.STEPS.activar" icon="pi pi-play" appRequiereDeshabilitar="presupuestos.presupuesto.aprobar"

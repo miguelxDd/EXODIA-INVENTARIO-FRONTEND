@@ -25,13 +25,18 @@
   @for (e of items(); track e.id) {
     <section class="entry">
       <header>
-        <h3>{{ readable(e.descripcion) }}</h3>
+        <h3>{{ e.descripcion }}</h3>
         <p-tag [value]="states[e.estado]" [severity]="severity[e.estado]" />
         <p-tag [value]="e.origen === 'AUTOMATICA' ? ui.AUTOMATIC : ui.MANUAL" severity="secondary" />
+        @if (e.empresaOrigenId && e.empresaDestinoId) {
+          <span>{{ ui.BETWEEN(name(e.empresaOrigenId), name(e.empresaDestinoId)) }}</span>
+        }
         @if (e.desactualizada) { <p-tag [value]="ui.OUTDATED" severity="danger" /> }
         @if (e.estado === 'PROPUESTA') {
-          <ng-container *appRequiere="'consolidacion.eliminacion.aprobar'">
+          @if (e.puedeAprobar) {
             <p-button [label]="ui.APPROVE" icon="pi pi-check" severity="success" [outlined]="true" (onClick)="resolve(e, 'aprobar')" />
+          }
+          <ng-container *appRequiere="'consolidacion.eliminacion.aprobar'">
             <p-button [label]="ui.REJECT" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="resolve(e, 'rechazar')" />
           </ng-container>
         }

@@ -19,7 +19,7 @@ import { gestionError } from '@core/utils/gestion-error';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
-import { cuadra, descripcionLegible } from './eliminaciones';
+import { cuadra } from './eliminaciones';
 import { command } from '@shared/utils/resource';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -83,10 +83,6 @@ export class EliminacionesSectionComponent {
         this.load();
       });
     });
-  }
-
-  readable(description: string): string {
-    return descripcionLegible(description, this.group().miembros);
   }
 
   classLabel(value: ClaseConsolidada): string {
