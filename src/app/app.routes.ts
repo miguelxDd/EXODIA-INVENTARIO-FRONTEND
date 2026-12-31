@@ -94,6 +94,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/facturacion/facturacion.routes'),
       },
       {
+        path: 'presupuestos',
+        canMatch: [permissionGuard('presupuestos.presupuesto.consultar')],
+        loadChildren: () => import('./features/presupuestos/presupuestos.routes'),
+      },
+      {
         path: 'importacion',
         canMatch: [permissionGuard(...sectionActions('herramientas'))],
         loadChildren: () => import('./features/importacion/importacion.routes'),

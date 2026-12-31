@@ -1,0 +1,151 @@
+<p-toast />
+<div class="page-header">
+  <div>
+    <h1>{{ version() ? ui.VERSION_TITLE(budgetName(), version()!.numero) : ui.TITLE }}</h1>
+    @if (version(); as v) {
+      <p><p-tag [value]="labels[v.estado]" [severity]="severity[v.estado]" /> {{ ui.YEAR }} {{ v.ejercicio }}
+        @if (v.nota) { · {{ v.nota }} }</p>
+    }
+  </div>
+  @if (version(); as v) {
+    <div class="action-buttons">
+      <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true"
+        [routerLink]="['/presupuestos', v.presupuestoId]" />
+      <p-button [label]="ui.EXECUTION" icon="pi pi-chart-bar" severity="secondary" [outlined]="true"
+        [routerLink]="['/presupuestos/versiones', v.id, 'ejecucion']" />
+      @switch (v.estado) {
+        @case ('BORRADOR') {
+          <p-button [label]="ui.STEPS.enviar" icon="pi pi-send" appRequiereDeshabilitar="presupuestos.presupuesto.preparar"
+            [requiereBloqueo]="dirty() ? ui.DIRTY : null" [loading]="busy()" (onClick)="ask('enviar')" />
+        }
+        @case ('EN_REVISION') {
+          <p-button [label]="ui.STEPS.rechazar" icon="pi pi-times" severity="danger" [outlined]="true"
+            appRequiereDeshabilitar="presupuestos.presupuesto.aprobar" (onClick)="ask('rechazar')" />
+          <p-button [label]="ui.STEPS.aprobar" icon="pi pi-check" appRequiereDeshabilitar="presupuestos.presupuesto.aprobar"
+            [loading]="busy()" (onClick)="ask('aprobar')" />
+        }
+        @case ('APROBADO') {
+          <p-button [label]="ui.STEPS.activar" icon="pi pi-play" appRequiereDeshabilitar="presupuestos.presupuesto.aprobar"
+            (onClick)="ask('activar')" />
+        }
+        @case ('VIGENTE') {
+          <p-button [label]="ui.STEPS.cerrar" icon="pi pi-lock" severity="secondary"
+            appRequiereDeshabilitar="presupuestos.presupuesto.aprobar" (onClick)="ask('cerrar')" />
+        }
+      }
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading-center" role="status" [attr.aria-label]="ui.LOADING"><p-progressSpinner /></div>
+} @else if (error()) {
+  <app-load-error [message]="error()!" (retry)="load()" />
+} @else if (version(); as v) {
+  @if (actionError()) { <p-message severity="error" role="alert" styleClass="block" [text]="actionError()!" /> }
+  @if (v.estado === 'EN_REVISION') { <p-message severity="info" styleClass="block" [text]="ui.SOD_NOTE" /> }
+  @if (refs.failed().length) {
+    <app-load-error [message]="ui.REFERENCES_ERROR" severity="warn" (retry)="refs.retry()" />
+  }
+
+  @if (editable()) {
+    <form class="form add-row" [formGroup]="newRow" (ngSubmit)="addRow()">
+      <p>{{ ui.ADD_ROW_HELP }}</p>
+      <div class="form-grid form-grid--4">
+        <app-form-field [label]="ui.ACCOUNT" for="new-account" [control]="newRow.controls.cuenta">
+          <p-select inputId="new-account" formControlName="cuenta" [options]="refs.cuentaOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" filterBy="label" [virtualScroll]="true" [virtualScrollItemSize]="36" appendTo="body" fluid />
+        </app-form-field>
+        <app-form-field [label]="ui.COST_CENTER" for="new-center">
+          <p-select inputId="new-center" formControlName="centroCostoId" [options]="refs.centroOptions()" optionLabel="label"
+            optionValue="value" [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.ANY" appendTo="body" fluid />
+        </app-form-field>
+        <app-form-field [label]="ui.PROJECT" for="new-project">
+          <p-select inputId="new-project" formControlName="proyectoId" [options]="refs.proyectoOptions()" optionLabel="label"
+            optionValue="value" [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.ANY" appendTo="body" fluid />
+        </app-form-field>
+        <app-form-field [label]="ui.BRANCH" for="new-branch">
+          <p-select inputId="new-branch" formControlName="sucursalId" [options]="refs.sucursalOptions()" optionLabel="label"
+            optionValue="value" [showClear]="true" [placeholder]="ui.ANY" appendTo="body" fluid />
+        </app-form-field>
+      </div>
+      @if (rowError()) { <p-message severity="warn" role="alert" [text]="rowError()!" /> }
+      <p-button type="submit" [label]="ui.ADD_ROW" icon="pi pi-plus" severity="secondary" />
+    </form>
+  }
+
+  <h2>{{ ui.LINES }}</h2>
+  @if (!rowCount()) {
+    <p class="empty-msg">{{ ui.NO_LINES }}</p>
+  } @else {
+    <div class="grid-scroll" tabindex="0" role="region" [attr.aria-label]="ui.LINES">
+      <table class="budget-grid" (input)="edited()">
+        <thead>
+          <tr>
+            <th scope="col" class="sticky">{{ ui.ACCOUNT }}</th>
+            @for (month of months(); track month) { <th scope="col" class="num">{{ month }}</th> }
+            <th scope="col" class="num">{{ ui.TOTAL }}</th>
+            @if (editable()) { <th scope="col"><span class="sr-only">{{ ui.ADD_ROW }}</span></th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of visibleRows(); track item.row) {
+            <tr>
+              <th scope="row" class="sticky">
+                {{ refs.cuentaLabel(item.row.controls.clave.value.cuenta) }}
+                @if (dimensions(item.row)) { <small>{{ dimensions(item.row) }}</small> }
+              </th>
+              @for (control of item.row.controls.meses.controls; track $index) {
+                <td>
+                  <input type="number" min="0" step="0.01" inputmode="decimal" [formControl]="control"
+                    [class.invalid]="control.invalid"
+                    [attr.aria-label]="ui.CELL(item.row.controls.clave.value.cuenta, months()[$index])" />
+                </td>
+              }
+              <td class="num">{{ total(item.row) | currency: 'USD' }}</td>
+              @if (editable()) {
+                <td class="row-actions">
+                  <p-button type="button" icon="pi pi-arrow-right" severity="secondary" [text]="true"
+                    [ariaLabel]="ui.SPREAD_ROW(item.row.controls.clave.value.cuenta)" (onClick)="spread(item.row)" />
+                  <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true"
+                    [ariaLabel]="ui.REMOVE_ROW(item.row.controls.clave.value.cuenta)" (onClick)="removeRow(item.index)" />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-footer">
+      <strong>{{ ui.TOTAL }}: {{ grandTotal() | currency: 'USD' }}</strong>
+      @if (pages() > 1) {
+        <span class="pager">
+          <p-button icon="pi pi-chevron-left" [text]="true" ariaLabel="Página anterior" [disabled]="page() === 0"
+            (onClick)="page.set(page() - 1)" />
+          {{ page() + 1 }} / {{ pages() }}
+          <p-button icon="pi pi-chevron-right" [text]="true" ariaLabel="Página siguiente" [disabled]="page() >= pages() - 1"
+            (onClick)="page.set(page() + 1)" />
+        </span>
+      }
+    </div>
+  }
+  @if (editable()) {
+    <div class="form-actions">
+      <p-button [label]="ui.SAVE_LINES" icon="pi pi-save" [loading]="busy()" [disabled]="!dirty()" (onClick)="save()" />
+    </div>
+  }
+}
+
+<app-motivo-dialog [(visible)]="rejecting" [heading]="ui.STEPS.rechazar" [help]="ui.REJECT_HELP"
+  [confirmLabel]="ui.STEPS.rechazar" [maxLength]="500" [busy]="busy()" (confirmed)="move('rechazar', $event)" />
+
+<p-dialog [header]="confirming() ? ui.STEPS[confirming()!] : ''" [visible]="confirming() !== null"
+  (visibleChange)="confirming.set(null)" [modal]="true" styleClass="dialog-sm">
+  @if (confirming(); as step) {
+    <p>{{ ui.STEP_CONFIRM[step] }}</p>
+  }
+  <ng-template #footer>
+    <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="confirming.set(null)" />
+    <p-button type="button" [label]="ui.CONFIRM" [loading]="busy()" (onClick)="move(confirming()!)" />
+  </ng-template>
+</p-dialog>
