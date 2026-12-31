@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PresupuestoService } from '@core/services/presupuesto.service';
-import { ReferenciaContableService } from '@core/services/referencia-contable.service';
+import { ContabilidadService } from '@core/services/contabilidad.service';
 import { ScopeOptionsService } from '@core/services/scope-options.service';
 import { SessionService } from '@core/services/session.service';
 import { VersionPageComponent } from './version-page.component';
@@ -24,7 +24,7 @@ describe('VersionPageComponent', () => {
           provide: PresupuestoService,
           useValue: { version: () => of({ ...version, estado }), obtener: () => of({ codigo: 'P1', nombre: 'Base' }), paso },
         },
-        { provide: ReferenciaContableService, useValue: { cuentas: () => of([]), centrosCosto: () => of([]), proyectos: () => of([]) } },
+        { provide: ContabilidadService, useValue: { cuentas: () => of([]), dimensiones: () => of([]) } },
         { provide: ScopeOptionsService, useValue: { branches: () => of([]) } },
         {
           provide: SessionService,

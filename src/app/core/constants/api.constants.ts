@@ -85,11 +85,6 @@ export const API = {
 
   VENTAS: '/api/v1/ventas',
 
-  REF_CUENTAS_CONTABLES: '/api/v1/cuentas',
-  REF_LIBROS: '/api/v1/libros',
-  REF_CENTROS_COSTO: '/api/v1/centros-costo',
-  REF_PROYECTOS: '/api/v1/proyectos',
-  REF_MAYOR: '/api/v1/consultas/mayor',
 
   PRESUPUESTOS: '/api/v1/presupuestos',
   PRESUPUESTO_POLITICA: '/api/v1/politica',
