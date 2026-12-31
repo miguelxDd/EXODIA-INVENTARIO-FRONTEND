@@ -15,6 +15,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { trimmedPattern } from '@shared/forms/form-validators';
 import { AccountNavComponent } from './account-nav.component';
 import { accountError } from './account-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const CODE_MS = 15 * 60_000;
 const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
@@ -34,7 +35,7 @@ const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
       <section class="account-panel" aria-labelledby="name-title">
         <h2 id="name-title">{{ ui.USER }}: {{ me.usuario }}</h2>
         <form class="form" (submit)="$event.preventDefault(); saveName()" novalidate>
-          <app-form-field [label]="ui.NAME" for="account-name" [control]="name">
+          <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.NAME" for="account-name" [control]="name">
             <input pInputText id="account-name" [formControl]="name" maxlength="120" autocomplete="name" />
           </app-form-field>
           @if (nameError()) { <p-message severity="error" role="alert">{{ nameError() }}</p-message> }
@@ -66,7 +67,7 @@ const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
           <form class="form" (submit)="$event.preventDefault(); verify()" novalidate>
             @if (me.correoPendiente) { <p role="status">{{ ui.EMAIL_CODE_SENT(me.correoPendiente) }}</p> }
             @if (expiry(); as left) { <p class="field-hint">{{ left }}</p> }
-            <app-form-field [label]="ui.EMAIL_CODE" for="account-code" [control]="code">
+            <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.EMAIL_CODE" for="account-code" [control]="code">
               <input pInputText id="account-code" [formControl]="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
             </app-form-field>
             @if (emailError()) { <p-message severity="error" role="alert">{{ emailError() }}</p-message> }
@@ -77,10 +78,10 @@ const EMAIL = /^[^@\s<>,;"]{1,64}@[^@\s<>,;"]{1,189}\.[^@\s<>,;".]{2,}$/;
           </form>
         } @else {
           <form class="form" (submit)="$event.preventDefault(); sendCode()" novalidate>
-            <app-form-field [label]="ui.EMAIL" for="account-email" [control]="email" [messages]="{ pattern: emailPatternError }">
+            <app-form-field [error]="fieldErrors.of('correo')" [label]="ui.EMAIL" for="account-email" [control]="email" [messages]="{ pattern: emailPatternError }">
               <input pInputText id="account-email" type="email" [formControl]="email" maxlength="254" autocomplete="email" />
             </app-form-field>
-            <app-form-field [label]="ui.CURRENT_PASSWORD" for="account-password" [control]="password">
+            <app-form-field [error]="fieldErrors.of('clave')" [label]="ui.CURRENT_PASSWORD" for="account-password" [control]="password">
               <input pInputText id="account-password" type="password" [formControl]="password" autocomplete="current-password" maxlength="256" />
             </app-form-field>
             @if (emailError()) { <p-message severity="error" role="alert">{{ emailError() }}</p-message> }
@@ -127,6 +128,8 @@ export class PerfilPageComponent {
   readonly email = new FormControl('', { nonNullable: true, validators: [Validators.required, trimmedPattern(EMAIL)] });
   readonly password = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly code = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d{6}$/)] });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.name, this.email, this.password, this.code]);
 
   constructor() {
     const clock = setInterval(() => { if (this.expiresAt()) this.now.set(Date.now()); }, 1000);
@@ -154,6 +157,7 @@ export class PerfilPageComponent {
         this.nameSaved.set(true);
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.savingName.set(false);
         this.nameError.set(accountError(error));
       },
@@ -214,6 +218,7 @@ export class PerfilPageComponent {
   }
 
   private emailFailed(error: unknown, byCode: Record<string, string>): void {
+    if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
     this.savingEmail.set(false);
     this.emailError.set(accountError(error, byCode));
   }

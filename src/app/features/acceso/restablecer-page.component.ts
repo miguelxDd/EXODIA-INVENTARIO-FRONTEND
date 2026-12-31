@@ -13,6 +13,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { retryCountdown } from '@shared/utils/retry-countdown';
 import { recoveryFailure } from './recovery-failure';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const TOKEN = /^[\w-]{43}$/;
 
@@ -42,14 +43,14 @@ function sameAsNew(control: AbstractControl): ValidationErrors | null {
           @case ('form') {
             <p class="auth-text">{{ ui.RESET_HELP }}</p>
             <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="sending()">
-              <app-form-field [label]="ui.NEW_PASSWORD" for="reset-password" [control]="form.controls.next">
+              <app-form-field [error]="fieldErrors.of('nueva')" [label]="ui.NEW_PASSWORD" for="reset-password" [control]="form.controls.next">
                 <input pInputText id="reset-password" type="password" formControlName="next" autocomplete="new-password" [maxlength]="rules.MAX" />
               </app-form-field>
               <app-form-field [label]="ui.CONFIRM_PASSWORD" for="reset-confirm" [control]="form.controls.confirm" [messages]="{ mismatch: ui.MISMATCH }">
                 <input pInputText id="reset-confirm" type="password" formControlName="confirm" autocomplete="new-password" [maxlength]="rules.MAX" />
               </app-form-field>
               @if (needsCode()) {
-                <app-form-field [label]="ui.MFA_CODE" for="reset-code" [control]="form.controls.code" [hint]="ui.MFA_HELP">
+                <app-form-field [error]="fieldErrors.of('codigoMfa')" [label]="ui.MFA_CODE" for="reset-code" [control]="form.controls.code" [hint]="ui.MFA_HELP">
                   <input pInputText id="reset-code" formControlName="code" autocomplete="one-time-code" maxlength="20" />
                 </app-form-field>
               }
@@ -94,6 +95,8 @@ export class RestablecerPageComponent {
     confirm: new FormControl('', { nonNullable: true, validators: [Validators.required, sameAsNew] }),
     code: new FormControl('', { nonNullable: true }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.form.controls.next.valueChanges.pipe(takeUntilDestroyed())
@@ -138,6 +141,7 @@ export class RestablecerPageComponent {
   }
 
   private fail(error: unknown, sentCode: boolean): void {
+    if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
     this.sending.set(false);
     const { codigo, estado } = readApiError(error);
     if (codigo === 'ACC-053') {

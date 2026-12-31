@@ -30,17 +30,17 @@
 
       @if (mode() === 'new') {
         <form class="form" [formGroup]="registerForm" (ngSubmit)="register()" [attr.aria-busy]="sending()" novalidate>
-          <app-form-field [label]="ui.USERNAME" for="invite-username" [control]="registerForm.controls.username"
+          <app-form-field [error]="fieldErrors.of('usuario')" [label]="ui.USERNAME" for="invite-username" [control]="registerForm.controls.username"
             [hint]="ui.USERNAME_HELP" [messages]="{ pattern: ui.USERNAME_INVALID }">
             <input pInputText id="invite-username" formControlName="username" autocomplete="username"
               maxlength="120" autocapitalize="off" spellcheck="false" />
           </app-form-field>
-          <app-form-field [label]="ui.CODE" for="invite-code" [control]="registerForm.controls.code"
+          <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.CODE" for="invite-code" [control]="registerForm.controls.code"
             [hint]="ui.CODE_HELP" [messages]="{ pattern: ui.CODE_INVALID }">
             <input pInputText id="invite-code" formControlName="code" autocomplete="one-time-code"
               maxlength="64" autocapitalize="off" spellcheck="false" />
           </app-form-field>
-          <app-form-field [label]="ui.PASSWORD" for="invite-password" [control]="registerForm.controls.password"
+          <app-form-field [error]="fieldErrors.of('clave')" [label]="ui.PASSWORD" for="invite-password" [control]="registerForm.controls.password"
             [hint]="ui.PASSWORD_HELP">
             <p-password inputId="invite-password" formControlName="password" [feedback]="false" [toggleMask]="true"
               autocomplete="new-password" [maxlength]="256" [fluid]="true" />
@@ -61,7 +61,7 @@
       } @else if (signedIn()) {
         <form class="form" [formGroup]="acceptForm" (ngSubmit)="accept()" [attr.aria-busy]="sending()" novalidate>
           <p>{{ ui.SIGNED_IN_AS(auth.username()) }}</p>
-          <app-form-field [label]="ui.CODE" for="accept-code" [control]="code" [hint]="ui.CODE_HELP"
+          <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.CODE" for="accept-code" [control]="code" [hint]="ui.CODE_HELP"
             [messages]="{ pattern: ui.CODE_INVALID }">
             <input pInputText id="accept-code" formControlName="code" autocomplete="one-time-code"
               maxlength="64" autocapitalize="off" spellcheck="false" />
