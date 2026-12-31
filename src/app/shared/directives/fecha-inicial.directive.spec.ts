@@ -13,10 +13,9 @@ class HostComponent {
 }
 
 describe('FechaInicialDirective', () => {
-  it('muestra la fecha que el formulario ya traía al pintarse', async () => {
+  it('muestra la fecha que el formulario ya traía en el mismo render', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
-    await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('input')?.value).toBe('31/12/2026');
   });
 });
