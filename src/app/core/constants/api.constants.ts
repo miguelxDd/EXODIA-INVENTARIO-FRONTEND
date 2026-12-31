@@ -77,6 +77,7 @@ export const API = {
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
   PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
   LOTES_PAGO: '/api/v1/lotes-pago',
+  GASTOS: '/api/v1/gastos',
   NOTAS_CREDITO_PROVEEDOR: '/api/v1/notas-credito',
 
   VENTAS: '/api/v1/ventas',
