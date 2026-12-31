@@ -32,6 +32,7 @@ export { SV_ADDRESS_UI } from './sv-address.constants';
 export * from './almacenes.constants';
 export { PRINT_FORMAT_LABELS, PRINT_FORMAT_OPTIONS, PREVIEW_UI, DOCUMENTS_UI, FONT_OPTIONS } from './impresion.constants';
 export * from './promociones.constants';
+export * from './ventas-pedidos.constants';
 export * from './reportes.constants';
 export * from './reference.constants';
 export * from './existencias.constants';

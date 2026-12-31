@@ -14,7 +14,7 @@ import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import {
-  COTIZACIONES_VENTA_UI, COTIZACION_VENTA_ESTADO_LABELS, COTIZACION_VENTA_ESTADO_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_UI,
+  PEDIDOS_VENTA_UI, COTIZACIONES_VENTA_UI, COTIZACION_VENTA_ESTADO_LABELS, COTIZACION_VENTA_ESTADO_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_UI,
 } from '@core/constants';
 import { CotizacionVenta, LineaCotizacionVenta } from '@core/models';
 import { AccionCotizacionVenta, CotizacionVentaService, ProductoCacheService, SessionService } from '@core/services';
@@ -69,8 +69,12 @@ type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
               <p-button [label]="ui.ACCEPT" icon="pi pi-check" [disabled]="acting() !== null" (onClick)="openAccept()" />
               <p-button [label]="ui.REJECT" icon="pi pi-ban" severity="secondary" [outlined]="true" [disabled]="acting() !== null" (onClick)="openReason('rechazar')" />
             }
-            @if (q.estado === 'ACEPTADA' && canSell()) {
+            @if (q.estado === 'ACEPTADA' && canSell() && !q.pedidoId) {
               <p-button [label]="ui.CONVERT" icon="pi pi-shopping-cart" [loading]="acting() === 'convertir'" [disabled]="acting() !== null" (onClick)="run('convertir')" />
+            }
+            @if (canOrder()) {
+              <p-button [label]="orderUi.CREATE_FROM_QUOTE" icon="pi pi-shopping-bag" severity="secondary" [loading]="acting() === 'pedido'"
+                [disabled]="acting() !== null" (onClick)="run('pedido')" />
             }
             @if (q.estado === 'BORRADOR' || q.estado === 'ENVIADA') {
               <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
@@ -84,6 +88,9 @@ type Dialog = 'aceptar' | 'rechazar' | 'anular' | null;
           <p-button [label]="ui.PRINT" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" [loading]="printing()" (onClick)="print()" />
           @if (q.ventaId) {
             <p-button [label]="ui.OPEN_SALE(q.ventaNumero!)" icon="pi pi-external-link" [text]="true" (onClick)="openSale(q.ventaId)" />
+          }
+          @if (q.pedidoId) {
+            <p-button [label]="orderUi.OPEN_ORDER(q.pedidoNumero!)" icon="pi pi-external-link" [text]="true" (onClick)="openOrder(q.pedidoId)" />
           }
         </div>
 
@@ -202,6 +209,7 @@ export class CotizacionDetailPageComponent {
   private readonly toast = inject(MessageService);
 
   readonly ui = COTIZACIONES_VENTA_UI;
+  readonly orderUi = PEDIDOS_VENTA_UI;
   readonly common = VENTAS_UI.COMMON;
   readonly lineUi = VENTAS_UI.LINE;
   readonly documentTitle = VENTAS_UI.FORM.DOCUMENT_TYPE;
@@ -222,6 +230,10 @@ export class CotizacionDetailPageComponent {
 
   readonly manages = computed(() => this.session.can('ventas.cotizacion.gestionar'));
   readonly canSell = computed(() => this.session.can('ventas.venta.crear'));
+  readonly canOrder = computed(() => {
+    const q = this.quote();
+    return !!q && q.estado === 'ACEPTADA' && !q.ventaId && !q.pedidoId && this.session.can('ventas.pedido.gestionar');
+  });
   readonly canVoid = computed(() => {
     const q = this.quote();
     return !!q && !q.ventaId && ['BORRADOR', 'ENVIADA', 'ACEPTADA', 'VENCIDA'].includes(q.estado);
@@ -309,7 +321,7 @@ export class CotizacionDetailPageComponent {
         this.acting.set(null);
         this.dialog.set(null);
         this.keys.delete(attempt);
-        this.toast.add({ severity: 'success', summary: this.ui.DONE[action] });
+        this.toast.add({ severity: 'success', summary: action === 'pedido' ? this.orderUi.QUOTE_ORDERED : this.ui.DONE[action] });
         if (action === 'copiar') { void this.router.navigate(['/ventas/cotizaciones', quote.id]); return; }
         this.show(quote);
       },
@@ -345,5 +357,6 @@ export class CotizacionDetailPageComponent {
 
   edit(): void { void this.router.navigate(['/ventas/cotizaciones', this.id, 'editar']); }
   openSale(saleId: number): void { void this.router.navigate(['/ventas/ventas', saleId]); }
+  openOrder(orderId: number): void { void this.router.navigate(['/ventas/pedidos', orderId]); }
   back(): void { void this.router.navigate(['/ventas/cotizaciones']); }
 }

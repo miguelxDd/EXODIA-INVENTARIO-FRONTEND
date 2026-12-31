@@ -494,6 +494,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['cotización', 'cotizar', 'proforma', 'oferta', 'presupuesto'],
       },
       {
+        id: 'sales-backorders',
+        label: 'Pedidos',
+        description: 'Encargos de clientes con mercadería apartada y entregas por partes.',
+        path: '/ventas/pedidos',
+        icon: 'pi pi-shopping-bag',
+        featureKey: 'sales.backorders',
+        module: 'ventas',
+        requires: 'ventas.pedido.consultar',
+        keywords: ['pedido', 'apartado', 'reserva', 'entrega', 'encargo'],
+      },
+      {
         id: 'sales-rejected',
         label: 'Documentos por resolver',
         description: 'Ventas cuyo documento fiscal fue rechazado, no tiene respuesta o se invalidó.',

@@ -13,7 +13,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { PROMOCIONES_UI } from '@core/constants';
-import { COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
+import { PEDIDOS_VENTA_UI, COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
 import { LineaVenta, Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { lineIssues } from './line-checks';
@@ -95,7 +95,9 @@ import { establishmentName, ruleField } from './registers';
 
         <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
           @if (s.estado === 'BORRADOR') {
-            <p-button *appRequiere="'ventas.venta.editar'" [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
+            @if (!s.pedidoId) {
+              <p-button *appRequiere="'ventas.venta.editar'" [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
+            }
             <p-button *appRequiere="'ventas.venta.confirmar'" [label]="ui.CONFIRM" icon="pi pi-check" [loading]="acting() === 'confirmar'"
               [disabled]="acting() !== null || checking() || blockers().length > 0" (onClick)="ask('confirmar')" />
           }
@@ -129,6 +131,9 @@ import { establishmentName, ruleField } from './registers';
           <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
           @if (s.cotizacionId) {
             <div><dt>{{ quoteLabel }}</dt><dd><a [routerLink]="['/ventas/cotizaciones', s.cotizacionId]">{{ s.cotizacionNumero }}</a></dd></div>
+          }
+          @if (s.pedidoId) {
+            <div><dt>{{ orderLabel }}</dt><dd><a [routerLink]="['/ventas/pedidos', s.pedidoId]">{{ s.pedidoNumero }}</a></dd></div>
           }
           @if (s.despachadaEn) { <div><dt>{{ ui.DISPATCHED_AT }}</dt><dd>{{ s.despachadaEn | isoDate }}</dd></div> }
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ s.observaciones || common.NO_VALUE }}</dd></div>
@@ -281,6 +286,7 @@ import { establishmentName, ruleField } from './registers';
 })
 export class VentaDetailPageComponent {
   readonly quoteLabel = COTIZACIONES_VENTA_UI.FROM_QUOTE;
+  readonly orderLabel = PEDIDOS_VENTA_UI.ENTRY_LABEL;
   private readonly destroyRef = inject(DestroyRef);
   private readonly ventas = inject(VentaService);
   private readonly productCache = inject(ProductoCacheService);

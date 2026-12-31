@@ -1,4 +1,6 @@
 import { VENTAS_UI } from '@core/constants';
+import { forbiddenText } from '@core/utils/api-error';
+import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
 import type { TipoDocumentoVenta } from '@core/models';
 import type { ErrorMessages } from '@shared/forms/form-errors';
 export { fromIsoDate, roundQuantity, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
@@ -28,4 +30,10 @@ export const estimateTotals = (type: TipoDocumentoVenta, amounts: readonly numbe
   }
   const iva = round2(sum * IVA_RATE);
   return { subtotal: sum, iva, total: round2(sum + iva) };
+};
+
+export const errorText = (err: UiError, fallback: string): string => {
+  const detail = serverDetail(err);
+  if (err.status === 403) return forbiddenText(err, detail || VENTAS_UI.COMMON.FORBIDDEN_HINT);
+  return detail || err.userMessage || fallback;
 };
