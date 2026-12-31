@@ -12,8 +12,8 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
-import { PROMOCIONES_UI } from '@core/constants';
-import { PEDIDOS_VENTA_UI, COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
+import { VENTAS_VENDEDOR_UI, PROMOCIONES_UI } from '@core/constants';
+import { PEDIDOS_VENTA_UI, COTIZACIONES_VENTA_UI, DTE_STATUS_LABELS, DTE_STATUS_SEVERITY, TIPO_DOCUMENTO_LABELS, VENTAS_CREDITO_UI, VENTAS_DEVOLUCION_UI, VENTAS_UI } from '@core/constants';
 import { LineaVenta, Venta } from '@core/models';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { lineIssues } from './line-checks';
@@ -26,6 +26,11 @@ import { DtePrintComponent } from '@shared/components/dte-print/dte-print.compon
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { VentaEstadoTagComponent } from './venta-estado-tag.component';
+import { VentaCobrosComponent } from './venta-cobros.component';
+import { VentaCreditoComponent } from './venta-credito.component';
+import { VentaMargenComponent } from './venta-margen.component';
+import { VentaVendedorComponent } from './venta-vendedor.component';
+import { VentaNotasComponent } from './venta-notas.component';
 import { VentaDevolucionComponent } from './venta-devolucion.component';
 import { VentaFiscalComponent } from './venta-fiscal.component';
 import { VentaInventarioComponent } from './venta-inventario.component';
@@ -41,7 +46,8 @@ import { establishmentName, ruleField } from './registers';
   imports: [BodegaLabelComponent, TerceroLabelComponent, RouterLink,
     ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule,
     CurrencyPipe, DecimalPipe, IsoDatePipe, VentaEstadoTagComponent, ProductoLabelComponent, DtePrintComponent,
-    VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, VentaDevolucionComponent, RequiereDirective, RequiereDeshabilitarDirective,
+    VentaPreviewDialogComponent, VentaInventarioComponent, VentaFiscalComponent, VentaDevolucionComponent,
+    VentaNotasComponent, VentaMargenComponent, VentaVendedorComponent, VentaCobrosComponent, VentaCreditoComponent, RequiereDirective, RequiereDeshabilitarDirective,
   ],
   template: `
     <p-toast />
@@ -91,6 +97,8 @@ import { establishmentName, ruleField } from './registers';
             <ul>@for (blocker of blockers(); track blocker) { <li>{{ blocker }}</li> }</ul>
           </div>
         }
+        @if (s.cxcError) { <p-message severity="warn" [text]="creditUi.RECEIVABLE_ERROR(s.cxcError)" role="status" /> }
+        @if (s.condicion === 'CREDITO' && s.estado === 'BORRADOR') { <app-venta-credito [clienteId]="s.clienteId" /> }
         @if (s.estado === 'BORRADOR' && checkFailed()) { <small class="muted" role="status">{{ lineUi.CHECK_ERROR }}</small> }
 
         @if (s.estado === 'BORRADOR' && s.pedidoId) {
@@ -128,13 +136,15 @@ import { establishmentName, ruleField } from './registers';
               [loading]="acting() === 'anular'" [disabled]="acting() !== null" (onClick)="ask('anular')" />
           }
         </div>
-        <dl class="summary">
+        <dl class="summary surface-panel">
           <div><dt>{{ ui.CUSTOMER }}</dt><dd><app-tercero-label [id]="s.clienteId" /></dd></div>
           <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-bodega-label [id]="s.bodegaId" /></dd></div>
           <div><dt>{{ place.BRANCH }}</dt><dd>{{ branchName() }}</dd></div>
           <div><dt>{{ place.REGISTER }}</dt><dd>{{ registerName() }}</dd></div>
           <div><dt>{{ ui.DOCUMENT }}</dt><dd>{{ documentLabel() }}</dd></div>
+          <div><dt>{{ sellerLabel }}</dt><dd><app-venta-vendedor [sale]="s" (changed)="refresh()" /></dd></div>
           <div><dt>{{ ui.DATE }}</dt><dd>{{ s.fecha | isoDate }}</dd></div>
+          @if (s.condicion) { <div><dt>{{ creditUi.CONDITION }}</dt><dd>{{ terms[s.condicion] }}</dd></div> }
           @if (s.cotizacionId) {
             <div><dt>{{ quoteLabel }}</dt><dd><a [routerLink]="['/ventas/cotizaciones', s.cotizacionId]">{{ s.cotizacionNumero }}</a></dd></div>
           }
@@ -145,7 +155,7 @@ import { establishmentName, ruleField } from './registers';
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ s.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
 
-        <section aria-labelledby="ve-det-lines">
+        <section class="surface-panel" aria-labelledby="ve-det-lines">
           <h2 id="ve-det-lines">{{ ui.LINES }}</h2>
           <p-table [value]="s.lineas" styleClass="p-datatable-sm" [scrollable]="true">
             <ng-template #header>
@@ -209,9 +219,18 @@ import { establishmentName, ruleField } from './registers';
           </dl>
         </section>
 
+        <app-venta-margen [sale]="s" (approved)="refresh()" />
+
         @if (s.cerradaEn) { <p-message severity="info" [text]="closedText()" /> }
         @if (canSeeReturns()) {
           <app-venta-devolucion [sale]="s" (closed)="returned($event)" (stale)="refresh()" />
+        }
+
+        @if (showNotes()) {
+          <app-venta-notas [sale]="s" />
+        }
+        @if (showPayments()) {
+          <app-venta-cobros [sale]="s" />
         }
 
         @if (s.respaldoEstado === 'PENDIENTE') {
@@ -228,10 +247,10 @@ import { establishmentName, ruleField } from './registers';
           <app-venta-inventario [sale]="s" />
         }
 
-        <section aria-labelledby="ve-det-fiscal">
+        <section class="surface-panel" aria-labelledby="ve-det-fiscal">
           <h2 id="ve-det-fiscal">{{ ui.FISCAL_TITLE }}</h2>
           @if (s.codigoGeneracion || s.estadoDte) {
-            <dl class="summary">
+            <dl class="summary surface-panel">
               <div><dt>{{ ui.GENERATION_CODE }}</dt><dd class="mono">{{ s.codigoGeneracion || common.NO_VALUE }}</dd></div>
               <div><dt>{{ ui.CONTROL_NUMBER }}</dt><dd class="mono">{{ s.numeroControl || common.NO_VALUE }}</dd></div>
               <div>
@@ -338,6 +357,15 @@ export class VentaDetailPageComponent {
     return this.session.can('ventas.devolucion.consultar') && (state === 'DESPACHADA' || state === 'FACTURADA' || state === 'REVERTIDA');
   });
   readonly returnUi = VENTAS_DEVOLUCION_UI;
+  readonly sellerLabel = VENTAS_VENDEDOR_UI.LABEL;
+  readonly creditUi = VENTAS_CREDITO_UI;
+  readonly terms = COTIZACIONES_VENTA_UI.TERMS_LABELS;
+  readonly showNotes = computed(() => !!this.sale()?.estadoDte && this.session.can('ventas.devolucion.consultar'));
+  // Credit sales are collected in Finance; a draft has nothing to collect yet.
+  readonly showPayments = computed(() => {
+    const sale = this.sale();
+    return !!sale && sale.condicion !== 'CREDITO' && sale.estado !== 'BORRADOR';
+  });
   readonly closedText = computed(() => {
     const sale = this.sale();
     return sale?.cerradaEn ? VENTAS_DEVOLUCION_UI.CLOSED_ON(longDateTime(sale.cerradaEn), sale.motivoCierre ?? '') : '';
@@ -583,7 +611,7 @@ export class VentaDetailPageComponent {
       if (action === 'confirmar') return this.ui.CONFIRM_UNAVAILABLE;
       return action === 'anular' || action === 'reabrir' ? this.ui.RELEASE_UNAVAILABLE : this.ui.ACTION_UNAVAILABLE;
     }
-    if (err.status === 422 && action === 'confirmar') { return `${this.ui.CONFIRM_REJECTED} ${detail || (err.userMessage ?? '')}`; }
+    if ((err.status === 422 || (err.status === 409 && detail)) && action === 'confirmar') { return `${this.ui.CONFIRM_REJECTED} ${detail || (err.userMessage ?? '')}`; }
     if (err.status === 422 && action === 'facturar') { return this.ui.INVOICE_REJECTED + suffix; }
     if (err.status === 409) { return this.ui.ACTION_CONFLICT + suffix; }
     if (err.status === 404) { return this.ui.ACTION_NOT_FOUND + suffix; }

@@ -100,7 +100,7 @@ type Dialog = 'line' | 'authorize';
 
     <app-data-dialog [(visible)]="visible" [heading]="dialog() === 'line' ? ui.EDIT_TITLE : ui.AUTHORIZE_TITLE"
       [help]="dialog() === 'line' ? '' : ui.AUTHORIZE_HELP" [confirmLabel]="dialog() === 'line' ? ui.SAVE : ui.AUTHORIZE"
-      [fields]="fields()" [busy]="command.busy()" [error]="command.error()" (confirmed)="confirm($event)" />
+      [fields]="fields()" [busy]="command.busy()" [failure]="command.failure()" [error]="command.error()" (confirmed)="confirm($event)" />
   `,
 })
 export class ClienteCreditoPageComponent {

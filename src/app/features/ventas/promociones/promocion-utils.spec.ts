@@ -26,4 +26,9 @@ describe('promocion-utils', () => {
     expect(request.diasSemana).toEqual([1, 6]);
     expect(request.prioridad).toBe(0);
   });
+
+  it('keeps the categories of the rule, except in a combo', () => {
+    expect(toParametros({ ...value, categorias: [7] }).categoriaIds).toEqual([7]);
+    expect(toParametros({ ...value, tipo: 'COMBO', categorias: [7] }).categoriaIds).toBeUndefined();
+  });
 });

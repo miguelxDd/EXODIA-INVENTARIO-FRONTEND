@@ -84,7 +84,7 @@ type Dialog = 'cancel' | 'execute';
       <app-data-dialog [(visible)]="visible" [heading]="dialog() === 'cancel' ? ui.CANCEL : ui.EXECUTE"
         [help]="dialog() === 'cancel' ? ui.CANCEL_HELP : ui.EXECUTE_HELP" [danger]="dialog() === 'cancel'"
         [confirmLabel]="dialog() === 'cancel' ? ui.CANCEL : ui.EXECUTE" [fields]="fields()" [busy]="command.busy()"
-        [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
+        [failure]="command.failure()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     }

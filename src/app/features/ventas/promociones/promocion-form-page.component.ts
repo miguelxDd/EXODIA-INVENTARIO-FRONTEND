@@ -18,7 +18,7 @@ import {
   DIAS_SEMANA, PROMOCIONES_UI, PROMOCION_TIPO_LABELS, TIPO_DOCUMENTO_LABELS, VENTAS_UI,
 } from '@core/constants';
 import { BodegaResponse, Promocion, SimulacionPromocion, TipoDocumentoVenta, TipoPromocion } from '@core/models';
-import { PromocionService, ScopeOptionsService, VentaService } from '@core/services';
+import { PromocionService, ScopeOptionsService, VentaService, SessionService, VentaGestionService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -182,6 +182,11 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
           }
 
           @if (type() !== 'COMBO') {
+            <app-form-field [label]="ui.CATEGORIES" for="pm-categorias" [control]="form.controls.categorias"
+              [hint]="canSeeCategories() ? ui.CATEGORIES_HINT : ui.CATEGORIES_UNAVAILABLE">
+              <p-multiSelect inputId="pm-categorias" formControlName="categorias" [options]="categories()" optionLabel="label" optionValue="id"
+                [filter]="true" appendTo="body" />
+            </app-form-field>
             <fieldset formArrayName="productos" class="rows">
               <legend>{{ ui.PRODUCTS }}</legend>
               <small class="muted">{{ ui.PRODUCTS_HINT }}</small>
@@ -310,6 +315,8 @@ const sample = (productoId: number | null = null, cantidad: number | null = 1) =
 })
 export class PromocionFormPageComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly gestion = inject(VentaGestionService);
+  private readonly session = inject(SessionService);
   private readonly promociones = inject(PromocionService);
   private readonly ventas = inject(VentaService);
   private readonly scopeOptions = inject(ScopeOptionsService);
@@ -351,6 +358,7 @@ export class PromocionFormPageComponent {
     limiteUsos: new FormControl<number | null>(null),
     limiteUsosCliente: new FormControl<number | null>(null),
     activa: new FormControl(true, { nonNullable: true }),
+    categorias: new FormControl<number[]>([], { nonNullable: true }),
     productos: new FormArray<FormControl<number | null>>([]),
     porcentaje: new FormControl<number | null>(null),
     monto: new FormControl<number | null>(null),
@@ -375,6 +383,9 @@ export class PromocionFormPageComponent {
   );
   readonly type = computed(() => this.selected());
 
+  readonly categories = signal<{ id: number; label: string }[]>([]);
+  readonly canSeeCategories = computed(() => this.session.can('catalogo.categoria.consultar'));
+
   private current: Promocion | null = null;
   private idempotencyKey = crypto.randomUUID();
   private lastSubmitted = '';
@@ -385,6 +396,12 @@ export class PromocionFormPageComponent {
       error: () => undefined,
     });
     this.watchSample(this.samples.at(0));
+    if (this.canSeeCategories()) {
+      this.gestion.categorias().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: list => this.categories.set(list.map(c => ({ id: c.id, label: c.ruta || c.nombre }))),
+        error: () => undefined,
+      });
+    }
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.result.set(null));
     this.preview.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.result.set(null));
     if (this.id !== null) { this.load(); }
@@ -508,6 +525,7 @@ export class PromocionFormPageComponent {
       prioridad: p.prioridad, acumulable: p.acumulable, limiteUsos: p.limiteUsos,
       limiteUsosCliente: p.limiteUsosCliente, activa: p.activa, porcentaje: params.porcentaje ?? null,
       monto: params.monto ?? null, lleva: params.lleva ?? 3, paga: params.paga ?? 2, precio: params.precio ?? null,
+      categorias: params.categoriaIds ?? [],
       minimoVenta: params.minimoVenta ?? null, incluyeIva: params.incluyeIva ?? true,
     });
   }

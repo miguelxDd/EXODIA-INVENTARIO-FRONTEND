@@ -114,7 +114,7 @@ import { refundFields, refundRequest } from './reintegro-fields';
         [heading]="kind() === 'apply' ? ui.APPLY_TITLE(note.numeroDocumento) : ui.REFUND_TITLE(note.numeroDocumento)"
         [help]="kind() === 'apply' ? ui.APPLY_HELP((note.disponible | usd)) : ui.REFUND_HELP((note.disponible | usd))"
         [confirmLabel]="kind() === 'apply' ? ui.APPLY : ui.REFUND" [fields]="fields()" [busy]="command.busy()"
-        [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
+        [failure]="command.failure()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
     }
   `,
 })

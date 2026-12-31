@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,6 +21,7 @@ import { resourceError } from '@core/utils/money-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 
@@ -45,14 +46,14 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
 
     <form class="form surface-panel" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-grid">
-        <app-form-field class="span-full" [label]="ui.CLIENT" for="cobro-cliente" [control]="form.controls.clienteId">
+        <app-form-field class="span-full" [label]="ui.CLIENT" for="cobro-cliente" [control]="form.controls.clienteId" [error]="command.of('clienteId')">
           <app-tercero-picker inputId="cobro-cliente" formControlName="clienteId" partyRole="CLIENTE" />
         </app-form-field>
-        <app-form-field [label]="ui.DATE" for="cobro-fecha" [control]="form.controls.fecha">
+        <app-form-field [label]="ui.DATE" for="cobro-fecha" [control]="form.controls.fecha" [error]="command.of('fecha')">
           <p-datepicker inputId="cobro-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today"
             appendTo="body" />
         </app-form-field>
-        <app-form-field [label]="ui.METHOD" for="cobro-forma" [control]="form.controls.formaPago">
+        <app-form-field [label]="ui.METHOD" for="cobro-forma" [control]="form.controls.formaPago" [error]="command.of('formaPago')">
           <p-select inputId="cobro-forma" formControlName="formaPago" [options]="methods" optionLabel="label" optionValue="value"
             appendTo="body" />
         </app-form-field>
@@ -61,23 +62,23 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
             appendTo="body" />
         </app-form-field>
         @if (origin() === 'cuenta') {
-          <app-form-field [label]="ui.ACCOUNT" for="cobro-cuenta" [control]="form.controls.cuentaFinancieraId">
+          <app-form-field [label]="ui.ACCOUNT" for="cobro-cuenta" [control]="form.controls.cuentaFinancieraId" [error]="command.of('cuentaFinancieraId')">
             <p-select inputId="cobro-cuenta" formControlName="cuentaFinancieraId" [options]="funds.accountOptions()" optionLabel="label"
               optionValue="value" [filter]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
         } @else if (origin() === 'caja') {
-          <app-form-field [label]="ui.REGISTER" for="cobro-caja" [control]="form.controls.puntoVentaId">
+          <app-form-field [label]="ui.REGISTER" for="cobro-caja" [control]="form.controls.puntoVentaId" [error]="command.of('puntoVentaId')">
             <p-select inputId="cobro-caja" formControlName="puntoVentaId" [options]="$any(funds.registers())" optionLabel="label"
               optionValue="value" [filter]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
         }
-        <app-form-field [label]="ui.REFERENCE" for="cobro-referencia" [control]="form.controls.referenciaBancaria">
+        <app-form-field [label]="ui.REFERENCE" for="cobro-referencia" [control]="form.controls.referenciaBancaria" [error]="command.of('referenciaBancaria')">
           <input pInputText id="cobro-referencia" formControlName="referenciaBancaria" maxlength="80" />
         </app-form-field>
-        <app-form-field [label]="ui.IMPORT" for="cobro-importe" [control]="form.controls.importe" [error]="localError()" [hint]="ui.IMPORT_HINT">
+        <app-form-field [label]="ui.IMPORT" for="cobro-importe" [control]="form.controls.importe" [error]="localError() || command.of('importe')" [hint]="ui.IMPORT_HINT">
           <p-inputnumber inputId="cobro-importe" formControlName="importe" mode="currency" currency="USD" locale="en-US" [min]="0.01" />
         </app-form-field>
-        <app-form-field [label]="ui.COMMENT" for="cobro-comentario" [control]="form.controls.comentario">
+        <app-form-field [label]="ui.COMMENT" for="cobro-comentario" [control]="form.controls.comentario" [error]="command.of('comentario')">
           <input pInputText id="cobro-comentario" formControlName="comentario" maxlength="500" />
         </app-form-field>
       </div>
@@ -107,6 +108,7 @@ const cents = (value: number | null | undefined): number => Math.round((value ??
                       <p-button type="button" icon="pi pi-check" severity="secondary" [text]="true"
                         [ariaLabel]="ui.APPLY_ALL(row.referencia)" (onClick)="control.setValue(row.saldo)" />
                     </div>
+                    @if (lineError(row.id); as message) { <small class="field-error" role="alert">{{ message }}</small> }
                   }
                 </td>
               </tr>
@@ -126,6 +128,7 @@ export class CobroFormPageComponent {
   private readonly api = inject(CuentaPorCobrarService);
   private readonly router = inject(Router);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly injector = inject(Injector);
   private readonly submission = new IdempotentSubmission();
 
   readonly funds = inject(FundsLookup);
@@ -135,8 +138,9 @@ export class CobroFormPageComponent {
   readonly balance = COBRAR_UI.BALANCE;
   readonly methods = PAGOS_UI.METHODS;
   readonly today = new Date();
-  readonly command = injectCommand();
-  readonly localError = signal('');
+    readonly localError = signal('');
+  // Server paths point at the position in the list that was sent.
+  private sentLines: number[] = [];
   readonly form = new FormGroup({
     clienteId: new FormControl<number | null>(null, Validators.required),
     fecha: new FormControl<Date | null>(new Date(), Validators.required),
@@ -148,6 +152,7 @@ export class CobroFormPageComponent {
     importe: new FormControl<number | null>(null),
     comentario: new FormControl('', { nonNullable: true }),
   });
+  readonly command = injectCommand(['clienteId', 'fecha', 'formaPago', 'cuentaFinancieraId', 'puntoVentaId', 'referenciaBancaria', 'importe', 'comentario', 'aplicaciones.*.importe'], this.form);
   readonly amounts = new FormRecord<FormControl<number | null>>({});
   readonly origin = toSignal(this.form.controls.origen.valueChanges, { initialValue: this.form.controls.origen.value });
   private readonly clientId = toSignal(this.form.controls.clienteId.valueChanges, { initialValue: null });
@@ -166,7 +171,6 @@ export class CobroFormPageComponent {
   });
 
   constructor() {
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
     this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
     this.funds.loadAccounts();
     this.funds.loadRegisters();
@@ -196,17 +200,21 @@ export class CobroFormPageComponent {
     this.localError.set('');
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstError(this.injector);
       return;
     }
     const request = this.request();
     if (!request.aplicaciones.length && !request.importe) {
       this.localError.set(this.ui.NOTHING);
+      focusFirstError(this.injector);
       return;
     }
     if (request.importe !== null && cents(request.importe) < cents(this.applied())) {
       this.localError.set(this.ui.LESS_THAN_APPLIED);
+      focusFirstError(this.injector);
       return;
     }
+    this.sentLines = (request.aplicaciones ?? []).map(line => line.documentoId);
     this.command.run(this.api.cobrar(request, this.submission.keyFor(request)), this.ui.SAVE,
       payment => void this.router.navigate(['/finanzas/cobros', payment.id]));
   }
@@ -217,5 +225,10 @@ export class CobroFormPageComponent {
     for (const row of rows) {
       this.amounts.addControl(String(row.id), new FormControl<number | null>(row.id === wanted ? row.saldo : null));
     }
+  }
+
+  lineError(documentId: number): string | null {
+    const index = this.sentLines.indexOf(documentId);
+    return index < 0 ? null : this.command.of(`aplicaciones.${index}.importe`);
   }
 }

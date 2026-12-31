@@ -52,7 +52,7 @@ describe('Tesorería', () => {
     page.component.confirm({ cuentaOrigenId: 13, cuentaDestinoId: 13, importe: 1 });
 
     expect((await page.settle()).length).toBe(0);
-    expect(page.component.localError()).toContain('distintas');
+    expect(page.component.command.failure()).toBeTruthy();
   });
 
   it('asks for the file before importing a statement', async () => {

@@ -73,7 +73,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'deliver' | 'return';
         @if (a.motivoDecision) { <div><dt>{{ ui.DECISION_NOTE }}</dt><dd>{{ a.motivoDecision }}</dd></div> }
       </dl>
       <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()"
-        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [error]="command.error() || funds.error()"
+        [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [failure]="command.failure()" [error]="command.error() || funds.error()"
         (confirmed)="confirm($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>

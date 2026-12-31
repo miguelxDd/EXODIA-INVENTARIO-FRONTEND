@@ -11,6 +11,7 @@ export interface PromocionFormValue {
   vigenteDesde: Date | null;
   vigenteHasta: Date | null;
   diasSemana: number[];
+  categorias?: number[];
   bodegaId: number | null;
   clienteId: number | null;
   tipoDocumento: TipoDocumentoVenta | null;
@@ -39,7 +40,10 @@ export const toLocalDateTime = (d: Date): string =>
 // Only the parameters of the chosen type are sent.
 export const toParametros = (v: PromocionFormValue): ParametrosPromocion => {
   const productoIds = v.productos.filter((id): id is number => id !== null);
-  const scoped: ParametrosPromocion = productoIds.length ? { productoIds } : {};
+  const scoped: ParametrosPromocion = {
+    ...(productoIds.length ? { productoIds } : {}),
+    ...(v.tipo !== 'COMBO' && v.categorias?.length ? { categoriaIds: v.categorias } : {}),
+  };
   switch (v.tipo) {
     case 'PORCENTAJE': return { ...scoped, porcentaje: v.porcentaje };
     case 'MONTO': return { ...scoped, monto: v.monto, incluyeIva: v.incluyeIva };

@@ -86,7 +86,7 @@ type Action = 'new' | 'reject' | 'revert';
       }
     </div>
     <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()" [danger]="action() !== 'new'"
-      [busy]="command.busy()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
+      [busy]="command.busy()" [failure]="command.failure()" [error]="command.error() || funds.error()" (confirmed)="confirm($event)" />
   `,
 })
 export class MovimientosTesoreriaPageComponent {
