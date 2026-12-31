@@ -124,6 +124,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/planificacion/planificacion.routes'),
       },
       {
+        path: 'consolidacion',
+        canMatch: [permissionGuard('consolidacion.grupo.consultar', 'consolidacion.balanza.enviar')],
+        loadChildren: () => import('./features/consolidacion/consolidacion.routes'),
+      },
+      {
         path: 'importacion',
         canMatch: [permissionGuard(...sectionActions('herramientas'))],
         loadChildren: () => import('./features/importacion/importacion.routes'),
