@@ -6,7 +6,7 @@ import { VentaCajaService } from './venta-caja.service';
 describe('VentaCajaService', () => {
   let service: VentaCajaService;
   let http: HttpTestingController;
-  const ok = (data: unknown) => ({ success: true, data });
+  const ok = (datos: unknown) => ({ datos });
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
