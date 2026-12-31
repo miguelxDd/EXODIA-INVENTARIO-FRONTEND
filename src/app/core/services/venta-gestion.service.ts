@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   AprobacionVenta, CategoriaOpcion, ConciliacionCajaVentas, ConciliacionVentas, LiquidacionComision, MargenVenta, ReglaComision,
-  ReglaComisionRequest, Venta,
+  ReglaComisionRequest, VendedorVenta, Venta,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -31,6 +31,10 @@ export class VentaGestionService extends BaseApiService {
 
   rechazarDevolucion(saleId: number, returnId: number): Observable<unknown> {
     return this.post(`${API.VENTAS}/${saleId}/devoluciones/${returnId}/rechazar`, {});
+  }
+
+  vendedores(): Observable<VendedorVenta[]> {
+    return this.get<VendedorVenta[]>(`${API.VENTAS}/vendedores`);
   }
 
   asignarVendedor(saleId: number, vendedorId: number): Observable<Venta> {

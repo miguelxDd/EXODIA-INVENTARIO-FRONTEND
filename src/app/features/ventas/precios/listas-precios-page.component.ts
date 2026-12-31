@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -25,6 +25,9 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { ServerFieldErrors, serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
+import { showFieldErrors } from '../field-errors';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
 
@@ -73,6 +76,7 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
       </div>
     }
 
+    <div class="surface-panel">
     <p-table [value]="lists()" [loading]="loading()" [scrollable]="true" styleClass="p-datatable-sm">
       <ng-template #header>
         <tr>
@@ -105,7 +109,9 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
         <tr><td colspan="6" class="empty-msg">{{ loadError() ? '' : ui.EMPTY }}</td></tr>
       </ng-template>
     </p-table>
+    </div>
 
+    <section class="surface-panel">
     <div class="section-head">
       <h2>{{ ui.CHANNELS }}</h2>
       <p-button appRequiereDeshabilitar="ventas.precio.gestionar" [label]="ui.NEW_CHANNEL" icon="pi pi-plus"
@@ -123,6 +129,9 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
       } @empty { <li class="muted">{{ ui.NO_CHANNELS }}</li> }
     </ul>
 
+    </section>
+
+    <section class="surface-panel">
     <div class="section-head"><h2>{{ ui.CHECK }}</h2></div>
     <form class="form" [formGroup]="check" (ngSubmit)="consult()" novalidate>
       <div class="form-grid form-grid--3">
@@ -171,24 +180,26 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
       @if (checkError()) { <p-message severity="error" [text]="checkError()!" role="alert" /> }
     </form>
 
+    </section>
+
     <p-dialog [header]="editing() ? ui.EDIT : ui.NEW" [visible]="listVisible()" (visibleChange)="listVisible.set($event)"
       [modal]="true" styleClass="dialog-md">
       <form class="form" [formGroup]="listForm" (ngSubmit)="saveList()" novalidate>
         @if (saveError()) { <p-message severity="error" [text]="saveError()!" role="alert" /> }
         <div class="form-grid">
-          <app-form-field [label]="ui.CODE" for="ls-codigo" [control]="listForm.controls.codigo">
+          <app-form-field [label]="ui.CODE" for="ls-codigo" [control]="listForm.controls.codigo" [error]="listFields.of('codigo')">
             <input pInputText id="ls-codigo" formControlName="codigo" maxlength="20" [readonly]="!!editing()" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.NAME" for="ls-nombre" [control]="listForm.controls.nombre">
+          <app-form-field [label]="ui.NAME" for="ls-nombre" [control]="listForm.controls.nombre" [error]="listFields.of('nombre')">
             <input pInputText id="ls-nombre" formControlName="nombre" maxlength="100" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.FROM" for="ls-desde" [control]="listForm.controls.vigenteDesde">
+          <app-form-field [label]="ui.FROM" for="ls-desde" [control]="listForm.controls.vigenteDesde" [error]="listFields.of('vigenteDesde')">
             <p-datepicker inputId="ls-desde" formControlName="vigenteDesde" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.TO" for="ls-hasta">
+          <app-form-field [label]="ui.TO" for="ls-hasta" [error]="listFields.of('vigenteHasta')">
             <p-datepicker inputId="ls-hasta" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.PRIORITY" for="ls-prioridad" [control]="listForm.controls.prioridad">
+          <app-form-field [label]="ui.PRIORITY" for="ls-prioridad" [control]="listForm.controls.prioridad" [error]="listFields.of('prioridad')">
             <p-inputNumber inputId="ls-prioridad" formControlName="prioridad" [min]="0" [max]="999" [useGrouping]="false" />
           </app-form-field>
           <div class="form-check">
@@ -201,13 +212,14 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
           <p class="muted">{{ ui.SCOPE_HINT }}</p>
           @for (scope of listForm.controls.alcances.controls; track scope; let i = $index) {
             <div class="scope" [formGroupName]="i">
-              <app-form-field [label]="ui.CUSTOMER" [for]="'ls-cliente-' + i">
+              <app-form-field [label]="ui.CUSTOMER" [for]="'ls-cliente-' + i"
+                [error]="emptyScope() === i ? ui.EMPTY_SCOPE : listFields.of('alcances.' + i + '.clienteId')">
                 <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" [inputId]="'ls-cliente-' + i" />
               </app-form-field>
-              <app-form-field [label]="ui.CHANNEL" [for]="'ls-canal-' + i">
+              <app-form-field [label]="ui.CHANNEL" [for]="'ls-canal-' + i" [error]="listFields.of('alcances.' + i + '.canal')">
                 <p-select [inputId]="'ls-canal-' + i" formControlName="canal" [options]="channelOptions()" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
-              <app-form-field [label]="ui.BRANCH" [for]="'ls-sucursal-' + i">
+              <app-form-field [label]="ui.BRANCH" [for]="'ls-sucursal-' + i" [error]="listFields.of('alcances.' + i + '.sucursalId')">
                 <p-select [inputId]="'ls-sucursal-' + i" formControlName="sucursalId" [options]="branchOptions()" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
               <p-button type="button" icon="pi pi-times" severity="danger" [text]="true" [rounded]="true"
@@ -229,10 +241,10 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
       <form class="form" [formGroup]="channelForm" (ngSubmit)="saveChannel()" novalidate>
         @if (saveError()) { <p-message severity="error" [text]="saveError()!" role="alert" /> }
         <div class="form-grid form-grid--1">
-          <app-form-field [label]="ui.CODE" for="cn-codigo" [control]="channelForm.controls.codigo">
+          <app-form-field [label]="ui.CODE" for="cn-codigo" [control]="channelForm.controls.codigo" [error]="channelFields.of('codigo')">
             <input pInputText id="cn-codigo" formControlName="codigo" maxlength="20" [readonly]="!!editingChannel()" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.NAME" for="cn-nombre" [control]="channelForm.controls.nombre">
+          <app-form-field [label]="ui.NAME" for="cn-nombre" [control]="channelForm.controls.nombre" [error]="channelFields.of('nombre')">
             <input pInputText id="cn-nombre" formControlName="nombre" maxlength="60" autocomplete="off" />
           </app-form-field>
           <div class="form-check">
@@ -257,7 +269,7 @@ function scopeForm(scope?: AlcanceLista): ScopeForm {
     .stack { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; }
     .muted { color: var(--p-text-muted-color); }
     .num { text-align: right; white-space: nowrap; }
-    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 1.5rem; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .channels { list-style: none; margin: 0; padding: 0; }
     .channels li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
     .scope { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
@@ -317,6 +329,10 @@ export class ListasPreciosPageComponent {
     activo: new FormControl(true, { nonNullable: true }),
     predeterminado: new FormControl(false, { nonNullable: true }),
   });
+  readonly listFields = serverFieldErrors([this.listForm]);
+  readonly channelFields = serverFieldErrors([this.channelForm]);
+  readonly emptyScope = signal<number | null>(null);
+  private readonly injector = inject(Injector);
   readonly check = new FormGroup({
     productoId: new FormControl<number | null>(null, Validators.required),
     clienteId: new FormControl<number | null>(null),
@@ -369,6 +385,8 @@ export class ListasPreciosPageComponent {
   openList(list: ListaPrecios | null = null): void {
     this.editing.set(list);
     this.saveError.set(null);
+    this.listFields.clear();
+    this.emptyScope.set(null);
     this.listForm.controls.alcances.clear();
     this.listForm.reset({
       codigo: list?.codigo ?? '',
@@ -384,10 +402,13 @@ export class ListasPreciosPageComponent {
 
   saveList(): void {
     if (this.saving()) return;
-    if (this.listForm.invalid) { this.listForm.markAllAsTouched(); return; }
+    this.emptyScope.set(null);
+    if (this.listForm.invalid) { this.listForm.markAllAsTouched(); focusFirstError(this.injector); return; }
     const value = this.listForm.getRawValue();
-    if (value.alcances.some(a => a.clienteId === null && a.canal === null && a.sucursalId === null)) {
-      this.saveError.set(this.ui.EMPTY_SCOPE);
+    const empty = value.alcances.findIndex(a => a.clienteId === null && a.canal === null && a.sucursalId === null);
+    if (empty >= 0) {
+      this.emptyScope.set(empty);
+      focusFirstError(this.injector);
       return;
     }
     const body = {
@@ -407,12 +428,16 @@ export class ListasPreciosPageComponent {
     const current = this.editing();
     this.save(current
       ? this.service.actualizarLista(current.id, current.version, body)
-      : this.service.crearLista(body, this.idempotencyKey), () => this.listVisible.set(false));
+      : this.service.crearLista(body, this.idempotencyKey), () => this.listVisible.set(false), this.listFields, [
+      'codigo', 'nombre', 'vigenteDesde', 'vigenteHasta', 'prioridad',
+      'alcances.*.clienteId', 'alcances.*.canal', 'alcances.*.sucursalId',
+    ]);
   }
 
   openChannel(channel: CanalVenta | null = null): void {
     this.editingChannel.set(channel);
     this.saveError.set(null);
+    this.channelFields.clear();
     this.channelForm.reset({
       codigo: channel?.codigo ?? '',
       nombre: channel?.nombre ?? '',
@@ -424,12 +449,12 @@ export class ListasPreciosPageComponent {
 
   saveChannel(): void {
     if (this.saving()) return;
-    if (this.channelForm.invalid) { this.channelForm.markAllAsTouched(); return; }
+    if (this.channelForm.invalid) { this.channelForm.markAllAsTouched(); focusFirstError(this.injector); return; }
     const body = this.channelForm.getRawValue();
     const current = this.editingChannel();
     this.save(current
       ? this.service.actualizarCanal(current.id, current.version, body)
-      : this.service.crearCanal(body), () => this.channelVisible.set(false));
+      : this.service.crearCanal(body), () => this.channelVisible.set(false), this.channelFields, ['codigo', 'nombre']);
   }
 
   consult(): void {
@@ -455,9 +480,12 @@ export class ListasPreciosPageComponent {
 
   goBack(): void { void this.router.navigate(['/ventas/precios']); }
 
-  private save(request: import('rxjs').Observable<unknown>, close: () => void): void {
+  private save(
+    request: import('rxjs').Observable<unknown>, close: () => void, fields: ServerFieldErrors, shown: readonly string[],
+  ): void {
     this.saving.set(true);
     this.saveError.set(null);
+    fields.clear();
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
@@ -468,7 +496,9 @@ export class ListasPreciosPageComponent {
       },
       error: (err: UiError) => {
         this.saving.set(false);
-        this.saveError.set(serverDetail(err) || (err.userMessage ?? this.ui.SAVE_ERROR));
+        const banner = showFieldErrors(fields, err, shown);
+        this.saveError.set(banner ?? (serverDetail(err) || (err.userMessage ?? this.ui.SAVE_ERROR)));
+        if (banner) focusFirstError(this.injector);
       },
     });
   }

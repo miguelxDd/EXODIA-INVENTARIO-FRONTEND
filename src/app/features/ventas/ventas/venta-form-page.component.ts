@@ -32,7 +32,7 @@ import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-p
 import { optionBody, optionKey } from '@core/utils/unidad-opcion';
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { focusFieldAfterRender } from '@shared/utils/focus-field';
-import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate, PRICE_MESSAGES } from './venta-utils';
+import { UiError, estimateTotals, fromIsoDate, roundQuantity, serverDetail, toIsoDate, PRICE_MESSAGES, MARGIN_CODE } from './venta-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -42,6 +42,7 @@ import { VentaCreditoComponent } from './venta-credito.component';
 import { OUT_OF_SCOPE_CODE, forbiddenText, readApiError } from '@core/utils/api-error';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { defaultRegister, registerOptions, ruleField } from './registers';
+import { showFieldErrors } from '../field-errors';
 import { Gs1Data } from '@core/utils/gs1';
 import { gs1Summary } from '@core/utils/gs1-summary';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
@@ -166,11 +167,11 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
 
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTION_HEADER">
           <div class="form-grid form-grid--3">
-            <app-form-field [label]="ui.CUSTOMER" for="ve-cliente" [control]="form.controls.clienteId">
+            <app-form-field [label]="ui.CUSTOMER" for="ve-cliente" [control]="form.controls.clienteId" [error]="fieldErrors.of('clienteId')">
               <app-tercero-picker formControlName="clienteId" partyRole="CLIENTE" inputId="ve-cliente" />
             </app-form-field>
             @if (channels().length) {
-              <app-form-field [label]="lineUi.CHANNEL" for="ve-canal">
+              <app-form-field [label]="lineUi.CHANNEL" for="ve-canal" [error]="fieldErrors.of('canal')">
                 <p-select inputId="ve-canal" [options]="channels()" formControlName="canal" optionLabel="nombre" optionValue="codigo"
                   appendTo="body" />
               </app-form-field>
@@ -206,25 +207,25 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                 optionValue="value" [allowEmpty]="false" ariaLabelledBy="ve-tipo-label" />
               <small class="field-hint" id="ve-tipo-note">{{ documentNote() }}</small>
             </div>
-            <app-form-field [label]="ui.DATE" for="ve-fecha" [control]="form.controls.fecha">
+            <app-form-field [label]="ui.DATE" for="ve-fecha" [control]="form.controls.fecha" [error]="fieldErrors.of('fecha')">
               <p-datepicker inputId="ve-fecha" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
             </app-form-field>
             @if (quote) {
-              <app-form-field [label]="quoteUi.VALID_UNTIL" for="ve-vigencia" [control]="form.controls.vigenteHasta" [hint]="quoteUi.VALID_UNTIL_HINT">
+              <app-form-field [label]="quoteUi.VALID_UNTIL" for="ve-vigencia" [control]="form.controls.vigenteHasta" [hint]="quoteUi.VALID_UNTIL_HINT" [error]="fieldErrors.of('vigenteHasta')">
                 <p-datepicker inputId="ve-vigencia" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
                   [minDate]="form.controls.fecha.value" appendTo="body" />
               </app-form-field>
             }
-            <app-form-field [label]="quoteUi.TERMS" for="ve-condicion">
+            <app-form-field [label]="quoteUi.TERMS" for="ve-condicion" [error]="fieldErrors.of('condicion')">
               <p-select inputId="ve-condicion" [options]="termOptions" formControlName="condicion" optionLabel="label" optionValue="value" appendTo="body" />
             </app-form-field>
             @if (form.controls.condicion.value === 'CREDITO') {
               <app-venta-credito class="span-full" [clienteId]="form.controls.clienteId.value" />
             }
-            <app-form-field class="span-full" [label]="ui.NOTES" for="ve-notas" [control]="form.controls.observaciones">
+            <app-form-field class="span-full" [label]="ui.NOTES" for="ve-notas" [control]="form.controls.observaciones" [error]="fieldErrors.of('observaciones')">
               <textarea id="ve-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>
             </app-form-field>
-            <app-form-field [label]="promoUi.COUPON" for="ve-cupon" [control]="form.controls.cupon" [hint]="promoUi.COUPON_HINT">
+            <app-form-field [label]="promoUi.COUPON" for="ve-cupon" [control]="form.controls.cupon" [hint]="promoUi.COUPON_HINT" [error]="fieldErrors.of('cupon')">
               <input pInputText id="ve-cupon" formControlName="cupon" maxlength="30" autocomplete="off" />
             </app-form-field>
           </div>
@@ -260,7 +261,8 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
           <div formArrayName="lineas" class="lines">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId" [messages]="stockMessages()">
+                <app-form-field class="product" [label]="ui.PRODUCT" [for]="'ve-prod-' + i" [control]="line.controls.productoId" [messages]="stockMessages()"
+                  [error]="fieldErrors.of('lineas.' + i + '.productoId')">
                   <app-producto-picker formControlName="productoId" [inputId]="'ve-prod-' + i" [stock]="offer ? null : stockSource()"
                     [removeLabel]="stockUi.REMOVE_LINE" (remove)="removeLine(i)" (availabilityChange)="flagLine(line, $event)" />
                 </app-form-field>
@@ -273,16 +275,19 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
                     <input pInputText class="unit" [id]="'ve-uni-' + i" [value]="ui.UNIT_PENDING" readonly />
                   }
                 </div>
-                <app-form-field [label]="ui.QUANTITY" [for]="'ve-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }">
+                <app-form-field [label]="ui.QUANTITY" [for]="'ve-cant-' + i" [control]="line.controls.cantidad" [messages]="{ required: ui.QUANTITY_POSITIVE, min: ui.QUANTITY_POSITIVE }"
+                  [error]="fieldErrors.of('lineas.' + i + '.cantidad')">
                   <p-inputNumber [inputId]="'ve-cant-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="4" [useGrouping]="false"
                     (keydown.enter)="focusQuick(); $event.preventDefault()" />
                 </app-form-field>
-                <app-form-field [label]="priceLabel()" [for]="'ve-precio-' + i" [control]="line.controls.precioUnitario" [messages]="priceMessages">
+                <app-form-field [label]="priceLabel()" [for]="'ve-precio-' + i" [control]="line.controls.precioUnitario" [messages]="priceMessages"
+                  [error]="fieldErrors.of('lineas.' + i + '.precioUnitario')">
                   <p-inputNumber [inputId]="'ve-precio-' + i" formControlName="precioUnitario" [min]="0"
                     mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
                 </app-form-field>
                 <app-form-field [label]="ui.DISCOUNT" [for]="'ve-desc-' + i" [control]="line.controls.descuento"
-                  [error]="(submitted() || line.touched) && (line.hasError('discount') || line.controls.descuento.invalid) ? discounts()[i]?.error ?? null : null">
+                  [error]="fieldErrors.of('lineas.' + i + '.descuento')
+                    ?? ((submitted() || line.touched) && (line.hasError('discount') || line.controls.descuento.invalid) ? discounts()[i]?.error ?? null : null)">
                   <div class="discount">
                     <span class="sr-only" [id]="'ve-desc-type-' + i">{{ ui.DISCOUNT_TYPE(i + 1) }}</span>
                     <p-selectButton size="small" [options]="discountTypes" formControlName="tipoDescuento" optionLabel="label"
@@ -538,7 +543,7 @@ export class VentaFormPageComponent {
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
 
   readonly place = VENTAS_UI.ESTABLISHMENT;
-  readonly fieldErrors = serverFieldErrors([this.form]);
+  readonly fieldErrors = serverFieldErrors([this.form], { descuentoPorcentaje: 'descuento' });
   private readonly branches = signal<readonly Sucursal[]>([]);
   readonly registersLoading = signal(true);
   readonly registersFailed = signal(false);
@@ -1063,19 +1068,20 @@ export class VentaFormPageComponent {
       next: confirmed => this.open(confirmed, VENTAS_UI.DETAIL.DONE_CONFIRM),
       error: (err: UiError) => this.open(sale, notice, [0, 503, 504].includes(err.status)
         ? VENTAS_UI.DETAIL.CONFIRM_UNAVAILABLE
-        : `${this.ui.CONFIRM_FAILED} ${serverDetail(err) || (err.userMessage ?? '')}`),
+        : `${this.ui.CONFIRM_FAILED} ${serverDetail(err) || (err.userMessage ?? '')}`, readApiError(err).codigo === MARGIN_CODE),
     });
   }
 
-  private open(sale: DocumentoCapturado, notice: string, warning?: string): void {
+  private open(sale: DocumentoCapturado, notice: string, warning?: string, margin?: boolean): void {
     this.saving.set(false);
-    void this.router.navigate([this.home, sale.id], { state: { notice, warning } });
+    void this.router.navigate([this.home, sale.id], { state: { notice, warning, margin } });
   }
 
   private fail(err: UiError): void {
     this.saving.set(false);
     const problems = (err.error as { datos?: ProblemaVenta[] } | undefined)?.datos;
     this.problems.set(Array.isArray(problems) ? problems : []);
+    if (this.showFieldErrors(err)) return;
     const { codigo } = readApiError(err);
     const detail = codigo === 'VEN-SUC-005' ? this.place.NO_REGISTER : serverDetail(err);
     const field = ruleField(codigo);
@@ -1096,6 +1102,21 @@ export class VentaFormPageComponent {
     } else {
       this.saveError.set(err.userMessage ?? this.ui.SAVE_ERROR);
     }
+  }
+
+  /** True when the response named a field of the form, so its error reads under it. */
+  private showFieldErrors(err: UiError): boolean {
+    const shown = [
+      'clienteId', 'bodegaId', 'fecha', 'condicion', 'observaciones', 'cupon',
+      ...(this.channels().length ? ['canal'] : []), ...(this.quote ? ['vigenteHasta'] : []),
+      ...(this.showRegister() ? ['puntoVentaId'] : []),
+      ...['productoId', 'cantidad', 'precioUnitario', 'descuento', 'descuentoPorcentaje'].map(name => `lineas.*.${name}`),
+    ];
+    const banner = showFieldErrors(this.fieldErrors, err, shown);
+    if (banner === null) return false;
+    this.saveError.set(banner);
+    focusFirstError(this.injector);
+    return true;
   }
 
   private toRequest(): CotizacionVentaRequest {

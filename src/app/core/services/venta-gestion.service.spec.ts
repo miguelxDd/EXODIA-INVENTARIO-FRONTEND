@@ -22,6 +22,11 @@ describe('VentaGestionService', () => {
     call.flush(ok);
   });
 
+  it('lists the sellers from Ventas', () => {
+    service.vendedores().subscribe();
+    http.expectOne(r => r.urlWithParams.endsWith('/api/v1/ventas/vendedores')).flush(ok);
+  });
+
   it('asks the cash reconciliation for a range', () => {
     service.conciliacionCaja('2026-12-01', '2026-12-30').subscribe();
     http.expectOne(r => r.urlWithParams.endsWith('/api/v1/ventas/conciliacion/caja?desde=2026-12-01&hasta=2026-12-30')).flush(ok);

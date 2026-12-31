@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -28,6 +28,9 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { establishmentName } from '../ventas/registers';
 import { UiError, errorText, longDateTime } from '../ventas/venta-utils';
 import { PedidoEntregaDialogComponent } from './pedido-entrega-dialog.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type Busy = 'confirmar' | 'cancelar' | 'cerrar' | 'entregar' | null;
 
@@ -37,7 +40,8 @@ type Busy = 'confirmar' | 'cancelar' | 'cerrar' | 'entregar' | null;
   providers: [ConfirmationService, MessageService],
   imports: [ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, DialogModule, MessageModule, ProgressSpinnerModule,
     TableModule, TagModule, TextareaModule, ToastModule, CurrencyPipe, DecimalPipe, IsoDatePipe, BodegaLabelComponent,
-    ProductoLabelComponent, TerceroLabelComponent, PedidoEntregaDialogComponent, RequiereDirective, RequiereDeshabilitarDirective],
+    ProductoLabelComponent, TerceroLabelComponent, PedidoEntregaDialogComponent, RequiereDirective, RequiereDeshabilitarDirective,
+    FormFieldComponent],
   template: `
     <p-toast />
     <p-confirmDialog />
@@ -104,7 +108,7 @@ type Busy = 'confirmar' | 'cancelar' | 'cerrar' | 'entregar' | null;
           <div class="wide"><dt>{{ ui.NOTES }}</dt><dd>{{ o.observaciones || common.NO_VALUE }}</dd></div>
         </dl>
 
-        <section aria-labelledby="pv-lines">
+        <section class="surface-panel" aria-labelledby="pv-lines">
           <h2 id="pv-lines">{{ ui.LINES }}</h2>
           <p-table [value]="rows()" styleClass="p-datatable-sm" [scrollable]="true">
             <ng-template #header>
@@ -142,7 +146,7 @@ type Busy = 'confirmar' | 'cancelar' | 'cerrar' | 'entregar' | null;
           </dl>
         </section>
 
-        <section aria-labelledby="pv-deliveries">
+        <section class="surface-panel" aria-labelledby="pv-deliveries">
           <h2 id="pv-deliveries">{{ ui.DELIVERIES }}</h2>
           @if (deliveries().length) {
             <ul class="deliveries">
@@ -160,16 +164,17 @@ type Busy = 'confirmar' | 'cancelar' | 'cerrar' | 'entregar' | null;
       </div>
 
       @if (delivering()) {
-        <app-pedido-entrega-dialog [order]="o" [sending]="busy() === 'entregar'" [failure]="deliveryError()"
+        <app-pedido-entrega-dialog [order]="o" [sending]="busy() === 'entregar'" [failure]="deliveryError()" [rejected]="deliveryFailure()"
           (deliver)="deliver($event)" (closed)="closeDelivery()" />
       }
 
       <p-dialog [header]="reasonDialog() === 'cerrar' ? ui.CLOSE_ORDER : ui.CANCEL_ORDER" [visible]="reasonDialog() !== null"
         (visibleChange)="reasonDialog.set(null)" [modal]="true" styleClass="dialog-sm">
         <p class="muted">{{ reasonDialog() === 'cerrar' ? ui.CLOSE_HINT : ui.CANCEL_HINT }}</p>
-        <label for="pv-motivo">{{ ui.REASON }}</label>
-        <textarea id="pv-motivo" pTextarea class="full" rows="3" maxlength="500" [formControl]="reason"></textarea>
-        @if (dialogError()) { <small class="field-error" role="alert">{{ dialogError() }}</small> }
+        @if (dialogError()) { <p-message severity="error" [text]="dialogError()!" role="alert" /> }
+        <app-form-field [label]="ui.REASON" for="pv-motivo" [required]="true" [error]="reasonError()">
+          <textarea id="pv-motivo" pTextarea class="full" rows="3" maxlength="500" [formControl]="reason"></textarea>
+        </app-form-field>
         <ng-template #footer>
           <p-button type="button" [label]="ui.DIALOG_DISMISS" severity="secondary" [text]="true" (onClick)="reasonDialog.set(null)" />
           <p-button type="button" [label]="ui.DIALOG_CONFIRM" [loading]="busy() !== null" (onClick)="submitReason()" />
@@ -224,6 +229,10 @@ export class PedidoDetailPageComponent {
   readonly reasonDialog = signal<'cancelar' | 'cerrar' | null>(null);
   readonly dialogError = signal<string | null>(null);
   readonly reason = new FormControl('', { nonNullable: true });
+  private readonly injector = inject(Injector);
+  private readonly reasonFields = serverFieldErrors([this.reason]);
+  private readonly tried = signal(false);
+  readonly deliveryFailure = signal<unknown>(null);
   // A retry of the same delivery reuses the key, so it never creates two sales.
   private attempt = { body: '', key: '' };
 
@@ -290,6 +299,8 @@ export class PedidoDetailPageComponent {
   openReason(dialog: 'cancelar' | 'cerrar'): void {
     this.reason.reset('');
     this.dialogError.set(null);
+    this.tried.set(false);
+    this.reasonFields.clear();
     this.reasonDialog.set(dialog);
   }
 
@@ -297,9 +308,13 @@ export class PedidoDetailPageComponent {
     const action = this.reasonDialog();
     if (!action) return;
     const motivo = this.reason.value.trim();
-    if (!motivo) { this.dialogError.set(this.ui.REASON_REQUIRED); return; }
+    if (!motivo) { this.tried.set(true); focusFirstError(this.injector); return; }
     this.send(action, action === 'cancelar' ? this.pedidos.cancelar(this.id, motivo) : this.pedidos.cerrar(this.id, motivo),
       action === 'cancelar' ? this.ui.CANCELLED : this.ui.CLOSED);
+  }
+
+  reasonError(): string | null {
+    return this.reasonFields.of('motivo') ?? (this.tried() && !this.reason.value.trim() ? this.ui.REASON_REQUIRED : null);
   }
 
   deliver(lines?: EntregaLineaRequest[]): void {
@@ -309,6 +324,7 @@ export class PedidoDetailPageComponent {
     this.busy.set('entregar');
     this.actionError.set(null);
     this.deliveryError.set(null);
+    this.deliveryFailure.set(null);
     this.pedidos.entregar(this.id, this.attempt.key, lines).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: order => {
         this.busy.set(null);
@@ -321,7 +337,12 @@ export class PedidoDetailPageComponent {
       error: (err: UiError) => {
         this.busy.set(null);
         const message = errorText(err, this.ui.LOAD_ERROR);
-        if (this.delivering()) this.deliveryError.set(message); else this.actionError.set(message);
+        if (this.delivering()) {
+          this.deliveryError.set(message);
+          this.deliveryFailure.set(err);
+        } else {
+          this.actionError.set(message);
+        }
         // The sale may have been left as a draft: the reload shows it.
         this.refresh();
       },
@@ -350,7 +371,11 @@ export class PedidoDetailPageComponent {
       error: (err: UiError) => {
         this.busy.set(null);
         const message = errorText(err, this.ui.LOAD_ERROR);
-        if (this.reasonDialog()) { this.dialogError.set(message); return; }
+        if (this.reasonDialog()) {
+          if (this.reasonFields.show(err) && this.reasonFields.of('motivo')) focusFirstError(this.injector);
+          else this.dialogError.set(message);
+          return;
+        }
         this.actionError.set(message);
         this.refresh();
       },
