@@ -46,7 +46,6 @@ function lineaForm() {
     .entry header { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
     .line { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-sm); align-items: start; margin-bottom: var(--space-sm); }
     .line > p-button { margin-top: 1.4rem; }
-    .surface-panel + .surface-panel { margin-top: var(--space-md); }
   `,
 })
 export class EliminacionesSectionComponent {

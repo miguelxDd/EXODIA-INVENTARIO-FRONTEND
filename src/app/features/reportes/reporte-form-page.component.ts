@@ -25,6 +25,8 @@ import {
 } from './reportes-utils';
 import { forbiddenText } from '@core/utils/api-error';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
+import { ServerFieldErrors } from '@core/utils/server-field-errors';
+import { errorText } from '@shared/utils/resource';
 
 type FieldKind = 'date' | 'product' | 'branch' | 'warehouse' | 'book' | 'month' | 'number';
 
@@ -82,8 +84,9 @@ function toField(parameter: ReporteParametro): Field {
             <div class="form-grid">
               @for (field of fields(); track field.name) {
                 <app-form-field [label]="field.label" [for]="'param-' + field.name" [control]="form.controls[field.name]"
-                  [hint]="field.hint" [error]="field.name === 'hasta' ? periodMessage()
-                    : field.name === 'comparativoHasta' ? comparisonMessage() : null">
+                  [hint]="field.hint" [error]="(field.name === 'hasta' ? periodMessage()
+                    : field.name === 'comparativoHasta' ? comparisonMessage() : null)
+                    ?? rejected.of('parametros[' + field.name + ']')">
                   @switch (field.kind) {
                     @case ('date') {
                       <p-datepicker [inputId]="'param-' + field.name" [formControlName]="field.name" dateFormat="dd/mm/yy"
@@ -120,7 +123,7 @@ function toField(parameter: ReporteParametro): Field {
                   }
                 </app-form-field>
               }
-              <app-form-field [label]="ui.FORMAT" for="report-format" [control]="format">
+              <app-form-field [label]="ui.FORMAT" for="report-format" [control]="format" [error]="rejected.of('formato')">
                 <p-select inputId="report-format" [formControl]="format" [options]="formatOptions()" optionLabel="label"
                   optionValue="value" appendTo="body" fluid />
               </app-form-field>
@@ -194,6 +197,7 @@ export class ReporteFormPageComponent {
   readonly loadError = signal<string | null>(null);
   readonly submitting = signal(false);
   readonly submitError = signal<string | null>(null);
+  readonly rejected = new ServerFieldErrors();
   readonly periodMessage = signal<string | null>(null);
   readonly comparisonMessage = signal<string | null>(null);
 
@@ -222,6 +226,7 @@ export class ReporteFormPageComponent {
       this.report.set(null);
       this.submitting.set(false);
       this.submitError.set(null);
+      this.rejected.clear();
       this.periodMessage.set(null);
       this.comparisonMessage.set(null);
       this.load();
@@ -251,6 +256,7 @@ export class ReporteFormPageComponent {
     const format = this.format.value;
     if (!report?.permitido || !format || this.submitting()) return;
     this.submitError.set(null);
+    this.rejected.clear();
     this.checkPeriod();
     if (this.form.invalid || this.periodMessage() || this.comparisonMessage()) {
       this.form.markAllAsTouched();
@@ -264,6 +270,12 @@ export class ReporteFormPageComponent {
         next: () => void this.router.navigate(['/reportes/trabajos']),
         error: (err: UiError) => {
           this.submitting.set(false);
+          if (this.rejected.show(err)) {
+            const shown = ['formato', ...report.parametros.map(p => `parametros[${p.nombre}]`)];
+            this.submitError.set(errorText(err, shown));
+            focusFirstError(this.injector);
+            return;
+          }
           this.submitError.set(err.status === 403
             ? forbiddenText(err, this.common.MODULES_REQUIRED(report.modulos))
             : loadErrorMessage(err, this.ui.SUBMIT_ERROR));
@@ -275,7 +287,10 @@ export class ReporteFormPageComponent {
     const fields = report.parametros.map(toField);
     this.fields.set(fields);
     this.form = buildParameterForm(report.parametros);
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.checkPeriod());
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.rejected.clear();
+      this.checkPeriod();
+    });
     this.formatOptions.set(report.formatos.map(value => ({ value, label: REPORTE_FORMATO_LABELS[value] })));
     this.format.setValue(report.formatos[0] ?? null);
     this.help.set(REPORTE_AYUDA_FISCAL[report.codigo] ?? null);

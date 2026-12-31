@@ -16,4 +16,3 @@
 .grid-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) 0; }
 .pager { display: inline-flex; align-items: center; gap: 0.25rem; }
 .budget-grid small.field-error { display: block; max-width: 6.5rem; white-space: normal; }
-.surface-panel + .surface-panel { margin-top: var(--space-md); }

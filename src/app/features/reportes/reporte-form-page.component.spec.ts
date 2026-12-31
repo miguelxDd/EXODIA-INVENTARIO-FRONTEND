@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ReporteService, ScopeOptionsService } from '@core/services';
 import { ContabilidadService } from '@core/services/contabilidad.service';
 import { ReporteFormPageComponent } from './reporte-form-page.component';
@@ -21,7 +21,10 @@ describe('ReporteFormPageComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ReporteService, useValue: { catalogo: () => of([report]) } },
+        { provide: ReporteService, useValue: { catalogo: () => of([report]), solicitar: () => throwError(() => ({
+          status: 400,
+          error: { mensaje: 'Datos inválidos', errores: [{ campo: 'parametros[bodegaId]', mensaje: 'Fuera de alcance' }] },
+        })) } },
         { provide: ScopeOptionsService, useValue: { branches: () => of([{ id: 2, nombre: 'Norte' }]), warehouses } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ codigo: 'existencias' })) } },
       ],
@@ -47,6 +50,15 @@ describe('ReporteFormPageComponent', () => {
     expect(warehouses.calls.mostRecent().args[0]).toBe(2);
     expect(component.warehouseOptions().map(option => option.id)).toEqual([9]);
     expect(component.form.controls['bodegaId'].value).toBeNull();
+  });
+
+  it('shows a rejected parameter under its field', () => {
+    const component = create();
+
+    component.submit();
+
+    expect(component.rejected.of('parametros[bodegaId]')).toBe('Fuera de alcance');
+    expect(component.submitError()).not.toContain('Fuera de alcance');
   });
 
   it('asks for the book and the month with selectors, never with numbers', () => {

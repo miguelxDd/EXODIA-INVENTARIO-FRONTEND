@@ -101,7 +101,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
       </ng-template>
     </p-dialog>
   `,
-  styles: `.surface-panel + .surface-panel { margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; }`,
+  styles: `.num { text-align: right; white-space: nowrap; }`,
 })
 export class DestinoDetailPageComponent {
   private readonly api = inject(CostoService);

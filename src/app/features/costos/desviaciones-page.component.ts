@@ -90,7 +90,7 @@ import { command } from '@shared/utils/resource';
       </section>
     }
   `,
-  styles: `.surface-panel + .surface-panel { margin-top: var(--space-md); } form + p-table { display: block; margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; } .over { color: var(--p-red-600); }`,
+  styles: `form + p-table { display: block; margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; } .over { color: var(--p-red-600); }`,
 })
 export class DesviacionesPageComponent {
   private readonly api = inject(CostoService);

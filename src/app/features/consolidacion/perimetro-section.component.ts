@@ -72,7 +72,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
       </ng-template>
     </p-dialog>
   `,
-  styles: `.surface-panel + .surface-panel { margin-top: var(--space-md); } .num { text-align: right; white-space: nowrap; }`,
+  styles: `.num { text-align: right; white-space: nowrap; }`,
 })
 export class PerimetroSectionComponent {
   private readonly api = inject(ConsolidacionService);

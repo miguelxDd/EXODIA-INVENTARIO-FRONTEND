@@ -85,7 +85,6 @@ import { toIsoDate } from '../reportes/reportes-utils';
     }
   `,
   styles: `
-    .surface-panel + .surface-panel { margin-top: var(--space-md); }
     .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-sm); }
     .figures div { border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); padding: var(--space-sm); }
     .figures dt { color: var(--p-text-muted-color); font-size: 0.85rem; }
