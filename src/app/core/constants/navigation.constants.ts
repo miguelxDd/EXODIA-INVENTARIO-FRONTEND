@@ -1,6 +1,7 @@
 import type { AccionCodigo } from './acciones.generated';
 
-export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas';
+export type AppModule = 'inventario' | 'catalogo' | 'compras' | 'finanzas' | 'ventas' | 'facturacion' | 'configuracion' | 'administracion' | 'importacion' | 'reportes' | 'notificaciones' | 'alta_empresas'
+  | 'contabilidad' | 'tributacion' | 'activos' | 'financiamiento';
 
 // Consultar lo tiene quien opera con referencias; las pantallas se abren a quien además las administra.
 export const CATALOGO_PANTALLAS = {
@@ -637,6 +638,58 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         module: 'importacion',
         requires: 'importacion.importacion.consultar',
         keywords: ['importaciones', 'historial', 'errores', 'migracion'],
+      },
+    ],
+  },
+  {
+    id: 'contabilidad',
+    label: 'Contabilidad',
+    description: 'Plan de cuentas, partidas, mayor y cierre.',
+    icon: 'pi pi-calculator',
+    items: [
+      {
+        id: 'accounting-plan',
+        label: 'Plan de cuentas',
+        description: 'Árbol de cuentas contables de la empresa.',
+        path: '/contabilidad/plan',
+        icon: 'pi pi-sitemap',
+        featureKey: 'accounting.plan',
+        module: 'contabilidad',
+        requires: 'contabilidad.plan.consultar',
+        keywords: ['cuenta', 'catálogo contable', 'plan'],
+      },
+      {
+        id: 'accounting-books',
+        label: 'Libros y períodos',
+        description: 'Libros, ejercicios, períodos y cierre.',
+        path: '/contabilidad/libros',
+        icon: 'pi pi-book',
+        featureKey: 'accounting.books',
+        module: 'contabilidad',
+        requires: 'contabilidad.plan.consultar',
+        keywords: ['libro', 'ejercicio', 'período', 'cierre'],
+      },
+      {
+        id: 'accounting-dimensions',
+        label: 'Centros de costo',
+        description: 'Centros de costo y proyectos.',
+        path: '/contabilidad/dimensiones',
+        icon: 'pi pi-th-large',
+        featureKey: 'accounting.dimensions',
+        module: 'contabilidad',
+        requires: 'contabilidad.plan.consultar',
+        keywords: ['centro de costo', 'proyecto', 'dimensión'],
+      },
+      {
+        id: 'accounting-entries',
+        label: 'Partidas',
+        description: 'Registro, aprobación y contabilización de partidas.',
+        path: '/contabilidad/partidas',
+        icon: 'pi pi-file-edit',
+        featureKey: 'accounting.entries',
+        module: 'contabilidad',
+        requires: 'contabilidad.partida.consultar',
+        keywords: ['partida', 'asiento', 'diario', 'aprobar', 'revertir'],
       },
     ],
   },

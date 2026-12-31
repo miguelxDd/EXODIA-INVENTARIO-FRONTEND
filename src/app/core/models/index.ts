@@ -70,3 +70,4 @@ export * from './salida-venta.model';
 export * from './conversion-inventario.model';
 export type { Alcance, BranchScopeMode, ItemScopeMode, ScopeDimension } from './alcance.model';
 export * from './product-stock.model';
+export * from './contabilidad.model';

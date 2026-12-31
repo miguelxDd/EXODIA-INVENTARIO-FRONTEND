@@ -70,6 +70,8 @@ export const API = {
   // Misma ruta en Inventario: el proxy la separa de la de Compras.
   DESPACHO_DEVOLUCIONES: '/api/v1/inventario/devoluciones-proveedor',
 
+  CONTABILIDAD: '/api/v1',
+
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
   PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
   NOTAS_CREDITO_PROVEEDOR: '/api/v1/notas-credito',

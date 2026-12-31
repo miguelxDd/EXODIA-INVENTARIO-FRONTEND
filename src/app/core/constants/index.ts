@@ -50,3 +50,4 @@ export { LABEL_RANGE_UI } from './codigos.constants';
 export * from './primeng.constants';
 export * from './cuentas.constants';
 export * from './roles.constants';
+export * from './contabilidad.constants';
