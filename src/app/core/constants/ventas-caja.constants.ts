@@ -33,6 +33,7 @@ export const VENTAS_COBRO_UI = {
   REASON: 'Motivo',
   REFUNDED: 'Cobro reintegrado.',
   OPEN_SHIFT: 'Abre un turno en Caja para recibir o devolver efectivo y vuelve a intentarlo.',
+  GO_SHIFT: 'Ir a mi turno',
   ERROR: 'No se pudo completar el cobro.',
 } as const;
 

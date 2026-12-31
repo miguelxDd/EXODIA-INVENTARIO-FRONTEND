@@ -2,6 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -26,7 +27,7 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
   selector: 'app-venta-cobros',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
-    SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective, FormFieldComponent],
+    SelectModule, TableModule, TagModule, TextareaModule, RequiereDirective, FormFieldComponent, RouterLink],
   template: `
     <section aria-labelledby="ve-det-payments" class="stack surface-panel">
       <h2 id="ve-det-payments">{{ ui.TITLE }}</h2>
@@ -83,7 +84,7 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
           <p class="muted">{{ ui.HINT }}</p>
           @if (paying.error()) {
             <p-message severity="error" [text]="paying.error()!" role="alert" />
-            @if (noShift()) { <small class="muted">{{ ui.OPEN_SHIFT }}</small> }
+            @if (noShift()) { <small class="muted">{{ ui.OPEN_SHIFT }} <a *appRequiere="'tesoreria.turno.operar'" class="link" routerLink="/cajas/mi-turno">{{ ui.GO_SHIFT }}</a></small> }
           }
           <app-form-field [label]="ui.FORM" for="co-forma" [error]="paying.of('forma')">
             <p-select inputId="co-forma" [options]="forms" optionLabel="label" optionValue="value" appendTo="body" [ngModel]="form()"
@@ -118,7 +119,7 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
           <p>{{ payment.formLabel }} · {{ payment.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
           @if (refunds.error()) {
             <p-message severity="error" [text]="refunds.error()!" role="alert" />
-            @if (noShift()) { <small class="muted">{{ ui.OPEN_SHIFT }}</small> }
+            @if (noShift()) { <small class="muted">{{ ui.OPEN_SHIFT }} <a *appRequiere="'tesoreria.turno.operar'" class="link" routerLink="/cajas/mi-turno">{{ ui.GO_SHIFT }}</a></small> }
           }
           <app-form-field [label]="ui.REASON" for="co-motivo" [error]="reasonError()">
             <textarea pTextarea id="co-motivo" rows="2" maxlength="250" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
@@ -141,6 +142,7 @@ import { UiError, errorText, longDateTime, serverDetail } from './venta-utils';
     .figures dd { margin: 0; font-weight: 600; }
     .num { text-align: right; white-space: nowrap; }
     .block { display: block; }
+    .link { color: var(--p-primary-color); }
     .muted { color: var(--p-text-muted-color); margin: 0; }
   `,
 })
