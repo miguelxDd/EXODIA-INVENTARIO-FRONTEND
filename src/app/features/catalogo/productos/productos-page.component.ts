@@ -35,6 +35,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { forbiddenText, serverMessage } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const PAGE_SIZE = 20;
 const SKU_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,24}$/;
@@ -87,73 +88,75 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
       }
     </div>
 
-    @if (!canCreate() && !canEdit()) {
-      <div class="note"><p-message severity="info" [text]="common.READ_ONLY_NOTE" /></div>
-    }
+    <section class="surface-panel">
+      @if (!canCreate() && !canEdit()) {
+        <div class="note"><p-message severity="info" [text]="common.READ_ONLY_NOTE" /></div>
+      }
 
-    <div class="page-toolbar">
-      <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER"
-        [attr.aria-label]="common.SEARCH" class="search-input" />
-      <p-selectButton [options]="statusOptions" [formControl]="status" optionLabel="label" optionValue="value"
-        [allowEmpty]="false" [ariaLabel]="ui.COLUMNS.STATUS" />
-    </div>
+      <div class="page-toolbar">
+        <input pInputText type="search" [formControl]="search" [placeholder]="ui.SEARCH_PLACEHOLDER"
+          [attr.aria-label]="common.SEARCH" class="search-input" />
+        <p-selectButton [options]="statusOptions" [formControl]="status" optionLabel="label" optionValue="value"
+          [allowEmpty]="false" [ariaLabel]="ui.COLUMNS.STATUS" />
+      </div>
 
-    @if (loadError()) {
-      <p-message severity="error" [text]="loadError()!" />
-      <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
-    }
+      @if (loadError()) {
+        <p-message severity="error" [text]="loadError()!" />
+        <p-button [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+      }
 
-    <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
-      [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true"
-      styleClass="p-datatable-sm" [scrollable]="true" currentPageReportTemplate="{first} - {last} de {totalRecords}"
-      [showCurrentPageReport]="true">
-      <ng-template #header>
-        <tr>
-          <th class="image-col"><span class="sr-only">{{ imageUi.COLUMN }}</span></th>
-          <th>{{ ui.COLUMNS.SKU }}</th>
-          <th>{{ ui.COLUMNS.NAME }}</th>
-          <th>{{ ui.COLUMNS.COMMERCIAL }}</th>
-          <th>{{ ui.COLUMNS.CATEGORY }}</th>
-          <th>{{ ui.COLUMNS.BARCODE }}</th>
-          <th>{{ ui.COLUMNS.UNIT }}</th>
-          <th>{{ ui.COLUMNS.LOT }}</th>
-          <th>{{ ui.COLUMNS.EXPIRY }}</th>
-          <th>{{ ui.COLUMNS.IVA }}</th>
-          <th>{{ ui.COLUMNS.STATUS }}</th>
-          <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-p>
-        <tr>
-          <td class="image-col"><app-producto-imagen [image]="p.imagen" [alt]="p.sku + ' · ' + p.nombre" /></td>
-          <td><code>{{ p.sku }}</code></td>
-          <td>{{ p.nombre }} @if (p.tipo === 'KIT') { <p-tag [value]="ui.KIT_TAG" severity="info" /> }</td>
-          <td>{{ p.categoriaNombre || '—' }}</td>
-          <td>{{ categoryLabel(p.categoriaInventario) }}</td>
-          <td>@if (p.codigoBarras) { <code>{{ p.codigoBarras }}</code> } @else { — }</td>
-          <td>{{ unitLabel(p.unidadBaseId) }}</td>
-          <td>{{ p.manejaLote ? common.YES : common.NO }}</td>
-          <td>{{ p.manejaVencimiento ? common.YES : common.NO }}</td>
-          <td>{{ ivaLabel(p.tratamientoIva) }}</td>
-          <td><p-tag [value]="p.activo ? common.ACTIVE : common.INACTIVE" [severity]="p.activo ? 'success' : 'secondary'" /></td>
-          <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
-            @if (canEdit()) {
-              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
-                [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT + ' ' + p.sku" (onClick)="openEdit(p)" />
+      <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="pageSize"
+        [first]="first()" [totalRecords]="total()" [loading]="loading()" [rowHover]="true"
+        styleClass="p-datatable-sm" [scrollable]="true" currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [showCurrentPageReport]="true">
+        <ng-template #header>
+          <tr>
+            <th class="image-col"><span class="sr-only">{{ imageUi.COLUMN }}</span></th>
+            <th>{{ ui.COLUMNS.SKU }}</th>
+            <th>{{ ui.COLUMNS.NAME }}</th>
+            <th>{{ ui.COLUMNS.COMMERCIAL }}</th>
+            <th>{{ ui.COLUMNS.CATEGORY }}</th>
+            <th>{{ ui.COLUMNS.BARCODE }}</th>
+            <th>{{ ui.COLUMNS.UNIT }}</th>
+            <th>{{ ui.COLUMNS.LOT }}</th>
+            <th>{{ ui.COLUMNS.EXPIRY }}</th>
+            <th>{{ ui.COLUMNS.IVA }}</th>
+            <th>{{ ui.COLUMNS.STATUS }}</th>
+            <th class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true"><span class="sr-only">{{ common.ACTIONS }}</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-p>
+          <tr>
+            <td class="image-col"><app-producto-imagen [image]="p.imagen" [alt]="p.sku + ' · ' + p.nombre" /></td>
+            <td><code>{{ p.sku }}</code></td>
+            <td>{{ p.nombre }} @if (p.tipo === 'KIT') { <p-tag [value]="ui.KIT_TAG" severity="info" /> }</td>
+            <td>{{ p.categoriaNombre || '—' }}</td>
+            <td>{{ categoryLabel(p.categoriaInventario) }}</td>
+            <td>@if (p.codigoBarras) { <code>{{ p.codigoBarras }}</code> } @else { — }</td>
+            <td>{{ unitLabel(p.unidadBaseId) }}</td>
+            <td>{{ p.manejaLote ? common.YES : common.NO }}</td>
+            <td>{{ p.manejaVencimiento ? common.YES : common.NO }}</td>
+            <td>{{ ivaLabel(p.tratamientoIva) }}</td>
+            <td><p-tag [value]="p.activo ? common.ACTIVE : common.INACTIVE" [severity]="p.activo ? 'success' : 'secondary'" /></td>
+            <td class="actions-col" pFrozenColumn alignFrozen="right" [frozen]="true">
+              @if (canEdit()) {
+                <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
+                  [pTooltip]="common.EDIT" [ariaLabel]="common.EDIT + ' ' + p.sku" (onClick)="openEdit(p)" />
+              }
+              <p-button icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary"
+                [pTooltip]="ui.MORE_ACTIONS" [ariaLabel]="ui.MORE_ACTIONS + ' ' + p.sku" (onClick)="openMenu($event, p, menu)" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="12" class="empty-msg">
+            @if (!loadError()) {
+              <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
             }
-            <p-button icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary"
-              [pTooltip]="ui.MORE_ACTIONS" [ariaLabel]="ui.MORE_ACTIONS + ' ' + p.sku" (onClick)="openMenu($event, p, menu)" />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr><td colspan="12" class="empty-msg">
-          @if (!loadError()) {
-            <strong>{{ ui.EMPTY }}</strong><br />{{ ui.EMPTY_HINT }}
-          }
-        </td></tr>
-      </ng-template>
-    </p-table>
+          </td></tr>
+        </ng-template>
+      </p-table>
+    </section>
 
     <p-dialog [header]="editing() ? ui.EDIT_TITLE : ui.NEW_TITLE" [visible]="dialogVisible()" (visibleChange)="dialogVisible.set($event)" [modal]="true"
       [draggable]="false" styleClass="dialog-md" (onHide)="closeDialog()">
@@ -167,27 +170,27 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
         }
         <app-form-section [heading]="ui.SECTIONS.IDENTITY">
           <div class="form-grid">
-            <app-form-field [label]="ui.FIELDS.SKU" for="prod-sku" [control]="form.controls.sku" [hint]="ui.SKU_HINT" [messages]="{ pattern: common.INVALID_FORMAT }">
+            <app-form-field [error]="fieldErrors.of('sku')" [label]="ui.FIELDS.SKU" for="prod-sku" [control]="form.controls.sku" [hint]="ui.SKU_HINT" [messages]="{ pattern: common.INVALID_FORMAT }">
               <input id="prod-sku" pInputText formControlName="sku" maxlength="25" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.NAME" for="prod-nombre" [control]="form.controls.nombre">
+            <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.FIELDS.NAME" for="prod-nombre" [control]="form.controls.nombre">
               <input id="prod-nombre" pInputText formControlName="nombre" maxlength="250" autocomplete="off" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.UNIT" for="prod-unidad" [control]="form.controls.unidadBaseId" [hint]="editing() ? ui.UNIT_LOCKED : ui.UNIT_HINT">
+            <app-form-field [error]="fieldErrors.of('unidadBaseId')" [label]="ui.FIELDS.UNIT" for="prod-unidad" [control]="form.controls.unidadBaseId" [hint]="editing() ? ui.UNIT_LOCKED : ui.UNIT_HINT">
               <p-select inputId="prod-unidad" [options]="units()" formControlName="unidadBaseId" optionLabel="label"
                 optionValue="id" [filter]="true" appendTo="body" />
             </app-form-field>
             <app-form-field [label]="ui.FIELDS.MH_UNIT" for="prod-unidad-mh" [hint]="ui.MH_UNIT_HINT"
-              [error]="mhError() ? ui.MH_UNIT_ERROR : null">
+              [error]="fieldErrors.of('unidadMedidaMh') ?? (mhError() ? ui.MH_UNIT_ERROR : null)">
               <p-select inputId="prod-unidad-mh" [options]="mhUnits()" formControlName="unidadMedidaMh" optionLabel="label"
                 optionValue="codigo" [filter]="true" appendTo="body" />
             </app-form-field>
-            <app-form-field [label]="ui.FIELDS.BARCODE" for="prod-barcode" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HINT" [error]="invalid('codigoBarras') ? barcodeError() : null">
+            <app-form-field [label]="ui.FIELDS.BARCODE" for="prod-barcode" [control]="form.controls.codigoBarras" [hint]="ui.BARCODE_HINT" [error]="fieldErrors.of('codigoBarras') ?? (invalid('codigoBarras') ? barcodeError() : null)">
               <input id="prod-barcode" pInputText formControlName="codigoBarras" maxlength="48" inputmode="text"
                 autocomplete="off" scanInput (scanned)="form.controls.codigoBarras.setValue($event)" />
             </app-form-field>
             @if (canSeeCategories) {
-              <app-form-field [label]="ui.FIELDS.COMMERCIAL" for="prod-categoria-comercial"
+              <app-form-field [error]="fieldErrors.of('categoriaId')" [label]="ui.FIELDS.COMMERCIAL" for="prod-categoria-comercial"
                 [hint]="categoriesError() ? ui.COMMERCIAL_ERROR : ui.COMMERCIAL_HINT">
                 <p-select inputId="prod-categoria-comercial" [options]="categoryOptions()" formControlName="categoriaId" optionLabel="ruta"
                   optionValue="id" [filter]="true" [showClear]="true" appendTo="body" />
@@ -204,13 +207,13 @@ function sameDetails(a: ProductoResponse, b: ProductoResponse): boolean {
         </app-form-section>
         <app-form-section [heading]="ui.SECTIONS.CONTROL">
           <div class="form-grid">
-            <app-form-field [label]="ui.FIELDS.IVA" for="prod-iva" [hint]="ui.IVA_HINT">
+            <app-form-field [error]="fieldErrors.of('tratamientoIva')" [label]="ui.FIELDS.IVA" for="prod-iva" [hint]="ui.IVA_HINT">
               <p-select inputId="prod-iva" [options]="ivaOptions" formControlName="tratamientoIva" optionLabel="label"
                 optionValue="value" appendTo="body" />
             </app-form-field>
           </div>
           <div class="form-grid">
-            <app-form-field [label]="ui.FIELDS.CATEGORY" for="prod-categoria" [hint]="ui.CATEGORY_HINT">
+            <app-form-field [error]="fieldErrors.of('categoriaInventario')" [label]="ui.FIELDS.CATEGORY" for="prod-categoria" [hint]="ui.CATEGORY_HINT">
               <p-select inputId="prod-categoria" [options]="categories" formControlName="categoriaInventario" optionLabel="label"
                 optionValue="value" appendTo="body" />
             </app-form-field>
@@ -331,6 +334,9 @@ export class ProductosPageComponent {
   private lastSubmitted = '';
 
   private readonly loadRequests = new Subject<void>();
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   constructor() {
     this.search.setValue(this.route.snapshot.queryParamMap.get('texto') ?? '', { emitEvent: false });
@@ -535,6 +541,7 @@ export class ProductosPageComponent {
         this.finishSave(saved);
       },
       error: (err: HttpErrorResponse & { userMessage?: string }) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.saveError.set(this.describe(err, this.ui.SAVE_ERROR));
       },
@@ -598,6 +605,7 @@ export class ProductosPageComponent {
         this.load();
       },
       error: (err: HttpErrorResponse & { userMessage?: string }) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.toast.add({ severity: 'error', summary: this.ui.STATE_ERROR, detail: this.describe(err, '') });
         if (err.status === 409) { this.load(); }
       },

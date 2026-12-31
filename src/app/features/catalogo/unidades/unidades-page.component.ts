@@ -25,6 +25,7 @@ import { notBlank } from '@shared/forms/form-validators';
 import { UnitConverterComponent } from './unit-converter.component';
 import { unitUses } from './unidad-uso';
 import { forbiddenText, serverMessage } from '@core/utils/api-error';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type ApiError = HttpErrorResponse & { userMessage?: string };
 type Origin = 'standard' | 'own';
@@ -151,38 +152,38 @@ const MAGNITUDES: Magnitud[] = ['CONTEO', 'MASA', 'VOLUMEN', 'LONGITUD', 'AREA',
         <div class="form-grid">
           @if (isStandard()) {
             <app-form-field class="span-full" [label]="ui.TEMPLATE" for="unit-template" [control]="form.controls.estandar"
-              [hint]="templateHint()" [error]="templatesError() ? ui.TEMPLATES_ERROR : null">
+              [hint]="templateHint()" [error]="fieldErrors.of('estandar') ?? (templatesError() ? ui.TEMPLATES_ERROR : null)">
               <p-select inputId="unit-template" formControlName="estandar" [options]="templateOptions()" optionLabel="label"
                 optionValue="value" [filter]="true" [placeholder]="ui.TEMPLATE_PLACEHOLDER" [emptyMessage]="ui.TEMPLATE_EMPTY"
                 appendTo="body" />
             </app-form-field>
           }
-          <app-form-field [label]="ui.FIELDS.CODE" for="unit-code" [control]="form.controls.codigo" [hint]="ui.CODE_HINT"
+          <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.FIELDS.CODE" for="unit-code" [control]="form.controls.codigo" [hint]="ui.CODE_HINT"
             [messages]="{ pattern: ui.CODE_PATTERN }">
             <input id="unit-code" pInputText formControlName="codigo" maxlength="20" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.FIELDS.NAME" for="unit-name" [control]="form.controls.nombre">
+          <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.FIELDS.NAME" for="unit-name" [control]="form.controls.nombre">
             <input id="unit-name" pInputText formControlName="nombre" maxlength="100" autocomplete="off" />
           </app-form-field>
-          <app-form-field [label]="ui.FIELDS.ABBREVIATION" for="unit-abbr" [control]="form.controls.abreviatura">
+          <app-form-field [error]="fieldErrors.of('abreviatura')" [label]="ui.FIELDS.ABBREVIATION" for="unit-abbr" [control]="form.controls.abreviatura">
             <input id="unit-abbr" pInputText formControlName="abreviatura" maxlength="10" autocomplete="off" />
           </app-form-field>
           @if (!isStandard()) {
-            <app-form-field [label]="ui.FIELDS.MAGNITUDE" for="unit-magnitude" [control]="form.controls.magnitud">
+            <app-form-field [error]="fieldErrors.of('magnitud')" [label]="ui.FIELDS.MAGNITUDE" for="unit-magnitude" [control]="form.controls.magnitud">
               <p-select inputId="unit-magnitude" formControlName="magnitud" [options]="magnitudeOptions" optionLabel="label"
                 optionValue="value" appendTo="body" />
             </app-form-field>
             @if (reference(); as ref) {
-              <app-form-field [label]="ui.FACTOR_LABEL(ref)" for="unit-factor" [control]="form.controls.factorReferencia"
+              <app-form-field [error]="fieldErrors.of('factorReferencia')" [label]="ui.FACTOR_LABEL(ref)" for="unit-factor" [control]="form.controls.factorReferencia"
                 [hint]="ui.FACTOR_HINT" [messages]="{ pattern: ui.FACTOR_ERROR }">
                 <input id="unit-factor" pInputText formControlName="factorReferencia" inputmode="decimal" maxlength="25" autocomplete="off" />
               </app-form-field>
             }
-            <app-form-field [label]="ui.FIELDS.DECIMALS" for="unit-decimals" [control]="form.controls.decimales" [hint]="ui.DECIMALS_HINT">
+            <app-form-field [error]="fieldErrors.of('decimales')" [label]="ui.FIELDS.DECIMALS" for="unit-decimals" [control]="form.controls.decimales" [hint]="ui.DECIMALS_HINT">
               <p-select inputId="unit-decimals" formControlName="decimales" [options]="decimalOptions" appendTo="body" />
             </app-form-field>
           }
-          <app-form-field [label]="ui.FIELDS.MH" for="unit-mh" [hint]="ui.MH_HINT" [error]="mhError() ? ui.MH_ERROR : null">
+          <app-form-field [label]="ui.FIELDS.MH" for="unit-mh" [hint]="ui.MH_HINT" [error]="fieldErrors.of('codigoMh') ?? (mhError() ? ui.MH_ERROR : null)">
             <p-select inputId="unit-mh" formControlName="codigoMh" [options]="mhOptions()" optionLabel="label" optionValue="value"
               [filter]="true" [showClear]="true" appendTo="body" />
           </app-form-field>
@@ -308,6 +309,9 @@ export class UnidadesPageComponent {
   private lastSubmitted = '';
   private readonly requests = new Subject<void>();
 
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
+
   constructor() {
     this.requests.pipe(
       tap(() => { this.loading.set(true); this.loadError.set(null); }),
@@ -389,6 +393,7 @@ export class UnidadesPageComponent {
         this.loadActive();
       },
       error: (err: ApiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.saveError.set(this.describe(err, this.ui.SAVE_ERROR));
         this.saveUses.set(unitUses(err) ?? []);
@@ -415,6 +420,7 @@ export class UnidadesPageComponent {
         this.loadActive();
       },
       error: (err: ApiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         const uses = unitUses(err);
         if (uses) { this.inUse.set({ unit: `${unit.codigo} · ${unit.nombre}`, uses }); return; }
         this.toast.add({ severity: 'error', summary: this.ui.STATE_ERROR, detail: this.describe(err, '') });
@@ -437,6 +443,7 @@ export class UnidadesPageComponent {
         this.loadActive();
       },
       error: (err: ApiError) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.importing.set(false);
         this.toast.add({ severity: 'error', summary: this.ui.IMPORT_ERROR, detail: this.describe(err, '') });
       },
