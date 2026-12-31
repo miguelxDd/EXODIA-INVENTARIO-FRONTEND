@@ -80,6 +80,7 @@ export const API = {
   NOTAS_CREDITO_CLIENTE: '/api/v1/notas-credito-cliente',
   TESORERIA: '/api/v1/tesoreria',
   CAJAS: '/api/v1/cajas',
+  RECAUDACION: '/api/v1/pagos',
   CUENTAS_POR_PAGAR: '/api/v1/cuentas-por-pagar',
   PAGOS_PROVEEDOR: '/api/v1/pagos-proveedor',
   LOTES_PAGO: '/api/v1/lotes-pago',
