@@ -113,6 +113,7 @@ export class FacturaFormPageComponent {
 
   private readonly fieldInjector = inject(Injector);
   readonly fieldErrors = serverFieldErrors([this.form]);
+  private sentRows: number[] = [];
 
   constructor() {
     this.orderControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => this.pick(id));
@@ -172,7 +173,7 @@ export class FacturaFormPageComponent {
     this.invoices.registrar(request, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: invoice => void this.router.navigate(['/compras', 'facturas', invoice.id]),
       error: (err: UiError) => {
-        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
+        if (this.fieldErrors.show(err, { lineas: this.sentRows })) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         // A rejected command keeps nothing: the corrected one is a new command.
         if (err.status && err.status < 500) this.idempotencyKey = crypto.randomUUID();
@@ -188,6 +189,8 @@ export class FacturaFormPageComponent {
     const v = this.form.getRawValue();
     const read = this.dte();
     const lines: LineaFacturaRequest[] = [];
+    const rows: number[] = [];
+    this.sentRows = rows;
     if (read) {
       let product = 0;
       for (const line of read.lineas) {
@@ -195,6 +198,7 @@ export class FacturaFormPageComponent {
           lines.push({ tipo: line.tipo, descripcion: line.descripcion ?? undefined, importe: line.importe });
           continue;
         }
+        rows[lines.length] = product;
         const chosen = v.lineas[product++].lineaOrdenId;
         if (chosen === null) return this.ui.FORM.UNMATCHED;
         lines.push({
@@ -204,8 +208,9 @@ export class FacturaFormPageComponent {
         });
       }
     } else {
-      for (const line of v.lineas) {
+      for (const [row, line] of v.lineas.entries()) {
         if (line.incluir && line.cantidad) {
+          rows[lines.length] = row;
           lines.push({ tipo: 'PRODUCTO', lineaOrdenId: line.lineaOrdenId!, cantidad: line.cantidad, precioUnitario: line.precioUnitario ?? 0 });
         }
       }

@@ -20,6 +20,7 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = MERMA_UI.LIMITS;
 const OPTIONAL = ['porcentajeMerma', 'cantidadFijaMerma', 'frecuenciaDias'] as const;
@@ -67,6 +68,8 @@ export class MermaLimitsComponent {
     cantidadFijaMerma: new FormControl<number | null>(null, [Validators.min(0)]),
     frecuenciaDias: new FormControl<number | null>(null, [Validators.min(0)]),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   readonly rows = computed(() => (this.limits() ?? []).map((limit, index) => ({
     limit,
@@ -134,6 +137,7 @@ export class MermaLimitsComponent {
         this.load();
       },
       error: (err: unknown) => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         this.saveError.set(codedErrorMessage(err, UI.ERROR));
       },

@@ -71,20 +71,20 @@ function newLevel(tipo: NodeType): LevelForm {
                   [ariaLabel]="ui.REMOVE_LEVEL(i + 1)" [disabled]="levels.length === 1" (onClick)="removeLevel(i)" />
               </div>
               <div class="form-grid form-grid--3">
-                <app-form-field [error]="fieldErrors.of('tipo')" [label]="ui.TYPE" [for]="'gen-type-' + i" [control]="level.controls.tipo">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.tipo')" [label]="ui.TYPE" [for]="'gen-type-' + i" [control]="level.controls.tipo">
                   <p-select [inputId]="'gen-type-' + i" formControlName="tipo" [options]="levelOptions()[i]" optionLabel="label"
                     optionValue="value" appendTo="body" />
                 </app-form-field>
-                <app-form-field [error]="fieldErrors.of('cantidad')" [label]="ui.COUNT" [for]="'gen-count-' + i" [control]="level.controls.cantidad">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.cantidad')" [label]="ui.COUNT" [for]="'gen-count-' + i" [control]="level.controls.cantidad">
                   <p-inputnumber [inputId]="'gen-count-' + i" formControlName="cantidad" [useGrouping]="false" [min]="1" [max]="1000" />
                 </app-form-field>
-                <app-form-field [error]="fieldErrors.of('prefijo')" [label]="ui.PREFIX" [for]="'gen-prefix-' + i" [control]="level.controls.prefijo">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.prefijo')" [label]="ui.PREFIX" [for]="'gen-prefix-' + i" [control]="level.controls.prefijo">
                   <input [id]="'gen-prefix-' + i" pInputText formControlName="prefijo" maxlength="10" [placeholder]="ui.PREFIX_PLACEHOLDER" />
                 </app-form-field>
-                <app-form-field [error]="fieldErrors.of('desde')" [label]="ui.FROM" [for]="'gen-from-' + i">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.desde')" [label]="ui.FROM" [for]="'gen-from-' + i">
                   <p-inputnumber [inputId]="'gen-from-' + i" formControlName="desde" [useGrouping]="false" [min]="0" placeholder="1" />
                 </app-form-field>
-                <app-form-field [error]="fieldErrors.of('digitos')" [label]="ui.DIGITS" [for]="'gen-digits-' + i">
+                <app-form-field [error]="fieldErrors.of('niveles.' + i + '.digitos')" [label]="ui.DIGITS" [for]="'gen-digits-' + i">
                   <p-inputnumber [inputId]="'gen-digits-' + i" formControlName="digitos" [useGrouping]="false" [min]="1" [max]="6" placeholder="2" />
                 </app-form-field>
               </div>
@@ -105,27 +105,27 @@ function newLevel(tipo: NodeType): LevelForm {
           <div class="level" formGroupName="ubicaciones">
             <strong>{{ ui.LOCATIONS }}</strong>
             <div class="form-grid form-grid--3">
-              <app-form-field [error]="fieldErrors.of('cantidad')" [label]="ui.LOCATIONS_COUNT" for="gen-loc-count" [control]="form.controls.ubicaciones.controls.cantidad">
+              <app-form-field [error]="fieldErrors.of('ubicaciones.cantidad')" [label]="ui.LOCATIONS_COUNT" for="gen-loc-count" [control]="form.controls.ubicaciones.controls.cantidad">
                 <p-inputnumber inputId="gen-loc-count" formControlName="cantidad" [useGrouping]="false" [min]="1" [max]="1000" />
               </app-form-field>
-              <app-form-field [error]="fieldErrors.of('prefijo')" [label]="ui.PREFIX" for="gen-loc-prefix" [control]="form.controls.ubicaciones.controls.prefijo">
+              <app-form-field [error]="fieldErrors.of('ubicaciones.prefijo')" [label]="ui.PREFIX" for="gen-loc-prefix" [control]="form.controls.ubicaciones.controls.prefijo">
                 <input id="gen-loc-prefix" pInputText formControlName="prefijo" maxlength="10" [placeholder]="ui.PREFIX_PLACEHOLDER" />
               </app-form-field>
-              <app-form-field [error]="fieldErrors.of('desde')" [label]="ui.FROM" for="gen-loc-from">
+              <app-form-field [error]="fieldErrors.of('ubicaciones.desde')" [label]="ui.FROM" for="gen-loc-from">
                 <p-inputnumber inputId="gen-loc-from" formControlName="desde" [useGrouping]="false" [min]="0" placeholder="1" />
               </app-form-field>
-              <app-form-field [error]="fieldErrors.of('digitos')" [label]="ui.DIGITS" for="gen-loc-digits">
+              <app-form-field [error]="fieldErrors.of('ubicaciones.digitos')" [label]="ui.DIGITS" for="gen-loc-digits">
                 <p-inputnumber inputId="gen-loc-digits" formControlName="digitos" [useGrouping]="false" [min]="1" [max]="6" placeholder="2" />
               </app-form-field>
-              <app-form-field [error]="fieldErrors.of('tipoUbicacion')" [label]="ui.LOCATION_TYPE" for="gen-loc-type">
+              <app-form-field [error]="fieldErrors.of('ubicaciones.tipoUbicacion')" [label]="ui.LOCATION_TYPE" for="gen-loc-type">
                 <p-select inputId="gen-loc-type" formControlName="tipoUbicacion" [options]="locationTypes()" optionLabel="label" optionValue="value"
                   [showClear]="true" appendTo="body" />
               </app-form-field>
-              <app-form-field [error]="fieldErrors.of('tipoZona')" [label]="ui.ZONE_TYPE" for="gen-loc-zone">
+              <app-form-field [error]="fieldErrors.of('ubicaciones.tipoZona')" [label]="ui.ZONE_TYPE" for="gen-loc-zone">
                 <p-select inputId="gen-loc-zone" formControlName="tipoZona" [options]="zoneTypes()" optionLabel="label" optionValue="value"
                   [showClear]="true" appendTo="body" />
               </app-form-field>
-              <app-form-field [error]="fieldErrors.of('ambiente')" [label]="ui.ENVIRONMENT" for="gen-loc-env">
+              <app-form-field [error]="fieldErrors.of('ubicaciones.ambiente')" [label]="ui.ENVIRONMENT" for="gen-loc-env">
                 <input id="gen-loc-env" pInputText formControlName="ambiente" maxlength="20" />
               </app-form-field>
             </div>

@@ -608,3 +608,30 @@ export const PRECIO_UI = {
   WARNING: (percent: number, last: string, date: string, document: string) =>
     `El precio se aparta ${percent > 0 ? '+' : ''}${percent}% del último pagado (${last} por unidad base, ${date}, ${document}).`,
 };
+
+export const SINCRONIZACION_UI = {
+  TITLE: 'Pendientes de sincronizar',
+  SUBTITLE: 'Lo que Compras ya registró y todavía no llegó al módulo que lo necesita. Se reintenta solo.',
+  DOCUMENT: 'Documento',
+  ORDER: 'Orden',
+  INVOICE: 'Ver factura',
+  DESTINATION: 'Destino',
+  STATE: 'Estado',
+  ATTEMPTS: 'Intentos',
+  LAST_ERROR: 'Último error',
+  NEXT: 'Próximo intento',
+  RETRY: 'Reintentar',
+  RETRY_ARIA: (documento: string) => `Reintentar ${documento}`,
+  REFRESH: 'Actualizar',
+  EMPTY: 'No hay nada pendiente: todo llegó a su destino.',
+  RESOLVED: (documento: string) => `${documento} ya quedó sincronizado.`,
+  ALREADY_RESOLVED: 'Ese pendiente ya estaba resuelto. Actualizamos la lista.',
+  STILL_PENDING: (documento: string) => `${documento} sigue pendiente. Revisa el último error.`,
+  UNAVAILABLE: 'No se pudo reintentar porque un servicio no responde. Inténtalo en unos minutos.',
+  TYPES: {
+    RECEPCION_INVENTARIO: 'Recepción', DEVOLUCION_INVENTARIO: 'Devolución', AJUSTE_COSTO: 'Ajuste de costo',
+    CUENTA_POR_PAGAR: 'Cuenta por pagar', NOTA_CREDITO: 'Nota de crédito', ACTIVOS: 'Activo fijo', PRESUPUESTO: 'Presupuesto',
+  },
+  DESTINATIONS: { INVENTARIO: 'Inventario', FINANZAS: 'Finanzas', ACTIVOS: 'Activos fijos', PRESUPUESTOS: 'Presupuestos' },
+  STATES: { PENDIENTE: 'Pendiente', FALLIDA: 'Falló' },
+};

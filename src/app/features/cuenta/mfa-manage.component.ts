@@ -10,6 +10,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { accountError } from './account-error';
 import { RecoveryCodesComponent } from './recovery-codes.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 type Action = 'none' | 'renew' | 'disable';
 
@@ -27,7 +28,7 @@ type Action = 'none' | 'renew' | 'disable';
         @case ('renew') {
           <form class="auth-form" (submit)="$event.preventDefault(); renew()" novalidate>
             <p class="field-hint">{{ ui.RENEW_HELP }}</p>
-            <app-form-field [label]="ui.CODE" for="mfa-renew-code" [control]="totp" [messages]="{ pattern: ui.CODE_INVALID }">
+            <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.CODE" for="mfa-renew-code" [control]="totp" [messages]="{ pattern: ui.CODE_INVALID }">
               <input pInputText id="mfa-renew-code" [formControl]="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
             </app-form-field>
             @if (error()) { <p-message severity="error" role="alert">{{ error() }}</p-message> }
@@ -40,10 +41,10 @@ type Action = 'none' | 'renew' | 'disable';
         @case ('disable') {
           <form class="auth-form" (submit)="$event.preventDefault(); disable()" novalidate>
             <p class="field-hint">{{ ui.DISABLE_HELP }}</p>
-            <app-form-field [label]="passwordLabel" for="mfa-disable-password" [control]="password">
+            <app-form-field [error]="fieldErrors.of('clave')" [label]="passwordLabel" for="mfa-disable-password" [control]="password">
               <input pInputText id="mfa-disable-password" type="password" [formControl]="password" autocomplete="current-password" maxlength="256" />
             </app-form-field>
-            <app-form-field [label]="ui.DISABLE_CODE" for="mfa-disable-code" [control]="factor">
+            <app-form-field [error]="fieldErrors.of('codigo')" [label]="ui.DISABLE_CODE" for="mfa-disable-code" [control]="factor">
               <input pInputText id="mfa-disable-code" [formControl]="factor" autocomplete="one-time-code" maxlength="20" />
             </app-form-field>
             @if (error()) { <p-message severity="error" role="alert">{{ error() }}</p-message> }
@@ -82,6 +83,8 @@ export class MfaManageComponent {
   readonly totp = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d{6}$/)] });
   readonly password = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly factor = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.totp, this.password, this.factor]);
 
   choose(action: Action): void {
     this.action.set(action);
@@ -133,6 +136,7 @@ export class MfaManageComponent {
   }
 
   private fail(error: unknown, byCode: Record<string, string>): void {
+    if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
     this.busy.set(false);
     this.error.set(accountError(error, byCode));
   }

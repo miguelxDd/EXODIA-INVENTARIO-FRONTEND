@@ -77,22 +77,25 @@ const positiveId = (value: string | null): number | null => {
         <p-button appRequiereDeshabilitar="inventario.ubicacion.gestionar" type="button" [label]="pageUi.NEW" icon="pi pi-map-marker" [disabled]="!bodegaId()" (onClick)="openNewLocation(null)" />
       </div>
     </div>
+    <section class="surface-panel">
 
-    <div class="page-toolbar">
-      <p-select [options]="warehouseOptions()" [formControl]="bodegaControl" optionLabel="label" filterBy="label" optionValue="id" [filter]="warehouses().length > 8"
-        [placeholder]="ui.WAREHOUSE_PLACEHOLDER" [ariaLabel]="ui.WAREHOUSE_ARIA" [loading]="warehousesLoading()" />
-      <div class="check" [hidden]="view() !== 'estructura'">
-        <p-checkbox inputId="show-inactive" [ngModel]="includeInactive()" (ngModelChange)="toggleInactive($event)" [binary]="true" [disabled]="!bodegaId()" />
-        <label for="show-inactive">{{ ui.SHOW_INACTIVE }}</label>
+      <div class="page-toolbar">
+        <p-select [options]="warehouseOptions()" [formControl]="bodegaControl" optionLabel="label" filterBy="label" optionValue="id" [filter]="warehouses().length > 8"
+          [placeholder]="ui.WAREHOUSE_PLACEHOLDER" [ariaLabel]="ui.WAREHOUSE_ARIA" [loading]="warehousesLoading()" />
+        <div class="check" [hidden]="view() !== 'estructura'">
+          <p-checkbox inputId="show-inactive" [ngModel]="includeInactive()" (ngModelChange)="toggleInactive($event)" [binary]="true" [disabled]="!bodegaId()" />
+          <label for="show-inactive">{{ ui.SHOW_INACTIVE }}</label>
+        </div>
+        <a class="config-link" routerLink="/catalogos/configuracion" [queryParams]="{ seccion: 'types' }">{{ pageUi.CONFIGURE_TYPES }}</a>
       </div>
-      <a class="config-link" routerLink="/catalogos/configuracion" [queryParams]="{ seccion: 'types' }">{{ pageUi.CONFIGURE_TYPES }}</a>
-    </div>
+      @if (warehousesError()) {
+        <p-message severity="error" [text]="warehousesError()!" />
+      } @else if (!bodegaId()) {
+        <p-message severity="info" [text]="ui.SELECT_WAREHOUSE" />
+      }
+    </section>
 
-    @if (warehousesError()) {
-      <p-message severity="error" [text]="warehousesError()!" />
-    } @else if (!bodegaId()) {
-      <p-message severity="info" [text]="ui.SELECT_WAREHOUSE" />
-    } @else {
+    @if (!warehousesError() && bodegaId()) {
       <p-tabs [value]="view()" (valueChange)="showView($any($event))">
         <p-tablist>
           <p-tab value="estructura">{{ pageUi.VIEWS.STRUCTURE }}</p-tab>

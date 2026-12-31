@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,6 +18,9 @@ import { ProductoPickerComponent } from '@shared/components/producto-picker/prod
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -37,7 +40,7 @@ const newLine = (): LineForm => new FormGroup({
   selector: 'app-cotizacion-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, MessageModule, SelectModule, TextareaModule,
-    ProductoPickerComponent, TerceroPickerComponent, UnidadPickerComponent],
+    ProductoPickerComponent, TerceroPickerComponent, UnidadPickerComponent, FormFieldComponent],
   template: `
     <div class="page-header">
       <div><h1>{{ ui.NEW_TITLE }}</h1>
@@ -52,25 +55,28 @@ const newLine = (): LineForm => new FormGroup({
       <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="grid">
           @if (!requestId && branches().length > 1) {
-            <label class="field" for="co-sucursal">{{ ui.FIELDS.BRANCH }}
+            <app-form-field class="field" [label]="ui.FIELDS.BRANCH" for="co-sucursal" [error]="fieldErrors.of('sucursalId')">
               <p-select inputId="co-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre"
                 optionValue="id" appendTo="body" />
-            </label>
+            </app-form-field>
           }
-          <label class="field" for="co-bodega">{{ ui.FIELDS.WAREHOUSE }}
+          <app-form-field class="field" [label]="ui.FIELDS.WAREHOUSE" for="co-bodega" [error]="fieldErrors.of('bodegaId')">
             <p-select inputId="co-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
               optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
-          </label>
+          </app-form-field>
         </div>
-        <label class="field" for="co-motivo">{{ ui.FIELDS.REASON }}
+        <app-form-field class="field" [label]="ui.FIELDS.REASON" for="co-motivo" [error]="fieldErrors.of('motivo')">
           <textarea pTextarea id="co-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
-        </label>
+        </app-form-field>
 
         <h2>{{ ui.FIELDS.SUPPLIERS }}</h2>
         <div formArrayName="proveedores" class="stack">
           @for (supplier of suppliers.controls; track supplier; let i = $index) {
             <div class="line">
-              <div class="field grow"><app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [inputId]="'co-prov-' + i" /></div>
+              <app-form-field class="field grow" [label]="ui.FIELDS.SUPPLIERS" [for]="'co-prov-' + i"
+                [error]="fieldErrors.of('proveedores.' + i)">
+                <app-tercero-picker [formControl]="supplier" partyRole="PROVEEDOR" [inputId]="'co-prov-' + i" />
+              </app-form-field>
               <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                 [ariaLabel]="ui.REMOVE(i + 1)" [disabled]="suppliers.length === 1" (onClick)="suppliers.removeAt(i)" />
             </div>
@@ -84,19 +90,22 @@ const newLine = (): LineForm => new FormGroup({
           <div formArrayName="lineas" class="stack">
             @for (line of lines.controls; track line; let i = $index) {
               <div class="line" [formGroupName]="i">
-                <div class="field grow"><label [for]="'co-prod-' + i">{{ ui.FIELDS.PRODUCT }}</label>
+                <app-form-field class="field grow" [label]="ui.FIELDS.PRODUCT" [for]="'co-prod-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.productoId')">
                   <app-producto-picker formControlName="productoId" [inputId]="'co-prod-' + i" />
-                </div>
-                <div class="field"><label [for]="'co-uni-' + i">{{ ui.FIELDS.UNIT }}</label>
+                </app-form-field>
+                <app-form-field class="field" [label]="ui.FIELDS.UNIT" [for]="'co-uni-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.unidadId')">
                   @if (line.controls.productoId.value !== null) {
                     <app-unidad-picker [inputId]="'co-uni-' + i" [productoId]="line.controls.productoId.value" uso="compra"
                       [cantidad]="line.controls.cantidad.value" (selectionChange)="onUnit(line, $event)" />
                   }
-                </div>
-                <div class="field"><label [for]="'co-cant-' + i">{{ ui.FIELDS.QUANTITY }}</label>
+                </app-form-field>
+                <app-form-field class="field" [label]="ui.FIELDS.QUANTITY" [for]="'co-cant-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.cantidad')">
                   <p-inputNumber [inputId]="'co-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0"
                     [maxFractionDigits]="4" [useGrouping]="false" />
-                </div>
+                </app-form-field>
                 <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                   [ariaLabel]="ui.REMOVE(i + 1)" [disabled]="lines.length === 1" (onClick)="lines.removeAt(i)" />
               </div>
@@ -148,6 +157,9 @@ export class CotizacionFormPageComponent {
     proveedores: new FormArray<FormControl<number | null>>([]),
     lineas: new FormArray<LineForm>([]),
   });
+
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
   get suppliers(): FormArray<FormControl<number | null>> { return this.form.controls.proveedores; }
@@ -207,6 +219,7 @@ export class CotizacionFormPageComponent {
       : new Set(products).size !== products.length ? this.ui.DUPLICATED : null;
     this.invalid.set(problem);
     if (problem) return;
+    const sent = suppliers.map(id => v.proveedores.indexOf(id));
     const request: CotizacionRequest = {
       ...(this.requestId ? { solicitudId: this.requestId }
         : { lineas: v.lineas.map(l => ({ productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad! })) }),
@@ -225,6 +238,7 @@ export class CotizacionFormPageComponent {
     this.api.crear(request, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: created => void this.router.navigate(['/compras/cotizaciones', created.id]),
       error: (err: UiError) => {
+        if (this.fieldErrors.show(err, { proveedores: sent })) focusFirstError(this.fieldInjector);
         this.error.set(serverDetail(err) || this.ui.ACTION_ERROR);
         this.saving.set(false);
       },

@@ -18,6 +18,7 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { errorStatus, notificacionError } from '../notificaciones-errors';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
 
 const UI = NOTIFICACIONES_UI.SENDER;
 const COMMON = NOTIFICACIONES_UI.COMMON;
@@ -61,13 +62,13 @@ const text = (...validators: typeof Validators.required[]) => new FormControl(''
             }
             @if (saved()) { <p-message severity="success" role="status" [text]="ui.SAVED" /> }
             <div class="form-grid">
-              <app-form-field [label]="ui.NAME" for="sender-name" [control]="form.controls.nombre">
+              <app-form-field [error]="fieldErrors.of('nombre')" [label]="ui.NAME" for="sender-name" [control]="form.controls.nombre">
                 <input pInputText id="sender-name" formControlName="nombre" maxlength="120" />
               </app-form-field>
-              <app-form-field [label]="ui.REPLY_TO" for="sender-reply" [control]="form.controls.correoRespuesta">
+              <app-form-field [error]="fieldErrors.of('correoRespuesta')" [label]="ui.REPLY_TO" for="sender-reply" [control]="form.controls.correoRespuesta">
                 <input pInputText id="sender-reply" type="email" formControlName="correoRespuesta" maxlength="254" />
               </app-form-field>
-              <app-form-field [label]="ui.LANGUAGE" for="sender-language">
+              <app-form-field [error]="fieldErrors.of('idioma')" [label]="ui.LANGUAGE" for="sender-language">
                 <p-select inputId="sender-language" formControlName="idioma" [options]="languages" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
             </div>
@@ -78,22 +79,22 @@ const text = (...validators: typeof Validators.required[]) => new FormControl(''
             <p class="muted">{{ ui.OWN_SERVER_HINT }}</p>
             @if (ownServer()) {
               <div class="form-grid" formGroupName="smtp">
-                <app-form-field [label]="ui.HOST" for="smtp-host" [control]="form.controls.smtp.controls.host">
+                <app-form-field [error]="fieldErrors.of('smtp.host')" [label]="ui.HOST" for="smtp-host" [control]="form.controls.smtp.controls.host">
                   <input pInputText id="smtp-host" formControlName="host" maxlength="253" autocomplete="off" />
                 </app-form-field>
-                <app-form-field [label]="ui.PORT" for="smtp-port" [hint]="ui.PORT_HINT" [control]="form.controls.smtp.controls.puerto">
+                <app-form-field [error]="fieldErrors.of('smtp.puerto')" [label]="ui.PORT" for="smtp-port" [hint]="ui.PORT_HINT" [control]="form.controls.smtp.controls.puerto">
                   <p-inputnumber inputId="smtp-port" formControlName="puerto" [useGrouping]="false" [min]="1" [max]="65535" />
                 </app-form-field>
-                <app-form-field [label]="ui.SECURITY" for="smtp-security">
+                <app-form-field [error]="fieldErrors.of('smtp.seguridad')" [label]="ui.SECURITY" for="smtp-security">
                   <p-select inputId="smtp-security" formControlName="seguridad" [options]="security" optionLabel="label" optionValue="value" appendTo="body" />
                 </app-form-field>
-                <app-form-field [label]="ui.FROM" for="smtp-from" [control]="form.controls.smtp.controls.correoRemitente">
+                <app-form-field [error]="fieldErrors.of('smtp.correoRemitente')" [label]="ui.FROM" for="smtp-from" [control]="form.controls.smtp.controls.correoRemitente">
                   <input pInputText id="smtp-from" type="email" formControlName="correoRemitente" maxlength="254" />
                 </app-form-field>
-                <app-form-field [label]="ui.USER" for="smtp-user">
+                <app-form-field [error]="fieldErrors.of('smtp.usuario')" [label]="ui.USER" for="smtp-user">
                   <input pInputText id="smtp-user" formControlName="usuario" maxlength="254" autocomplete="off" />
                 </app-form-field>
-                <app-form-field [label]="ui.PASSWORD" for="smtp-password" [hint]="hasPassword() ? ui.PASSWORD_KEPT : ui.PASSWORD_NEW">
+                <app-form-field [error]="fieldErrors.of('smtp.clave')" [label]="ui.PASSWORD" for="smtp-password" [hint]="hasPassword() ? ui.PASSWORD_KEPT : ui.PASSWORD_NEW">
                   <input pInputText id="smtp-password" type="password" formControlName="clave" maxlength="500" autocomplete="new-password" />
                 </app-form-field>
               </div>
@@ -123,7 +124,7 @@ const text = (...validators: typeof Validators.required[]) => new FormControl(''
         @if (canWrite()) {
           <app-form-section [heading]="ui.TEST" [description]="ui.TEST_HELP" [level]="2" [panel]="true">
             <form class="test" [formGroup]="test" (ngSubmit)="sendTest()">
-              <app-form-field [label]="ui.TEST_EMAIL" for="test-email" [control]="test.controls.correo">
+              <app-form-field [error]="fieldErrors.of('correo')" [label]="ui.TEST_EMAIL" for="test-email" [control]="test.controls.correo">
                 <input pInputText id="test-email" type="email" formControlName="correo" maxlength="254" />
               </app-form-field>
               <p-button type="button" [label]="ui.TEST_SEND" icon="pi pi-send" [loading]="testing()" (onClick)="sendTest()" />
@@ -177,6 +178,8 @@ export class RemitentePageComponent {
     }),
   });
   readonly test = new FormGroup({ correo: text(Validators.required, Validators.email) });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form, this.test]);
 
   private readonly version = signal<number | null>(null);
   readonly ownServer = signal(false);
@@ -232,6 +235,7 @@ export class RemitentePageComponent {
         this.saved.set(true);
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         if (errorStatus(error) === 409) this.conflict.set(true);
         else this.saveError.set(notificacionError(error, UI.SAVE_ERROR));
@@ -275,6 +279,7 @@ export class RemitentePageComponent {
         this.testing.set(false);
       },
       error: error => {
+        if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.testError.set(notificacionError(error, UI.TEST_ERROR));
         this.testing.set(false);
       },

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, model, signal, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, model, signal, input, Injector } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -11,6 +11,8 @@ import { SessionService } from '@core/services';
 import type { FactorMfa } from '@core/models/cuenta.model';
 import { MfaStepComponent } from '@shared/components/mfa-step/mfa-step.component';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 @Component({
   selector: 'app-change-password-dialog',
@@ -21,11 +23,11 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
       [draggable]="false" styleClass="dialog-sm">
       <form [formGroup]="form" (ngSubmit)="submit()" class="form">
         <p class="field-hint">{{ ui.PASSWORD_HINT }}</p>
-        <app-form-field [label]="ui.PASSWORD_CURRENT" for="password-current" [control]="form.controls.current">
+        <app-form-field [error]="fieldErrors.of('current')" [label]="ui.PASSWORD_CURRENT" for="password-current" [control]="form.controls.current">
           <input pInputText id="password-current" type="password" formControlName="current"
             autocomplete="current-password" maxlength="256" />
         </app-form-field>
-        <app-form-field [label]="ui.PASSWORD_NEW" for="password-next" [control]="form.controls.next">
+        <app-form-field [error]="fieldErrors.of('next')" [label]="ui.PASSWORD_NEW" for="password-next" [control]="form.controls.next">
           <input pInputText id="password-next" type="password" formControlName="next"
             autocomplete="new-password" minlength="15" maxlength="256" />
         </app-form-field>
@@ -55,6 +57,8 @@ export class ChangePasswordDialogComponent {
     next: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(15)] }),
     confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form], { actual: 'current', nueva: 'next' });
 
   async submit(): Promise<void> {
     const { current, next, confirm } = this.form.getRawValue();
@@ -68,7 +72,8 @@ export class ChangePasswordDialogComponent {
     try {
       await this.session.changePassword(current, next);
       this.close();
-    } catch {
+    } catch (error) {
+      if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
       this.error.set(this.ui.PASSWORD_REJECTED);
     } finally {
       this.saving.set(false);

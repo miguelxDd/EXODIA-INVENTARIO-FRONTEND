@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, output, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -13,6 +13,8 @@ import { MovimientoService, UnidadService } from '@core/services';
 import { codedErrorMessage, inventarioErrorMessage } from '@core/utils/inventario-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { focusFirstError } from '@shared/forms/focus-first-error';
 
 @Component({
   selector: 'app-convert-container-dialog',
@@ -30,15 +32,15 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
       <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (error()) { <p-message class="form-alert" severity="error" [text]="error()!" /> }
         <div class="form-grid form-grid--1">
-          <app-form-field [label]="ui.UNIT" for="convert-unit" [control]="form.controls.unidadDestinoId">
+          <app-form-field [error]="fieldErrors.of('unidadDestinoId')" [label]="ui.UNIT" for="convert-unit" [control]="form.controls.unidadDestinoId">
             <p-select inputId="convert-unit" formControlName="unidadDestinoId" [options]="units()" optionLabel="label" optionValue="id"
               [filter]="true" filterBy="label" appendTo="body" />
           </app-form-field>
-          <app-form-field [label]="ui.QUANTITY" for="convert-qty" [control]="form.controls.cantidadOrigen">
+          <app-form-field [error]="fieldErrors.of('cantidadOrigen')" [label]="ui.QUANTITY" for="convert-qty" [control]="form.controls.cantidadOrigen">
             <p-inputNumber inputId="convert-qty" formControlName="cantidadOrigen" [min]="0" [max]="row().stockCantidad"
               [maxFractionDigits]="6" />
           </app-form-field>
-          <app-form-field [label]="ui.COMMENTS" for="convert-notes">
+          <app-form-field [error]="fieldErrors.of('comentarios')" [label]="ui.COMMENTS" for="convert-notes">
             <input pInputText id="convert-notes" formControlName="comentarios" maxlength="500" />
           </app-form-field>
         </div>
@@ -70,6 +72,8 @@ export class ConvertContainerDialogComponent implements OnInit {
     cantidadOrigen: new FormControl<number | null>(null, [Validators.required, Validators.min(0.000001)]),
     comentarios: new FormControl('', { nonNullable: true }),
   });
+  private readonly fieldInjector = inject(Injector);
+  readonly fieldErrors = serverFieldErrors([this.form]);
 
   ngOnInit(): void {
     this.form.controls.cantidadOrigen.setValue(this.row().stockCantidad);
@@ -97,6 +101,7 @@ export class ConvertContainerDialogComponent implements OnInit {
       next: result => this.converted.emit(CONVERSION_UI.DONE(result.codigoBarrasDestino, result.cantidadDestino,
         this.units().find(u => u.id === unidadDestinoId)?.code ?? '')),
       error: err => {
+        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         // The API names the units by their internal numbers when no rule links them.
         this.error.set(codedErrorMessage(err, CONVERSION_UI.ERROR, { 'INV-006': CONVERSION_UI.NO_RULE }));

@@ -17,6 +17,13 @@ export default [
     loadComponent: () => import('./destino-form-page.component').then(m => m.DestinoFormPageComponent),
   },
   {
+    path: 'destino/prorrateo',
+    canMatch: [permissionGuard('costos.destino.consultar')],
+    title: 'Prorrateo del costo en destino | Exodia',
+    data: { navId: 'gestion-landed-costs' },
+    loadComponent: () => import('./prorrateo-page.component').then(m => m.ProrrateoPageComponent),
+  },
+  {
     path: 'destino/:id',
     canMatch: [permissionGuard('costos.destino.consultar')],
     title: 'Costo en destino | Exodia',

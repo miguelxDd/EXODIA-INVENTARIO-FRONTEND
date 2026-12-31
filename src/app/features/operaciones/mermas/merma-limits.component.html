@@ -53,26 +53,26 @@
     @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()!" /> }
     @if (!editing()) {
       @if (catalogReadable) {
-        <app-form-field [label]="ui.PRODUCT" for="limit-product">
+        <app-form-field [error]="fieldErrors.of('productoId')" [label]="ui.PRODUCT" for="limit-product">
           <app-producto-picker inputId="limit-product" formControlName="productoId" />
         </app-form-field>
       }
-      <app-form-field [label]="ui.WAREHOUSE" for="limit-warehouse">
+      <app-form-field [error]="fieldErrors.of('bodegaId')" [label]="ui.WAREHOUSE" for="limit-warehouse">
         <p-select inputId="limit-warehouse" formControlName="bodegaId" [options]="warehouses.bodegaOptions()" optionLabel="label" optionValue="id"
           [showClear]="true" [filter]="true" filterBy="label" [placeholder]="ui.ALL_WAREHOUSES" appendTo="body" />
       </app-form-field>
     }
     <div class="form-grid">
-      <app-form-field [label]="ui.TYPE" for="limit-type">
+      <app-form-field [error]="fieldErrors.of('tipoMerma')" [label]="ui.TYPE" for="limit-type">
         <p-select inputId="limit-type" formControlName="tipoMerma" [options]="types" optionLabel="label" optionValue="value" appendTo="body" />
       </app-form-field>
-      <app-form-field [label]="ui.PERCENT" for="limit-percent" [control]="form.controls.porcentajeMerma">
+      <app-form-field [error]="fieldErrors.of('porcentajeMerma')" [label]="ui.PERCENT" for="limit-percent" [control]="form.controls.porcentajeMerma">
         <p-inputNumber inputId="limit-percent" formControlName="porcentajeMerma" [min]="0" [max]="100" [maxFractionDigits]="2" suffix=" %" />
       </app-form-field>
-      <app-form-field [label]="ui.FIXED" for="limit-fixed" [control]="form.controls.cantidadFijaMerma">
+      <app-form-field [error]="fieldErrors.of('cantidadFijaMerma')" [label]="ui.FIXED" for="limit-fixed" [control]="form.controls.cantidadFijaMerma">
         <p-inputNumber inputId="limit-fixed" formControlName="cantidadFijaMerma" [min]="0" [maxFractionDigits]="6" />
       </app-form-field>
-      <app-form-field [label]="ui.FREQUENCY" for="limit-frequency" [control]="form.controls.frecuenciaDias" [hint]="ui.FREQUENCY_HINT">
+      <app-form-field [error]="fieldErrors.of('frecuenciaDias')" [label]="ui.FREQUENCY" for="limit-frequency" [control]="form.controls.frecuenciaDias" [hint]="ui.FREQUENCY_HINT">
         <p-inputNumber inputId="limit-frequency" formControlName="frecuenciaDias" [min]="0" [useGrouping]="false" />
       </app-form-field>
     </div>

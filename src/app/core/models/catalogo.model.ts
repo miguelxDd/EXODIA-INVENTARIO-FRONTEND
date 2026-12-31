@@ -66,6 +66,11 @@ export interface CatalogoFiltros {
   tamano?: number;
 }
 
+export interface ProductosFiltros extends CatalogoFiltros {
+  /** Includes the products of its subcategories. */
+  categoriaId?: number | null;
+}
+
 export interface TercerosFiltros extends CatalogoFiltros {
   rol?: RolTercero;
 }
