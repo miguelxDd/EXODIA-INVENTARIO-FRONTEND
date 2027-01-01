@@ -48,6 +48,7 @@ import { gs1Summary } from '@core/utils/gs1-summary';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -533,7 +534,7 @@ export class VentaFormPageComponent {
     clienteId: new FormControl<number | null>(null, Validators.required),
     bodegaId: new FormControl<number | null>(null, Validators.required),
     tipoDocumento: new FormControl<TipoDocumentoVenta>('01', { nonNullable: true }),
-    fecha: new FormControl<Date | null>(new Date(), Validators.required),
+    fecha: new FormControl<Date | null>(businessNow(), Validators.required),
     observaciones: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
     cupon: new FormControl('', { nonNullable: true, validators: Validators.maxLength(30) }),
     vigenteHasta: new FormControl<Date | null>(null),

@@ -23,6 +23,7 @@ import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercer
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ordenes/orden-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 interface Answer {
   supplier: number | null;
@@ -255,7 +256,7 @@ export class CotizacionDetailPageComponent {
   });
 
   warehouse: number | null = null;
-  issued: Date | null = new Date();
+  issued: Date | null = businessNow();
   picks: Partial<Record<number, number>> = {};
   reasons: Partial<Record<number, string>> = {};
 
@@ -289,7 +290,7 @@ export class CotizacionDetailPageComponent {
     this.answer.set({
       supplier,
       reference: offer?.referencia ?? '',
-      date: offer?.fecha ? fromIsoDate(offer.fecha) : new Date(),
+      date: offer?.fecha ? fromIsoDate(offer.fecha) : businessNow(),
       until: offer?.vigencia ? fromIsoDate(offer.vigencia) : null,
       delivery: offer?.plazoDias ?? null,
       credit: offer?.diasCredito ?? null,

@@ -32,6 +32,7 @@ import { toPromocionRequest } from './promocion-utils';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 const SHOWN_FIELDS = [
   'nombre', 'tipo', 'codigoCupon', 'descripcion', 'porcentaje', 'monto', 'minimoVenta', 'lleva', 'paga', 'precio', 'categoriaIds',
@@ -353,7 +354,7 @@ export class PromocionFormPageComponent {
     descripcion: new FormControl('', { nonNullable: true }),
     tipo: new FormControl<TipoPromocion>('PORCENTAJE', { nonNullable: true }),
     codigoCupon: new FormControl('', { nonNullable: true, validators: Validators.pattern(/^\s*[A-Za-z0-9_-]{3,30}\s*$/) }),
-    vigenteDesde: new FormControl<Date | null>(new Date(new Date().setHours(0, 0, 0, 0)), Validators.required),
+    vigenteDesde: new FormControl<Date | null>(new Date(businessNow().setHours(0, 0, 0, 0)), Validators.required),
     vigenteHasta: new FormControl<Date | null>(null),
     diasSemana: new FormControl<number[]>([], { nonNullable: true }),
     bodegaId: new FormControl<number | null>(null),

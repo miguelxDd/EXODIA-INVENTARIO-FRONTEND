@@ -18,6 +18,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { toIsoDate } from '../../compras/ordenes/orden-utils';
 import { accountLabel } from '../plan/plan-tree';
 import { CONTA_STYLES } from '../conta-styles';
+import { businessNow } from '@core/utils/business-date';
 
 type Vista = 'balanza' | 'mayor' | 'diario';
 
@@ -149,7 +150,7 @@ export class ConsultasPageComponent {
   private readonly books = resource<Libro[]>();
   private readonly accounts = resource<CuentaContable[]>();
 
-  private readonly today = toIsoDate(new Date());
+  private readonly today = toIsoDate(businessNow());
   readonly filters = new FormGroup({
     vista: new FormControl<Vista>((inject(ActivatedRoute).snapshot.queryParamMap.get('vista') as Vista) || 'balanza', { nonNullable: true }),
     libroId: new FormControl<number | null>(null),

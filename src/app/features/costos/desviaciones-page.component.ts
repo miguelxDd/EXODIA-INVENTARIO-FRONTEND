@@ -23,6 +23,7 @@ import { rangeError } from './rango';
 import { toIsoDate } from '../reportes/reportes-utils';
 import { command } from '@shared/utils/resource';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-desviaciones-page',
@@ -108,12 +109,12 @@ export class DesviacionesPageComponent {
   readonly error = signal<string | null>(null);
   readonly rangeMessage = signal<string | null>(null);
   readonly range = new FormGroup({
-    desde: new FormControl<Date | null>(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-    hasta: new FormControl<Date | null>(new Date()),
+    desde: new FormControl<Date | null>(new Date(businessNow().getFullYear(), businessNow().getMonth(), 1)),
+    hasta: new FormControl<Date | null>(businessNow()),
   });
   readonly standard = new FormGroup({
     productoId: new FormControl<number | null>(null, Validators.required),
-    vigenteDesde: new FormControl<Date | null>(new Date(), Validators.required),
+    vigenteDesde: new FormControl<Date | null>(businessNow(), Validators.required),
     costo: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
   });
   readonly saving = command(['productoId', 'vigenteDesde', 'costo'], this.standard);

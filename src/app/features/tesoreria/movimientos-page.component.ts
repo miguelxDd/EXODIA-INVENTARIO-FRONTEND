@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { businessNow } from '@core/utils/business-date';
 
 type Action = 'new' | 'reject' | 'revert';
 
@@ -125,7 +126,7 @@ export class MovimientosTesoreriaPageComponent {
       { key: 'tipo', label: this.ui.TYPE, type: 'select', required: true,
         options: Object.entries(this.ui.MOVEMENTS.TYPES).map(([value, label]) => ({ value, label })) },
       { key: 'importe', label: this.ui.AMOUNT, type: 'money', required: true, min: 0.01 },
-      { key: 'fecha', label: this.ui.DATE, type: 'date', required: true, value: new Date() },
+      { key: 'fecha', label: this.ui.DATE, type: 'date', required: true, value: businessNow() },
       { key: 'concepto', label: this.ui.CONCEPT, type: 'text', required: true, maxLength: 250 },
       { key: 'referenciaBancaria', label: this.ui.REFERENCE, type: 'text', maxLength: 60 },
       { key: 'tercero', label: this.ui.PARTY, type: 'text', maxLength: 250 },

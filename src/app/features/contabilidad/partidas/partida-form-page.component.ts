@@ -23,6 +23,7 @@ import { command, resource } from '@shared/utils/resource';
 import { toIsoDate } from '../../compras/ordenes/orden-utils';
 import { accountLabel } from '../plan/plan-tree';
 import { CONTA_STYLES } from '../conta-styles';
+import { businessNow } from '@core/utils/business-date';
 
 interface Catalog {
   books: Libro[];
@@ -184,7 +185,7 @@ export class PartidaFormPageComponent {
 
   readonly form = new FormGroup({
     libroId: new FormControl<number | null>(null, Validators.required),
-    fechaContable: new FormControl(toIsoDate(new Date()), { nonNullable: true, validators: [Validators.required] }),
+    fechaContable: new FormControl(toIsoDate(businessNow()), { nonNullable: true, validators: [Validators.required] }),
     tipo: new FormControl<TipoPartida>('DIARIO', { nonNullable: true }),
     concepto: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     referencia: new FormControl('', { nonNullable: true }),

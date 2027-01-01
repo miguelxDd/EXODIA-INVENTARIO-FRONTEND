@@ -11,6 +11,7 @@ import { ContainerPurpose, containerAvailability } from '@core/utils/container-a
 import { ContenedorStockResponse } from '@core/models';
 import { ContenedorCacheService, ProductoCacheService, UnidadService, WarehouseCacheService } from '@core/services';
 import { InventorySettingsService } from '@core/services/inventory-settings.service';
+import { businessNow } from '@core/utils/business-date';
 
 const UI = INVENTARIO_UI.CONTENEDOR_PICKER;
 
@@ -100,7 +101,7 @@ export class ContenedorPickerComponent implements ControlValueAccessor {
     const unitNames = this.unitNames();
     const standbyLocationId = this.bodegaId() == null ? undefined
       : this.warehouses.bodegaById().get(this.bodegaId()!)?.ubicacionStandbyId;
-    const context = { purpose: this.purpose(), standbyLocationId, sellsExpired: this.sellsExpired(), today: new Date().toLocaleDateString('en-CA') };
+    const context = { purpose: this.purpose(), standbyLocationId, sellsExpired: this.sellsExpired(), today: businessNow().toLocaleDateString('en-CA') };
     return this.loaded().map(c => {
       const product = this.productos.state(c.productoId);
       const name = product.status === 'ready' ? `${product.value.sku} · ${product.value.nombre}`

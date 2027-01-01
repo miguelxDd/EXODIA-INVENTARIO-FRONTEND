@@ -30,6 +30,7 @@ import { showFieldErrors } from '../field-errors';
 import { PRICE_MESSAGES, UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 const PAGE_SIZE = 20;
 
@@ -273,7 +274,7 @@ export class PreciosPageComponent {
       productoId: price?.productoId ?? null,
       precio: price?.precio ?? null,
       incluyeIva: price?.incluyeIva ?? true,
-      vigenteDesde: price ? fromIsoDate(price.vigenteDesde) : new Date(),
+      vigenteDesde: price ? fromIsoDate(price.vigenteDesde) : businessNow(),
       vigenteHasta: price?.vigenteHasta ? fromIsoDate(price.vigenteHasta) : null,
     });
     this.visible.set(true);

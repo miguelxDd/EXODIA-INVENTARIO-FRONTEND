@@ -19,6 +19,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { command } from '@shared/utils/resource';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-presupuestos-page',
@@ -97,7 +98,7 @@ export class PresupuestosPageComponent {
   readonly form = new FormGroup({
     codigo: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
-    ejercicio: new FormControl<number>(new Date().getFullYear() + 1, {
+    ejercicio: new FormControl<number>(businessNow().getFullYear() + 1, {
       nonNullable: true, validators: [Validators.required, Validators.min(2000), Validators.max(2999)],
     }),
   });

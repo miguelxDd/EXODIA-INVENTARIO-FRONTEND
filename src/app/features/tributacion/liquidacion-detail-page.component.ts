@@ -23,6 +23,7 @@ import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/direct
 import { command, resource } from '@shared/utils/resource';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 import { toIsoDate } from '../compras/ordenes/orden-utils';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-liquidacion-detail-page',
@@ -140,7 +141,7 @@ export class LiquidacionDetailPageComponent {
   readonly rectifying = signal(false);
   readonly presenting = signal(false);
   readonly reference = new FormControl('', { nonNullable: true, validators: [Validators.required] });
-  readonly date = new FormControl(toIsoDate(new Date()), { nonNullable: true, validators: [Validators.required] });
+  readonly date = new FormControl(toIsoDate(businessNow()), { nonNullable: true, validators: [Validators.required] });
 
   readonly mine = computed(() => this.item.data()?.calculadaPor === this.session.userId());
   readonly rows = computed(() => {

@@ -22,6 +22,7 @@ import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-lote-form-page',
@@ -91,7 +92,7 @@ export class LoteFormPageComponent {
   private sentLines: number[] = [];
   readonly form = new FormGroup({
     descripcion: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
-    fechaPrevista: new FormControl<Date | null>(new Date(), Validators.required),
+    fechaPrevista: new FormControl<Date | null>(businessNow(), Validators.required),
   });
   readonly command = injectCommand(['descripcion', 'fechaPrevista', 'detalle.*.importe'], this.form);
   readonly amounts = new FormRecord<FormControl<number | null>>({});

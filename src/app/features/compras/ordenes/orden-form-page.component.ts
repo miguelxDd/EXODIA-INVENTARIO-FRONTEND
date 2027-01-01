@@ -42,6 +42,7 @@ import { proposedBranch } from '@core/utils/scope-options';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -337,7 +338,7 @@ export class OrdenFormPageComponent {
     proveedorId: new FormControl<number | null>(null, Validators.required),
     sucursalId: new FormControl<number | null>(null),
     bodegaDestinoId: new FormControl<number | null>(null),
-    fechaEmision: new FormControl<Date | null>(new Date(), Validators.required),
+    fechaEmision: new FormControl<Date | null>(businessNow(), Validators.required),
     fechaEntregaEsperada: new FormControl<Date | null>(null),
     observaciones: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
     lineas: new FormArray<LineForm>([], { validators: [Validators.required, uniqueProducts] }),

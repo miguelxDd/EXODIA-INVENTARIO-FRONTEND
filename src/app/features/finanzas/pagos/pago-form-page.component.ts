@@ -22,6 +22,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-pago-form-page',
@@ -47,14 +48,14 @@ export class PagoFormPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = PAGOS_UI;
-  readonly today = new Date();
+  readonly today = businessNow();
   readonly form = new FormGroup({
     anticipo: new FormControl(false, { nonNullable: true }),
     terceroId: new FormControl<number | null>(null),
     importe: new FormControl<number | null>(null),
     cuentaFinancieraId: new FormControl<number | null>(null),
     proveedorId: new FormControl<number | null>(null, Validators.required),
-    fecha: new FormControl<Date | null>(new Date(), Validators.required),
+    fecha: new FormControl<Date | null>(businessNow(), Validators.required),
     formaPago: new FormControl<FormaPago>('TRANSFERENCIA', { nonNullable: true, validators: Validators.required }),
     referenciaBancaria: new FormControl('', { nonNullable: true }),
     comentario: new FormControl('', { nonNullable: true }),

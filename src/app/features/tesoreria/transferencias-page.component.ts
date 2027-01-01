@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { businessNow } from '@core/utils/business-date';
 
 type Action = 'new' | 'reject' | 'confirm';
 
@@ -114,14 +115,14 @@ export class TransferenciasPageComponent {
   readonly fields = computed<DataField[]>(() => {
     if (this.action() === 'reject') return [{ key: 'motivo', label: this.ui.REASON, type: 'textarea', required: true }];
     if (this.action() === 'confirm') {
-      return [{ key: 'fechaRecepcion', label: this.ui.TRANSFERS.RECEIVED_ON, type: 'date', required: true, value: new Date() }];
+      return [{ key: 'fechaRecepcion', label: this.ui.TRANSFERS.RECEIVED_ON, type: 'date', required: true, value: businessNow() }];
     }
     const accounts = this.funds.accounts().filter(a => a.activa).map(a => ({ value: a.id, label: `${a.codigo} · ${a.nombre}` }));
     return [
       { key: 'cuentaOrigenId', label: this.ui.TRANSFERS.FROM, type: 'select', required: true, options: accounts },
       { key: 'cuentaDestinoId', label: this.ui.TRANSFERS.TO, type: 'select', required: true, options: accounts },
       { key: 'importe', label: this.ui.AMOUNT, type: 'money', required: true, min: 0.01 },
-      { key: 'fecha', label: this.ui.DATE, type: 'date', required: true, value: new Date() },
+      { key: 'fecha', label: this.ui.DATE, type: 'date', required: true, value: businessNow() },
       { key: 'concepto', label: this.ui.CONCEPT, type: 'text', required: true, maxLength: 250 },
       { key: 'referencia', label: this.ui.REFERENCE, type: 'text', maxLength: 60 },
     ];

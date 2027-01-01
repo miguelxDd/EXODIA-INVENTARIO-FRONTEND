@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { API, AUTH_MESSAGES } from '@core/constants';
 import { authGuard } from '@core/guards/auth.guard';
 import { authInterceptor } from '@core/interceptors/auth.interceptor';
+import { businessNow } from '@core/utils/business-date';
+import { toIsoDay } from '@core/utils/iso-day';
 import { SessionService } from './session.service';
 
 describe('Inventory sessions', () => {
@@ -47,7 +49,7 @@ describe('Inventory sessions', () => {
     expect(router.createUrlTree).toHaveBeenCalledWith(['/login'], { queryParams: { volver: '/e/UB-1?em=ACME' } });
   });
 
-  async function login(actions = ['inventario.stock.consultar']): Promise<boolean> {
+  async function login(actions = ['inventario.stock.consultar'], zonaHoraria?: string): Promise<boolean> {
     const result = auth.login('usuario', 'prueba');
     const loginRequest = requests.expectOne(API.ACCESS + '/login');
     expect(loginRequest.request.headers.has('Authorization')).toBeFalse();
@@ -57,7 +59,7 @@ describe('Inventory sessions', () => {
     const session = requests.expectOne(API.ACCESS + '/sesion');
     expect(session.request.headers.get('Authorization')).toBe('Bearer ' + token);
     session.flush({ exito: true, datos: {
-      usuarioId: '15', empresaId: 7, acciones: actions, expiraEn: new Date(Date.now() + 60000).toISOString(),
+      usuarioId: '15', empresaId: 7, acciones: actions, zonaHoraria, expiraEn: new Date(Date.now() + 60000).toISOString(),
     } });
     await new Promise(resolve => setTimeout(resolve));
     return result;
@@ -74,6 +76,15 @@ describe('Inventory sessions', () => {
     expect(req.request.headers.get('X-Empresa-Id')).toBe('7');
     req.flush({});
     await response;
+  });
+
+  it('dates new documents with the day of the company of the session', async () => {
+    await login(['inventario.stock.consultar'], 'Pacific/Kiritimati');
+    const there = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Kiritimati' }).format(new Date());
+    expect(toIsoDay(businessNow())).toBe(there);
+
+    auth.expire(token);
+    expect(toIsoDay(businessNow())).toBe(toIsoDay(new Date()));
   });
 
   it('never sends the session to third parties or other paths', async () => {

@@ -25,6 +25,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { businessNow } from '@core/utils/business-date';
 
 type Origin = 'cuenta' | 'caja' | 'ninguno';
 
@@ -138,13 +139,13 @@ export class CobroFormPageComponent {
   readonly due = COBRAR_UI.DUE;
   readonly balance = COBRAR_UI.BALANCE;
   readonly methods = PAGOS_UI.METHODS;
-  readonly today = new Date();
+  readonly today = businessNow();
     readonly localError = signal('');
   // Server paths point at the position in the list that was sent.
   private sentLines: number[] = [];
   readonly form = new FormGroup({
     clienteId: new FormControl<number | null>(null, Validators.required),
-    fecha: new FormControl<Date | null>(new Date(), Validators.required),
+    fecha: new FormControl<Date | null>(businessNow(), Validators.required),
     formaPago: new FormControl<FormaPago>('EFECTIVO', { nonNullable: true }),
     origen: new FormControl<Origin>('cuenta', { nonNullable: true }),
     cuentaFinancieraId: new FormControl<number | null>(null),

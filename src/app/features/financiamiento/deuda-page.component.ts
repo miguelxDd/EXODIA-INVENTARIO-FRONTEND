@@ -14,6 +14,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { command, resource } from '@shared/utils/resource';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-deuda-page',
@@ -81,8 +82,8 @@ export class DeudaPageComponent {
   readonly loans = PRESTAMOS_UI;
   readonly portion = resource<PorcionDeuda>();
   readonly result = signal<CorridaDevengo | null>(null);
-  readonly period = new FormControl(toIsoDay(new Date()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });
-  readonly date = new FormControl(toIsoDay(new Date()), { nonNullable: true, validators: [Validators.required] });
+  readonly period = new FormControl(toIsoDay(businessNow()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });
+  readonly date = new FormControl(toIsoDay(businessNow()), { nonNullable: true, validators: [Validators.required] });
 
   readonly summary = computed(() => {
     const r = this.result();

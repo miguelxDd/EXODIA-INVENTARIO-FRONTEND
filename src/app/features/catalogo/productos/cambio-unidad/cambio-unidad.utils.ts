@@ -4,6 +4,7 @@ import { CATALOGO_UI } from '@core/constants';
 import { formatQuantity } from '@core/utils/format-quantity';
 import { BloqueoCambio, CambioUnidadResponse, ParticipanteCambio, UnidadResponse } from '@core/models';
 import { SessionService } from '@core/services';
+import { businessNow } from '@core/utils/business-date';
 
 export function canChangeBaseUnit(session: Pick<SessionService, 'can'> & { scope?: () => Alcance | null }): boolean {
   return session.can('catalogo.cambio_unidad.ejecutar')
@@ -26,7 +27,7 @@ export const equivalentPrice = (price: number, factor: number): number => Number
 
 export const shortUnit = (unit: UnidadResponse): string => unit.abreviatura || unit.codigo;
 
-export function localDate(date = new Date()): string {
+export function localDate(date = businessNow()): string {
   const two = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }

@@ -15,6 +15,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { command, resource } from '@shared/utils/resource';
 import { toIsoDate } from '../compras/ordenes/orden-utils';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-liquidaciones-page',
@@ -65,7 +66,7 @@ export class LiquidacionesPageComponent {
   readonly ui = LIQUIDACIONES_UI;
   readonly common = TRIBUTACION_UI;
   readonly items = resource<Liquidacion[]>();
-  readonly period = new FormControl(toIsoDate(new Date()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });
+  readonly period = new FormControl(toIsoDate(businessNow()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });
 
   readonly calculating = command(['periodo'], this.period);
 

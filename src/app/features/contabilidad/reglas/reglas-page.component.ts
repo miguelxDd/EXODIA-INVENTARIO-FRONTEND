@@ -30,6 +30,7 @@ import { CONTA_STYLES } from '../conta-styles';
 import {
   RuleLineForm, completeLines, definitionInputs, fillRuleForm, pairGroup, pairsToRecord, ruleForm, ruleLineGroup, versionRequest,
 } from './regla-form';
+import { businessNow } from '@core/utils/business-date';
 
 interface Simulation {
   regla: ReglaContable;
@@ -68,7 +69,7 @@ export class ReglasPageComponent {
   readonly editing = signal<ReglaContable | 'new' | null>(null);
   readonly simulation = signal<Simulation | null>(null);
   readonly result = signal<SimulacionRegla | null>(null);
-  readonly simulationDate = new FormControl(toIsoDate(new Date()), { nonNullable: true, validators: [Validators.required] });
+  readonly simulationDate = new FormControl(toIsoDate(businessNow()), { nonNullable: true, validators: [Validators.required] });
   readonly incomplete = signal(false);
   form = ruleForm();
 

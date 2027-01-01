@@ -19,6 +19,7 @@ import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/direct
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { command, resource } from '@shared/utils/resource';
+import { businessNow } from '@core/utils/business-date';
 
 export type AccionActivo = keyof typeof ACTIVOS_UI.ACTIONS;
 
@@ -141,7 +142,7 @@ export class ActivoDetailPageComponent {
     const action = this.action();
     const asset = this.item.data();
     if (!action || !asset) return [];
-    const date: DataField = { key: 'fecha', label: ACTIVOS_UI.DATE, type: 'date', required: true, value: new Date() };
+    const date: DataField = { key: 'fecha', label: ACTIVOS_UI.DATE, type: 'date', required: true, value: businessNow() };
     const reason: DataField = { key: 'motivo', label: ACTIVOS_UI.REASON, type: 'textarea', required: true, maxLength: 250 };
     const amount: DataField = { key: 'importe', label: ACTIVOS_UI.AMOUNT, type: 'money', required: true, min: 0.01 };
     switch (action) {

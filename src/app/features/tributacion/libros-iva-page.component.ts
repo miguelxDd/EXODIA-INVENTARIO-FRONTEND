@@ -20,6 +20,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { command, resource } from '@shared/utils/resource';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 import { toIsoDate } from '../compras/ordenes/orden-utils';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-libros-iva-page',
@@ -126,7 +127,7 @@ export class LibrosIvaPageComponent {
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
   readonly filters = new FormGroup({
     libro: new FormControl<LibroIva>('ventas-contribuyentes', { nonNullable: true }),
-    periodo: new FormControl(this.params.get('periodo') ?? toIsoDate(new Date()).slice(0, 7), {
+    periodo: new FormControl(this.params.get('periodo') ?? toIsoDate(businessNow()).slice(0, 7), {
       nonNullable: true, validators: [Validators.required],
     }),
     version: new FormControl<number | null>(null),

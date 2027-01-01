@@ -20,6 +20,7 @@ import { MapeosSectionComponent } from './mapeos-section.component';
 import { PerimetroSectionComponent } from './perimetro-section.component';
 import { PublicacionesSectionComponent } from './publicaciones-section.component';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 type Seccion = (typeof CONSOLIDACION_UI.SECTIONS)[number]['value'];
 
@@ -67,7 +68,7 @@ export class GrupoPageComponent {
   readonly ui = CONSOLIDACION_UI;
   readonly sections = [...CONSOLIDACION_UI.SECTIONS];
   readonly section = new FormControl<Seccion>('consolidado', { nonNullable: true });
-  readonly month = new FormControl(new Date(), { nonNullable: true });
+  readonly month = new FormControl(businessNow(), { nonNullable: true });
   readonly current = toSignal(this.section.valueChanges, { initialValue: this.section.value });
   readonly period = toSignal(this.month.valueChanges.pipe(map(toPeriodo)), { initialValue: toPeriodo(this.month.value) });
   readonly needsPeriod = computed(() => WITH_PERIOD.includes(this.current()));

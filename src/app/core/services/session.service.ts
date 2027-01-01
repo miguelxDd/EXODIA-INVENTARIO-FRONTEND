@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { AccionCodigo } from '@core/constants/acciones.generated';
@@ -10,6 +10,7 @@ import type { Alcance } from '@core/models/alcance.model';
 import type { FactorMfa } from '@core/models/cuenta.model';
 import type { ApiResponse } from '@core/models';
 import { readApiError } from '@core/utils/api-error';
+import { registerCompanyZone } from '@core/utils/business-date';
 
 const DEFAULT_RETRY_SECONDS = 60;
 // Password verification is saturated: nothing to do with the caller's attempts.
@@ -30,6 +31,7 @@ interface SessionInfo {
   permisosVersion?: number;
   codigoEmpresa: string | null;
   nombreEmpresa: string | null;
+  zonaHoraria?: string;
   sucursalId?: number;
   alcance?: Alcance;
   restriccion?: string;
@@ -62,6 +64,7 @@ interface ActiveSession {
   companyId: number;
   companyName: string;
   companyCode?: string;
+  timeZone?: string;
   actions: readonly string[];
   permissionsVersion: number;
   expiresAt: number;
@@ -78,6 +81,7 @@ export class SessionService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly current = signal<ActiveSession | null>(null);
+  private readonly releaseZone = inject(DestroyRef).onDestroy(registerCompanyZone(() => this.current()?.timeZone));
   private timer?: ReturnType<typeof setTimeout>;
   private refreshing?: Promise<boolean>;
   private refreshTimer?: ReturnType<typeof setTimeout>;
@@ -192,6 +196,7 @@ export class SessionService {
     this.current.set({
       username, token, userId: Number(info.usuarioId), companyId: info.empresaId, expiresAt,
       companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
+      timeZone: info.zonaHoraria,
       actions: [...info.acciones], permissionsVersion: info.permisosVersion ?? 0,
       branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
       restricted, mfa: info.mfa ?? null,

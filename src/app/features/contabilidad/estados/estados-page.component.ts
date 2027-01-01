@@ -15,6 +15,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { resource } from '@shared/utils/resource';
 import { toIsoDate } from '../../compras/ordenes/orden-utils';
 import { CONTA_STYLES } from '../conta-styles';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-estados-page',
@@ -92,7 +93,7 @@ import { CONTA_STYLES } from '../conta-styles';
 })
 export class EstadosPageComponent {
   private readonly api = inject(ContabilidadService);
-  private readonly today = toIsoDate(new Date());
+  private readonly today = toIsoDate(businessNow());
 
   readonly ui = ESTADOS_UI;
   readonly common = CONTA_UI;

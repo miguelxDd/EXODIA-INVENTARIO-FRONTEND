@@ -31,6 +31,7 @@ import { showFieldErrors } from '../field-errors';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ventas/venta-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 type ScopeForm = FormGroup<{
   clienteId: FormControl<number | null>;
@@ -340,7 +341,7 @@ export class ListasPreciosPageComponent {
     canal: new FormControl<string | null>(null),
     sucursalId: new FormControl<number | null>(null),
     cantidad: new FormControl<number | null>(1),
-    fecha: new FormControl<Date | null>(new Date(), Validators.required),
+    fecha: new FormControl<Date | null>(businessNow(), Validators.required),
     tipoDocumento: new FormControl<TipoDocumentoVenta>('01', { nonNullable: true }),
   });
 
@@ -392,7 +393,7 @@ export class ListasPreciosPageComponent {
     this.listForm.reset({
       codigo: list?.codigo ?? '',
       nombre: list?.nombre ?? '',
-      vigenteDesde: list ? fromIsoDate(list.vigenteDesde) : new Date(),
+      vigenteDesde: list ? fromIsoDate(list.vigenteDesde) : businessNow(),
       vigenteHasta: list?.vigenteHasta ? fromIsoDate(list.vigenteHasta) : null,
       prioridad: list?.prioridad ?? 0,
       activa: list?.activa ?? true,

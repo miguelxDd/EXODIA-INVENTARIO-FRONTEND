@@ -23,6 +23,7 @@ import { notBlank } from '@shared/forms/form-validators';
 import { command, resource } from '@shared/utils/resource';
 import { CONTA_STYLES } from '../conta-styles';
 import { accountLabel, flattenPlan } from './plan-tree';
+import { businessNow } from '@core/utils/business-date';
 
 const required = { nonNullable: true as const, validators: [Validators.required, notBlank] };
 const flag = () => new FormControl(false, { nonNullable: true });
@@ -170,7 +171,7 @@ export class PlanPageComponent {
   readonly editing = signal<CuentaContable | null>(null);
   readonly search = new FormControl('', { nonNullable: true });
   private readonly term = toSignal(this.search.valueChanges, { initialValue: '' });
-  readonly seedFrom = new FormControl(toIsoDate(new Date()), required);
+  readonly seedFrom = new FormControl(toIsoDate(businessNow()), required);
   readonly form = new FormGroup({
     codigo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[0-9A-Za-z.-]{1,30}$/)] }),
     nombre: new FormControl('', required),

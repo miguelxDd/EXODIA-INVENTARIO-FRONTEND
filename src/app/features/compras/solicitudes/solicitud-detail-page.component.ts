@@ -26,6 +26,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from '../ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-solicitud-detail-page',
@@ -223,7 +224,7 @@ export class SolicitudDetailPageComponent {
   reason = '';
   supplier: number | null = null;
   warehouse: number | null = null;
-  issued: Date | null = new Date();
+  issued: Date | null = businessNow();
   quantities: Partial<Record<number, number>> = {};
   prices: Partial<Record<number, number>> = {};
 

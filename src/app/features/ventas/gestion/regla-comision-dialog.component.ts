@@ -18,6 +18,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { command } from '@shared/utils/resource';
 import { fromIsoDate, toIsoDate } from '../ventas/venta-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 interface Option { id: number; label: string }
 
@@ -130,7 +131,7 @@ export class ReglaComisionDialogComponent implements OnInit {
     listaPrecioId: [null as number | null],
     productoId: [null as number | null],
     categoriaId: [null as number | null],
-    desde: [new Date() as Date | null, Validators.required],
+    desde: [businessNow() as Date | null, Validators.required],
     hasta: [null as Date | null],
     activa: this.fb.nonNullable.control(true),
     tramos: this.fb.array([this.tier(0, null)]),

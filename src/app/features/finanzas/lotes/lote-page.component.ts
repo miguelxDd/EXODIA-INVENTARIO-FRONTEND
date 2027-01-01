@@ -20,6 +20,7 @@ import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuari
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { businessNow } from '@core/utils/business-date';
 
 type Dialog = 'cancel' | 'execute';
 
@@ -107,7 +108,7 @@ export class LotePageComponent {
   readonly fields = computed<DataField[]>(() => this.dialog() === 'cancel'
     ? [{ key: 'motivo', label: this.ui.CANCEL_REASON, type: 'textarea', required: true }]
     : [
-      { key: 'fecha', label: this.ui.DATE, type: 'date', required: true, value: new Date() },
+      { key: 'fecha', label: this.ui.DATE, type: 'date', required: true, value: businessNow() },
       { key: 'formaPago', label: this.ui.METHOD, type: 'select', required: true, value: 'TRANSFERENCIA', options: PAGOS_UI.METHODS },
       { key: 'referenciaBancaria', label: this.ui.REFERENCE, type: 'text', maxLength: 80 },
       { key: 'cuentaFinancieraId', label: this.ui.ACCOUNT, type: 'select', options: this.funds.accountOptions() },

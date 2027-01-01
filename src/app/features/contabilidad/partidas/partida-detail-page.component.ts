@@ -27,6 +27,7 @@ import { command, resource } from '@shared/utils/resource';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { toIsoDate } from '../../compras/ordenes/orden-utils';
 import { CONTA_STYLES } from '../conta-styles';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-partida-detail-page',
@@ -173,7 +174,7 @@ export class PartidaDetailPageComponent {
   readonly entry = resource<Partida>();
   readonly reason = signal<PasoPartidaConMotivo | null>(null);
   readonly reversing = signal(false);
-  readonly reverseDate = new FormControl(toIsoDate(new Date()), { nonNullable: true, validators: [Validators.required] });
+  readonly reverseDate = new FormControl(toIsoDate(businessNow()), { nonNullable: true, validators: [Validators.required] });
   readonly reverseReason = new FormControl('', { nonNullable: true, validators: [Validators.required] });
 
   readonly head = computed(() => this.entry.data()?.cabecera);

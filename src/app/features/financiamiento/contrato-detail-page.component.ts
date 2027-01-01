@@ -20,6 +20,7 @@ import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/direct
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { command, resource } from '@shared/utils/resource';
+import { businessNow } from '@core/utils/business-date';
 
 export type AccionContrato = 'desembolso' | 'pagos' | 'pagos-anticipados' | 'garantias';
 
@@ -81,7 +82,7 @@ export class ContratoDetailPageComponent {
       ];
     }
     const money: DataField[] = [
-      { key: 'fecha', label: PRESTAMOS_UI.DATE, type: 'date', required: true, value: new Date() },
+      { key: 'fecha', label: PRESTAMOS_UI.DATE, type: 'date', required: true, value: businessNow() },
       { key: 'cuentaId', label: PRESTAMOS_UI.ACCOUNT, type: 'select', required: true,
         options: (this.accounts.data() ?? []).filter(a => a.activa).map(a => ({ value: a.id, label: `${a.codigo} · ${a.nombre}` })) },
       { key: 'referenciaBancaria', label: PRESTAMOS_UI.BANK_REF, type: 'text', maxLength: 100 },

@@ -29,6 +29,7 @@ import { toIsoDate } from '../reportes/reportes-utils';
 import { command } from '@shared/utils/resource';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-escenarios-page',
@@ -120,7 +121,7 @@ export class EscenariosPageComponent {
   readonly states = ESCENARIO_ESTADO;
   readonly severity = ESCENARIO_SEVERITY;
   readonly typeOptions = (Object.keys(TIPO_ESCENARIO) as TipoEscenario[]).map(value => ({ value, label: TIPO_ESCENARIO[value] }));
-  readonly today = new Date();
+  readonly today = businessNow();
   readonly rows = signal<Escenario[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -135,7 +136,7 @@ export class EscenariosPageComponent {
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
     tipo: new FormControl<TipoEscenario>('BASE', { nonNullable: true }),
     libroId: new FormControl<number | null>(null, Validators.required),
-    corte: new FormControl<Date | null>(new Date(), Validators.required),
+    corte: new FormControl<Date | null>(businessNow(), Validators.required),
     mesesBase: new FormControl(3, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(12)] }),
     horizonte: new FormControl(12, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(36)] }),
     presupuestoVersionId: new FormControl<number | null>(null),

@@ -17,6 +17,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { UiError, errorText, toIsoDate } from '../ventas/venta-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 const DAY = 86_400_000;
 const RECEIVABLE = 'SIN_CUENTA_POR_COBRAR';
@@ -153,8 +154,8 @@ export class ConciliacionVentasPageComponent {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly busy = signal<number | null>(null);
-  readonly from = signal<Date | null>(new Date(Date.now() - 30 * DAY));
-  readonly to = signal<Date | null>(new Date());
+  readonly from = signal<Date | null>(new Date(businessNow().getTime() - 30 * DAY));
+  readonly to = signal<Date | null>(businessNow());
   readonly cash = signal<ConciliacionCajaVentas | null>(null);
   readonly cashLoading = signal(false);
   readonly cashError = signal<string | null>(null);

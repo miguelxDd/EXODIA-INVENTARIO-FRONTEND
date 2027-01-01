@@ -30,6 +30,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { businessNow } from '@core/utils/business-date';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -295,7 +296,7 @@ export class LotesPageComponent implements OnInit {
 
   readonly rows = computed<LoteRow[]>(() =>
     this.lotes().map(l => {
-      const hoy = new Date();
+      const hoy = businessNow();
       const limiteAlerta = new Date(hoy.getTime() + this.alertDays() * 86_400_000);
       const fechaVenc = l.fechaVencimiento ? new Date(l.fechaVencimiento) : null;
       const proximoAVencer = !!fechaVenc && fechaVenc <= limiteAlerta && l.estado !== 'VENCIDO' && l.estado !== 'CONSUMIDO';

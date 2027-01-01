@@ -20,6 +20,7 @@ import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/direct
 import { UiError, errorText, toIsoDate } from '../ventas/venta-utils';
 import { ReglaComisionDialogComponent } from './regla-comision-dialog.component';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 type Tab = 'rules' | 'settlements' | 'mine';
 
@@ -182,7 +183,7 @@ export class ComisionesPageComponent {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly busy = signal(false);
-  readonly period = signal<Date | null>(new Date());
+  readonly period = signal<Date | null>(businessNow());
   readonly editing = signal<{ rule: ReglaComision | null } | null>(null);
   readonly detail = signal<LiquidacionComision | null>(null);
 

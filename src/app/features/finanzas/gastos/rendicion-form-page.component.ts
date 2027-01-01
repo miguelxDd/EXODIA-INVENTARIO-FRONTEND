@@ -20,6 +20,7 @@ import { notBlank } from '@shared/forms/form-validators';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { businessNow } from '@core/utils/business-date';
 
 const text = (max: number) =>
   new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(max)] });
@@ -29,7 +30,7 @@ const voucherGroup = () => new FormGroup({
   numeroDocumento: text(60),
   codigoGeneracion: new FormControl('', { nonNullable: true,
     validators: Validators.pattern(/^\s*[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\s*$/) }),
-  fecha: new FormControl<Date | null>(new Date(), Validators.required),
+  fecha: new FormControl<Date | null>(businessNow(), Validators.required),
   proveedorDocumento: text(30),
   proveedorNombre: text(200),
   concepto: new FormControl<ConceptoGasto>('ALIMENTACION', { nonNullable: true }),
@@ -138,7 +139,7 @@ export class RendicionFormPageComponent {
   readonly ui = GASTOS_UI;
   readonly types = [...GASTOS_UI.TYPES];
   readonly concepts = Object.entries(GASTOS_UI.CONCEPTS).map(([value, label]) => ({ value, label }));
-  readonly today = new Date();
+  readonly today = businessNow();
     readonly vouchers = new FormArray<VoucherGroup>([voucherGroup()]);
   readonly form = new FormGroup({
     descripcion: text(500),

@@ -28,6 +28,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { command } from '@shared/utils/resource';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
   (Object.keys(labels) as T[]).map(value => ({ value, label: labels[value] }));
@@ -98,7 +99,7 @@ export class DestinoFormPageComponent {
   readonly form = new FormGroup({
     tipo: new FormControl<TipoCosto>('FLETE', { nonNullable: true }),
     numero: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank] }),
-    fecha: new FormControl<Date | null>(new Date(), Validators.required),
+    fecha: new FormControl<Date | null>(businessNow(), Validators.required),
     proveedorId: new FormControl<number | null>(null, Validators.required),
     importe: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
     base: new FormControl<BaseReparto | null>(null),

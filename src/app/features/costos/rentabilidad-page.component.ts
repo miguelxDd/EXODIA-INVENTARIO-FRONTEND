@@ -20,6 +20,7 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { rangeError } from './rango';
 import { toIsoDate } from '../reportes/reportes-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-rentabilidad-page',
@@ -108,8 +109,8 @@ export class RentabilidadPageComponent {
   readonly rangeMessage = signal<string | null>(null);
   readonly data = signal<Rentabilidad | null>(null);
   readonly form = new FormGroup({
-    desde: new FormControl<Date | null>(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-    hasta: new FormControl<Date | null>(new Date()),
+    desde: new FormControl<Date | null>(new Date(businessNow().getFullYear(), businessNow().getMonth(), 1)),
+    hasta: new FormControl<Date | null>(businessNow()),
     agrupar: new FormControl<AgrupacionRentabilidad>('PRODUCTO', { nonNullable: true }),
     sucursalId: new FormControl<number | null>(null),
   });

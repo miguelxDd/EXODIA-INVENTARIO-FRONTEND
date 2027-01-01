@@ -14,6 +14,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { command, resource } from '@shared/utils/resource';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-depreciacion-page',
@@ -73,7 +74,7 @@ export class DepreciacionPageComponent {
   readonly assets = ACTIVOS_UI;
   readonly items = resource<Depreciacion[]>();
   readonly result = signal<CorridaDepreciacion | null>(null);
-  readonly period = new FormControl(toIsoDay(new Date()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });
+  readonly period = new FormControl(toIsoDay(businessNow()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });
 
   readonly total = computed(() => (this.items.data() ?? []).reduce((sum, row) => sum + Math.round(row.importe * 100), 0) / 100);
   readonly summary = computed(() => {

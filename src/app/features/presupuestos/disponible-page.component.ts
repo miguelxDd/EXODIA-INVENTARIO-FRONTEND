@@ -18,6 +18,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { businessNow } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-disponible-page',
@@ -125,7 +126,7 @@ export class DisponiblePageComponent {
   readonly commitmentsError = signal<string | null>(null);
   readonly form = new FormGroup({
     cuenta: new FormControl<string | null>(null, Validators.required),
-    mes: new FormControl<Date | null>(new Date(), Validators.required),
+    mes: new FormControl<Date | null>(businessNow(), Validators.required),
     centroCostoId: new FormControl<number | null>(null),
     proyectoId: new FormControl<number | null>(null),
     sucursalId: new FormControl<number | null>(null),
