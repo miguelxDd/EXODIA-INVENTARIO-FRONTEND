@@ -14,7 +14,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { downloadBlob } from '@shared/utils/download-blob';
 import { readBase64 } from '../archivo-utils';
 import { IsoDatePipe } from '../ordenes/iso-date.pipe';
-import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
+import { UiError, serverDetail, toIsoDate, failureText } from '../ordenes/orden-utils';
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const TYPES: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
@@ -126,7 +126,7 @@ export class ProveedorDocumentosComponent implements OnInit {
       },
       error: (err: UiError) => {
         this.saving.set(false);
-        this.error.set(serverDetail(err) || (err as { message?: string }).message || this.ui.SAVE_ERROR);
+        this.error.set(failureText(err, this.ui.SAVE_ERROR));
       },
     });
   }

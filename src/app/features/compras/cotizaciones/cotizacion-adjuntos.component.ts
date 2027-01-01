@@ -13,7 +13,7 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { readBase64 } from '../archivo-utils';
-import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { UiError, serverDetail, failureText } from '../ordenes/orden-utils';
 
 const TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -116,7 +116,7 @@ export class CotizacionAdjuntosComponent {
       },
       error: (err: UiError) => {
         this.saving.set(false);
-        this.error.set(serverDetail(err) || (err as { message?: string }).message || this.ui.ACTION_ERROR);
+        this.error.set(failureText(err, this.ui.ACTION_ERROR));
       },
     });
   }

@@ -97,7 +97,7 @@ const DECIMALS = 1e6;
               <td class="num">{{ row.objetivo | number: '1.0-6' }}</td>
               <td>
                 <div class="quantity">
-                  <p-inputNumber [ngModel]="quantityOf(asRow(row))" (onInput)="setQuantity(asRow(row), $event.value)" [min]="0"
+                  <p-inputNumber [ngModel]="quantityOf(asRow(row))" (ngModelChange)="setQuantity(asRow(row), $event)" [min]="0"
                     [maxFractionDigits]="6" inputStyleClass="quantity-input" [ariaLabel]="ui.QUANTITY_ARIA(row.producto)" />
                   <span>{{ row.unidad }}</span>
                 </div>
@@ -255,8 +255,8 @@ export class ReposicionPageComponent {
     return own.has(row.productoId) ? own.get(row.productoId)! : row.cantidad;
   }
 
-  setQuantity(row: SugerenciaReposicion, value: number | string | null | undefined): void {
-    this.quantities.update(map => new Map(map).set(row.productoId, typeof value === 'number' ? value : null));
+  setQuantity(row: SugerenciaReposicion, value: number | null): void {
+    this.quantities.update(map => new Map(map).set(row.productoId, value ?? null));
     this.rowErrors.update(map => {
       const next = new Map(map);
       next.delete(row.productoId);
