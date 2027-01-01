@@ -31,8 +31,7 @@ import { FacturaVerificacionDialogComponent } from './factura-verificacion-dialo
         }
         @if (f.observacionFiscal) { <div><dt>{{ ui.OBSERVATION }}</dt><dd>{{ f.observacionFiscal }}</dd></div> }
       </dl>
-      @if (state() === 'RECHAZADO' || state() === 'INVALIDADO') { <p-message severity="error" [text]="ui.BLOCKS_PAYMENT" /> }
-      @if (f.cantidadAutorizada) { <p>{{ ui.QUANTITY_AUTHORIZED }}</p> }
+      @if (state() === 'RECHAZADO' || state() === 'INVALIDADO') { <p-message class="blocked" severity="error" [text]="ui.BLOCKS_PAYMENT" /> }
 
       @if (f.verificaciones?.length) {
         <p-table [value]="f.verificaciones!" styleClass="p-datatable-sm" [scrollable]="true">
@@ -73,7 +72,7 @@ import { FacturaVerificacionDialogComponent } from './factura-verificacion-dialo
     }
   `,
   styles: `
-    h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
+    .blocked { display: block; margin-bottom: 0.75rem; }
     .facts { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin: 0 0 0.75rem; }
     .facts dt, .muted { color: var(--p-text-muted-color); }
     .facts dt { font-size: 0.85rem; }

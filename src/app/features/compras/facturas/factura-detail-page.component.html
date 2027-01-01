@@ -71,6 +71,7 @@
         <div><dt>{{ ui.FIELDS.CREATED_BY }}</dt><dd><app-usuario-nombre [id]="f.creadoPor" /></dd></div>
         @if (f.resueltoPor) { <div><dt>{{ ui.DETAIL.RESOLVED_BY }}</dt><dd><app-usuario-nombre [id]="f.resueltoPor" /></dd></div> }
         @if (f.motivoResolucion) { <div><dt>{{ ui.DETAIL.RESOLUTION }}</dt><dd>{{ f.motivoResolucion }}</dd></div> }
+        @if (f.cantidadAutorizada) { <div><dt>{{ acceptUi.QUANTITY_TITLE }}</dt><dd>{{ acceptUi.QUANTITY_AUTHORIZED }}</dd></div> }
         @if (f.motivoAnulacion) { <div><dt>{{ ui.DETAIL.VOID_REASON }}</dt><dd>{{ f.motivoAnulacion }}</dd></div> }
       </dl>
 

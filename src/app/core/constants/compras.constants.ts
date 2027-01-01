@@ -748,7 +748,6 @@ export const FISCAL_UI = {
   RECEIVER_ID: (document: string | null | undefined, nrc: string | null | undefined) =>
     [document ? `NIT ${document}` : '', nrc ? `NRC ${nrc}` : ''].filter(Boolean).join(' · '),
   BLOCKS_PAYMENT: 'Mientras esté así, la factura no se puede pagar.',
-  QUANTITY_AUTHORIZED: 'Se autorizó facturar más de lo recibido.',
   REGISTER: 'Registrar verificación',
   HISTORY_EMPTY: 'Nadie ha registrado una verificación de este documento.',
   DATE: 'Fecha', RESULT: 'Resultado', NOTE: 'Nota', USER: 'Usuario', EVIDENCE: 'Evidencia',
@@ -781,6 +780,7 @@ export const FISCAL_SEVERITY = {
 
 export const ACEPTAR_UI = {
   QUANTITY_TITLE: 'Autorización de cantidad',
+  QUANTITY_AUTHORIZED: 'Se autorizó facturar más de lo recibido',
   QUANTITY_LABEL: 'Autorizo pagar más cantidad de la recibida o pedida',
   QUANTITY_HINT: 'La factura cobra unidades que no han entrado o que no se pidieron. Marca la casilla solo si corresponde pagarlas y explica por qué.',
   QUANTITY_REQUIRED: 'Marca la autorización para aceptar esta cantidad.',

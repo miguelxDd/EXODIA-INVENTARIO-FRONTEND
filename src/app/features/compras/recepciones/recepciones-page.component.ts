@@ -71,8 +71,8 @@ import { RecepcionLineasComponent } from './recepcion-lineas.component';
               </td>
               <td class="nowrap">{{ row.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td class="nowrap"><a [routerLink]="['/compras/ordenes', row.ordenId]">{{ row.ordenNumero }}</a></td>
-              <td><app-tercero-label [id]="row.proveedorId" /></td>
-              <td><app-recepcion-bodega [receipt]="row" /></td>
+              <td class="wrap"><app-tercero-label [id]="row.proveedorId" /></td>
+              <td class="wrap"><app-recepcion-bodega [receipt]="row" /></td>
               <td><p-tag [value]="ui.STATES[asState(row.estado)]" [severity]="severity[asState(row.estado)]" /></td>
               <td><app-usuario-nombre [id]="row.creadoPor" /></td>
             </tr>
@@ -90,6 +90,7 @@ import { RecepcionLineasComponent } from './recepcion-lineas.component';
     .wide { min-width: min(18rem, 100%); }
     .toggle { width: 3rem; }
     .nowrap { white-space: nowrap; }
+    .wrap { min-width: 13rem; }
     .muted { display: block; color: var(--p-text-muted-color); }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
   `,
