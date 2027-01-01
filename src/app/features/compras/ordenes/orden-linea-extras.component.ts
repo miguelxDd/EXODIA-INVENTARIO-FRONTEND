@@ -105,7 +105,7 @@ export class OrdenLineaExtrasComponent {
     if (current && !options.some(o => o.value === current)) options.push({ value: current, label: current });
     return options;
   });
-  readonly centerOptions = computed(() => this.catalogs.centers().items.filter(c => c.activo)
+  readonly centerOptions = computed(() => this.catalogs.centers().items
     .map(c => ({ value: c.id, label: `${c.codigo} · ${c.nombre}` })));
   readonly categoryOptions = computed(() => this.catalogs.categories().items.filter(c => c.activa)
     .map(c => ({ value: c.codigo, label: `${c.codigo} · ${c.nombre}` })));

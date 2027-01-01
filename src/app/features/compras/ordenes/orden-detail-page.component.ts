@@ -40,6 +40,7 @@ import { ConformidadesListaComponent } from '../conformidades/conformidades-list
 import { ConformidadRegistrarDialogComponent } from '../conformidades/conformidad-registrar-dialog.component';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 import { secondSignatureText } from '@core/utils/second-signature';
+import { DimensionesCompraService } from '../dimensiones-compra.service';
 
 @Component({
   selector: 'app-orden-detail-page',
@@ -588,8 +589,9 @@ export class OrdenDetailPageComponent {
 
   private loadClassifications(order: OrdenCompra): void {
     const accounting = this.session.can('contabilidad.plan.consultar');
-    if (accounting && order.lineas.some(l => l.centroCostoId != null)) {
-      this.injector.get(ContabilidadService).dimensiones('CENTRO_COSTO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const dimensionApi = this.injector.get(DimensionesCompraService);
+    if (dimensionApi.allowed() && order.lineas.some(l => l.centroCostoId != null)) {
+      dimensionApi.nombres('CENTRO_COSTO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: list => this.centers.set(new Map(list.map(c => [c.id, `${c.codigo} · ${c.nombre}`]))),
         error: () => this.centers.set(new Map()),
       });

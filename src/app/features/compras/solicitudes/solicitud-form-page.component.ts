@@ -13,7 +13,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { COMPRAS_UI, SOLICITUD_UI } from '@core/constants';
 import { BodegaResponse, OpcionUnidad, SolicitudCompra, SolicitudCompraRequest, Sucursal, TipoDimension, UnidadSeleccion, PrioridadSolicitud } from '@core/models';
-import { ContabilidadService, ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
+import { ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
 import { proposedBranch } from '@core/utils/scope-options';
 import { optionBody } from '@core/utils/unidad-opcion';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
@@ -25,6 +25,7 @@ import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { DimensionesCompraService } from '../dimensiones-compra.service';
 
 type LineForm = FormGroup<{
   productoId: FormControl<number | null>;
@@ -163,6 +164,7 @@ export class SolicitudFormPageComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dimensionApi = inject(DimensionesCompraService);
   private readonly injector = inject(Injector);
   private readonly initialOptions = new WeakMap<LineForm, OpcionUnidad>();
   private readonly warehouseQuery = new Subject<number | null>();
@@ -209,7 +211,7 @@ export class SolicitudFormPageComponent {
       this.warehouseQuery.next(branch);
     });
     // Without permission the stored dimensions are kept as they came.
-    if (this.session.can('contabilidad.plan.consultar')) {
+    if (this.dimensionApi.allowed()) {
       this.loadDimensions('CENTRO_COSTO', this.centers);
       this.loadDimensions('PROYECTO', this.projects);
     }
@@ -271,8 +273,8 @@ export class SolicitudFormPageComponent {
   }
 
   private loadDimensions(type: TipoDimension, target: typeof this.centers): void {
-    this.injector.get(ContabilidadService).dimensiones(type).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: list => target.set(list.filter(d => d.activo).map(d => ({ id: d.id, label: `${d.codigo} · ${d.nombre}` }))),
+    this.dimensionApi.opciones(type).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => target.set(list.map(d => ({ id: d.id, label: `${d.codigo} · ${d.nombre}` }))),
       error: () => target.set([]),
     });
   }
