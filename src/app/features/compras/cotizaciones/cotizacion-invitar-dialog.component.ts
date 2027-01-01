@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { COMPRAS_UI, COTIZACION_UI } from '@core/constants';
 import { Cotizacion } from '@core/models';
 import { CotizacionService } from '@core/services';
-import { businessNow } from '@core/utils/business-date';
+import { businessNow, dayStart } from '@core/utils/business-date';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
@@ -64,7 +64,7 @@ export class CotizacionInvitarDialogComponent {
   readonly saved = output<Cotizacion>();
   readonly closed = output<void>();
 
-  readonly today = businessNow();
+  readonly today = dayStart(businessNow());
   readonly added = signal<number[]>([]);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);

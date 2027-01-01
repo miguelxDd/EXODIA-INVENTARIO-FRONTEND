@@ -48,6 +48,7 @@ import { gs1Summary } from '@core/utils/gs1-summary';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { DayStartPipe } from '@shared/pipes/day-start.pipe';
 import { businessNow } from '@core/utils/business-date';
 
 type LineForm = FormGroup<{
@@ -138,7 +139,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
 @Component({
   selector: 'app-venta-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, FormSectionComponent, 
+  imports: [DayStartPipe, FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, SelectButtonModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent,
     TerceroPickerComponent, ScanScopeBarComponent, ScanInputDirective, TagModule, UnidadPickerComponent, VentaLotePickerComponent, VentaCreditoComponent, RequiereDirective,
@@ -215,7 +216,7 @@ const uniqueOptions = (array: AbstractControl): ValidationErrors | null => {
             @if (quote) {
               <app-form-field [label]="quoteUi.VALID_UNTIL" for="ve-vigencia" [control]="form.controls.vigenteHasta" [hint]="quoteUi.VALID_UNTIL_HINT" [error]="fieldErrors.of('vigenteHasta')">
                 <p-datepicker appFechaInicial inputId="ve-vigencia" formControlName="vigenteHasta" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                  [minDate]="form.controls.fecha.value" appendTo="body" />
+                  [minDate]="form.controls.fecha.value | dayStart" appendTo="body" />
               </app-form-field>
             }
             <app-form-field [label]="quoteUi.TERMS" for="ve-condicion" [error]="fieldErrors.of('condicion')">

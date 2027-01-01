@@ -11,7 +11,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { COMPRAS_UI, CONFORMIDAD_UI } from '@core/constants';
 import { Conformidad, ConformidadRequest, LineaOrdenCompra, OrdenCompra } from '@core/models';
 import { ConformidadService } from '@core/services';
-import { businessNow } from '@core/utils/business-date';
+import { businessNow, dayEnd } from '@core/utils/business-date';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { quantityText } from '@core/utils/unidad-opcion';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -83,7 +83,7 @@ export class ConformidadRegistrarDialogComponent {
   readonly order = input.required<OrdenCompra>();
   readonly registered = output<Conformidad>();
 
-  readonly today = businessNow();
+  readonly today = dayEnd(businessNow());
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly form = new FormGroup({

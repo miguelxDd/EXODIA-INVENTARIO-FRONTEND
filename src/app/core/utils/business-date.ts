@@ -26,3 +26,12 @@ export function businessNow(now = new Date()): Date {
     return now;
   }
 }
+
+// PrimeNG compares picker limits with values as instants, so a date-only limit has to cover its whole day.
+export function dayStart(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+export function dayEnd(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
+}

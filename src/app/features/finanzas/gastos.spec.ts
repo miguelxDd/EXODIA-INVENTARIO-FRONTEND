@@ -1,3 +1,4 @@
+import { GASTOS_UI } from '@core/constants';
 import { mountPage, pageOf } from '@shared/testing/page-harness';
 import { AnticipoPageComponent } from './gastos/anticipo-page.component';
 import { GastosPageComponent } from './gastos/gastos-page.component';
@@ -77,5 +78,17 @@ describe('Gastos y viáticos', () => {
     await page.settle();
 
     expect(page.fixture.nativeElement.querySelector('#v-fecha-0').value).not.toBe('');
+  });
+
+  // The voucher takes a later instant than the limit of the picker, which must not blank it.
+  it('shows the default date of a voucher added later', async () => {
+    const page = await mountPage(RendicionFormPageComponent, { '/gastos/anticipos': pageOf([]), '/sucursales': [] });
+    await new Promise(resolve => setTimeout(resolve, 5));
+
+    const buttons = [...page.fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
+    buttons.find(button => button.textContent?.includes(GASTOS_UI.ADD_VOUCHER))!.click();
+    await page.settle();
+
+    expect(page.fixture.nativeElement.querySelector('#v-fecha-1').value).not.toBe('');
   });
 });

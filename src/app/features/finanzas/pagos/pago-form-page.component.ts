@@ -22,7 +22,7 @@ import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../../compras/ordenes/orden-utils';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
-import { businessNow } from '@core/utils/business-date';
+import { businessNow, dayEnd } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-pago-form-page',
@@ -48,7 +48,7 @@ export class PagoFormPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = PAGOS_UI;
-  readonly today = businessNow();
+  readonly today = dayEnd(businessNow());
   readonly form = new FormGroup({
     anticipo: new FormControl(false, { nonNullable: true }),
     terceroId: new FormControl<number | null>(null),

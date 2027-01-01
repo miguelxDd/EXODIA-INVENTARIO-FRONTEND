@@ -20,7 +20,7 @@ import { notBlank } from '@shared/forms/form-validators';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { focusFirstError } from '@shared/forms/focus-first-error';
-import { businessNow } from '@core/utils/business-date';
+import { businessNow, dayEnd } from '@core/utils/business-date';
 
 const text = (max: number) =>
   new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(max)] });
@@ -139,7 +139,7 @@ export class RendicionFormPageComponent {
   readonly ui = GASTOS_UI;
   readonly types = [...GASTOS_UI.TYPES];
   readonly concepts = Object.entries(GASTOS_UI.CONCEPTS).map(([value, label]) => ({ value, label }));
-  readonly today = businessNow();
+  readonly today = dayEnd(businessNow());
     readonly vouchers = new FormArray<VoucherGroup>([voucherGroup()]);
   readonly form = new FormGroup({
     descripcion: text(500),

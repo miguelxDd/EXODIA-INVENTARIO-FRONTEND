@@ -29,7 +29,7 @@ import { toIsoDate } from '../reportes/reportes-utils';
 import { command } from '@shared/utils/resource';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
-import { businessNow } from '@core/utils/business-date';
+import { businessNow, dayEnd } from '@core/utils/business-date';
 
 @Component({
   selector: 'app-escenarios-page',
@@ -121,7 +121,7 @@ export class EscenariosPageComponent {
   readonly states = ESCENARIO_ESTADO;
   readonly severity = ESCENARIO_SEVERITY;
   readonly typeOptions = (Object.keys(TIPO_ESCENARIO) as TipoEscenario[]).map(value => ({ value, label: TIPO_ESCENARIO[value] }));
-  readonly today = businessNow();
+  readonly today = dayEnd(businessNow());
   readonly rows = signal<Escenario[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);

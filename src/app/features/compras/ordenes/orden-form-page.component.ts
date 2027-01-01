@@ -42,8 +42,9 @@ import { proposedBranch } from '@core/utils/scope-options';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { warehouseOptions as toWarehouseOptions } from '@core/utils/warehouse-branch';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
-import { businessNow } from '@core/utils/business-date';
+import { businessNow, dayStart } from '@core/utils/business-date';
 import { notBlank } from '@shared/forms/form-validators';
+import { DayStartPipe } from '@shared/pipes/day-start.pipe';
 import { OrdenLineaCatalogos } from './orden-linea-catalogos';
 import { OrdenLineaExtrasComponent } from './orden-linea-extras.component';
 
@@ -123,13 +124,13 @@ const newLine = (): LineForm => new FormGroup({
 const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
   const issue = group.get('fechaEmision')?.value as Date | null;
   const expected = group.get('fechaEntregaEsperada')?.value as Date | null;
-  return issue && expected && expected < issue ? { dateOrder: true } : null;
+  return issue && expected && expected < dayStart(issue) ? { dateOrder: true } : null;
 };
 
 @Component({
   selector: 'app-orden-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProductoLabelComponent, FormFieldComponent, FormSectionComponent, 
+  imports: [DayStartPipe, ProductoLabelComponent, FormFieldComponent, FormSectionComponent, 
     ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective, UnidadPickerComponent, CheckboxModule, OrdenCargosComponent,
@@ -189,7 +190,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
             </app-form-field>
             <app-form-field [label]="ui.EXPECTED_DATE" for="oc-entrega" [error]="submitted() && form.hasError('dateOrder') ? ui.DATE_ORDER : null">
               <p-datepicker appFechaInicial inputId="oc-entrega" formControlName="fechaEntregaEsperada" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                appendTo="body" [minDate]="form.controls.fechaEmision.value" />
+                appendTo="body" [minDate]="form.controls.fechaEmision.value | dayStart" />
             </app-form-field>
             <app-form-field class="span-full" [label]="ui.NOTES" for="oc-notas" [control]="form.controls.observaciones">
               <textarea id="oc-notas" pTextarea formControlName="observaciones" rows="2" maxlength="500"></textarea>

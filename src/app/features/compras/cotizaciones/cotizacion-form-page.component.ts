@@ -10,7 +10,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { Subject, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { DatePickerModule } from 'primeng/datepicker';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { businessNow } from '@core/utils/business-date';
+import { businessNow, dayStart } from '@core/utils/business-date';
 import { COMPRAS_UI, COTIZACION_UI } from '@core/constants';
 import { BodegaResponse, CotizacionRequest, Sucursal, UnidadSeleccion } from '@core/models';
 import { CotizacionService, ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
@@ -176,7 +176,7 @@ export class CotizacionFormPageComponent {
     fechaCierre: new FormControl<Date | null>(null),
     solicitudes: new FormControl<number[]>([], { nonNullable: true }),
   });
-  readonly today = businessNow();
+  readonly today = dayStart(businessNow());
   readonly others = signal<{ id: number; label: string }[]>([]);
 
   private readonly fieldInjector = inject(Injector);
