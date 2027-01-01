@@ -64,6 +64,8 @@ export const ACCIONES = {
   'compras.solicitud.aprobar': { nombre: 'Aprobar o rechazar solicitudes de compra' },
   'compras.solicitud.consultar': { nombre: 'Consultar solicitudes de compra' },
   'compras.solicitud.crear': { nombre: 'Pedir compras: crear, enviar y cancelar solicitudes' },
+  'compras.tributaria.configurar': { nombre: 'Configurar retenciones y sujetos excluidos' },
+  'compras.tributaria.consultar': { nombre: 'Consultar la política tributaria de compras' },
   'configuracion.apariencia.editar': { nombre: 'Personalizar la apariencia' },
   'configuracion.empresa.consultar': { nombre: 'Consultar los datos de la empresa' },
   'configuracion.empresa.crear': { nombre: 'Dar de alta empresas' },
