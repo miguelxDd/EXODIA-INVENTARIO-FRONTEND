@@ -214,6 +214,13 @@ export default [
     loadComponent: () => import('./inspecciones/inspeccion-detail-page.component').then(m => m.InspeccionDetailPageComponent),
   },
   {
+    path: 'indicadores',
+    title: 'Indicadores de Compras | Exodia',
+    data: { navId: 'purchasing-indicators' },
+    canMatch: [permissionGuard('compras.indicador.consultar')],
+    loadComponent: () => import('./indicadores/indicadores-page.component').then(m => m.IndicadoresPageComponent),
+  },
+  {
     path: 'facturas/agrupada',
     title: 'Documento de varias órdenes | Exodia',
     data: { navId: 'purchasing-invoices' },

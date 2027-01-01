@@ -483,6 +483,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['inspeccion', 'calidad', 'cuarentena', 'acta'],
       },
       {
+        id: 'purchasing-indicators',
+        label: 'Indicadores',
+        description: 'Compras, entregas, ciclos, diferencias, órdenes abiertas y ahorro.',
+        path: '/compras/indicadores',
+        icon: 'pi pi-chart-bar',
+        featureKey: 'purchasing.indicators',
+        module: 'compras',
+        requires: 'compras.indicador.consultar',
+        keywords: ['indicadores', 'tablero', 'gasto', 'ahorro'],
+      },
+      {
         id: 'purchasing-returns',
         label: 'Devoluciones',
         description: 'Mercadería devuelta al proveedor y sus notas de crédito.',

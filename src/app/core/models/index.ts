@@ -88,4 +88,5 @@ export * from './compras-proveedor.model';
 export * from './compras-contrato.model';
 export * from './compras-inspeccion.model';
 export * from './compras-emision.model';
+export * from './compras-indicador.model';
 export * from './tenant.model';
