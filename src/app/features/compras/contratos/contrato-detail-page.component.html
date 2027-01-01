@@ -92,7 +92,7 @@
           <article [attr.aria-label]="ui.ADDENDA.NAME(a.numero)">
             <header>
               <strong>{{ ui.ADDENDA.NAME(a.numero) }}</strong>
-              <p-tag [value]="ui.ADDENDA.STATES[a.estado] ?? a.estado" severity="secondary" />
+              <p-tag [value]="ui.ADDENDA.STATES[a.estado] || a.estado" severity="secondary" />
             </header>
             <p>{{ a.motivo }}</p>
             <p class="muted">
