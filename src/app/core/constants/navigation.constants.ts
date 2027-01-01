@@ -384,6 +384,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['reposicion', 'sugerencia', 'punto de pedido', 'reabastecer', 'compra'],
       },
       {
+        id: 'purchasing-import-files',
+        label: 'Expedientes de importación',
+        description: 'Embarques, documentos aduaneros y gastos de las compras al exterior.',
+        path: '/compras/expedientes',
+        icon: 'pi pi-globe',
+        featureKey: 'purchasing.import-files',
+        module: 'compras',
+        requires: 'compras.expediente.consultar',
+        keywords: ['importacion', 'expediente', 'embarque', 'duca', 'aduana', 'incoterm', 'flete'],
+      },
+      {
         id: 'purchasing-quotes',
         label: 'Cotizaciones',
         description: 'Precios pedidos a proveedores y su comparativo.',

@@ -89,6 +89,7 @@ export * from './compras-contrato.model';
 export * from './compras-inspeccion.model';
 export * from './compras-disputa.model';
 export * from './compras-reposicion.model';
+export * from './compras-importacion.model';
 export * from './compras-emision.model';
 export * from './compras-indicador.model';
 export * from './tenant.model';

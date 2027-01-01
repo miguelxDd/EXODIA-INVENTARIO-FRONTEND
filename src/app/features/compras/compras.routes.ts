@@ -249,6 +249,20 @@ export default [
     loadComponent: () => import('./reposicion/reposicion-parametros-page.component').then(m => m.ReposicionParametrosPageComponent),
   },
   {
+    path: 'expedientes',
+    title: 'Expedientes de importación | Exodia',
+    data: { navId: 'purchasing-import-files' },
+    canMatch: [permissionGuard('compras.expediente.consultar')],
+    loadComponent: () => import('./expedientes/expedientes-page.component').then(m => m.ExpedientesPageComponent),
+  },
+  {
+    path: 'expedientes/:id',
+    title: 'Expediente de importación | Exodia',
+    data: { navId: 'purchasing-import-files' },
+    canMatch: [permissionGuard('compras.expediente.consultar')],
+    loadComponent: () => import('./expedientes/expediente-detail-page.component').then(m => m.ExpedienteDetailPageComponent),
+  },
+  {
     path: 'facturas/agrupada',
     title: 'Documento de varias órdenes | Exodia',
     data: { navId: 'purchasing-invoices' },
