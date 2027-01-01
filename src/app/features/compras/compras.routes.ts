@@ -158,6 +158,20 @@ export default [
     loadComponent: () => import('./facturas/factura-form-page.component').then(m => m.FacturaFormPageComponent),
   },
   {
+    path: 'proveedores',
+    title: 'Proveedores | Exodia',
+    data: { navId: 'purchasing-suppliers' },
+    canMatch: [permissionGuard('compras.proveedor.consultar')],
+    loadComponent: () => import('./proveedores/proveedores-page.component').then(m => m.ProveedoresPageComponent),
+  },
+  {
+    path: 'proveedores/:id',
+    title: 'Proveedor | Exodia',
+    data: { navId: 'purchasing-suppliers' },
+    canMatch: [permissionGuard('compras.proveedor.consultar')],
+    loadComponent: () => import('./proveedores/proveedor-detail-page.component').then(m => m.ProveedorDetailPageComponent),
+  },
+  {
     path: 'facturas/agrupada',
     title: 'Documento de varias órdenes | Exodia',
     data: { navId: 'purchasing-invoices' },

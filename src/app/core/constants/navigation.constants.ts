@@ -450,6 +450,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['nota', 'credito', 'debito', 'proveedor'],
       },
       {
+        id: 'purchasing-suppliers',
+        label: 'Proveedores',
+        description: 'Condiciones, homologación, precios y desempeño de proveedores.',
+        path: '/compras/proveedores',
+        icon: 'pi pi-building',
+        featureKey: 'purchasing.suppliers',
+        module: 'compras',
+        requires: 'compras.proveedor.consultar',
+        keywords: ['proveedor', 'homologacion', 'precios', 'desempeno'],
+      },
+      {
         id: 'purchasing-returns',
         label: 'Devoluciones',
         description: 'Mercadería devuelta al proveedor y sus notas de crédito.',
