@@ -1,0 +1,87 @@
+<div class="page-header">
+  <div>
+    <h1>{{ ui.TITLE }}</h1>
+    <p>{{ ui.SUBTITLE }}</p>
+  </div>
+  <p-button icon="pi pi-arrow-left" label="Facturas" severity="secondary" [text]="true" routerLink="/compras/facturas" />
+</div>
+
+<section class="surface-panel">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (error()) { <p-message severity="error" [text]="error()!" role="alert" /> }
+    <div class="form-grid form-grid--2">
+      <app-form-field [label]="ui.SUPPLIER" for="fa-proveedor" [control]="form.controls.proveedorId" [messages]="{ required: ui.REQUIRED }">
+        <app-tercero-picker partyRole="PROVEEDOR" inputId="fa-proveedor" formControlName="proveedorId" />
+      </app-form-field>
+      <app-form-field [label]="ui.TYPE" for="fa-tipo">
+        <p-select inputId="fa-tipo" formControlName="tipo" [options]="ui.TYPES" optionLabel="label" optionValue="value" />
+      </app-form-field>
+      <app-form-field [label]="ui.NUMBER" for="fa-numero" [control]="form.controls.numeroDocumento" [error]="errors.of('numeroDocumento')"
+        [messages]="{ required: ui.REQUIRED }">
+        <input pInputText id="fa-numero" formControlName="numeroDocumento" maxlength="60" />
+      </app-form-field>
+      <app-form-field [label]="ui.DATE" for="fa-fecha" [control]="form.controls.fechaEmision" [messages]="{ required: ui.REQUIRED }">
+        <p-datepicker appFechaInicial inputId="fa-fecha" formControlName="fechaEmision" dateFormat="dd/mm/yy" [showIcon]="true" />
+      </app-form-field>
+      <app-form-field [label]="ui.DOCUMENT_VAT" for="fa-iva" [control]="form.controls.iva" [error]="errors.of('iva')"
+        [messages]="{ required: ui.REQUIRED }">
+        <p-inputNumber inputId="fa-iva" formControlName="iva" mode="currency" currency="USD" locale="en-US" [min]="0" />
+      </app-form-field>
+      <app-form-field [label]="ui.DOCUMENT_TOTAL" for="fa-total" [control]="form.controls.total" [error]="errors.of('total')"
+        [messages]="{ required: ui.REQUIRED }">
+        <p-inputNumber inputId="fa-total" formControlName="total" mode="currency" currency="USD" locale="en-US" [min]="0" />
+      </app-form-field>
+    </div>
+
+    <div formArrayName="partes">
+      @for (order of parts(); track order.id; let i = $index) {
+        <section class="part" [formGroupName]="i" [attr.aria-label]="order.numero">
+          <header>
+            <h2>{{ order.numero }}</h2>
+            <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" [ariaLabel]="ui.REMOVE(order.numero)" (onClick)="remove(i)" />
+          </header>
+          <div formArrayName="lineas">
+            @for (line of order.lineas; track line.id; let j = $index) {
+              <div class="line" [formGroupName]="j">
+                <span>
+                  @if (line.productoId) { <app-producto-label [id]="line.productoId" /> }
+                  @else { {{ line.descripcion }} }
+                </span>
+                <app-form-field [label]="ui.QUANTITY" [for]="'fa-c-' + line.id">
+                  <p-inputNumber [inputId]="'fa-c-' + line.id" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" (onInput)="suggestVat(i)" />
+                </app-form-field>
+                <app-form-field [label]="ui.PRICE" [for]="'fa-p-' + line.id">
+                  <p-inputNumber [inputId]="'fa-p-' + line.id" formControlName="precio" mode="currency" currency="USD" locale="en-US"
+                    [min]="0" [maxFractionDigits]="6" (onInput)="suggestVat(i)" />
+                </app-form-field>
+              </div>
+            }
+          </div>
+          <div class="form-grid form-grid--2">
+            <app-form-field [label]="ui.VAT" [for]="'fa-piva-' + order.id">
+              <p-inputNumber [inputId]="'fa-piva-' + order.id" formControlName="iva" mode="currency" currency="USD" locale="en-US" [min]="0" />
+            </app-form-field>
+            <app-form-field [label]="ui.PERCEPTION" [for]="'fa-per-' + order.id">
+              <p-inputNumber [inputId]="'fa-per-' + order.id" formControlName="percepcion" mode="currency" currency="USD" locale="en-US" [min]="0" />
+            </app-form-field>
+          </div>
+          <div class="totals">
+            <span>{{ ui.SUBTOTAL }}: {{ sums()[i]?.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
+            <strong>{{ ui.PART_TOTAL }}: {{ sums()[i]?.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+        </section>
+      }
+    </div>
+
+    @if (errors.of('partes')) { <p-message severity="error" [text]="errors.of('partes')!" role="alert" /> }
+    @if (form.controls.proveedorId.value === null || parts().length < 2) { <p>{{ ui.NO_ORDERS }}</p> }
+    <app-form-field [label]="ui.ORDER" for="fa-orden">
+      <p-select inputId="fa-orden" [formControl]="orderControl" [options]="options()" optionLabel="label" optionValue="value"
+        [filter]="true" filterBy="label" [loading]="loading()" />
+    </app-form-field>
+
+    <div class="actions">
+      <p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </form>
+</section>

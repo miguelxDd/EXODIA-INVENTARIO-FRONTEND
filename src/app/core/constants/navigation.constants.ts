@@ -439,6 +439,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['factura', 'proveedor', 'dte', 'conciliacion', 'ccf'],
       },
       {
+        id: 'purchasing-notes',
+        label: 'Notas de proveedor',
+        description: 'Notas de crédito y débito sin devolución.',
+        path: '/compras/notas',
+        icon: 'pi pi-file-plus',
+        featureKey: 'purchasing.invoices',
+        module: 'compras',
+        requires: 'compras.factura.consultar',
+        keywords: ['nota', 'credito', 'debito', 'proveedor'],
+      },
+      {
         id: 'purchasing-returns',
         label: 'Devoluciones',
         description: 'Mercadería devuelta al proveedor y sus notas de crédito.',

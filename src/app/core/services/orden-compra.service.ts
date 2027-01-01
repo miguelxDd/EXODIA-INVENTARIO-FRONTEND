@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   Aprobador, CalculoOrden, ComprasPagina, NivelAprobacion, OrdenPorAprobar, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
-  RecepcionOrden, HistorialOrden, PoliticaCompras, PoliticaComprasRequest, PerfilCompras, VersionPoliticaCompras, EvaluacionPolitica, RecepcionDetalle, FiltrosRecepcion,
+  RecepcionOrden, HistorialOrden, PoliticaCompras, PoliticaComprasRequest, PerfilCompras, VersionPoliticaCompras, EvaluacionPolitica, RecepcionDetalle, FiltrosRecepcion, AnticipoOrden,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -18,6 +18,10 @@ export class OrdenCompraService extends BaseApiService {
       pagina: filtros.pagina ?? 0,
       tamano: filtros.tamano ?? 20,
     });
+  }
+
+  anticipos(id: number): Observable<AnticipoOrden[]> {
+    return this.get<AnticipoOrden[]>(`${API.ORDENES_COMPRA}/${id}/anticipos`);
   }
 
   obtener(id: number): Observable<OrdenCompra> {

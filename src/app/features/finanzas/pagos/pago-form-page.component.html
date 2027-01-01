@@ -16,6 +16,12 @@
       <app-form-field class="span-full" [label]="advance.PARTY" for="pago-anticipo-proveedor" [control]="form.controls.terceroId">
         <app-tercero-picker inputId="pago-anticipo-proveedor" formControlName="terceroId" partyRole="PROVEEDOR" />
       </app-form-field>
+      @if (canPickOrder) {
+        <app-form-field class="span-full" [label]="orderUi.ORDER_FIELD" for="pago-anticipo-orden" [hint]="orderUi.ORDER_HINT">
+          <p-select inputId="pago-anticipo-orden" formControlName="ordenNumero" [options]="orderOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" filterBy="label" [showClear]="true" appendTo="body" />
+        </app-form-field>
+      }
       <app-form-field [label]="advance.AMOUNT" for="pago-anticipo-importe" [control]="form.controls.importe">
         <p-inputnumber inputId="pago-anticipo-importe" formControlName="importe" mode="currency" currency="USD" locale="en-US"
           [min]="0.01" />

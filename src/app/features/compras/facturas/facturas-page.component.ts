@@ -10,7 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Subscription, merge } from 'rxjs';
-import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI } from '@core/constants';
+import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI, AGRUPADA_UI } from '@core/constants';
 import { EstadoFactura, EstadoFiscal, EstadoSincronizacion, FacturaResumen } from '@core/models';
 import { FacturaProveedorService } from '@core/services';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
@@ -29,6 +29,8 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
         <h1>{{ ui.TITLE }}</h1>
         <p>{{ ui.SUBTITLE }}</p>
       </div>
+      <p-button *appRequiere="'compras.factura.registrar'" [label]="grouped.ENTRY" icon="pi pi-clone" severity="secondary"
+        [outlined]="true" (onClick)="createGrouped()" />
       <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="create()" />
     </div>
     <section class="surface-panel">
@@ -126,6 +128,8 @@ export class FacturasPageComponent {
 
   asSync(value: unknown): EstadoSincronizacion { return value as EstadoSincronizacion; }
 
+  readonly grouped = AGRUPADA_UI;
+  createGrouped(): void { void this.router.navigate(['/compras', 'facturas', 'agrupada']); }
   create(): void { void this.router.navigate(['/compras', 'facturas', 'nueva']); }
 
   page(event: TableLazyLoadEvent): void {

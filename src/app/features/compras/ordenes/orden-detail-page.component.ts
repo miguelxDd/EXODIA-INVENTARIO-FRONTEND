@@ -21,6 +21,8 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { IsoDatePipe } from './iso-date.pipe';
+import { OrdenAnticiposComponent } from './orden-anticipos.component';
+import { OrdenRevisionesComponent } from './orden-revisiones.component';
 import { OrdenCancelarDialogComponent } from './orden-cancelar-dialog.component';
 import { OrdenCerrarDialogComponent } from './orden-cerrar-dialog.component';
 import { OrdenDestinoComponent } from './orden-destino.component';
@@ -42,7 +44,7 @@ import { secondSignatureText } from '@core/utils/second-signature';
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenExcepcionesComponent, ConformidadesListaComponent, ConformidadRegistrarDialogComponent, OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
+  imports: [OrdenAnticiposComponent, OrdenRevisionesComponent, OrdenExcepcionesComponent, ConformidadesListaComponent, ConformidadRegistrarDialogComponent, OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
@@ -258,6 +260,12 @@ import { secondSignatureText } from '@core/utils/second-signature';
             <app-orden-recepciones [order]="o" />
           }
 
+          <app-orden-revisiones [order]="o" (changed)="onRevisionChanged($event)" />
+
+          @if (o.estado !== 'BORRADOR' && o.estado !== 'PENDIENTE_APROBACION' && session.can('compras.factura.consultar')) {
+            <app-orden-anticipos [orderId]="orderId" />
+          }
+
           <app-orden-historial [order]="o" />
         </div>
 
@@ -460,6 +468,11 @@ export class OrdenDetailPageComponent {
 
   back(): void { void this.router.navigate(['/compras/ordenes']); }
   edit(): void { void this.router.navigate(['/compras/ordenes', this.orderId, 'editar']); }
+
+  onRevisionChanged(message: { severity: 'success' | 'error'; summary: string }): void {
+    this.toast.add({ ...message, life: 8000 });
+    this.load();
+  }
 
   load(notice?: string): void {
     this.loading.set(true);

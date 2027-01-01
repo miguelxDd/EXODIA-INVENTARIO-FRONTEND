@@ -381,6 +381,8 @@ export interface AjusteCostoFactura {
 }
 
 export interface Factura extends Omit<FacturaResumen, 'cuentaPorPagar'> {
+  /** Set when one supplier document was split between several orders. */
+  grupoId?: number | null;
   codigoGeneracion: string | null;
   diasCredito: number;
   subtotal: number;
@@ -930,4 +932,108 @@ export interface ExcepcionOfertas {
   resueltaPor: number | null;
   resueltaEn: string | null;
   motivoResolucion: string | null;
+}
+
+export type EstadoNotaProveedor = 'REGISTRADA' | 'APROBADA' | 'ANULADA';
+
+export interface NotaProveedor {
+  id: number;
+  numero: string;
+  tipo: '05' | '06';
+  facturaId: number;
+  numeroDocumento: string;
+  codigoGeneracion: string | null;
+  fechaEmision: string;
+  subtotal: number;
+  iva: number;
+  total: number;
+  motivo: string;
+  estado: EstadoNotaProveedor;
+  motivoAnulacion: string | null;
+  version: number;
+  proveedorId: number;
+  sucursalId: number | null;
+  lineas: { lineaOrdenId: number; productoId: number | null; importe: number }[];
+}
+
+export interface NotaProveedorRequest {
+  tipo: '05' | '06';
+  codigoGeneracion?: string;
+  numeroDocumento: string;
+  fechaEmision: string;
+  iva: number;
+  motivo: string;
+  lineas: { lineaOrdenId: number; importe: number }[];
+}
+
+export interface AdjuntoDocumento {
+  id: number;
+  nombre: string;
+  tipo: string;
+  original: boolean;
+  sha256: string;
+  tamano: number;
+  creadoPor: number;
+  creadoEn: string;
+}
+
+export interface EstadoDePago {
+  registrado: boolean;
+  estado: string | null;
+  total: number | null;
+  aplicado: number | null;
+  saldo: number | null;
+  vencimiento: string | null;
+  diasVencido: number;
+  bloqueo: string | null;
+  pagos: { numero: string; fecha: string; formaPago: string; importe: number }[];
+}
+
+export interface AnticipoOrden {
+  numero: string;
+  fecha: string;
+  importe: number;
+  aplicado: number;
+  disponible: number;
+  estado: string;
+}
+
+export interface FacturaAgrupadaRequest {
+  total: number;
+  iva: number;
+  partes: FacturaRequest[];
+}
+
+export type EstadoRevision = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'DESCARTADA';
+
+export interface RevisionOrden {
+  id: number;
+  ordenId: number;
+  numero: number;
+  estado: EstadoRevision;
+  vigente: boolean;
+  motivo: string;
+  totalAntes: number;
+  totalDespues: number;
+  entregaAntes: string | null;
+  entregaDespues: string | null;
+  motivoResolucion: string | null;
+  propuestaPor: number;
+  propuestaEn: string;
+  resueltaEn: string | null;
+  impedimentoFirma: string | null;
+  version: number;
+  lineas: {
+    lineaOrdenId: number; productoId: number | null; descripcion: string | null; cantidadAntes: number;
+    recibidaAntes: number; pendienteAntes: number; cantidadPendiente: number; precioAntes: number;
+    precioUnitario: number; descuento: number | null;
+  }[];
+  firmas: { nivel: number; nombre: string | null; usuarioId: number | null; decididaEn: string | null }[];
+}
+
+export interface RevisionOrdenRequest {
+  version: number;
+  motivo: string;
+  fechaEntregaEsperada?: string;
+  lineas: { lineaOrdenId: number; cantidadPendiente: number; precioUnitario?: number; descuento?: number }[];
 }

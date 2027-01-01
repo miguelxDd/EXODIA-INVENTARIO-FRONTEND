@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -10,9 +10,9 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { ACEPTAR_UI, COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI, LINEA_UI, EMISION_DTE_UI } from '@core/constants';
+import { ACEPTAR_UI, COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI, LINEA_UI, EMISION_DTE_UI, NOTA_UI, PAGO_ESTADO_UI } from '@core/constants';
 import { Factura } from '@core/models';
-import { FacturaProveedorService, SessionService } from '@core/services';
+import { FacturaProveedorService, OrdenCompraService, ProductoService, SessionService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
@@ -23,6 +23,9 @@ import { readApiError } from '@core/utils/api-error';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
 import { Acceptance, FacturaAceptarDialogComponent } from './factura-aceptar-dialog.component';
 import { FacturaFiscalComponent } from './factura-fiscal.component';
+import { FacturaDocumentosComponent } from './factura-documentos.component';
+import { NotasListaComponent } from './notas-lista.component';
+import { NotaRegistrarDialogComponent } from './nota-registrar-dialog.component';
 
 // A wrong issuer, receiver or environment is never accepted; only rejected or voided.
 const NOT_ACCEPTABLE = ['PROVEEDOR', 'RECEPTOR', 'AMBIENTE'];
@@ -34,7 +37,8 @@ const QUANTITY_RULES = ['RECIBIDO', 'CANTIDAD_ORDEN'];
   providers: [MessageService],
   imports: [CurrencyPipe, DecimalPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule,
     TagModule, ToastModule, MotivoDialogComponent, ProductoLabelComponent, TerceroLabelComponent, UsuarioNombreComponent,
-    RequiereDirective, FacturaAceptarDialogComponent, FacturaFiscalComponent],
+    RequiereDirective, FacturaAceptarDialogComponent, FacturaFiscalComponent, FacturaDocumentosComponent, NotasListaComponent,
+    NotaRegistrarDialogComponent],
   templateUrl: './factura-detail-page.component.html',
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }
@@ -53,6 +57,7 @@ export class FacturaDetailPageComponent {
   private readonly invoices = inject(FacturaProveedorService);
   private readonly toast = inject(MessageService);
   private readonly session = inject(SessionService);
+  private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
@@ -61,6 +66,17 @@ export class FacturaDetailPageComponent {
   readonly severity = FACTURA_SEVERITY;
   readonly resultSeverity = { CUMPLE: 'success', ESPERA: 'warn', DIFERENCIA: 'danger' } as const;
   readonly invoice = signal<Factura | null>(null);
+  readonly pay = PAGO_ESTADO_UI;
+  readonly noteUi = NOTA_UI;
+  readonly noteVisible = signal(false);
+  readonly notesVersion = signal(0);
+  // The invoice does not repeat the description of the order lines without product.
+  private readonly orderDescriptions = signal<ReadonlyMap<number, string>>(new Map());
+  readonly takesNotes = computed(() => !this.expense() && ['CONCILIADA', 'ACEPTADA'].includes(this.invoice()?.estado ?? ''));
+  readonly noteLines = computed(() => (this.invoice()?.comparacion ?? [])
+    .filter(c => c.productoId !== null && c.facturado > 0)
+    .map(c => ({ lineaOrdenId: c.lineaOrdenId, label: this.productNames().get(c.productoId!) ?? this.noteUi.LINES })));
+  private readonly productNames = signal<ReadonlyMap<number, string>>(new Map());
   readonly loading = signal(true);
   readonly acting = signal(false);
   readonly voidVisible = signal(false);
@@ -127,12 +143,38 @@ export class FacturaDetailPageComponent {
       next: invoice => {
         this.invoice.set(invoice);
         this.loading.set(false);
+        this.loadNames(invoice);
       },
       error: (err: UiError) => {
         this.error.set(serverDetail(err) || this.ui.LOAD_ERROR);
         this.loading.set(false);
       },
     });
+  }
+
+  openNote(): void {
+    this.noteVisible.set(true);
+  }
+
+  onNoteRegistered(): void {
+    this.toast.add({ severity: 'success', summary: this.noteUi.SAVED });
+    this.notesVersion.update(v => v + 1);
+  }
+
+  private loadNames(invoice: Factura): void {
+    const products = invoice.comparacion.flatMap(c => c.productoId === null ? [] : [c.productoId]);
+    for (const id of products) {
+      this.injector.get(ProductoService).obtenerPorId(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: p => this.productNames.update(map => new Map(map).set(id, `${p.sku} · ${p.nombre}`)),
+        error: () => undefined,
+      });
+    }
+    if (invoice.comparacion.some(c => c.productoId === null) && this.session.can('compras.orden.consultar')) {
+      this.injector.get(OrdenCompraService).obtener(invoice.ordenId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: order => this.orderDescriptions.set(new Map(order.lineas.map(l => [l.id, l.descripcion ?? '']))),
+        error: () => undefined,
+      });
+    }
   }
 
   ruleName(rule: string): string {
@@ -145,7 +187,7 @@ export class FacturaDetailPageComponent {
 
   // Lines without product are named by what the supplier's document says.
   descriptionOf(lineaOrdenId: number | null): string {
-    return this.invoice()?.lineas.find(l => l.lineaOrdenId === lineaOrdenId)?.descripcion || LINEA_UI.NO_DESCRIPTION;
+    return this.invoice()?.lineas.find(l => l.lineaOrdenId === lineaOrdenId)?.descripcion || this.orderDescriptions().get(lineaOrdenId!) || LINEA_UI.NO_DESCRIPTION;
   }
 
   readonly canRetryDte = computed(() => (this.invoice()?.emisionesDte ?? []).some(e => e.estado !== 'CANCELADA'));

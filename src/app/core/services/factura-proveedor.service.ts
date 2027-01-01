@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen, Tolerancias, CargoTercero, VerificacionFiscalRequest } from '@core/models';
+import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen, Tolerancias, CargoTercero, VerificacionFiscalRequest, AdjuntoDocumento, EstadoDePago, FacturaAgrupadaRequest,
+} from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -74,5 +75,27 @@ export class FacturaProveedorService extends BaseApiService {
 
   anular(id: number, version: number, motivo: string): Observable<Factura> {
     return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/anular`, { version, motivo });
+  }
+
+  registrarAgrupada(request: FacturaAgrupadaRequest, idempotencyKey: string): Observable<Factura[]> {
+    return this.postCommand<Factura[]>(`${API.FACTURAS_PROVEEDOR}/agrupadas`, request, idempotencyKey);
+  }
+
+  adjuntos(id: number): Observable<AdjuntoDocumento[]> {
+    return this.get<AdjuntoDocumento[]>(`${API.FACTURAS_PROVEEDOR}/${id}/adjuntos`);
+  }
+
+  adjuntar(
+    id: number, adjunto: { nombre: string; tipo: string; contenido: string; original: boolean },
+  ): Observable<AdjuntoDocumento[]> {
+    return this.post<AdjuntoDocumento[]>(`${API.FACTURAS_PROVEEDOR}/${id}/adjuntos`, adjunto);
+  }
+
+  descargarAdjunto(id: number, adjuntoId: number): Observable<Blob> {
+    return this.getBlob(`${API.FACTURAS_PROVEEDOR}/${id}/adjuntos/${adjuntoId}`);
+  }
+
+  estadoPago(id: number): Observable<EstadoDePago> {
+    return this.get<EstadoDePago>(`${API.FACTURAS_PROVEEDOR}/${id}/estado-pago`);
   }
 }

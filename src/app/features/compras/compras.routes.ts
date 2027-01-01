@@ -158,6 +158,20 @@ export default [
     loadComponent: () => import('./facturas/factura-form-page.component').then(m => m.FacturaFormPageComponent),
   },
   {
+    path: 'facturas/agrupada',
+    title: 'Documento de varias órdenes | Exodia',
+    data: { navId: 'purchasing-invoices' },
+    canMatch: [permissionGuard('compras.factura.registrar')],
+    loadComponent: () => import('./facturas/factura-agrupada-page.component').then(m => m.FacturaAgrupadaPageComponent),
+  },
+  {
+    path: 'notas',
+    title: 'Notas de proveedor | Exodia',
+    data: { navId: 'purchasing-notes' },
+    canMatch: [permissionGuard('compras.factura.consultar')],
+    loadComponent: () => import('./facturas/notas-page.component').then(m => m.NotasPageComponent),
+  },
+  {
     path: 'facturas/:id',
     title: 'Factura de proveedor | Exodia',
     data: { navId: 'purchasing-invoices' },

@@ -152,6 +152,9 @@ describe('OrdenFormPageComponent', () => {
     const component = create();
     const line = component.lines.at(0);
     line.controls.tipoLinea.setValue('SERVICIO');
+    line.controls.productoId.setValue(null);
+    expect(line.controls.descripcion.hasError('required')).toBeTrue();
+    expect(line.controls.unidad.hasError('required')).toBeTrue();
 
     expect(line.controls.productoId.value).toBeNull();
     component.save();
