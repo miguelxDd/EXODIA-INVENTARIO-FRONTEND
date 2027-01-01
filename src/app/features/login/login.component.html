@@ -1,0 +1,60 @@
+<main class="login">
+  <aside class="brand" [style.color]="textOnBrand()" aria-labelledby="brand-name">
+    <div class="brand-mark">
+      @if (logo(); as src) {
+        <span class="brand-logo"><img [src]="src" [alt]="ui.LOGO_ALT(brandName())" (error)="logoFailed.set(true)" /></span>
+      } @else {
+        <span class="brand-icon"><i class="pi pi-box" aria-hidden="true"></i></span>
+      }
+      <p class="brand-name" id="brand-name">{{ brandName() }}</p>
+    </div>
+    <p class="brand-tagline">{{ company() ? ui.TAGLINE_COMPANY : ui.TAGLINE }}</p>
+    @if (company()) { <p class="brand-powered">{{ ui.POWERED }}</p> }
+  </aside>
+
+  <section class="panel" aria-labelledby="title">
+    <div class="auth-card">
+      @if (auth.mfaPending()) {
+        <h1 id="title" class="auth-title">{{ mfaUi.TITLE }}</h1>
+        <app-mfa-step idPrefix="login" [loading]="loading()" [error]="wait()?.message ?? auth.notice()"
+          [blocked]="!!wait()" (verify)="verify($event)" (cancelled)="cancelMfa()" />
+        @if (wait(); as blocked) { <p class="countdown" aria-hidden="true">{{ blocked.countdown }}</p> }
+      } @else {
+        <h1 id="title" class="auth-title">{{ ui.TITLE }}</h1>
+        <p class="auth-text">{{ company() ? ui.HINT_COMPANY(company()) : ui.HINT }}</p>
+        @if (unknownTenant(); as unknown) { <p-message severity="warn" role="status" [text]="unknown" /> }
+        <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="loading()" novalidate>
+          <app-form-field [label]="ui.USERNAME" for="username" [control]="form.controls.username"
+            [messages]="{ required: ui.USERNAME_REQUIRED }">
+            <input pInputText id="username" formControlName="username" autocomplete="username"
+              [readOnly]="loading()" maxlength="120" autocapitalize="none" spellcheck="false" />
+          </app-form-field>
+          <app-form-field [label]="ui.PASSWORD" for="password" [control]="form.controls.password"
+            [messages]="{ required: ui.PASSWORD_REQUIRED }">
+            <div class="password">
+              <input pInputText id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+                [readOnly]="loading()" autocomplete="current-password" maxlength="256" />
+              <button type="button" class="reveal" (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? ui.HIDE_PASSWORD : ui.SHOW_PASSWORD" [attr.aria-pressed]="showPassword()">
+                <i [class]="showPassword() ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
+              </button>
+            </div>
+          </app-form-field>
+          <label class="form-check" for="remember">
+            <p-checkbox inputId="remember" [formControl]="remember" [binary]="true" />
+            <span>{{ ui.REMEMBER }}</span>
+          </label>
+          @if (wait(); as blocked) {
+            <p-message severity="error" role="alert">{{ blocked.message }}</p-message>
+            <p class="countdown" aria-hidden="true">{{ blocked.countdown }}</p>
+          } @else if (auth.notice()) {
+            <p-message severity="error" role="alert">{{ auth.notice() }}</p-message>
+          }
+          <p-button type="submit" styleClass="submit" [autofocus]="false" [label]="ui.SUBMIT" [fluid]="true" [loading]="loading()"
+            [disabled]="loading() || auth.closing() || !!wait()" />
+        </form>
+        <a class="auth-link" routerLink="/recuperar">{{ signInUi.FORGOT }}</a>
+      }
+    </div>
+  </section>
+</main>

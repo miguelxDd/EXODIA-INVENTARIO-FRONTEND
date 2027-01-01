@@ -86,5 +86,19 @@ export default [
     data: { navId: 'admin-platform' },
     loadComponent: () => import('./plataforma/plataforma-empresas-page.component').then(m => m.PlataformaEmpresasPageComponent),
   },
+  {
+    path: 'plataforma/empresas/nueva',
+    title: 'Nueva empresa | Exodia',
+    canMatch: [permissionGuard('configuracion.empresa.crear')],
+    data: { navId: 'admin-platform' },
+    loadComponent: () => import('./plataforma/company-wizard-page.component').then(m => m.CompanyWizardPageComponent),
+  },
+  {
+    path: 'plataforma/empresas/:id',
+    title: 'Ficha de empresa | Exodia',
+    canMatch: [permissionGuard('configuracion.plataforma.consultar')],
+    data: { navId: 'admin-platform' },
+    loadComponent: () => import('./plataforma/company-file-page.component').then(m => m.CompanyFilePageComponent),
+  },
   { path: '', redirectTo: 'empresa', pathMatch: 'full' as const },
 ] satisfies Routes;

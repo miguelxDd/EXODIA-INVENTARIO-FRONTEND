@@ -72,3 +72,4 @@ export * from './financiamiento.constants';
 export {
   VENTAS_APROBACIONES_UI, VENTAS_COMISION_UI, VENTAS_CONCILIACION_UI, VENTAS_CONFIG_UI, VENTAS_MARGEN_UI, VENTAS_VENDEDOR_UI,
 } from './ventas-gestion.constants';
+export { PLATFORM_UI } from './plataforma.constants';

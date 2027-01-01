@@ -10,6 +10,7 @@ import { buildPresetPatch, normalizeHex, primaryPalette, readableTextOn } from '
 import { BaseApiService } from './base-api.service';
 import { ReaderPreferencesService } from './scan/reader-preferences.service';
 import { SessionService } from './session.service';
+import { TenantService } from './tenant.service';
 import { ThemeService } from './theme.service';
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +18,7 @@ export class AppearanceService extends BaseApiService {
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly session = inject(SessionService);
+  private readonly tenant = inject(TenantService);
   private readonly theme = inject(ThemeService);
   private readonly reader = inject(ReaderPreferencesService);
   private requestId = 0;
@@ -33,7 +35,13 @@ export class AppearanceService extends BaseApiService {
       const companyId = this.session.companyId();
       // A restricted session may not read the company settings.
       const restricted = this.session.restricted();
-      untracked(() => (companyId === undefined || restricted ? this.reset() : this.load()));
+      // Before signing in, the company of the address paints the screen with its color.
+      const color = companyId === undefined ? this.tenant.brand()?.colorPrimario : undefined;
+      untracked(() => {
+        if (companyId !== undefined && !restricted) this.load();
+        else if (color) this.applyPublicColor(color);
+        else this.reset();
+      });
     });
   }
 
@@ -77,6 +85,11 @@ export class AppearanceService extends BaseApiService {
     this.requestId++;
     if (this.settings() === APPEARANCE_DEFAULTS) return;
     this.applySettings(APPEARANCE_DEFAULTS);
+  }
+
+  private applyPublicColor(color: string): void {
+    this.requestId++;
+    this.applySettings({ ...APPEARANCE_DEFAULTS, colorPrimarioEfectivo: color });
   }
 
   private fetch(): Observable<AparienciaResponse | null> {

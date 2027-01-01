@@ -43,6 +43,8 @@ export interface PoliticaRequest {
   duracionSesionMinutos: number | null;
   /** Omitted: the server keeps the current one. */
   revocacion?: RevocacionPolitica;
+  /** Whether the company is entered from another one without typing the password again. */
+  cambioSinClave?: boolean;
 }
 
 export interface PoliticaResponse extends PoliticaRequest {

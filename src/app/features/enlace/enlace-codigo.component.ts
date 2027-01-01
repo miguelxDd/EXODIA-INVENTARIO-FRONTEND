@@ -8,7 +8,7 @@ import { SCAN_UI } from '@core/constants';
 import { ScanDestination } from '@core/models';
 import { ScanResolutionService } from '@core/services/scan-resolution.service';
 import { SessionService } from '@core/services/session.service';
-import { SwitchCompanyDialogComponent } from '../../layout/account-dialogs.component';
+import { SwitchCompanyDialogComponent } from '../../layout/company/switch-company-dialog.component';
 
 type LinkState =
   | { readonly status: 'searching' }

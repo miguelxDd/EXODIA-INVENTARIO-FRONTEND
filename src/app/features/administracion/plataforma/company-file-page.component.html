@@ -1,0 +1,99 @@
+<p-toast />
+<a class="back" routerLink="/administracion/plataforma/empresas"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ list.BACK_TO_LIST }}</a>
+
+@if (loading()) {
+  <div role="status" aria-busy="true"><p-skeleton height="3rem" /><p-skeleton class="gap" height="14rem" /></div>
+} @else if (loadError()) {
+  <div role="alert">
+    <p-message severity="error" [text]="loadError()" />
+    <p-button class="retry" [label]="list.PROVISIONING.RETRY_LOAD" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+  </div>
+} @else if (company(); as c) {
+  <div class="page-header">
+    <div>
+      <h1>{{ c.razonSocial }}</h1>
+      <p class="tags">
+        <code>{{ c.codigo }}</code>
+        <p-tag [value]="state().label" [severity]="state().severity" />
+        @if (c.plataforma) { <p-tag [value]="list.OWNER" severity="info" /> }
+      </p>
+    </div>
+    <div class="action-buttons">
+      @if (canSuspend()) {
+        <p-button appRequiereDeshabilitar="configuracion.plataforma.suspender" [label]="actionsUi.suspender.BUTTON"
+          icon="pi pi-pause" severity="secondary" [outlined]="true" (onClick)="action.set('suspender')" />
+      }
+      @if (canReactivate()) {
+        <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="actionsUi.reactivar.BUTTON"
+          icon="pi pi-replay" (onClick)="action.set('reactivar')" />
+      }
+      @if (canClose()) {
+        <p-button appRequiereDeshabilitar="configuracion.plataforma.dar_de_baja" [label]="actionsUi.baja.BUTTON"
+          icon="pi pi-ban" severity="danger" [outlined]="true" (onClick)="action.set('baja')" />
+      }
+    </div>
+  </div>
+
+  @if (c.plataforma) { <p-message severity="info" [text]="ui.OWNER_NOTE" /> }
+  @if (c.estado === 'BAJA') { <p-message severity="info" [text]="ui.CLOSED_NOTE" /> }
+
+  <div class="grid">
+    <section class="surface-panel" aria-labelledby="file-identity">
+      <h2 id="file-identity">{{ ui.IDENTITY }}</h2>
+      <dl>
+        @for (field of identity(); track field.label) { <div><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div> }
+      </dl>
+    </section>
+
+    <section class="surface-panel" aria-labelledby="file-state">
+      <h2 id="file-state">{{ ui.STATE_SECTION }}</h2>
+      <dl>
+        <div><dt>{{ list.STATE }}</dt><dd><p-tag [value]="state().label" [severity]="state().severity" /></dd></div>
+        @if (c.estadoDesde) { <div><dt>{{ ui.STATE_SINCE }}</dt><dd>{{ c.estadoDesde | date: 'short' }}</dd></div> }
+        @if (c.motivoEstado) { <div><dt>{{ ui.STATE_REASON }}</dt><dd>{{ c.motivoEstado }}</dd></div> }
+        <div><dt>{{ ui.ON_SUSPENSION }}</dt><dd>{{ c.suspensionSoloLectura ? ui.ON_SUSPENSION_READONLY : ui.ON_SUSPENSION_CLOSED }}</dd></div>
+        @if (c.creadaEn) { <div><dt>{{ ui.CREATED }}</dt><dd>{{ c.creadaEn | date: 'short' }}</dd></div> }
+        @if (c.modificadaEn) { <div><dt>{{ ui.UPDATED }}</dt><dd>{{ c.modificadaEn | date: 'short' }}</dd></div> }
+      </dl>
+
+      <h3>{{ ui.ADMINS }}</h3>
+      @if (!c.administradores) {
+        <p class="muted">{{ ui.UNKNOWN }}</p>
+      } @else {
+        <ul class="plain">
+          @for (admin of c.administradores; track admin.usuario) {
+            <li><strong>{{ admin.nombre || admin.usuario }}</strong> <span class="muted">{{ admin.usuario }} @if (admin.correo) { · {{ admin.correo }} }</span></li>
+          } @empty {
+            <li class="muted">{{ ui.NO_ADMINS }}</li>
+          }
+        </ul>
+      }
+      <h3>{{ ui.MEMBERS }}</h3>
+      <p>{{ c.miembros === null || c.miembros === undefined ? ui.UNKNOWN : ui.MEMBERS_COUNT(c.miembros) }}</p>
+    </section>
+
+    <section class="surface-panel" aria-labelledby="file-provisioning">
+      <h2 id="file-provisioning">{{ ui.PROVISIONING }}</h2>
+      <app-company-provisioning-panel [companyId]="companyId" />
+    </section>
+
+    <section class="surface-panel" aria-labelledby="file-history">
+      <h2 id="file-history">{{ ui.HISTORY }}</h2>
+      <ol class="plain history">
+        @for (item of c.cambiosDeEstado; track item.ocurridoEn) {
+          <li>
+            <strong>{{ changeText(item) }}</strong>
+            <span class="muted">{{ item.ocurridoEn | date: 'short' }} @if (item.usuario) { · {{ ui.BY(item.usuario) }} }</span>
+          </li>
+        } @empty {
+          <li class="muted">{{ ui.NO_HISTORY }}</li>
+        }
+      </ol>
+    </section>
+  </div>
+
+  @if (action(); as pending) {
+    <app-company-state-dialog [company]="c" [action]="pending" (done)="onDone($event)" (stale)="onStale($event)"
+      (closed)="action.set(null)" />
+  }
+}

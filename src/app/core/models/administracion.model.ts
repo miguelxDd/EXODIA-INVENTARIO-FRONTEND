@@ -1,4 +1,6 @@
 import type { Alcance } from './alcance.model';
+import type { PerfilCompras } from './compras.model';
+import type { EstadoEmpresa } from './tenant.model';
 import type { TipoRol } from './roles.model';
 
 export interface EmpresaResponse {
@@ -16,6 +18,9 @@ export interface EmpresaResponse {
   digitoExtensionSscc?: number | null;
   activo: boolean;
   version?: number;
+  subdominio?: string | null;
+  estado?: EstadoEmpresa;
+  suspensionSoloLectura?: boolean;
 }
 
 export interface EmpresaRequest {
@@ -33,6 +38,9 @@ export interface EmpresaRequest {
   digitoExtensionSscc?: number | null;
   // The server answers 409 when the company changed since this version.
   version?: number;
+  // Absent keeps the value; empty removes it.
+  subdominio?: string;
+  suspensionSoloLectura?: boolean;
 }
 
 export interface MarcaResponse {
@@ -298,7 +306,8 @@ export interface OpcionesRegionales {
 }
 
 export type EstadoAprovisionamiento = 'EN_CURSO' | 'COMPLETO' | 'CON_ERRORES';
-export type CodigoPaso = 'ESTRUCTURA' | 'PREFERENCIAS' | 'ADMINISTRADOR' | 'BODEGA' | 'EMISOR';
+export type CodigoPaso = 'ESTRUCTURA' | 'PREFERENCIAS' | 'ADMINISTRADOR' | 'BODEGA' | 'EMISOR'
+  | 'PLAN_CUENTAS' | 'EJERCICIO' | 'POLITICA_COMPRAS';
 export type EstadoPaso = 'PENDIENTE' | 'EN_CURSO' | 'COMPLETO' | 'FALLIDO' | 'MANUAL' | 'OMITIDO';
 
 export interface PasoAprovisionamiento {
@@ -321,18 +330,33 @@ export interface Aprovisionamiento {
   pasos: PasoAprovisionamiento[];
 }
 
+export interface CopiaEmpresa {
+  empresaId: number;
+  sucursales: boolean;
+  regional: boolean;
+  apariencia: boolean;
+  aprobaciones: boolean;
+}
+
 export interface AltaEmpresaRequest {
   codigo: string;
   razonSocial: string;
   nombreComercial?: string;
   nit?: string;
   nrc?: string;
+  giro?: string;
+  direccion?: string;
   correo?: string;
   telefono?: string;
+  subdominio?: string;
+  suspensionSoloLectura?: boolean;
   aprovisionamiento: {
     administrador?: { usuario: string; correo?: string };
     bodegaPrincipal: { codigo: string; nombre: string };
     regional?: Omit<ConfiguracionRegional, 'version'>;
+    planCuentas?: boolean;
+    perfilCompras?: PerfilCompras;
+    copiarDe?: CopiaEmpresa;
   };
 }
 
@@ -351,6 +375,36 @@ export interface EmpresaPlataforma {
   activa: boolean;
   plataforma: boolean;
   version: number;
+  estado?: EstadoEmpresa;
+  subdominio?: string | null;
+  creadaEn?: string;
+  estadoDesde?: string | null;
+}
+
+export interface FichaEmpresa {
+  id: number;
+  codigo: string;
+  razonSocial: string;
+  nombreComercial?: string | null;
+  nit?: string | null;
+  nrc?: string | null;
+  giro?: string | null;
+  direccion?: string | null;
+  telefono?: string | null;
+  correo?: string | null;
+  subdominio?: string | null;
+  estado: EstadoEmpresa;
+  motivoEstado?: string | null;
+  estadoDesde?: string | null;
+  suspensionSoloLectura: boolean;
+  plataforma: boolean;
+  version: number;
+  creadaEn?: string | null;
+  modificadaEn?: string | null;
+  administradores?: { usuario: string; nombre?: string | null; correo?: string | null }[] | null;
+  miembros?: number | null;
+  aprovisionamiento?: Aprovisionamiento | null;
+  cambiosDeEstado: HistorialItem[];
 }
 
 export interface PoliticaAprobaciones {

@@ -11,6 +11,14 @@ cuenta permite cerrar la sesión en el servidor.
 
 This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.17.
 
+## Probar la dirección de una empresa (subdominio)
+
+1. En Administración > Empresa, asigna el subdominio (por ejemplo `empresa1`).
+2. Abre `http://empresa1.localhost:4200` en Edge o Chrome: el inicio de sesión muestra la marca de esa empresa y entra en ella. `http://localhost:4200` muestra la marca EXODIA.
+3. Reinicia `ng serve` después de cambiar `angular.json` (`allowedHosts`) o `proxy.conf.json` (reescribe `Origin` para que CORS acepte las escrituras desde el subdominio).
+
+En producción el dominio base es `appDomain` de `src/environments/environment.ts`.
+
 ## Development server
 
 Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.

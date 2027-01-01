@@ -3,7 +3,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEsSv from '@angular/common/locales/es-SV';
 import { ApplicationConfig, LOCALE_ID, provideZoneChangeDetection } from '@angular/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideClientHydration } from '@angular/platform-browser';
 import { providePrimeNG } from 'primeng/config';
@@ -11,6 +11,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from '@core/interceptors/auth.interceptor';
 import { correlationInterceptor } from '@core/interceptors/correlation.interceptor';
 import { errorInterceptor } from '@core/interceptors/error.interceptor';
+import { ErpTitleStrategy } from '@core/services/erp-title.strategy';
 import { PRIMENG_PASS_THROUGH, PRIMENG_TRANSLATION } from '@core/constants/primeng.constants';
 import ExodiaPreset from './theme/exodia-preset';
 
@@ -21,6 +22,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     { provide: LOCALE_ID, useValue: 'es-SV' },
     provideRouter(routes),
+    { provide: TitleStrategy, useExisting: ErpTitleStrategy },
     provideClientHydration(),
     provideAnimationsAsync(),
     provideHttpClient(
