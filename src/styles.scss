@@ -1231,3 +1231,8 @@ app-load-error + .surface-panel.surface-panel:not([hidden]) { margin-top: var(--
 @media (min-width: 768px) {
   .page-header > :nth-child(2) { margin-left: auto; }
 }
+
+// ── Company switcher ────────────────────────────────────────
+.navbar-company-name { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.navbar-company-chevron { font-size: .65rem; }
+@media (max-width: 1200px) { .navbar-company-name, .navbar-company-chevron { display: none; } }

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -33,13 +32,15 @@ import {
 import { AppearanceService, BarcodeScannerService, ScanHandlerService, SessionService, SidebarStateService, ThemeService } from '@core/services';
 import { ScanOutcome } from '@core/models';
 import { ACCOUNT_PATH, isAccountUrl } from '@core/services/session.service';
+import { BrowserIdentityService } from '@core/services/browser-identity.service';
 import { BarcodeCameraDialogComponent } from '@shared/components/barcode-camera-dialog/barcode-camera-dialog.component';
 import { BranchSelectorComponent } from './branch/branch-selector.component';
 import { SidebarNavComponent } from './navigation/sidebar-nav.component';
 import { NotificacionesBellComponent } from './notificaciones/notificaciones-bell.component';
 import { TopNavComponent } from './navigation/top-nav.component';
 import { isActiveRoute, toSectionViews } from './navigation/navigation.models';
-import { SwitchCompanyDialogComponent } from './account-dialogs.component';
+import { SwitchCompanyDialogComponent } from './company/switch-company-dialog.component';
+import { READ_ONLY_UI } from '@core/constants/tenant.constants';
 
 // ── View models ──
 
@@ -217,16 +218,19 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
             @if (companyCount() > 1 && !accountOnly()) {
               <p-button
                 styleClass="navbar-switch-company"
-                icon="pi pi-building"
-                [text]="true"
-                [rounded]="true"
+                [outlined]="true"
                 severity="secondary"
+                size="small"
                 (onClick)="switchVisible.set(true)"
                 [pTooltip]="shellUi.SWITCH_COMPANY_ARIA"
                 tooltipPosition="bottom"
                 [ariaLabel]="shellUi.SWITCH_COMPANY_ARIA"
                 [pt]="switchButtonPt()"
-              />
+              >
+                <i class="pi pi-building" aria-hidden="true"></i>
+                <span class="navbar-company-name">{{ companyLabel() }}</span>
+                <i class="pi pi-chevron-down navbar-company-chevron" aria-hidden="true"></i>
+              </p-button>
             }
 
             <button
@@ -528,6 +532,9 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
 
           <!-- ═══ MAIN CONTENT ═══ -->
           <main class="shell-main">
+            @if (readOnlyNotice(); as readOnly) {
+              <p-message severity="warn" role="status" icon="pi pi-lock" styleClass="grace-banner">{{ readOnly }}</p-message>
+            }
             @if (accountOnly()) {
               <p-message severity="info" role="status" styleClass="grace-banner">{{ shellUi.NO_PERMISSIONS }}</p-message>
             }
@@ -560,7 +567,7 @@ function dialogOpenerPt(dialogId: string, open: boolean) {
 export class LayoutComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
-  private readonly documentTitle = inject(Title);
+  private readonly identity = inject(BrowserIdentityService);
   readonly theme = inject(ThemeService);
   readonly appearance = inject(AppearanceService);
   readonly sidebar = inject(SidebarStateService);
@@ -668,6 +675,12 @@ export class LayoutComponent {
   readonly switchVisible = signal(false);
   readonly companyCount = signal(0);
   readonly accountUi = ACCOUNT_UI;
+  readonly readOnlyNotice = computed(() => {
+    if (!this.auth.readOnly()) return '';
+    const state = this.auth.companyState();
+    if (state === 'SUSPENDIDA') return READ_ONLY_UI.SUSPENDED;
+    return state === 'BAJA' ? READ_ONLY_UI.CLOSED : READ_ONLY_UI.GENERIC;
+  });
   readonly graceNotice = computed(() => {
     const until = this.auth.mfaRequirement()?.graciaHasta;
     if (!until) return '';
@@ -727,12 +740,29 @@ export class LayoutComponent {
       : this.shellUi.MODULE_COUNT_LABEL(this.totalModuleCount()),
   );
 
+  private countCompanies(): void {
+    this.auth.companies().then(list => this.companyCount.set(list.length), () => this.companyCount.set(0));
+  }
+
   constructor() {
     effect(() => {
       if (this.auth.permissionsRevision()) untracked(() => this.leaveForbiddenPage());
     });
+    // Another company starts the page over, so nothing of the former one stays on screen.
+    let shownCompany = this.auth.companyId();
+    effect(() => {
+      const company = this.auth.companyId();
+      if (company === undefined || company === shownCompany) return;
+      const former = shownCompany;
+      shownCompany = company;
+      untracked(() => {
+        if (former === undefined) return;
+        this.reloadPage();
+        this.countCompanies();
+      });
+    });
     afterNextRender(() => {
-      this.auth.companies().then(list => this.companyCount.set(list.length), () => this.companyCount.set(0));
+      this.countCompanies();
       const desktop = window.matchMedia(DESKTOP_MEDIA_QUERY);
       const closeDrawerOnDesktop = (event: MediaQueryListEvent) => {
         if (event.matches) this.drawerVisible.set(false);
@@ -752,7 +782,8 @@ export class LayoutComponent {
     });
 
     effect(() => {
-      this.documentTitle.setTitle(`EXODIA | ${this.currentPageLabel()}`);
+      const label = this.currentPageLabel();
+      untracked(() => this.identity.page.set(label));
     });
 
     this.scanner.reads$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(code => {

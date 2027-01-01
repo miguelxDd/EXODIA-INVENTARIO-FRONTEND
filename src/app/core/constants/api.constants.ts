@@ -46,6 +46,8 @@ export const API = {
   EMPRESAS: '/api/v1/configuracion/empresas',
   BRANDING: '/api/v1/configuracion/branding',
   APPEARANCE: '/api/v1/configuracion/apariencia',
+  PUBLIC_BRAND: '/api/v1/configuracion/publico/marca',
+  PUESTA_EN_MARCHA: '/api/v1/configuracion/puesta-en-marcha',
   SUCURSALES: '/api/v1/configuracion/sucursales',
   PUNTOS_VENTA: '/api/v1/configuracion/puntos-venta',
   CONFIG_HISTORIAL: '/api/v1/configuracion/historial',

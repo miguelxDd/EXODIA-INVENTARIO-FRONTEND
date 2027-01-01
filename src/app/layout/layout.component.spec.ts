@@ -7,6 +7,7 @@ import { provideRouter, Router } from '@angular/router';
 import { APP_NAVIGATION_ITEMS } from '@core/constants/navigation.constants';
 import { of } from 'rxjs';
 import { SHELL_UI } from '@core/constants';
+import { READ_ONLY_UI } from '@core/constants/tenant.constants';
 import { AvisosService, NotificacionService, SessionService } from '@core/services';
 import { LayoutComponent } from './layout.component';
 
@@ -15,6 +16,7 @@ describe('LayoutComponent', () => {
   const permissionsRevision = signal(0);
   const allowed = signal(true);
   const accountOnly = signal(false);
+  const readOnly = signal(false);
   let memberships = 2;
 
   const root = () => fixture.nativeElement as HTMLElement;
@@ -28,6 +30,7 @@ describe('LayoutComponent', () => {
     permissionsRevision.set(0);
     allowed.set(true);
     accountOnly.set(false);
+    readOnly.set(false);
     memberships = 2;
     TestBed.configureTestingModule({
       providers: [
@@ -38,7 +41,7 @@ describe('LayoutComponent', () => {
         } },
         { provide: SessionService, useValue: {
           username: signal('admin'), initials: signal('AD'), companyName: signal('Empresa de prueba'), companyId: signal(undefined), branchId: signal(null), scope: signal(null),
-          restricted: signal(false), mfaRequirement: signal(null), mfaPending: signal(false),
+          restricted: signal(false), readOnly, companyState: signal('SUSPENDIDA'), mfaRequirement: signal(null), mfaPending: signal(false),
           sessionKey: signal(null), closing: signal(false),
           permissionsRevision, accountOnly,
           can: () => true, canOpen: () => allowed(), companies: () => Promise.resolve([{ id: 1 }, { id: 2 }].slice(0, memberships)), logout: () => undefined,
@@ -48,6 +51,15 @@ describe('LayoutComponent', () => {
     fixture = TestBed.createComponent(LayoutComponent);
     fixture.autoDetectChanges();
     await settle();
+  });
+
+  it('should keep a notice on screen while the company only allows reading', async () => {
+    expect(root().textContent).not.toContain(READ_ONLY_UI.SUSPENDED);
+
+    readOnly.set(true);
+    await settle();
+
+    expect(root().querySelector('.shell-main')!.textContent).toContain(READ_ONLY_UI.SUSPENDED);
   });
 
   it('should give every button of the navigation bar an accessible name', () => {
