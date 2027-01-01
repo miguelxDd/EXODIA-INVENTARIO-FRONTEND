@@ -173,6 +173,37 @@ describe('Inventory sessions', () => {
     expect(guard() instanceof UrlTree).toBeTrue();
   });
 
+  it('should name the company by its trade name, and by its legal name without one', async () => {
+    await login();
+    for (const [nombreComercial, expected] of [['Acme Store', 'Acme Store'], [null, 'Acme SA de CV'], ['  ', 'Acme SA de CV']]) {
+      const reading = auth.switchCompany(7);
+      requests.expectOne(API.ACCESS + '/sesion/empresa').flush({ exito: true, datos: { token } });
+      await new Promise(resolve => setTimeout(resolve));
+      requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: {
+        usuarioId: '15', empresaId: 7, acciones: [], nombreEmpresa: 'Acme SA de CV', nombreComercial,
+        expiraEn: new Date(Date.now() + 60000).toISOString(),
+      } });
+      await reading;
+      expect(auth.companyName()).toBe(expected!);
+    }
+  });
+
+  it('should not sign out the previous session after a company switch: the server already closed it', async () => {
+    await login();
+    const next = 'b'.repeat(43);
+    const result = auth.switchCompany(9);
+    requests.expectOne(API.ACCESS + '/sesion/empresa').flush({ exito: true, datos: { token: next } });
+    await new Promise(resolve => setTimeout(resolve));
+    requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: {
+      usuarioId: '15', empresaId: 9, acciones: [], expiraEn: new Date(Date.now() + 60000).toISOString(),
+    } });
+
+    expect(await result).toBe('done');
+    requests.expectNone(API.ACCESS + '/logout');
+    expect(auth.companyId()).toBe(9);
+    auth.expire(next);
+  });
+
   it('revokes only the current token and leaves no inventory headers after logout', async () => {
     await login();
     const result = auth.logout();

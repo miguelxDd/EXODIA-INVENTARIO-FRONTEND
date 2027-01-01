@@ -28,6 +28,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
 import { CategoriasDisponibles, ExigenciaCamposComponent, ExigenciaForm } from './exigencia-campos.component';
 import { PoliticaHistorialComponent } from './politica-historial.component';
+import { ReglasInspeccionComponent } from './reglas-inspeccion.component';
 
 const SEGREGATION_RULES = [
   'solicitanteNoAdjudica', 'cotizadorNoAdjudica', 'cotizadorNoAprueba', 'aprobadorSolicitudNoAprueba',
@@ -56,7 +57,7 @@ const number = (initial: number, ...bounds: ValidatorFn[]) =>
   selector: 'app-politica-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, ConfirmationService],
-  imports: [
+  imports: [ReglasInspeccionComponent, 
     ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, InputNumberModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TagModule, ToastModule, ToggleSwitchModule, FormFieldComponent, FormSectionComponent, RequiereDirective,
     ExigenciaCamposComponent, PoliticaHistorialComponent,
@@ -159,6 +160,7 @@ const number = (initial: number, ...bounds: ValidatorFn[]) =>
                 <p-select inputId="pol-inspeccion" formControlName="inspeccion" [options]="inspections" optionLabel="label" optionValue="value" appendTo="body" />
               </app-form-field>
             </div>
+            <app-reglas-inspeccion />
           </app-form-section>
 
           <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.SEGREGATION">

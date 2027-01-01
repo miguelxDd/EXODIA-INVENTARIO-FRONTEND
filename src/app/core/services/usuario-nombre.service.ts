@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { API } from '@core/constants';
 import { ApiResponse } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -9,7 +9,7 @@ import { SessionService } from './session.service';
 /** Accesos rejects longer lists with ACC-005. */
 const MAX_IDS = 200;
 
-interface UserName {
+export interface UserName {
   id: number;
   nombre: string;
 }
@@ -32,6 +32,11 @@ export class UsuarioNombreService extends BaseApiService {
       this.session.sessionKey();
       untracked(() => this.sync());
     });
+  }
+
+  /** Active members to choose from; Accesos only answers whoever has a gasto permission. */
+  activos(): Observable<UserName[]> {
+    return this.http.get<ApiResponse<UserName[]>>(`${API.ACCESS}/usuarios/nombres`).pipe(map(response => response.datos));
   }
 
   /** undefined while loading. */

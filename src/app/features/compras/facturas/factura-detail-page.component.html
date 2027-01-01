@@ -197,7 +197,10 @@
         </section>
       }
 
-      <app-factura-documentos [invoiceId]="f.id" />
+      <app-factura-documentos [invoiceId]="f.id" [paymentVersion]="notesVersion()" />
+
+      <app-disputas-documento subject="FACTURA" [subjectId]="f.id" [subjectName]="ui.DISPUTE_SUBJECT(f.numero)" [orderId]="f.ordenId"
+        [canOpen]="f.estado !== 'ANULADA'" (changed)="onNotesChanged()" />
 
       @if (!expense()) {
         <section aria-labelledby="fp-notas">
@@ -208,7 +211,7 @@
                 [outlined]="true" (onClick)="openNote()" />
             </div>
           }
-          <app-notas-lista [facturaId]="f.id" [version]="notesVersion()" />
+          <app-notas-lista [facturaId]="f.id" [version]="notesVersion()" (changed)="onNotesChanged()" />
         </section>
       }
 

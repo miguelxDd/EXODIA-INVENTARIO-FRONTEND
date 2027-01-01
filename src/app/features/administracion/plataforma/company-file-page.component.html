@@ -57,7 +57,7 @@
       </dl>
 
       <h3>{{ ui.ADMINS }}</h3>
-      @if (!c.administradores) {
+      @if (!c.administradores || c.miembros === null || c.miembros === undefined) {
         <p class="muted">{{ ui.UNKNOWN }}</p>
       } @else {
         <ul class="plain">

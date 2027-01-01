@@ -15,7 +15,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { Observable, forkJoin } from 'rxjs';
 import { COMPRAS_UI, COTIZACION_UI, ORDEN_ESTADO_LABELS, SOLICITUD_UI } from '@core/constants';
 import { SolicitudCompra } from '@core/models';
-import { ContabilidadService, SessionService, ScopeOptionsService, SolicitudCompraService } from '@core/services';
+import { SessionService, ScopeOptionsService, SolicitudCompraService } from '@core/services';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -28,6 +28,7 @@ import { IsoDatePipe } from '../ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { businessNow } from '@core/utils/business-date';
+import { DimensionesCompraService } from '../dimensiones-compra.service';
 
 @Component({
   selector: 'app-solicitud-detail-page',
@@ -103,6 +104,7 @@ import { businessNow } from '@core/utils/business-date';
             @if (r.resueltaPor !== null) {
               <div><dt>{{ ui.FIELDS.RESOLVED_BY }}</dt><dd><app-usuario-nombre [id]="r.resueltaPor" /></dd></div>
             }
+            @if (r.prioridad) { <div><dt>{{ ui.PRIORITY }}</dt><dd>{{ ui.PRIORITIES[r.prioridad] }}</dd></div> }
             @if (r.departamento) { <div><dt>{{ ui.FIELDS.DEPARTMENT }}</dt><dd>{{ r.departamento }}</dd></div> }
             @if (r.centroCostoId) { <div><dt>{{ ui.FIELDS.COST_CENTER }}</dt><dd>{{ dimensionName(r.centroCostoId) }}</dd></div> }
             @if (r.proyectoId) { <div><dt>{{ ui.FIELDS.PROJECT }}</dt><dd>{{ dimensionName(r.proyectoId) }}</dd></div> }
@@ -226,6 +228,7 @@ export class SolicitudDetailPageComponent {
   private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dimensionApi = inject(DimensionesCompraService);
   private readonly injector = inject(Injector);
   private readonly session = inject(SessionService);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -369,9 +372,8 @@ export class SolicitudDetailPageComponent {
   }
 
   private loadDimensions(request: SolicitudCompra): void {
-    if (!(request.centroCostoId || request.proyectoId) || !this.session.can('contabilidad.plan.consultar')) return;
-    const api = this.injector.get(ContabilidadService);
-    forkJoin([api.dimensiones('CENTRO_COSTO'), api.dimensiones('PROYECTO')]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    if (!(request.centroCostoId || request.proyectoId) || !this.dimensionApi.allowed()) return;
+    forkJoin([this.dimensionApi.nombres('CENTRO_COSTO'), this.dimensionApi.nombres('PROYECTO')]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: lists => this.dimensions.set(new Map(lists.flat().map(d => [d.id, `${d.codigo} · ${d.nombre}`]))),
       error: () => this.dimensions.set(new Map()),
     });

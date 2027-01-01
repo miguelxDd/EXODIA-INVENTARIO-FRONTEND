@@ -1,0 +1,221 @@
+<div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
+<form class="page-toolbar" [formGroup]="filters" (ngSubmit)="load()">
+  <app-form-field [label]="ui.FROM" for="ind-desde">
+    <p-datepicker inputId="ind-desde" formControlName="desde" dateFormat="dd/mm/yy" [showClear]="true" />
+  </app-form-field>
+  <app-form-field [label]="ui.TO" for="ind-hasta">
+    <p-datepicker inputId="ind-hasta" formControlName="hasta" dateFormat="dd/mm/yy" [showClear]="true" />
+  </app-form-field>
+  @if (branches().length > 1) {
+    <app-form-field [label]="ui.BRANCH" for="ind-sucursal">
+      <p-select inputId="ind-sucursal" formControlName="sucursalId" [options]="branches()" optionLabel="nombre" optionValue="id"
+        [showClear]="true" [placeholder]="ui.ALL_BRANCHES" />
+    </app-form-field>
+  }
+  <app-form-field [label]="ui.SUPPLIER" for="ind-proveedor">
+    <app-tercero-picker inputId="ind-proveedor" formControlName="proveedorId" partyRole="PROVEEDOR" />
+  </app-form-field>
+  <p-button type="submit" [label]="ui.APPLY" icon="pi pi-search" />
+</form>
+@if (branchesError()) { <p-message severity="warn" [text]="ui.BRANCHES_ERROR" /> }
+
+<section class="surface-panel">
+  <p-tabs value="compras">
+    <p-tablist>
+      <p-tab value="compras">{{ ui.TABS.SPEND }}</p-tab>
+      <p-tab value="abiertas">{{ ui.TABS.OPEN }}</p-tab>
+      <p-tab value="entregas">{{ ui.TABS.DELIVERIES }}</p-tab>
+      <p-tab value="ciclos">{{ ui.TABS.CYCLES }}</p-tab>
+      <p-tab value="diferencias">{{ ui.TABS.DIFFERENCES }}</p-tab>
+      <p-tab value="ahorro">{{ ui.TABS.SAVINGS }}</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="compras">
+        <app-form-field [label]="ui.GROUP_BY" for="ind-agrupar">
+          <p-select inputId="ind-agrupar" [formControl]="grouping" [options]="groupings" optionLabel="label" optionValue="value" />
+        </app-form-field>
+        <ng-container *ngTemplateOutlet="status; context: { s: compras }" />
+        @if (compras.data(); as d) {
+          <dl class="tiles"><div><dt>{{ ui.TOTAL }}</dt><dd>{{ money(d.total) }}</dd><small>{{ d.desde | isoDate }} – {{ d.hasta | isoDate }}</small></div></dl>
+          @if (d.filas.length) { <app-barras [rows]="groupBars()" [caption]="ui.TABS.SPEND" /> } @else { <p class="muted">{{ ui.EMPTY }}</p> }
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="abiertas">
+        <ng-container *ngTemplateOutlet="status; context: { s: abiertas }" />
+        @if (abiertas.data(); as d) {
+          <dl class="tiles">
+            <div><dt>{{ ui.OPEN_ORDERS }}</dt><dd>{{ d.ordenes }}</dd><small>{{ ui.OVERDUE(d.vencidas) }}</small></div>
+            <div><dt>{{ ui.PENDING }}</dt><dd>{{ money(d.pendiente) }}</dd></div>
+            <div><dt>{{ ui.UNBILLED }}</dt><dd>{{ money(d.recibidoSinFactura) }}</dd></div>
+          </dl>
+          @if (d.ordenes) {
+            <h2>{{ ui.BY_AGE }}</h2>
+            <app-barras [rows]="ageBars()" [caption]="ui.BY_AGE" />
+            <h2>{{ ui.OPEN_DETAIL }}</h2>
+            <p-table [value]="d.detalle" styleClass="p-datatable-sm" [scrollable]="true" [paginator]="d.detalle.length > 15" [rows]="15">
+              <ng-template #header>
+                <tr><th>{{ ui.ORDER }}</th><th>{{ ui.SUPPLIER }}</th><th>{{ ui.STATE }}</th><th>{{ ui.EXPECTED }}</th>
+                  <th class="num">{{ ui.AGE_DAYS }}</th><th class="num">{{ ui.LATE_DAYS }}</th><th class="num">{{ ui.PENDING }}</th></tr>
+              </ng-template>
+              <ng-template #body let-row>
+                <tr>
+                  <td><a [routerLink]="['/compras/ordenes', row.ordenId]">{{ row.numero }}</a></td>
+                  <td>{{ row.proveedor }}</td>
+                  <td>{{ orderState(row.estado) }}</td>
+                  <td>{{ row.fechaEsperada | isoDate }}</td>
+                  <td class="num">{{ row.dias }}</td>
+                  <td class="num">{{ row.diasVencida }}</td>
+                  <td class="num">{{ money(row.pendiente) }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          } @else {
+            <p class="muted">{{ ui.NO_OPEN }}</p>
+          }
+          @if (d.detalleSinFactura.length) {
+            <h2>{{ ui.UNBILLED }}</h2>
+            <p-table [value]="d.detalleSinFactura" styleClass="p-datatable-sm" [scrollable]="true"
+              [paginator]="d.detalleSinFactura.length > 15" [rows]="15">
+              <ng-template #header>
+                <tr><th>{{ ui.ORDER }}</th><th>{{ ui.SUPPLIER }}</th><th>{{ ui.ISSUED }}</th><th class="num">{{ ui.AMOUNT }}</th></tr>
+              </ng-template>
+              <ng-template #body let-row>
+                <tr>
+                  <td><a [routerLink]="['/compras/ordenes', row.ordenId]">{{ row.numero }}</a></td>
+                  <td>{{ row.proveedor }}</td>
+                  <td>{{ row.fechaEmision | isoDate }}</td>
+                  <td class="num">{{ money(row.importe) }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          }
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="entregas">
+        <ng-container *ngTemplateOutlet="status; context: { s: entregas }" />
+        @if (entregas.data(); as d) {
+          @if (d.proveedores.length) {
+            @if (deliveryBars().length) {
+              <h2>{{ ui.ON_TIME }}</h2>
+              <app-barras [rows]="deliveryBars()" [caption]="ui.ON_TIME" />
+            }
+            <p-table [value]="d.proveedores" styleClass="p-datatable-sm" [scrollable]="true">
+              <ng-template #header>
+                <tr><th>{{ ui.SUPPLIER }}</th><th class="num">{{ ui.ORDERS }}</th><th class="num">{{ ui.ON_TIME }}</th>
+                  <th class="num">{{ ui.FILL }}</th><th class="num">{{ ui.DELAY }}</th></tr>
+              </ng-template>
+              <ng-template #body let-row>
+                <tr>
+                  <td>{{ row.proveedor }}</td>
+                  <td class="num">{{ row.ordenes }}</td>
+                  <td class="num">{{ percent(row.porcentajeATiempo) }}</td>
+                  <td class="num">{{ percent(row.porcentajeSurtido) }}</td>
+                  <td class="num">{{ days(row.diasAtrasoPromedio) }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          } @else {
+            <p class="muted">{{ ui.EMPTY }}</p>
+          }
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="ciclos">
+        <ng-container *ngTemplateOutlet="status; context: { s: ciclos }" />
+        @if (ciclos.data(); as d) {
+          <dl class="tiles">
+            @for (e of d.etapas; track e.etapa) {
+              <div>
+                <dt>{{ stage(e.etapa) }}</dt>
+                <dd>{{ e.promedioDias === null ? ui.NONE : ui.DAYS(days(e.promedioDias)) }}</dd>
+                @if (e.documentos) { <small>{{ ui.CYCLE_DETAIL(days(e.medianaDias), days(e.maximoDias), e.documentos) }}</small> }
+              </div>
+            }
+          </dl>
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="diferencias">
+        <ng-container *ngTemplateOutlet="status; context: { s: diferencias }" />
+        @if (diferencias.data(); as d) {
+          @if (d.facturas) {
+            <dl class="tiles">
+              <div><dt>{{ ui.WITH_DIFFERENCES }}</dt><dd>{{ percent(d.porcentaje) }}</dd><small>{{ ui.OF(d.conDiferencias, d.facturas) }}</small></div>
+              <div><dt>{{ ui.EXPECTED_AMOUNT }}</dt><dd>{{ money(d.esperado) }}</dd></div>
+              <div><dt>{{ ui.BILLED_AMOUNT }}</dt><dd>{{ money(d.facturado) }}</dd></div>
+              <div><dt>{{ ui.VARIANCE }}</dt><dd>{{ money(d.variacion) }}</dd><small>{{ ui.CAPITALIZED(money(d.capitalizado)) }}</small></div>
+            </dl>
+            @if (d.porRegla.length) {
+              <h2>{{ ui.BY_RULE }}</h2>
+              <app-barras [rows]="ruleBars()" [caption]="ui.BY_RULE" />
+            }
+            <h2>{{ ui.BY_STATE }}</h2>
+            <p-table [value]="d.porEstado" styleClass="p-datatable-sm">
+              <ng-template #header><tr><th>{{ ui.STATE }}</th><th class="num">{{ ui.INVOICES }}</th><th class="num">{{ ui.AMOUNT }}</th></tr></ng-template>
+              <ng-template #body let-row>
+                <tr><td>{{ invoiceState(row.estado) }}</td><td class="num">{{ row.facturas }}</td><td class="num">{{ money(row.total) }}</td></tr>
+              </ng-template>
+            </p-table>
+            <h2>{{ ui.BY_SUPPLIER }}</h2>
+            <p-table [value]="d.porProveedor" styleClass="p-datatable-sm" [scrollable]="true">
+              <ng-template #header>
+                <tr><th>{{ ui.SUPPLIER }}</th><th class="num">{{ ui.INVOICES }}</th><th class="num">{{ ui.WITH_DIFFERENCES }}</th>
+                  <th class="num">{{ ui.DIFFERENCE }}</th></tr>
+              </ng-template>
+              <ng-template #body let-row>
+                <tr><td>{{ row.proveedor }}</td><td class="num">{{ row.facturas }}</td><td class="num">{{ row.conDiferencias }}</td>
+                  <td class="num">{{ money(row.diferencia) }}</td></tr>
+              </ng-template>
+            </p-table>
+          } @else {
+            <p class="muted">{{ ui.EMPTY }}</p>
+          }
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="ahorro">
+        <ng-container *ngTemplateOutlet="status; context: { s: ahorro }" />
+        @if (ahorro.data(); as d) {
+          @if (d.cotizaciones) {
+            <dl class="tiles">
+              <div><dt>{{ ui.SAVED_VS_AVERAGE }}</dt><dd>{{ money(d.ahorroFrenteAlPromedio) }}</dd></div>
+              <div><dt>{{ ui.SAVED_VS_HIGHEST }}</dt><dd>{{ money(d.ahorroFrenteAlMayor) }}</dd></div>
+              <div><dt>{{ ui.AWARDED }}</dt><dd>{{ money(d.adjudicado) }}</dd><small>{{ ui.QUOTES(d.cotizaciones) }}</small></div>
+            </dl>
+            <p-table [value]="d.detalle" styleClass="p-datatable-sm" [scrollable]="true" [paginator]="d.detalle.length > 15" [rows]="15">
+              <ng-template #header>
+                <tr><th>{{ ui.QUOTE }}</th><th>{{ ui.DATE }}</th><th class="num">{{ ui.LINES }}</th><th class="num">{{ ui.AWARDED }}</th>
+                  <th class="num">{{ ui.SAVED_VS_AVERAGE }}</th><th class="num">{{ ui.SAVED_VS_HIGHEST }}</th></tr>
+              </ng-template>
+              <ng-template #body let-row>
+                <tr>
+                  <td><a [routerLink]="['/compras/cotizaciones', row.cotizacionId]">{{ row.numero }}</a></td>
+                  <td>{{ row.fecha | isoDate }}</td>
+                  <td class="num">{{ row.lineas | number }}</td>
+                  <td class="num">{{ money(row.adjudicado) }}</td>
+                  <td class="num">{{ money(row.ahorroFrenteAlPromedio) }}</td>
+                  <td class="num">{{ money(row.ahorroFrenteAlMayor) }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          } @else {
+            <p class="muted">{{ ui.EMPTY }}</p>
+          }
+        }
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</section>
+
+<ng-template #status let-s="s">
+  @if (s.loading()) {
+    <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
+  } @else if (s.error()) {
+    <div class="error" role="alert">
+      <p-message severity="error" [text]="s.error()" />
+      <p-button type="button" [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
+    </div>
+  }
+</ng-template>

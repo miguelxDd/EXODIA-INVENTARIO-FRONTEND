@@ -48,11 +48,11 @@
                   @else { {{ line.descripcion }} }
                 </span>
                 <app-form-field [label]="ui.QUANTITY" [for]="'fa-c-' + line.id">
-                  <p-inputNumber [inputId]="'fa-c-' + line.id" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" (onInput)="suggestVat(i)" />
+                  <p-inputNumber [inputId]="'fa-c-' + line.id" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
                 </app-form-field>
                 <app-form-field [label]="ui.PRICE" [for]="'fa-p-' + line.id">
                   <p-inputNumber [inputId]="'fa-p-' + line.id" formControlName="precio" mode="currency" currency="USD" locale="en-US"
-                    [min]="0" [maxFractionDigits]="6" (onInput)="suggestVat(i)" />
+                    [min]="0" [maxFractionDigits]="6" />
                 </app-form-field>
               </div>
             }

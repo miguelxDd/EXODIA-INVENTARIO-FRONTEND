@@ -7,7 +7,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { switchMap } from 'rxjs';
-import { DOCUMENTO_FACTURA_UI, PAGO_ESTADO_UI } from '@core/constants';
+import { DISPUTA_UI, DOCUMENTO_FACTURA_UI, PAGO_ESTADO_UI } from '@core/constants';
 import { AdjuntoDocumento, EstadoDePago } from '@core/models';
 import { FacturaProveedorService } from '@core/services';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
@@ -43,6 +43,10 @@ const typeOf = (file: File): string | undefined => TYPES[file.name.split('.').po
             <div><dt>{{ pay.TOTAL }}</dt><dd>{{ p.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
             <div><dt>{{ pay.APPLIED }}</dt><dd>{{ p.aplicado | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
             <div><dt>{{ pay.BALANCE }}</dt><dd><strong>{{ p.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
+            @if (p.retenido) {
+              <div><dt>{{ disputeUi.HELD }}</dt><dd><strong>{{ p.retenido | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                <small class="block muted">{{ disputeUi.HELD_HINT }}</small></dd></div>
+            }
             <div><dt>{{ pay.DUE }}</dt><dd>{{ p.vencimiento | isoDate }}
               @if (p.diasVencido > 0) { <p-tag severity="danger" [value]="pay.OVERDUE(p.diasVencido)" /> }
             </dd></div>
@@ -87,7 +91,7 @@ const typeOf = (file: File): string | undefined => TYPES[file.name.split('.').po
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 1rem; }
-    h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
+    h2 { margin: 0 0 0.35rem; }
     h3 { font-size: 1rem; margin: 0.5rem 0 0.25rem; }
     .facts { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin: 0; }
     .facts dt { color: var(--p-text-muted-color); font-size: 0.85rem; }
@@ -109,7 +113,10 @@ export class FacturaDocumentosComponent {
 
   readonly ui = DOCUMENTO_FACTURA_UI;
   readonly pay = PAGO_ESTADO_UI;
+  readonly disputeUi = DISPUTA_UI;
   readonly invoiceId = input.required<number>();
+  /** A new value asks Finance again. */
+  readonly paymentVersion = input(0);
 
   readonly payment = signal<EstadoDePago | null>(null);
   readonly payError = signal<string | null>(null);
@@ -131,6 +138,9 @@ export class FacturaDocumentosComponent {
           error: (err: UiError) => this.error.set(serverDetail(err) || this.ui.LOAD_ERROR),
         });
       });
+    });
+    effect(() => {
+      if (this.paymentVersion()) untracked(() => this.queryPayment());
     });
   }
 

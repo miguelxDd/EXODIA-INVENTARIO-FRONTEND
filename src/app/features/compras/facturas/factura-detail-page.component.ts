@@ -24,6 +24,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
 import { Acceptance, FacturaAceptarDialogComponent } from './factura-aceptar-dialog.component';
 import { FacturaFiscalComponent } from './factura-fiscal.component';
 import { FacturaDocumentosComponent } from './factura-documentos.component';
+import { DisputasDocumentoComponent } from '../disputas/disputas-documento.component';
 import { NotasListaComponent } from './notas-lista.component';
 import { NotaRegistrarDialogComponent } from './nota-registrar-dialog.component';
 
@@ -35,7 +36,7 @@ const QUANTITY_RULES = ['RECIBIDO', 'CANTIDAD_ORDEN'];
   selector: 'app-factura-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [CurrencyPipe, DecimalPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule,
+  imports: [CurrencyPipe, DecimalPipe, IsoDatePipe, RouterLink, DisputasDocumentoComponent, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule,
     TagModule, ToastModule, MotivoDialogComponent, ProductoLabelComponent, TerceroLabelComponent, UsuarioNombreComponent,
     RequiereDirective, FacturaAceptarDialogComponent, FacturaFiscalComponent, FacturaDocumentosComponent, NotasListaComponent,
     NotaRegistrarDialogComponent],
@@ -154,6 +155,10 @@ export class FacturaDetailPageComponent {
 
   openNote(): void {
     this.noteVisible.set(true);
+  }
+
+  onNotesChanged(): void {
+    this.notesVersion.update(v => v + 1);
   }
 
   onNoteRegistered(): void {

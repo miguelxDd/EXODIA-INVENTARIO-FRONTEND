@@ -26,6 +26,7 @@ import { OrdenRevisionesComponent } from './orden-revisiones.component';
 import { OrdenCancelarDialogComponent } from './orden-cancelar-dialog.component';
 import { OrdenCerrarDialogComponent } from './orden-cerrar-dialog.component';
 import { OrdenDestinoComponent } from './orden-destino.component';
+import { OrdenEmisionComponent } from './orden-emision.component';
 import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { OrdenRepartoComponent } from './orden-reparto.component';
 import { OrdenFirmasComponent } from './orden-firmas.component';
@@ -39,12 +40,13 @@ import { ConformidadesListaComponent } from '../conformidades/conformidades-list
 import { ConformidadRegistrarDialogComponent } from '../conformidades/conformidad-registrar-dialog.component';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 import { secondSignatureText } from '@core/utils/second-signature';
+import { DimensionesCompraService } from '../dimensiones-compra.service';
 
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenAnticiposComponent, OrdenRevisionesComponent, OrdenExcepcionesComponent, ConformidadesListaComponent, ConformidadRegistrarDialogComponent, OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
+  imports: [OrdenEmisionComponent, OrdenAnticiposComponent, OrdenRevisionesComponent, OrdenExcepcionesComponent, ConformidadesListaComponent, ConformidadRegistrarDialogComponent, OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
@@ -264,6 +266,10 @@ import { secondSignatureText } from '@core/utils/second-signature';
 
           @if (o.estado !== 'BORRADOR' && o.estado !== 'PENDIENTE_APROBACION' && session.can('compras.factura.consultar')) {
             <app-orden-anticipos [orderId]="orderId" />
+          }
+
+          @if (o.estado !== 'BORRADOR' && o.estado !== 'PENDIENTE_APROBACION') {
+            <app-orden-emision [order]="o" />
           }
 
           <app-orden-historial [order]="o" />
@@ -583,8 +589,9 @@ export class OrdenDetailPageComponent {
 
   private loadClassifications(order: OrdenCompra): void {
     const accounting = this.session.can('contabilidad.plan.consultar');
-    if (accounting && order.lineas.some(l => l.centroCostoId != null)) {
-      this.injector.get(ContabilidadService).dimensiones('CENTRO_COSTO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const dimensionApi = this.injector.get(DimensionesCompraService);
+    if (dimensionApi.allowed() && order.lineas.some(l => l.centroCostoId != null)) {
+      dimensionApi.nombres('CENTRO_COSTO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: list => this.centers.set(new Map(list.map(c => [c.id, `${c.codigo} · ${c.nombre}`]))),
         error: () => this.centers.set(new Map()),
       });

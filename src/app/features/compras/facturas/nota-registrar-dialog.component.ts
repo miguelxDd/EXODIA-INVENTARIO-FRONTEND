@@ -55,8 +55,7 @@ const cents = (value: number) => Math.round(value * 100) / 100;
             <div [formGroupName]="i">
               <app-form-field [label]="line.label" [for]="'nt-imp-' + i"
                 [error]="errors.of('lineas.' + i + '.importe') ?? errors.of('lineas.' + i + '.lineaOrdenId')">
-                <p-inputNumber [inputId]="'nt-imp-' + i" formControlName="importe" mode="currency" currency="USD" locale="en-US" [min]="0"
-                  (onInput)="suggestVat()" />
+                <p-inputNumber [inputId]="'nt-imp-' + i" formControlName="importe" mode="currency" currency="USD" locale="en-US" [min]="0" />
               </app-form-field>
             </div>
           }
@@ -115,16 +114,13 @@ export class NotaRegistrarDialogComponent {
   private lastSubmitted = '';
 
   constructor() {
+    this.form.controls.lineas.valueChanges.pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.iva.setValue(cents(this.subtotal() * VAT_RATE)));
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.total.set(cents(this.subtotal() + (this.form.controls.iva.value ?? 0))));
   }
 
   ngOnInit(): void {
     for (const _ of this.lines()) this.form.controls.lineas.push(new FormGroup({ importe: new FormControl<number | null>(null) }));
-  }
-
-  suggestVat(): void {
-    // After the typed amount reaches the form.
-    queueMicrotask(() => this.form.controls.iva.setValue(cents(this.subtotal() * VAT_RATE)));
   }
 
   save(): void {

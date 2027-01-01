@@ -522,7 +522,10 @@ export interface DevolucionPorDespachar {
 
 export type EstadoSolicitud = 'BORRADOR' | 'ENVIADA' | 'APROBADA' | 'RECHAZADA' | 'PARCIAL' | 'ORDENADA' | 'CANCELADA' | 'CERRADA';
 
+export type PrioridadSolicitud = 'BAJA' | 'NORMAL' | 'ALTA' | 'URGENTE';
+
 export interface SolicitudCompraResumen {
+  prioridad?: PrioridadSolicitud;
   id: number;
   numero: string;
   sucursalId: number | null;
@@ -567,6 +570,7 @@ export interface SolicitudCompra extends SolicitudCompraResumen {
 }
 
 export interface SolicitudCompraRequest {
+  prioridad?: PrioridadSolicitud;
   departamento?: string;
   centroCostoId?: number;
   proyectoId?: number;
@@ -986,6 +990,7 @@ export interface EstadoDePago {
   vencimiento: string | null;
   diasVencido: number;
   bloqueo: string | null;
+  retenido?: number | null;
   pagos: { numero: string; fecha: string; formaPago: string; importe: number }[];
 }
 

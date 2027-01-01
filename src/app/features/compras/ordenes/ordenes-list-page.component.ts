@@ -8,12 +8,13 @@ import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { SkeletonModule } from 'primeng/skeleton';
 import { Observable, Subscription, catchError, expand, map, of, reduce } from 'rxjs';
-import { COMPRAS_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
-import { ComprasPagina, EstadoOrdenCompra, OrdenCompraResumen, Sucursal } from '@core/models';
-import { EquivalenciaCacheService, OrdenCompraService, ScopeOptionsService, SessionService } from '@core/services';
+import { COMPRAS_UI, EMISION_UI, ORDEN_ESTADO_LABELS } from '@core/constants';
+import { ComprasPagina, EstadoEmisionOrden, EstadoOrdenCompra, OrdenCompraResumen, Sucursal } from '@core/models';
+import { EmisionOrdenService, EquivalenciaCacheService, OrdenCompraService, ScopeOptionsService, SessionService } from '@core/services';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from './iso-date.pipe';
@@ -31,7 +32,7 @@ const SCAN_MAX_PAGES = 10;
   selector: 'app-ordenes-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [OrdenSaldoCacheService, EquivalenciaCacheService],
-  imports: [TerceroLabelComponent, RequiereDirective,
+  imports: [TagModule, TerceroLabelComponent, RequiereDirective,
     ReactiveFormsModule, TableModule, ButtonModule, SelectModule, MessageModule, TooltipModule,
     CurrencyPipe, SkeletonModule, IsoDatePipe, OrdenDestinoComponent, OrdenEstadoTagComponent, TerceroPickerComponent,
   ],
@@ -96,6 +97,7 @@ const SCAN_MAX_PAGES = 10;
             <th>{{ ui.COLUMNS.ISSUE_DATE }}</th>
             <th>{{ ui.COLUMNS.EXPECTED_DATE }}</th>
             <th>{{ ui.COLUMNS.STATE }}</th>
+            <th>{{ emissionUi.COLUMN }}</th>
             <th class="num">{{ ui.COLUMNS.TOTAL }}</th>
             <th class="num">{{ ui.COLUMNS.PENDING }}</th>
             <th class="actions-col"><span class="sr-only">{{ common.ACTIONS }}</span></th>
@@ -111,6 +113,13 @@ const SCAN_MAX_PAGES = 10;
             <td>{{ row.fechaEmision | isoDate }}</td>
             <td>{{ row.fechaEntregaEsperada | isoDate }}</td>
             <td><app-orden-estado-tag [estado]="row.estado" /></td>
+            <td>
+              @if (emissions().get(row.id); as emission) {
+                <p-tag [value]="emissionUi.STATES[emission.estado]" [severity]="emissionUi.SEVERITY[emission.estado]" />
+              } @else {
+                {{ common.NO_VALUE }}
+              }
+            </td>
             <td class="num">
               {{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}
             </td>
@@ -128,7 +137,7 @@ const SCAN_MAX_PAGES = 10;
           </tr>
         </ng-template>
         <ng-template #emptymessage>
-          <tr><td [attr.colspan]="showBranchColumn() ? 10 : 9" class="empty-msg">
+          <tr><td [attr.colspan]="showBranchColumn() ? 11 : 10" class="empty-msg">
             @if (!loadError()) {
               <strong>{{ ui.EMPTY }}</strong><br />{{ hasFilters() ? ui.EMPTY_FILTERED_HINT : ui.EMPTY_HINT }}
             }
@@ -157,6 +166,10 @@ export class OrdenesListPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly balances = inject(OrdenSaldoCacheService);
   private readonly units = inject(EquivalenciaCacheService);
+  private readonly emissionApi = inject(EmisionOrdenService);
+
+  readonly emissionUi = EMISION_UI;
+  readonly emissions = signal<ReadonlyMap<number, EstadoEmisionOrden>>(new Map());
 
   readonly ui = COMPRAS_UI.LIST;
   readonly common = COMPRAS_UI.COMMON;
@@ -255,6 +268,7 @@ export class OrdenesListPageComponent {
       next: page => {
         this.balances.ensure(page.contenido.filter(o => o.saldoPendiente > 0).map(o => o.id));
         this.items.set(page.contenido);
+        this.loadEmissions(page.contenido);
         this.total.set(page.total);
         this.loading.set(false);
         this.openSingleMatch(page.contenido);
@@ -266,6 +280,14 @@ export class OrdenesListPageComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  // Only informative: without an answer the column stays empty.
+  private loadEmissions(orders: readonly OrdenCompraResumen[]): void {
+    const ids = orders.filter(o => o.estado !== 'BORRADOR' && o.estado !== 'PENDIENTE_APROBACION').map(o => o.id).slice(0, 100);
+    if (!ids.length) return;
+    this.emissionApi.estados(ids).pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef)).subscribe(states =>
+      this.emissions.set(new Map(states.map(s => [s.ordenId, s]))));
   }
 
   // The API has no number filter, so a scanned number is matched on the client over the filtered pages.

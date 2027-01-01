@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
@@ -86,6 +86,8 @@ export class NotasListaComponent {
   readonly period = input<{ desde: string; hasta: string }>();
   /** A new value reads the list again. */
   readonly version = input(0);
+  /** A note was approved or voided: what is owed changed. */
+  readonly changed = output<void>();
 
   readonly notes = signal<NotaProveedor[]>([]);
   readonly loading = signal(false);
@@ -147,6 +149,7 @@ export class NotasListaComponent {
         this.voiding.set(null);
         this.notes.update(list => list.map(n => n.id === updated.id ? updated : n));
         this.notice.set(done);
+        this.changed.emit();
       },
       error: (err: UiError) => {
         this.acting.set(false);

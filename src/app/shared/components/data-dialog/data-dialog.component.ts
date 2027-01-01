@@ -137,7 +137,10 @@ export class DataDialogComponent {
     effect(() => {
       this.fields();
       untracked(() => {
-        if (this.visible() && Object.keys(this.form.controls).length) this.refresh();
+        if (this.visible() && Object.keys(this.form.controls).length) {
+          this.applyDefaults();
+          this.refresh();
+        }
       });
     });
   }
@@ -182,6 +185,14 @@ export class DataDialogComponent {
       this.serverErrors.clear();
       this.refresh();
     });
+  }
+
+  /** A default that arrives with late options fills a field nobody has touched. */
+  private applyDefaults(): void {
+    for (const field of this.fields()) {
+      const control = this.form.controls[field.key];
+      if (field.value !== undefined && control?.pristine && control.value === null) control.setValue(field.value, { emitEvent: false });
+    }
   }
 
   private refresh(): void {
