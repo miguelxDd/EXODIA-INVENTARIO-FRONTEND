@@ -29,11 +29,23 @@ export class FundsLookup {
 
   loadAccounts(): void {
     if (!this.session.can('tesoreria.cuenta.consultar')) {
-      this.error.set('Te falta el permiso para consultar las cuentas de Tesorería: pide que te lo den para elegir la cuenta.');
+      this.loadAvailableAccounts();
       return;
     }
     this.treasury.cuentas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: accounts => this.accounts.set(accounts),
+      error: err => this.error.set(moneyError(err, ACCOUNTS_ERROR)),
+    });
+  }
+
+  /** Only what can be picked in a shift or a collection: active accounts of the person's branches, without balance. */
+  loadAvailableAccounts(): void {
+    if (!this.session.canAny('tesoreria.turno.operar', 'tesoreria.efectivo.retirar', 'finanzas.cobro.registrar')) {
+      this.error.set('Te falta el permiso para elegir cuentas de Tesorería.');
+      return;
+    }
+    this.treasury.cuentasDisponibles().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: accounts => this.accounts.set(accounts.map(a => ({ ...a, activa: true }) as CuentaFinanciera)),
       error: err => this.error.set(moneyError(err, ACCOUNTS_ERROR)),
     });
   }

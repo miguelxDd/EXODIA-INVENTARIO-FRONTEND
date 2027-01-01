@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Injector, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -174,8 +174,13 @@ export class CobroFormPageComponent {
 
   constructor() {
     this.amounts.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.command.clear());
-    this.funds.loadAccounts();
+    this.funds.loadAvailableAccounts();
     this.funds.loadRegisters();
+    effect(() => {
+      const registers = this.funds.registers();
+      const control = this.form.controls.puntoVentaId;
+      if (registers.length === 1 && control.value === null) control.setValue(registers[0].value);
+    });
     this.form.controls.clienteId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.buildAmounts([]));
     const client = Number(this.params.get('clienteId'));
     if (client) queueMicrotask(() => this.form.controls.clienteId.setValue(client));

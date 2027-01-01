@@ -10,21 +10,24 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { CAJAS_UI } from '@core/constants';
 import { CajaService, SessionService } from '@core/services';
+import { FundsLookup } from '@core/services/funds-lookup.service';
 import { injectCommand } from '@core/utils/command';
+import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { resourceError } from '@core/utils/money-error';
 import { DataDialogComponent, DataField, DataValues } from '@shared/components/data-dialog/data-dialog.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
-import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { cashOutFields } from './cash-fields';
 import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 @Component({
   selector: 'app-turno-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [MessageService],
+  providers: [MessageService, FundsLookup],
   imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
-    LoadErrorComponent, UsuarioNombreComponent, RequiereDeshabilitarDirective, UsdPipe],
+    LoadErrorComponent, UsuarioNombreComponent, RequiereDirective, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
     <p-toast />
@@ -49,6 +52,14 @@ import { ApprovalNoteComponent } from '@shared/components/approval-note/approval
           }
           @if (t.motivoDiferencia) { <div><dt>{{ ui.SHIFTS.DIFFERENCE_REASON }}</dt><dd>{{ t.motivoDiferencia }}</dd></div> }
         </dl>
+        @if (t.estado === 'ABIERTO') {
+          <div class="actions">
+            <p-button *appRequiere="'tesoreria.efectivo.retirar'" [label]="ui.SHIFT.WITHDRAW" icon="pi pi-arrow-up"
+              severity="secondary" [outlined]="true" (onClick)="openCashOut('withdraw')" />
+            <p-button *appRequiere="'tesoreria.efectivo.retirar'" [label]="ui.SHIFT.DEPOSIT" icon="pi pi-building-columns"
+              severity="secondary" [outlined]="true" (onClick)="openCashOut('deposit')" />
+          </div>
+        }
         @if (t.estado === 'EN_APROBACION') {
           @if (t.cajeroId === blockedAuthor()) {
             <p-message severity="info" [text]="ui.OWN" />
@@ -91,6 +102,8 @@ import { ApprovalNoteComponent } from '@shared/components/approval-note/approval
       </section>
       <app-data-dialog [(visible)]="visible" [heading]="ui.APPROVE" [confirmLabel]="ui.APPROVE" [fields]="fields" [busy]="command.busy()"
         [failure]="command.failure()" (confirmed)="approve($event)" />
+      <app-data-dialog [(visible)]="cashOutVisible" [heading]="cashOutLabel()" [confirmLabel]="cashOutLabel()" [fields]="cashOutFields()"
+        [busy]="command.busy()" [failure]="command.failure()" [error]="funds.error()" (confirmed)="cashOut($event)" />
     } @else {
       <div class="loading-center"><p-progressSpinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" /></div>
     }
@@ -101,9 +114,16 @@ export class TurnoPageComponent {
   private readonly session = inject(SessionService);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
+  private readonly submission = new IdempotentSubmission();
+
+  readonly funds = inject(FundsLookup);
   readonly ui = CAJAS_UI;
   readonly command = injectCommand();
   readonly visible = signal(false);
+  readonly cashOutVisible = signal(false);
+  readonly cashOutAction = signal<'withdraw' | 'deposit'>('withdraw');
+  readonly cashOutLabel = computed(() => this.cashOutAction() === 'withdraw' ? this.ui.SHIFT.WITHDRAW : this.ui.SHIFT.DEPOSIT);
+  readonly cashOutFields = computed(() => cashOutFields(this.cashOutAction(), this.funds));
   /** Whose records this person cannot decide on; nobody's for an exempt administrator. */
   readonly blockedAuthor = computed(() => this.session.sinSegundaFirma() ? -1 : this.session.userId());
   readonly fields: DataField[] = [{ key: 'motivo', label: CAJAS_UI.SHIFTS.DIFFERENCE_REASON, type: 'textarea', required: true }];
@@ -114,6 +134,24 @@ export class TurnoPageComponent {
   readonly movements = computed(() => this.movementsResource.hasValue() ? this.movementsResource.value() : []);
   readonly counts = computed(() => this.countsResource.hasValue() ? this.countsResource.value() : []);
   readonly error = computed(() => resourceError(this.resource, this.ui.LOAD_ERROR));
+
+  openCashOut(action: 'withdraw' | 'deposit'): void {
+    this.cashOutAction.set(action);
+    this.command.clear();
+    this.funds.loadAvailableAccounts();
+    this.cashOutVisible.set(true);
+  }
+
+  cashOut(values: DataValues): void {
+    const action = this.cashOutAction();
+    const key = this.submission.keyFor([action, values]);
+    const request = action === 'withdraw' ? this.api.retiro(this.id, values, key) : this.api.deposito(this.id, values, key);
+    this.command.run(request, this.ui.DONE, () => {
+      this.cashOutVisible.set(false);
+      this.submission.reset();
+      this.reload();
+    });
+  }
 
   method(value: unknown): string { return this.ui.SHIFT.METHODS[value as 'EFECTIVO']; }
 
