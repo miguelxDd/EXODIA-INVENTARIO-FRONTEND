@@ -71,6 +71,7 @@ export const ACCIONES = {
   'compras.tributaria.configurar': { nombre: 'Configurar retenciones y sujetos excluidos' },
   'compras.tributaria.consultar': { nombre: 'Consultar la política tributaria de compras' },
   'configuracion.apariencia.editar': { nombre: 'Personalizar la apariencia' },
+  'configuracion.aprobaciones.editar': { nombre: 'Decidir quién puede aprobar lo suyo' },
   'configuracion.empresa.consultar': { nombre: 'Consultar los datos de la empresa' },
   'configuracion.empresa.crear': { nombre: 'Dar de alta empresas' },
   'configuracion.empresa.desactivar': { nombre: 'Dar de baja la empresa' },
