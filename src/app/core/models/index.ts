@@ -85,4 +85,5 @@ export * from './financiamiento.model';
 export * from './ventas-gestion.model';
 export * from './compras-sincronizacion.model';
 export * from './compras-proveedor.model';
+export * from './compras-contrato.model';
 export * from './tenant.model';

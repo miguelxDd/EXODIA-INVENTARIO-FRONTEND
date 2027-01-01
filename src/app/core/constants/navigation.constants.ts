@@ -461,6 +461,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['proveedor', 'homologacion', 'precios', 'desempeno'],
       },
       {
+        id: 'purchasing-contracts',
+        label: 'Contratos de suministro',
+        description: 'Precios y techos pactados, y las órdenes que se liberan contra ellos.',
+        path: '/compras/contratos',
+        icon: 'pi pi-file-check',
+        featureKey: 'purchasing.contracts',
+        module: 'compras',
+        requires: 'compras.contrato.consultar',
+        keywords: ['contrato', 'suministro', 'liberacion', 'adenda'],
+      },
+      {
         id: 'purchasing-returns',
         label: 'Devoluciones',
         description: 'Mercadería devuelta al proveedor y sus notas de crédito.',
