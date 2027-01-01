@@ -585,7 +585,7 @@ export interface OrdenarSolicitudRequest {
   lineas: { lineaId: number; cantidad: number; precioUnitario: number }[];
 }
 
-export type EstadoCotizacion = 'ABIERTA' | 'ADJUDICADA' | 'DESCARTADA';
+export type EstadoCotizacion = 'ABIERTA' | 'ADJUDICADA' | 'DESCARTADA' | 'DESIERTA';
 export type FuentePrecio = 'COTIZACION' | 'ORDEN' | 'FACTURA';
 
 export interface CotizacionResumen {
@@ -597,6 +597,7 @@ export interface CotizacionResumen {
   proveedores: number;
   respuestas: number;
   creadoEn: string;
+  fechaCierre?: string | null;
 }
 
 export interface CotizacionPrecio {
@@ -623,6 +624,10 @@ export interface CotizacionOferta {
   preciosIncluyenIva: boolean;
   flete: number;
   precios: CotizacionPrecio[];
+  otrosCargos?: number;
+  descuento?: number;
+  garantia?: string | null;
+  tardia?: boolean;
 }
 
 export interface Cotizacion {
@@ -638,6 +643,9 @@ export interface Cotizacion {
   lineas: { id: number; productoId: number; unidadNombre: string | null; cantidad: number }[];
   ofertas: CotizacionOferta[];
   ordenes: { id: number; numero: string; proveedorId: number; estado: EstadoOrdenCompra }[];
+  fechaCierre?: string | null;
+  causaDesierta?: string | null;
+  solicitudes?: { id: number; numero: string }[];
 }
 
 export interface CotizacionRequest {
@@ -647,6 +655,8 @@ export interface CotizacionRequest {
   motivo: string;
   proveedores: number[];
   lineas?: { productoId: number; unidadId?: number; presentacionId?: number; cantidad: number }[];
+  solicitudes?: number[];
+  fechaCierre?: string;
 }
 
 export interface OfertaRequest {
@@ -660,6 +670,10 @@ export interface OfertaRequest {
   preciosIncluyenIva: boolean;
   flete: number | null;
   lineas: { lineaId: number; precioUnitario: number }[];
+  otrosCargos?: number;
+  descuento?: number;
+  garantia?: string;
+  motivoTardanza?: string;
 }
 
 export interface AdjudicarRequest {
@@ -883,4 +897,37 @@ export interface PoliticaTributaria {
   proveedoresNoRetenibles: number[];
   // Null until the company saves it for the first time.
   version: number | null;
+}
+
+export interface VersionOferta {
+  numero: number;
+  oferta: OfertaRequest;
+  tardia: boolean;
+  registradaPor: number;
+  registradaEn: string;
+}
+
+export interface AdjuntoCotizacion {
+  id: number;
+  proveedorId: number | null;
+  nombre: string;
+  tipoContenido: string;
+  tamano: number;
+  sha256: string;
+  subidoPor: number;
+  subidoEn: string;
+}
+
+export interface ExcepcionOfertas {
+  id: number;
+  ordenId: number;
+  proveedorId: number;
+  monto: number;
+  motivo: string;
+  estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+  pedidaPor: number;
+  pedidaEn: string;
+  resueltaPor: number | null;
+  resueltaEn: string | null;
+  motivoResolucion: string | null;
 }

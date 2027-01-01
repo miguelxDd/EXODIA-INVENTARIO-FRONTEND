@@ -24,6 +24,12 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { UiError, fromIsoDate, serverDetail, toIsoDate } from '../ordenes/orden-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { businessNow } from '@core/utils/business-date';
+import { readApiError } from '@core/utils/api-error';
+import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
+import { IsoDatePipe } from '../ordenes/iso-date.pipe';
+import { CotizacionAdjuntosComponent } from './cotizacion-adjuntos.component';
+import { CotizacionInvitarDialogComponent } from './cotizacion-invitar-dialog.component';
+import { CotizacionVersionesDialogComponent } from './cotizacion-versiones-dialog.component';
 
 interface Answer {
   supplier: number | null;
@@ -35,6 +41,10 @@ interface Answer {
   conditions: string;
   vat: boolean;
   freight: number | null;
+  charges: number | null;
+  discount: number | null;
+  warranty: string;
+  lateReason: string;
   prices: Partial<Record<number, number>>;
 }
 
@@ -43,7 +53,8 @@ interface Answer {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, DecimalPipe, FormsModule, RouterLink, ButtonModule, CheckboxModule, DatePickerModule, FechaInicialDirective,
     InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, TagModule,
-    ProductoLabelComponent, TerceroLabelComponent, TerceroPickerComponent, RequiereDirective],
+    ProductoLabelComponent, TerceroLabelComponent, TerceroPickerComponent, RequiereDirective, IsoDatePipe, MotivoDialogComponent,
+    CotizacionAdjuntosComponent, CotizacionInvitarDialogComponent, CotizacionVersionesDialogComponent],
   template: `
     <div class="page-header">
       <div><h1>{{ quote()?.numero }}</h1><p>{{ quote()?.motivo }}</p></div>
@@ -61,16 +72,21 @@ interface Answer {
           <div class="actions">
             <p-tag [value]="ui.STATES[q.estado]" [severity]="ui.SEVERITY[q.estado]" />
             <span>{{ q.sucursalNombre ?? common.UNKNOWN_BRANCH }}</span>
-            @if (q.solicitud) {
-              <a *appRequiere="'compras.solicitud.consultar'" [routerLink]="['/compras/solicitudes', q.solicitud.id]">{{ q.solicitud.numero }}</a>
+            @for (request of q.solicitudes?.length ? q.solicitudes! : (q.solicitud ? [q.solicitud] : []); track request.id) {
+              <a *appRequiere="'compras.solicitud.consultar'" [routerLink]="['/compras/solicitudes', request.id]">{{ request.numero }}</a>
             }
+            @if (q.fechaCierre) { <span>{{ ui.CLOSING_DATE }}: {{ q.fechaCierre | isoDate }}</span> }
             @if (q.estado === 'ABIERTA') {
               <ng-container *appRequiere="'compras.cotizacion.gestionar'">
                 <p-button [label]="ui.ANSWER" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="edit(null)" />
+                <p-button [label]="ui.INVITE" icon="pi pi-user-plus" severity="secondary" [outlined]="true" (onClick)="inviting.set(true)" />
                 <p-button [label]="ui.DISCARD" icon="pi pi-ban" severity="secondary" [text]="true" (onClick)="discard(q)" />
               </ng-container>
+              <p-button *appRequiere="'compras.cotizacion.adjudicar'" [label]="ui.VOID" icon="pi pi-times-circle" severity="secondary"
+                [text]="true" (onClick)="voiding.set(true)" />
             }
           </div>
+          @if (q.causaDesierta) { <p class="cause">{{ ui.VOID_CAUSE }}: {{ q.causaDesierta }}</p> }
 
           @if (answer(); as a) {
             <form class="stack panel" (ngSubmit)="saveAnswer(q)" aria-labelledby="co-respuesta">
@@ -91,6 +107,20 @@ interface Answer {
                 <label class="field">{{ ui.FIELDS.FREIGHT }}
                   <p-inputNumber name="flete" [min]="0" mode="currency" currency="USD" locale="en-US" [(ngModel)]="a.freight" [inputStyle]="{ width: '100%' }" />
                 </label>
+                <label class="field">{{ ui.OTHER_CHARGES }}
+                  <p-inputNumber name="otros" [min]="0" mode="currency" currency="USD" locale="en-US" [(ngModel)]="a.charges" [inputStyle]="{ width: '100%' }" />
+                </label>
+                <label class="field">{{ ui.DISCOUNT }}
+                  <p-inputNumber name="descuento" [min]="0" mode="currency" currency="USD" locale="en-US" [(ngModel)]="a.discount" [inputStyle]="{ width: '100%' }" />
+                  @if (answerErrors()['descuento']; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+                </label>
+                <label class="field">{{ ui.WARRANTY }}<input pInputText name="garantia" maxlength="300" [(ngModel)]="a.warranty" /></label>
+                @if (closed(q)) {
+                  <label class="field">{{ ui.LATE_REASON }}
+                    <input pInputText name="tardanza" maxlength="300" [(ngModel)]="a.lateReason" />
+                    @if (answerErrors()['motivoTardanza']; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+                  </label>
+                }
                 <label class="field">{{ ui.FIELDS.CONDITIONS }}<input pInputText name="condiciones" maxlength="300" [(ngModel)]="a.conditions" /></label>
               </div>
               <label class="check"><p-checkbox name="iva" [binary]="true" [(ngModel)]="a.vat" /> {{ ui.FIELDS.VAT_INCLUDED }}</label>
@@ -124,10 +154,19 @@ interface Answer {
                       <th scope="col">
                         <app-tercero-label [id]="offer.proveedorId" />
                         @if (offer.vencida) { <p-tag severity="danger" [value]="ui.EXPIRED" /> }
+                        @if (offer.tardia) { <p-tag severity="warn" [value]="ui.LATE" /> }
                         @if (offer.respondida) {
                           <small class="muted block">{{ ui.FIELDS.DELIVERY_DAYS }}: {{ offer.plazoDias ?? common.NO_VALUE }} ·
                             {{ ui.FIELDS.CREDIT_DAYS }}: {{ offer.diasCredito ?? common.NO_VALUE }}</small>
                           @if (offer.condiciones) { <small class="muted block">{{ offer.condiciones }}</small> }
+                          @if (offer.garantia) { <small class="muted block">{{ ui.WARRANTY }}: {{ offer.garantia }}</small> }
+                          @if (offer.otrosCargos) {
+                            <small class="muted block">{{ ui.OTHER_CHARGES }}: {{ offer.otrosCargos | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+                          }
+                          @if (offer.descuento) {
+                            <small class="muted block">{{ ui.DISCOUNT }}: {{ offer.descuento | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+                          }
+                          <p-button [label]="ui.VERSIONS" [link]="true" size="small" (onClick)="versionsOf.set(offer.proveedorId)" />
                           @if (q.estado === 'ABIERTA') {
                             <p-button *appRequiere="'compras.cotizacion.gestionar'" [label]="ui.ANSWER" [link]="true" size="small"
                               (onClick)="edit(offer.proveedorId)" />
@@ -194,6 +233,8 @@ interface Answer {
             </form>
           }
 
+          <app-cotizacion-adjuntos [quote]="q" />
+
           @if (q.ordenes.length) {
             <section aria-labelledby="co-ordenes">
               <h2 id="co-ordenes">{{ ui.ORDERS }}</h2>
@@ -206,6 +247,17 @@ interface Answer {
             </section>
           }
         </div>
+
+        @if (voiding()) {
+          <app-motivo-dialog [visible]="true" (visibleChange)="voiding.set(false)" [heading]="ui.VOID" [help]="ui.VOID_HELP"
+            [confirmLabel]="ui.VOID" [maxLength]="500" [busy]="acting()" (confirmed)="voidQuote(q, $event)" />
+        }
+        @if (inviting()) {
+          <app-cotizacion-invitar-dialog [quote]="q" (closed)="inviting.set(false)" (saved)="onInvited($event)" />
+        }
+        @if (versionsOf(); as supplier) {
+          <app-cotizacion-versiones-dialog [quoteId]="q.id" [supplierId]="supplier" (closed)="versionsOf.set(null)" />
+        }
       }
     </section>
   `,
@@ -229,6 +281,7 @@ interface Answer {
     h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
     .muted { color: var(--p-text-muted-color); }
     .block { display: block; }
+    .cause { margin: 0; overflow-wrap: anywhere; }
   `,
 })
 export class CotizacionDetailPageComponent {
@@ -247,6 +300,10 @@ export class CotizacionDetailPageComponent {
   readonly acting = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  readonly voiding = signal(false);
+  readonly inviting = signal(false);
+  readonly versionsOf = signal<number | null>(null);
+  readonly answerErrors = signal<Partial<Record<string, string>>>({});
   readonly choices = computed(() => {
     const quote = this.quote();
     return Object.fromEntries((quote?.lineas ?? []).map(line => [line.id, quote!.ofertas
@@ -285,7 +342,22 @@ export class CotizacionDetailPageComponent {
     return !!offer && !this.price(offer.precios, line)?.mejor;
   }
 
+  closed(quote: Cotizacion): boolean {
+    return !!quote.fechaCierre && toIsoDate(businessNow()) > quote.fechaCierre;
+  }
+
+  voidQuote(quote: Cotizacion, cause: string): void {
+    this.run(this.api.desierta(quote.id, quote.version, cause), this.ui.VOIDED_NOTICE);
+  }
+
+  onInvited(quote: Cotizacion): void {
+    this.inviting.set(false);
+    this.notice.set(this.ui.INVITED);
+    this.show(quote);
+  }
+
   edit(supplier: number | null): void {
+    this.answerErrors.set({});
     const offer = this.quote()?.ofertas.find(o => o.proveedorId === supplier);
     this.answer.set({
       supplier,
@@ -297,6 +369,10 @@ export class CotizacionDetailPageComponent {
       conditions: offer?.condiciones ?? '',
       vat: offer?.preciosIncluyenIva ?? false,
       freight: offer?.flete || null,
+      charges: offer?.otrosCargos || null,
+      discount: offer?.descuento || null,
+      warranty: offer?.garantia ?? '',
+      lateReason: '',
       prices: Object.fromEntries((offer?.precios ?? []).map(p => [p.lineaId, p.precioUnitario])),
     });
   }
@@ -309,10 +385,19 @@ export class CotizacionDetailPageComponent {
       this.error.set(this.ui.ANSWER_REQUIRED);
       return;
     }
+    if (this.closed(quote) && !a.lateReason.trim()) {
+      this.answerErrors.set({ motivoTardanza: this.ui.LATE_REQUIRED });
+      return;
+    }
+    this.answerErrors.set({});
     this.run(this.api.responder(quote.id, a.supplier, {
       version: quote.version, referencia: a.reference.trim() || null, fecha: toIsoDate(a.date),
       vigencia: a.until ? toIsoDate(a.until) : null, plazoDias: a.delivery, diasCredito: a.credit,
       condiciones: a.conditions.trim() || null, preciosIncluyenIva: a.vat, flete: a.freight, lineas,
+      ...(a.charges === null ? {} : { otrosCargos: a.charges }),
+      ...(a.discount === null ? {} : { descuento: a.discount }),
+      ...(a.warranty.trim() ? { garantia: a.warranty.trim() } : {}),
+      ...(a.lateReason.trim() ? { motivoTardanza: a.lateReason.trim() } : {}),
     }), this.ui.ANSWER_SAVED);
   }
 
@@ -342,12 +427,16 @@ export class CotizacionDetailPageComponent {
     command.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: quote => {
         this.acting.set(false);
+        this.voiding.set(false);
         this.answer.set(null);
         this.notice.set(notice);
         this.show(quote);
       },
       error: (err: UiError) => {
         this.acting.set(false);
+        this.voiding.set(false);
+        const fields = Object.fromEntries((readApiError(err).errores ?? []).map(e => [e.campo, e.mensaje]));
+        this.answerErrors.set(fields);
         this.error.set(serverDetail(err) || this.ui.ACTION_ERROR);
       },
     });

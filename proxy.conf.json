@@ -19,6 +19,7 @@
   "/api/v1/solicitudes-compra": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/cotizaciones": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/precios": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
+  "/api/v1/excepciones-ofertas": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/conformidades": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/politica-tributaria": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/v1/politica-compras": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },

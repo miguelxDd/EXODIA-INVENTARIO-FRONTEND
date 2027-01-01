@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   AdjudicarRequest, CompararPreciosRequest, ComprasPagina, Cotizacion, CotizacionRequest, CotizacionResumen, DesviacionPrecio,
-  EstadoCotizacion, OfertaRequest, PrecioCompra,
+  EstadoCotizacion, OfertaRequest, PrecioCompra, AdjuntoCotizacion, ExcepcionOfertas, VersionOferta,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -31,6 +31,44 @@ export class CotizacionService extends BaseApiService {
 
   adjudicar(id: number, request: AdjudicarRequest): Observable<Cotizacion> {
     return this.post<Cotizacion>(`${API.COTIZACIONES}/${id}/adjudicar`, request);
+  }
+
+  invitar(id: number, version: number, proveedores: number[], fechaCierre?: string): Observable<Cotizacion> {
+    return this.post<Cotizacion>(`${API.COTIZACIONES}/${id}/invitados`, { version, proveedores, fechaCierre });
+  }
+
+  desierta(id: number, version: number, causa: string): Observable<Cotizacion> {
+    return this.post<Cotizacion>(`${API.COTIZACIONES}/${id}/desierta`, { version, causa });
+  }
+
+  versiones(id: number, proveedorId: number): Observable<VersionOferta[]> {
+    return this.get<VersionOferta[]>(`${API.COTIZACIONES}/${id}/ofertas/${proveedorId}/versiones`);
+  }
+
+  adjuntos(id: number): Observable<AdjuntoCotizacion[]> {
+    return this.get<AdjuntoCotizacion[]>(`${API.COTIZACIONES}/${id}/adjuntos`);
+  }
+
+  adjuntar(
+    id: number, adjunto: { proveedorId?: number; nombre: string; tipoContenido: string; contenido: string },
+  ): Observable<AdjuntoCotizacion[]> {
+    return this.post<AdjuntoCotizacion[]>(`${API.COTIZACIONES}/${id}/adjuntos`, adjunto);
+  }
+
+  descargarAdjunto(id: number, adjuntoId: number): Observable<Blob> {
+    return this.getBlob(`${API.COTIZACIONES}/${id}/adjuntos/${adjuntoId}`);
+  }
+
+  excepciones(ordenId: number): Observable<ExcepcionOfertas[]> {
+    return this.get<ExcepcionOfertas[]>(API.EXCEPCIONES_OFERTAS, { ordenId });
+  }
+
+  pedirExcepcion(ordenId: number, motivo: string): Observable<ExcepcionOfertas[]> {
+    return this.post<ExcepcionOfertas[]>(API.EXCEPCIONES_OFERTAS, { ordenId, motivo });
+  }
+
+  resolverExcepcion(id: number, aprobar: boolean, motivo?: string): Observable<ExcepcionOfertas[]> {
+    return this.post<ExcepcionOfertas[]>(`${API.EXCEPCIONES_OFERTAS}/${id}/${aprobar ? 'aprobar' : 'rechazar'}`, { motivo });
   }
 
   precios(productoId: number | null, proveedorId: number | null): Observable<PrecioCompra[]> {
