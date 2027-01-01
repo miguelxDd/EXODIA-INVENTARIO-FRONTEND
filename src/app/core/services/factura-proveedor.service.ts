@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen, Tolerancias } from '@core/models';
+import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen, Tolerancias, CargoTercero } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -38,6 +38,10 @@ export class FacturaProveedorService extends BaseApiService {
 
   obtener(id: number): Observable<Factura> {
     return this.get<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}`);
+  }
+
+  cargosTerceros(ordenId: number): Observable<CargoTercero[]> {
+    return this.get<CargoTercero[]>(`${API.FACTURAS_PROVEEDOR}/cargos-terceros`, { ordenId });
   }
 
   codigos(proveedorId: number): Observable<{ codigo: string; productoId: number }[]> {

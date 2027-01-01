@@ -40,15 +40,15 @@ import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
       <div class="action-buttons">
         <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/costos/destino" />
         @if (document(); as d) {
-          @if (d.estado === 'BORRADOR') {
+          @if (!d.referencia && d.estado === 'BORRADOR') {
             <p-button [label]="ui.VOID" icon="pi pi-ban" severity="danger" [outlined]="true"
               appRequiereDeshabilitar="costos.destino.registrar" (onClick)="confirming.set('anular')" />
           }
-          @if (d.puedeAprobar) {
+          @if (!d.referencia && d.puedeAprobar) {
             <p-button [label]="d.estado === 'APLICANDO' ? ui.APPLY_RETRY : ui.APPLY" icon="pi pi-check" [loading]="busy()"
               (onClick)="confirming.set('aplicar')" />
           }
-          @if (d.estado === 'APLICADO' || d.estado === 'REVIRTIENDO') {
+          @if (!d.referencia && (d.estado === 'APLICADO' || d.estado === 'REVIRTIENDO')) {
             <p-button [label]="d.estado === 'REVIRTIENDO' ? ui.REVERT_RETRY : ui.REVERT" icon="pi pi-undo" severity="danger"
               [outlined]="true" [loading]="busy()" appRequiereDeshabilitar="costos.destino.aplicar" (onClick)="reverting.set(true)" />
           }
@@ -62,9 +62,11 @@ import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
       <app-load-error [message]="error()!" (retry)="load()" />
     } @else if (document(); as d) {
       @if (actionError()) { <p-message severity="error" role="alert" [text]="actionError()!" /> }
+      @if (d.referencia) { <p-message severity="info" [text]="ui.READ_ONLY_NOTE(d.referencia)" /> }
       @if (d.estado === 'APLICANDO' || d.estado === 'REVIRTIENDO') { <p-message severity="warn" [text]="ui.PENDING_NOTE" /> }
       <div class="surface-panel">
       <p><strong>{{ d.importe | currency: 'USD' }}</strong> · {{ bases[d.base] }}
+        @if (d.referencia) { · {{ ui.ESTIMATED }}: {{ (d.estimado ?? 0) | currency: 'USD' }} }
         · {{ ui.CAPITALIZED }}: {{ (d.capitalizado ?? 0) | currency: 'USD' }}
         · {{ ui.VARIANCE }}: {{ (d.variacion ?? 0) | currency: 'USD' }}</p>
       </div>

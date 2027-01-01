@@ -23,6 +23,10 @@ describe('FacturaFormPageComponent', () => {
           obtener: () => of(order),
         } },
         { provide: FacturaProveedorService, useValue: {
+          cargosTerceros: () => of([
+            { cargoId: 7, tipo: 'FLETE', descripcion: null, estimado: 1500, cubierto: 0, pendiente: 1500 },
+            { cargoId: 8, tipo: 'SEGURO', descripcion: null, estimado: 100, cubierto: 100, pendiente: 0 },
+          ]),
           codigos: () => of([{ codigo: 'AB', productoId: 2 }]),
           leerDte: () => of({ total: 4.52, iva: 0.52, percepcion: 0, retencionIva: 0, retencionRenta: 0,
             lineas: [{ tipo: 'PRODUCTO', codigo: 'AB', descripcion: 'x', cantidad: 4, precioUnitario: 1, descuento: 0, importe: 4 }] }),
@@ -46,6 +50,23 @@ describe('FacturaFormPageComponent', () => {
 
     component.form.patchValue({ numeroDocumento: 'A-1', fechaEmision: '2026-12-20', total: 32.77 });
     expect(component.request()).toEqual(jasmine.objectContaining({ ordenId: 5, total: 32.77 }));
+  });
+
+  it('settles the pending charges of a third party in an expense invoice', () => {
+    const component = create();
+    component.kind.setValue('GASTO');
+
+    expect(component.charges().map(c => c.cargoId)).toEqual([7]);
+    const [line] = component.expenseForm.controls.cargos.controls;
+    line.patchValue({ importe: 1450, estimado: 1600 });
+    expect(line.controls.estimado.hasError('exceeds')).toBeTrue();
+
+    line.controls.estimado.setValue(null);
+    component.expenseForm.controls.proveedorId.setValue(15);
+    component.form.patchValue({ numeroDocumento: 'F-9', fechaEmision: '2026-12-20', total: 1638.5 });
+    expect(component.request()).toEqual(jasmine.objectContaining({
+      proveedorId: 15, lineas: [{ tipo: 'CARGO', cargoId: 7, importe: 1450, estimado: undefined }],
+    }));
   });
 
   it('matches the lines of a DTE by the provider code and sends the file', () => {

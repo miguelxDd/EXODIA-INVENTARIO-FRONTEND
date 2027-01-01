@@ -1,6 +1,6 @@
 export type TipoSincronizacion = 'RECEPCION_INVENTARIO' | 'DEVOLUCION_INVENTARIO' | 'AJUSTE_COSTO'
-  | 'CUENTA_POR_PAGAR' | 'NOTA_CREDITO' | 'ACTIVOS' | 'PRESUPUESTO';
-export type DestinoSincronizacion = 'INVENTARIO' | 'FINANZAS' | 'ACTIVOS' | 'PRESUPUESTOS';
+  | 'CUENTA_POR_PAGAR' | 'NOTA_CREDITO' | 'ACTIVOS' | 'PRESUPUESTO' | 'LIQUIDACION_CARGO';
+export type DestinoSincronizacion = 'INVENTARIO' | 'FINANZAS' | 'ACTIVOS' | 'PRESUPUESTOS' | 'COSTOS';
 
 export interface SincronizacionPendiente {
   tipo: TipoSincronizacion;

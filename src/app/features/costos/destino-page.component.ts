@@ -41,7 +41,9 @@ const SIZE = 20;
         </ng-template>
         <ng-template #body let-row>
           <tr>
-            <td><a [routerLink]="['/costos/destino', row.id]">{{ row.numero }}</a></td>
+            <td><a [routerLink]="['/costos/destino', row.id]">{{ row.numero }}</a>
+              @if (row.referencia) { <p-tag [value]="ui.FROM_PURCHASING" severity="secondary" /> }
+            </td>
             <td>{{ row.fecha | isoDate }}</td>
             <td>{{ types[type(row.tipo)] }}</td>
             <td>{{ row.proveedorNombre }}</td>

@@ -3,6 +3,7 @@
   <div>
     <h1>{{ ui.DETAIL.TITLE(invoice()?.numero ?? '') }}
       @if (invoice(); as f) { <p-tag [value]="ui.STATES[f.estado]" [severity]="severity[f.estado]" /> }
+      @if (expense()) { <p-tag [value]="ui.KINDS.GASTO" severity="info" /> }
     </h1>
   </div>
   <p-button label="{{ ui.BACK }}" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/facturas" />
@@ -112,13 +113,54 @@
         }
       }
 
+      @if (expense()) {
+        <section aria-labelledby="fp-charges">
+          <h2 id="fp-charges">{{ ui.EXPENSE.LINES }}</h2>
+          <p-table [value]="charges()" styleClass="p-datatable-sm" [scrollable]="true">
+            <ng-template #header>
+              <tr>
+                <th>{{ ui.EXPENSE.CHARGE }}</th><th class="num">{{ ui.EXPENSE.COVERED }}</th>
+                <th class="num">{{ ui.EXPENSE.AMOUNT }}</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr>
+                <td>{{ row.descripcion || common.NO_VALUE }}</td>
+                <td class="num">{{ row.estimado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td class="num">{{ row.importe | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </section>
+      }
+
+      @if (f.liquidacion; as settlement) {
+        <section aria-labelledby="fp-settlement">
+          <h2 id="fp-settlement">{{ ui.SETTLEMENT.TITLE }}</h2>
+          <p>{{ voided() ? ui.SETTLEMENT.VOIDED : settlement.estado ? ui.SETTLEMENT.HINT : ui.SETTLEMENT.WAITING }}</p>
+          @if (settlement.estado === 'FALLIDA') {
+            <div class="buttons">
+              <p-message severity="error" [text]="ui.SETTLEMENT.FAILED(settlement.error ?? '')" />
+              <a *appRequiere="'compras.sincronizacion.consultar'" routerLink="/compras/sincronizaciones">{{ ui.SETTLEMENT.PENDING_LINK }}</a>
+            </div>
+          }
+          <dl class="facts">
+            <div><dt>{{ ui.SETTLEMENT.STATE }}</dt><dd>{{ settlementState() }}</dd></div>
+            <div><dt>{{ ui.SETTLEMENT.ESTIMATED }}</dt><dd>{{ (settlement.estimadoReconocido | currency: 'USD' : 'symbol' : '1.2-2') ?? common.NO_VALUE }}</dd></div>
+            <div><dt>{{ ui.SETTLEMENT.REAL }}</dt><dd>{{ (settlement.real | currency: 'USD' : 'symbol' : '1.2-2') ?? common.NO_VALUE }}</dd></div>
+            <div><dt>{{ ui.SETTLEMENT.DIFFERENCE }}</dt><dd><strong>{{ (settlement.diferencia | currency: 'USD' : 'symbol' : '1.2-2') ?? common.NO_VALUE }}</strong></dd></div>
+            <div><dt>{{ ui.SETTLEMENT.VARIANCE }}</dt><dd>{{ (settlement.variacion | currency: 'USD' : 'symbol' : '1.2-2') ?? common.NO_VALUE }}</dd></div>
+          </dl>
+        </section>
+      }
+
       <section aria-labelledby="fp-rules">
         <h2 id="fp-rules">{{ ui.DETAIL.RULES }}</h2>
         <ul class="rules">
           @for (rule of f.reglas; track $index) {
             <li>
               <p-tag [value]="ui.RESULTS[rule.resultado]" [severity]="resultSeverity[rule.resultado]" />
-              <strong>{{ ui.RULE_NAMES[rule.regla] }}</strong>
+              <strong>{{ ruleName(rule.regla) }}</strong>
               @if (rule.lineaOrdenId) { <app-producto-label [id]="productOf(rule.lineaOrdenId)" /> }
               @if (rule.resultado !== 'CUMPLE' && rule.esperado !== null) {
                 <span>{{ ui.VERSUS((rule.esperado | number: '1.0-4') ?? '', (rule.facturado | number: '1.0-4') ?? '') }}</span>
@@ -128,6 +170,7 @@
         </ul>
       </section>
 
+      @if (!expense()) {
       <section aria-labelledby="fp-comparison">
         <h2 id="fp-comparison">{{ ui.DETAIL.COMPARISON }}</h2>
         <p-table [value]="f.comparacion" styleClass="p-datatable-sm" [scrollable]="true">
@@ -153,11 +196,12 @@
           </ng-template>
         </p-table>
       </section>
+      }
     </div>
 
-    <app-motivo-dialog [(visible)]="voidVisible" [heading]="ui.DETAIL.VOID_TITLE(f.numero)" [help]="ui.DETAIL.VOID_MESSAGE"
+    <app-motivo-dialog [(visible)]="voidVisible" [heading]="ui.DETAIL.VOID_TITLE(f.numero)" [help]="voidHelp()"
       [confirmLabel]="ui.DETAIL.VOID" [busy]="acting()" (confirmed)="voidInvoice($event)" />
-    <app-motivo-dialog [(visible)]="acceptVisible" [heading]="ui.DETAIL.ACCEPT_TITLE(f.numero)" [help]="ui.DETAIL.ACCEPT_MESSAGE"
+    <app-motivo-dialog [(visible)]="acceptVisible" [heading]="ui.DETAIL.ACCEPT_TITLE(f.numero)" [help]="acceptHelp()"
       [confirmLabel]="ui.DETAIL.ACCEPT" [busy]="acting()" (confirmed)="accept($event)" />
     <app-motivo-dialog [(visible)]="rejectVisible" [heading]="ui.DETAIL.REJECT_TITLE(f.numero)" [help]="ui.DETAIL.REJECT_MESSAGE"
       [confirmLabel]="ui.DETAIL.REJECT" [busy]="acting()" (confirmed)="reject($event)" />

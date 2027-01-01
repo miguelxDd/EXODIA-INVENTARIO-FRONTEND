@@ -45,6 +45,10 @@ export const COSTOS_UI = {
     READ_ONLY: 'Puedes consultar la configuración; para cambiarla necesitas permiso.',
   },
   STATE: 'Estado',
+  FROM_PURCHASING: 'De Compras',
+  ESTIMATED: 'Estimado',
+  READ_ONLY_NOTE: (reference: string) =>
+    `Lo generó Compras al liquidar la factura ${reference} y solo se consulta aquí. Para deshacerlo, anula esa factura.`,
   CAPITALIZED: 'Capitalizado',
   VARIANCE: 'Variación',
   ORDERS: 'Órdenes de compra recibidas',

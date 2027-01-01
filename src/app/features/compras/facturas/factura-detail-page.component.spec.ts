@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { FACTURA_UI } from '@core/constants';
 import { Factura } from '@core/models';
 import { FacturaProveedorService, SessionService } from '@core/services';
 import { FacturaDetailPageComponent } from './factura-detail-page.component';
@@ -43,6 +44,14 @@ describe('FacturaDetailPageComponent', () => {
     const component = create(9, { anular });
     component.voidInvoice('Duplicada');
     expect(component.error()).toContain('tiene pagos');
+  });
+
+  it('names the wrong issuer and explains the void of an expense invoice', () => {
+    const component = create(9, {});
+    component.invoice.set({ ...invoice, clase: 'GASTO' });
+    expect(component.ruleName('PROVEEDOR')).toBe(FACTURA_UI.EXPENSE.WRONG_ISSUER);
+    expect(component.voidHelp()).toBe(FACTURA_UI.EXPENSE.VOID_MESSAGE);
+    expect(component.settlementState()).toBe(FACTURA_UI.SETTLEMENT.NOT_YET);
   });
 
   it('sends the version when the differences are accepted', () => {

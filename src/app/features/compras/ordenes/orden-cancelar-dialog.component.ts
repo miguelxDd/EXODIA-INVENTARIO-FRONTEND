@@ -27,7 +27,6 @@ import { UiError, serverDetail } from './orden-utils';
         <app-form-field [error]="fieldErrors.of('motivo')" [label]="ui.CANCEL_REASON" for="cancel-reason" [control]="form.controls.motivo">
           <textarea pTextarea id="cancel-reason" formControlName="motivo" rows="3" maxlength="500"></textarea>
         </app-form-field>
-        <button type="submit" class="sr-only">{{ ui.CANCEL_ORDER }}</button>
       </form>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CONFIRM_KEEP" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="close()" />

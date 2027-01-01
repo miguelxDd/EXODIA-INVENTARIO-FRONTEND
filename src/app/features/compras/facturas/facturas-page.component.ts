@@ -54,7 +54,9 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
           </ng-template>
           <ng-template #body let-row>
             <tr>
-              <td><a [routerLink]="['/compras/facturas', row.id]">{{ row.numero }}</a></td>
+              <td><a [routerLink]="['/compras/facturas', row.id]">{{ row.numero }}</a>
+                @if (row.clase === 'GASTO') { <p-tag [value]="ui.KINDS.GASTO" severity="info" /> }
+              </td>
               <td><app-tercero-label [id]="row.proveedorId" /></td>
               <td class="doc">{{ row.numeroDocumento }}</td>
               <td>{{ row.ordenNumero }}</td>

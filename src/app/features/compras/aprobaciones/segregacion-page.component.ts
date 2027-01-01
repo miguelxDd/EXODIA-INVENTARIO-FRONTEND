@@ -62,6 +62,7 @@ const toggle = () => new FormControl(false, { nonNullable: true });
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; max-width: 40rem; }
     .form-check small { display: block; }
+    .form-check p-toggleswitch { flex-shrink: 0; }
     .muted { margin: 0; color: var(--p-text-muted-color); }
   `,
 })

@@ -1,21 +1,24 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { SelectModule } from 'primeng/select';
 import { catchError, forkJoin, map, of, startWith } from 'rxjs';
 import { COMPRAS_UI, FACTURA_UI } from '@core/constants';
-import { DteLeido, FacturaRequest, LineaFacturaRequest, OrdenCompra, OrdenCompraResumen } from '@core/models';
+import { CargoTercero, ClaseFactura, DteLeido, FacturaRequest, LineaFacturaRequest, OrdenCompra, OrdenCompraResumen } from '@core/models';
 import { FacturaProveedorService, OrdenCompraService, ProductoCacheService, ProductoService, SessionService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
+import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
+import { ChargeForm, FacturaCargosComponent, chargeForm } from './factura-cargos.component';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -43,7 +46,8 @@ const round = (value: number, decimals = 2) => Number(value.toFixed(decimals));
   selector: 'app-factura-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule,
-    MessageModule, SelectModule, FormFieldComponent, ProductoLabelComponent, TerceroLabelComponent],
+    MessageModule, SelectButtonModule, SelectModule, FormFieldComponent, ProductoLabelComponent, TerceroLabelComponent,
+    TerceroPickerComponent, FacturaCargosComponent],
   templateUrl: './factura-form-page.component.html',
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }
@@ -82,6 +86,19 @@ export class FacturaFormPageComponent {
   readonly error = signal<string | null>(null);
 
   readonly orderControl = new FormControl<number | null>(null);
+  readonly kinds = (['MERCADERIA', 'GASTO'] as const).map(value => ({ value, label: FACTURA_UI.KINDS[value] }));
+  readonly kind = new FormControl<ClaseFactura>('MERCADERIA', { nonNullable: true });
+  private readonly kindValue = toSignal(this.kind.valueChanges, { initialValue: this.kind.value });
+  readonly expense = computed(() => this.kindValue() === 'GASTO');
+  readonly expenseForm = new FormGroup({
+    proveedorId: new FormControl<number | null>(null, Validators.required),
+    cargos: new FormArray<ChargeForm>([]),
+  });
+  readonly charges = signal<CargoTercero[]>([]);
+  readonly chargesLoading = signal(false);
+  readonly chargesError = signal<string | null>(null);
+  private readonly expenseValues = toSignal(
+    this.expenseForm.valueChanges.pipe(startWith(null), map(() => this.expenseForm.getRawValue())), { requireSync: true });
   readonly form = new FormGroup({
     tipo: new FormControl('03', { nonNullable: true }),
     numeroDocumento: new FormControl('', { nonNullable: true }),
@@ -104,6 +121,7 @@ export class FacturaFormPageComponent {
   readonly computedSubtotal = computed(() => {
     const read = this.dte();
     if (read) return round(read.total - read.iva - read.percepcion + read.retencionIva + read.retencionRenta);
+    if (this.expense()) return round(this.expenseValues().cargos.reduce((sum, c) => sum + (c.importe ?? 0), 0));
     const v = this.values();
     const lines = v.lineas.filter(l => l.incluir).reduce((sum, l) => sum + round((l.cantidad ?? 0) * (l.precioUnitario ?? 0)), 0);
     return round(lines + (v.cargos ?? 0) - (v.descuento ?? 0));
@@ -112,11 +130,18 @@ export class FacturaFormPageComponent {
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
 
   private readonly fieldInjector = inject(Injector);
-  readonly fieldErrors = serverFieldErrors([this.form]);
+  readonly fieldErrors = serverFieldErrors([this.form, this.expenseForm]);
+  readonly chargeError = computed(() => this.fieldErrors.of('cargoId') ?? this.fieldErrors.of('lineas'));
+  readonly estimateError = computed(() => this.fieldErrors.of('estimado'));
   private sentRows: number[] = [];
 
   constructor() {
     this.orderControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(id => this.pick(id));
+    this.kind.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.error.set(null);
+      this.fieldErrors.clear();
+      this.loadCharges();
+    });
     const preset = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('ordenId')) || null;
     this.orders.listar({ tamano: 100 }).pipe(takeUntilDestroyed()).subscribe({
       next: page => {
@@ -163,6 +188,11 @@ export class FacturaFormPageComponent {
 
   save(): void {
     if (this.saving()) return;
+    if (this.expense() && this.order() && this.expenseForm.invalid) {
+      this.expenseForm.markAllAsTouched();
+      focusFirstError(this.fieldInjector);
+      return;
+    }
     const request = this.request();
     if (typeof request === 'string') {
       this.error.set(request);
@@ -173,11 +203,13 @@ export class FacturaFormPageComponent {
     this.invoices.registrar(request, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: invoice => void this.router.navigate(['/compras', 'facturas', invoice.id]),
       error: (err: UiError) => {
-        if (this.fieldErrors.show(err, { lineas: this.sentRows })) focusFirstError(this.fieldInjector);
+        const named = this.fieldErrors.show(err, { lineas: this.sentRows });
+        if (named) focusFirstError(this.fieldInjector);
         this.saving.set(false);
         // A rejected command keeps nothing: the corrected one is a new command.
         if (err.status && err.status < 500) this.idempotencyKey = crypto.randomUUID();
-        this.error.set(serverDetail(err) || this.ui.FORM.SAVE_ERROR);
+        const underField = named && this.expense() && (this.fieldErrors.of('proveedorId') || this.chargeError() || this.estimateError());
+        this.error.set(underField ? null : serverDetail(err) || this.ui.FORM.SAVE_ERROR);
       },
     });
   }
@@ -191,7 +223,11 @@ export class FacturaFormPageComponent {
     const lines: LineaFacturaRequest[] = [];
     const rows: number[] = [];
     this.sentRows = rows;
-    if (read) {
+    if (this.expense()) {
+      for (const charge of this.expenseForm.getRawValue().cargos) {
+        lines.push({ tipo: 'CARGO', cargoId: charge.cargoId!, importe: charge.importe!, estimado: charge.estimado ?? undefined });
+      }
+    } else if (read) {
       let product = 0;
       for (const line of read.lineas) {
         if (line.tipo !== 'PRODUCTO') {
@@ -218,13 +254,49 @@ export class FacturaFormPageComponent {
       if (v.descuento) lines.push({ tipo: 'DESCUENTO', importe: v.descuento });
     }
     if (lines.length === 0) return this.ui.FORM.NO_LINES;
-    const base = { ordenId: order.id, diasCredito: v.diasCredito ?? 0, lineas: lines };
+    const base = {
+      ordenId: order.id, diasCredito: v.diasCredito ?? 0, lineas: lines,
+      ...(this.expense() ? { proveedorId: this.expenseForm.controls.proveedorId.value! } : {}),
+    };
     if (read) return { ...base, dte: this.dteContent! };
     if (!v.numeroDocumento.trim() || !v.fechaEmision || v.total === null) return this.ui.FORM.REQUIRED;
     return {
       ...base, tipo: v.tipo, numeroDocumento: v.numeroDocumento.trim(), fechaEmision: v.fechaEmision, total: v.total,
       iva: v.iva ?? 0, percepcion: v.percepcion ?? 0, retencionIva: v.retencionIva ?? 0, retencionRenta: v.retencionRenta ?? 0,
     };
+  }
+
+  loadCharges(): void {
+    const order = this.order();
+    this.expenseForm.controls.cargos.clear();
+    this.charges.set([]);
+    this.chargesError.set(null);
+    if (!order || !this.expense()) return;
+    this.chargesLoading.set(true);
+    this.invoices.cargosTerceros(order.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.chargesLoading.set(false);
+        if (this.order()?.id !== order.id || !this.expense()) return;
+        const pending = list.filter(c => c.pendiente > 0);
+        this.charges.set(pending);
+        this.expenseForm.controls.cargos.clear();
+        if (pending.length) {
+          this.expenseForm.controls.cargos.push(chargeForm(() => this.charges(), pending.length === 1 ? pending[0].cargoId : null));
+        }
+      },
+      error: (err: UiError) => {
+        this.chargesLoading.set(false);
+        this.chargesError.set(serverDetail(err) || this.ui.EXPENSE.LOAD_ERROR);
+      },
+    });
+  }
+
+  addCharge(): void {
+    this.expenseForm.controls.cargos.push(chargeForm(() => this.charges(), null));
+  }
+
+  removeCharge(index: number): void {
+    this.expenseForm.controls.cargos.removeAt(index);
   }
 
   private option(order: OrdenCompraResumen): { value: number; label: string } {
@@ -234,6 +306,7 @@ export class FacturaFormPageComponent {
   private pick(id: number | null): void {
     this.order.set(null);
     this.lines.clear();
+    this.loadCharges();
     if (id === null) return;
     this.error.set(null);
     this.orders.obtener(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -250,6 +323,7 @@ export class FacturaFormPageComponent {
           this.productNames.ensure(order.lineas.map(l => l.productoId));
           this.order.set(order);
           this.fill();
+          this.loadCharges();
         });
       },
       error: (err: UiError) => this.error.set(serverDetail(err) || this.ui.FORM.LOAD_ERROR),

@@ -60,6 +60,16 @@ export class FacturaDetailPageComponent {
   readonly rejectVisible = signal(false);
   readonly own = computed(() => this.invoice()?.creadoPor === this.session.userId());
   readonly error = signal<string | null>(null);
+  readonly expense = computed(() => this.invoice()?.clase === 'GASTO');
+  readonly charges = computed(() => this.invoice()?.lineas.filter(l => l.tipo === 'CARGO') ?? []);
+  readonly voidHelp = computed(() => this.expense() ? this.ui.EXPENSE.VOID_MESSAGE : this.ui.DETAIL.VOID_MESSAGE);
+  readonly acceptHelp = computed(() => this.expense() ? this.ui.EXPENSE.ACCEPT_MESSAGE : this.ui.DETAIL.ACCEPT_MESSAGE);
+  readonly voided = computed(() => this.invoice()?.estado === 'ANULADA');
+  readonly settlementState = computed(() => {
+    const state = this.invoice()?.liquidacion?.estado;
+    if (this.voided()) return state ? this.ui.SETTLEMENT.VOIDED_STATES[state] : this.ui.SETTLEMENT.STATES.CANCELADA;
+    return state ? this.ui.SETTLEMENT.STATES[state] : this.ui.SETTLEMENT.NOT_YET;
+  });
 
   constructor() { this.load(); }
 
@@ -96,6 +106,10 @@ export class FacturaDetailPageComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  ruleName(rule: string): string {
+    return this.expense() && rule === 'PROVEEDOR' ? this.ui.EXPENSE.WRONG_ISSUER : this.ui.RULE_NAMES[rule];
   }
 
   productOf(lineaOrdenId: number | null): number | null {

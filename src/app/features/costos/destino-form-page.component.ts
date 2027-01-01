@@ -18,6 +18,7 @@ import { OrdenCompraService } from '@core/services/orden-compra.service';
 import { TerceroCacheService } from '@core/services/tercero-cache.service';
 import { TerceroService } from '@core/services/tercero.service';
 import { gestionError } from '@core/utils/gestion-error';
+import { readApiError } from '@core/utils/api-error';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { toIsoDate } from '../reportes/reportes-utils';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -44,7 +45,7 @@ const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
     @if (ordersError()) { <app-load-error [message]="ordersError()!" (retry)="loadOrders()" /> }
     <form class="surface-panel form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="form-grid">
-        <app-form-field [label]="ui.TYPE" for="cost-type" [control]="form.controls.tipo" [error]="saving.of('tipo')">
+        <app-form-field [label]="ui.TYPE" for="cost-type" [control]="form.controls.tipo" [error]="saving.of('tipo') ?? typeError()">
           <p-select inputId="cost-type" formControlName="tipo" [options]="types" optionLabel="label" optionValue="value" appendTo="body" fluid />
         </app-form-field>
         <app-form-field [label]="ui.NUMBER" for="cost-number" [control]="form.controls.numero" [error]="saving.of('numero')">
@@ -69,7 +70,7 @@ const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
             optionValue="value" [filter]="true" filterBy="label" [loading]="loadingOrders()" display="chip" appendTo="body" fluid />
         </app-form-field>
       </div>
-      @if (saving.error()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
+      @if (saving.error() && !typeError()) { <p-message severity="error" role="alert" [text]="saving.error()!" /> }
       <div class="form-actions"><p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving.busy()" /></div>
     </form>
   `,
@@ -111,6 +112,9 @@ export class DestinoFormPageComponent {
       : this.ui.BASE_DEFAULT;
   });
   readonly saving = command(['tipo', 'numero', 'fecha', 'proveedorId', 'importe', 'base', 'ordenIds'], this.form);
+  // The order already estimated this type with a third party: it names no field, but the type is what to change.
+  readonly typeError = computed(() => this.saving.failure() && readApiError(this.saving.failure()).codigo === 'COS-DES-005'
+    ? this.saving.error() : null);
 
   constructor() {
     this.loadOrders();

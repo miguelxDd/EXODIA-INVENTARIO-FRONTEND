@@ -252,10 +252,35 @@ export interface LineaFacturaRequest {
   precioUnitario?: number;
   descuento?: number;
   importe?: number;
+  cargoId?: number;
+  estimado?: number;
+}
+
+export type ClaseFactura = 'MERCADERIA' | 'GASTO';
+
+/** A charge of a third party estimated in the order and what is still to be invoiced. */
+export interface CargoTercero {
+  cargoId: number;
+  tipo: TipoCargo;
+  descripcion: string | null;
+  estimado: number;
+  cubierto: number;
+  pendiente: number;
+}
+
+export interface LiquidacionCargo {
+  /** null while the order still admits receipts. */
+  estado: EstadoSincronizacion | null;
+  error: string | null;
+  estimadoReconocido: number | null;
+  real: number | null;
+  diferencia: number | null;
+  variacion: number | null;
 }
 
 export interface FacturaRequest {
   ordenId: number;
+  proveedorId?: number;
   tipo?: string;
   numeroDocumento?: string;
   fechaEmision?: string;
@@ -304,6 +329,7 @@ export interface FacturaResumen {
   estado: EstadoFactura;
   sincronizacion?: EstadoSincronizacion | null;
   cuentaPorPagar?: EstadoSincronizacion | null;
+  clase?: ClaseFactura;
 }
 
 export interface Tolerancias {
@@ -343,6 +369,15 @@ export interface Factura extends Omit<FacturaResumen, 'cuentaPorPagar'> {
   cuentaPorPagar?: { estado: EstadoSincronizacion; error?: string | null } | null;
   creadoPor: number;
   version: number;
+  liquidacion?: LiquidacionCargo | null;
+  lineas: {
+    id: number;
+    tipo: TipoLineaFactura;
+    descripcion: string | null;
+    importe: number;
+    cargoId: number | null;
+    estimado: number | null;
+  }[];
   reglas: {
     regla: string;
     lineaOrdenId: number | null;

@@ -28,6 +28,9 @@ export interface CostoDestino {
   repartos: RepartoCosto[];
   creadoPor: number;
   puedeAprobar: boolean;
+  /** Set when Purchasing created it from an expense invoice: read only here. */
+  referencia?: string | null;
+  estimado?: number | null;
 }
 
 export interface PaginaCostos {
