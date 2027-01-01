@@ -1474,7 +1474,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
       {
         id: 'admin-platform',
         label: 'Plataforma',
-        description: 'Todas las empresas y la reactivación de las dadas de baja.',
+        description: 'Todas las empresas: alta, ficha, suspensión y baja.',
         path: '/administracion/plataforma/empresas',
         icon: 'pi pi-building',
         featureKey: 'admin.platform',

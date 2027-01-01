@@ -2,16 +2,32 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import type {
-  AltaEmpresaRequest, ApiResponse, Aprovisionamiento, CodigoPaso, EmpresaPlataforma, EnlaceActivacion, PaginaResponse,
+  AltaEmpresaRequest, ApiResponse, Aprovisionamiento, CodigoPaso, EmpresaPlataforma, EnlaceActivacion, FichaEmpresa,
+  PaginaResponse,
 } from '@core/models';
+import type { EstadoEmpresa } from '@core/models/tenant.model';
 import { map } from 'rxjs';
 import { BaseApiService } from './base-api.service';
 
 /** Company life cycle, for the platform operator only. */
 @Injectable({ providedIn: 'root' })
 export class PlataformaService extends BaseApiService {
-  companies(texto: string, pagina: number, tamanio: number): Observable<PaginaResponse<EmpresaPlataforma>> {
-    return this.getPaginated<EmpresaPlataforma>(API.PLATAFORMA_EMPRESAS, { texto: texto || undefined, pagina, tamanio });
+  companies(texto: string, pagina: number, tamanio: number, estado?: EstadoEmpresa):
+    Observable<PaginaResponse<EmpresaPlataforma>> {
+    return this.getPaginated<EmpresaPlataforma>(
+      API.PLATAFORMA_EMPRESAS, { texto: texto || undefined, estado, pagina, tamanio });
+  }
+
+  file(id: number): Observable<FichaEmpresa> {
+    return this.get<FichaEmpresa>(`${API.PLATAFORMA_EMPRESAS}/${id}`);
+  }
+
+  suspend(id: number, motivo: string, version: number): Observable<EmpresaPlataforma> {
+    return this.post<EmpresaPlataforma>(`${API.PLATAFORMA_EMPRESAS}/${id}/suspender`, { motivo, version });
+  }
+
+  close(id: number, motivo: string, version: number, confirmacion: string): Observable<EmpresaPlataforma> {
+    return this.post<EmpresaPlataforma>(`${API.PLATAFORMA_EMPRESAS}/${id}/baja`, { motivo, version, confirmacion });
   }
 
   create(request: AltaEmpresaRequest, idempotencyKey: string): Observable<{ id: number }> {

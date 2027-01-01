@@ -1,0 +1,194 @@
+<div class="page-header">
+  <div>
+    <h1>{{ created() ? ui.CREATED(created()!.name) : ui.TITLE }}</h1>
+    <p>{{ created() ? ui.PROGRESS_HELP : ui.SUBTITLE }}</p>
+  </div>
+</div>
+
+<div class="form-page">
+@if (created(); as company) {
+  <section class="surface-panel body">
+    <app-company-provisioning-panel [companyId]="company.id" />
+  </section>
+  <div class="actions">
+    <a pButton [routerLink]="['/administracion/plataforma/empresas', company.id]">{{ ui.OPEN_FILE }}</a>
+    <a pButton severity="secondary" [outlined]="true" routerLink="/administracion/plataforma/empresas">{{ list.BACK_TO_LIST }}</a>
+  </div>
+} @else {
+  <ol class="steps" [attr.aria-label]="ui.STEPS_ARIA">
+    @for (item of steps(); track item.number) {
+      <li [class.current]="item.current" [class.done]="item.done" [attr.aria-current]="item.current ? 'step' : null">
+        <span class="number">@if (item.done) { <i class="pi pi-check" aria-hidden="true"></i> } @else { {{ item.number }} }</span>
+        <span class="name">{{ item.name }}</span>
+      </li>
+    }
+  </ol>
+  <p class="sr-only" role="status">{{ progress() }}</p>
+
+  <section class="surface-panel body">
+    @if (error()) { <p-message class="form-alert" severity="error" role="alert" [text]="error()" /> }
+
+    @switch (step()) {
+      @case (0) {
+        <form class="form" [formGroup]="company" (ngSubmit)="next()" novalidate>
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.codigo" for="alta-codigo" [control]="company.controls.codigo" [hint]="ui.CODE_HELP" [error]="codeError()">
+              <input pInputText id="alta-codigo" formControlName="codigo" maxlength="20" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.razonSocial" for="alta-razon" [control]="company.controls.razonSocial" [error]="fieldErrors.of('razonSocial')">
+              <input pInputText id="alta-razon" formControlName="razonSocial" maxlength="250" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="ui.FIELDS.nombreComercial" for="alta-comercial" [control]="company.controls.nombreComercial" [hint]="ui.TRADE_NAME_HELP" [error]="fieldErrors.of('nombreComercial')">
+              <input pInputText id="alta-comercial" formControlName="nombreComercial" maxlength="250" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.nit" for="alta-nit" [control]="company.controls.nit" [hint]="ui.NIT_HELP" [error]="fieldErrors.of('nit')">
+              <input pInputText id="alta-nit" formControlName="nit" maxlength="20" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.nrc" for="alta-nrc" [control]="company.controls.nrc" [error]="fieldErrors.of('nrc')">
+              <input pInputText id="alta-nrc" formControlName="nrc" maxlength="20" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="ui.FIELDS.giro" for="alta-giro" [control]="company.controls.giro" [error]="fieldErrors.of('giro')">
+              <input pInputText id="alta-giro" formControlName="giro" maxlength="250" />
+            </app-form-field>
+            <app-form-field class="span-full" [label]="ui.FIELDS.direccion" for="alta-direccion" [control]="company.controls.direccion" [error]="fieldErrors.of('direccion')">
+              <textarea pTextarea id="alta-direccion" formControlName="direccion" rows="2" maxlength="400"></textarea>
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.telefono" for="alta-telefono" [control]="company.controls.telefono" [error]="fieldErrors.of('telefono')">
+              <input pInputText id="alta-telefono" formControlName="telefono" maxlength="30" inputmode="tel" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.correo" for="alta-correo" [control]="company.controls.correo" [messages]="{ email: ui.EMAIL_INVALID }" [error]="fieldErrors.of('correo')">
+              <input pInputText id="alta-correo" type="email" formControlName="correo" maxlength="150" />
+            </app-form-field>
+          </div>
+          <button type="submit" class="sr-only" tabindex="-1">{{ ui.NEXT }}</button>
+        </form>
+      }
+      @case (1) {
+        <form class="form" [formGroup]="access" (ngSubmit)="next()" novalidate>
+          <app-form-field [label]="ui.FIELDS.subdominio" for="alta-subdominio" [control]="access.controls.subdominio" [hint]="ui.SUBDOMAIN_HELP"
+            [error]="subdomainError()" [messages]="{ subdomain: ui.SUBDOMAIN_INVALID, reserved: ui.SUBDOMAIN_RESERVED }">
+            <input pInputText id="alta-subdominio" formControlName="subdominio" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" />
+          </app-form-field>
+          @if (previewUrl(); as url) { <p class="muted" aria-live="polite">{{ ui.SUBDOMAIN_PREVIEW }} <code>{{ url }}</code></p> }
+          <label class="form-check" for="alta-solo-lectura">
+            <p-checkbox inputId="alta-solo-lectura" formControlName="suspensionSoloLectura" [binary]="true" />
+            <span>{{ ui.READ_ONLY_ON_SUSPENSION }}</span>
+          </label>
+          <p class="muted">{{ ui.BRAND_NOTE }}</p>
+
+          <h2>{{ ui.COPY_TITLE }}</h2>
+          <app-form-field [label]="ui.FIELDS.origen" for="alta-origen" [control]="access.controls.origen" [hint]="ui.COPY_HELP"
+            [error]="copyFailed() ? ui.COPY_SEARCH_ERROR : null">
+            <p-select inputId="alta-origen" formControlName="origen" [options]="sources()" optionLabel="label" optionValue="value"
+              [filter]="true" filterBy="label" (onFilter)="searchSource($event.filter)" [showClear]="true"
+              [placeholder]="ui.COPY_PLACEHOLDER" appendTo="body" />
+          </app-form-field>
+          @if (copying()) {
+            <fieldset>
+              <legend>{{ ui.COPY_WHAT }}</legend>
+              @for (item of copyItems; track item.name) {
+                <label class="form-check" [for]="'alta-copia-' + item.name">
+                  <p-checkbox [inputId]="'alta-copia-' + item.name" [formControlName]="item.name" [binary]="true" />
+                  <span>{{ item.label }}</span>
+                </label>
+              }
+              @if (nothingToCopy()) { <small class="field-error" role="alert">{{ ui.COPY_NOTHING }}</small> }
+            </fieldset>
+          }
+          <button type="submit" class="sr-only" tabindex="-1">{{ ui.NEXT }}</button>
+        </form>
+      }
+      @case (2) {
+        <form class="form" [formGroup]="admin" (ngSubmit)="next()" novalidate>
+          <label class="form-check" for="alta-con-admin">
+            <p-checkbox inputId="alta-con-admin" formControlName="crear" [binary]="true" />
+            <span>{{ ui.WITH_ADMIN }}</span>
+          </label>
+          @if (withAdmin()) {
+            <app-form-field [label]="ui.FIELDS.usuario" for="alta-usuario" [control]="admin.controls.usuario" [hint]="ui.USER_HELP"
+              [messages]="{ pattern: ui.USER_PATTERN }" [error]="fieldErrors.of('usuario')">
+              <input pInputText id="alta-usuario" formControlName="usuario" maxlength="120" autocomplete="off" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.adminCorreo" for="alta-admin-correo" [control]="admin.controls.correo" [hint]="ui.EMAIL_HELP"
+              [messages]="{ email: ui.EMAIL_INVALID }" [error]="fieldErrors.of('correo')">
+              <input pInputText id="alta-admin-correo" type="email" formControlName="correo" maxlength="254" autocomplete="off" />
+            </app-form-field>
+          } @else {
+            <p-message severity="warn" [text]="ui.WITHOUT_ADMIN" />
+          }
+          <button type="submit" class="sr-only" tabindex="-1">{{ ui.NEXT }}</button>
+        </form>
+      }
+      @case (3) {
+        <form class="form" [formGroup]="operation" (ngSubmit)="next()" novalidate>
+          <h2>{{ ui.WAREHOUSE }}</h2>
+          <div class="form-grid">
+            <app-form-field [label]="ui.FIELDS.bodegaCodigo" for="alta-bod-codigo" [control]="operation.controls.bodegaCodigo" [error]="fieldErrors.of('bodegaCodigo')">
+              <input pInputText id="alta-bod-codigo" formControlName="bodegaCodigo" maxlength="30" />
+            </app-form-field>
+            <app-form-field [label]="ui.FIELDS.bodegaNombre" for="alta-bod-nombre" [control]="operation.controls.bodegaNombre" [error]="fieldErrors.of('bodegaNombre')">
+              <input pInputText id="alta-bod-nombre" formControlName="bodegaNombre" maxlength="200" />
+            </app-form-field>
+          </div>
+
+          <h2>{{ ui.REGIONAL }}</h2>
+          @if (copiesRegional()) {
+            <p class="muted">{{ ui.REGIONAL_COPIED }}</p>
+          } @else if (regionalFields().length) {
+            <div class="form-grid">
+              @for (field of regionalFields(); track field.name) {
+                <app-form-field [label]="field.label" [for]="'alta-' + field.name" [control]="operation.controls[field.name]">
+                  <p-select [inputId]="'alta-' + field.name" [formControlName]="field.name" [options]="field.options"
+                    [filter]="field.options.length > 10" appendTo="body" />
+                </app-form-field>
+              }
+            </div>
+          } @else if (optionsFailed()) {
+            <p-message severity="warn" [text]="ui.REGIONAL_UNAVAILABLE" />
+          }
+
+          <fieldset>
+            <legend>{{ ui.PROFILE }}</legend>
+            <div class="profiles">
+              @for (profile of profiles; track profile.value) {
+                <label class="profile" [for]="'alta-perfil-' + profile.value">
+                  <p-radiobutton [inputId]="'alta-perfil-' + profile.value" formControlName="perfilCompras" [value]="profile.value" />
+                  <span><strong>{{ profile.LABEL }}</strong><small>{{ profile.HELP }}</small></span>
+                </label>
+              }
+              <label class="profile" for="alta-perfil-ninguno">
+                <p-radiobutton inputId="alta-perfil-ninguno" formControlName="perfilCompras" [value]="null" />
+                <span><strong>{{ ui.PROFILE_NONE }}</strong><small>{{ ui.PROFILE_NONE_HELP }}</small></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div>
+            <label class="form-check" for="alta-plan">
+              <p-checkbox inputId="alta-plan" formControlName="planCuentas" [binary]="true" />
+              <span>{{ ui.ACCOUNTS }}</span>
+            </label>
+            <small class="field-hint">{{ ui.ACCOUNTS_HELP }}</small>
+          </div>
+          <button type="submit" class="sr-only" tabindex="-1">{{ ui.NEXT }}</button>
+        </form>
+      }
+      @default {
+        <p class="muted">{{ ui.REVIEW_HELP }}</p>
+        <dl>
+          @for (row of review(); track row.label) { <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div> }
+        </dl>
+      }
+    }
+
+    <div class="actions">
+      <p-button [autofocus]="false" [label]="ui.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="cancel()" />
+      <span class="spacer"></span>
+      @if (step() > 0) {
+        <p-button [label]="ui.BACK" severity="secondary" [outlined]="true" [disabled]="saving()" (onClick)="back()" />
+      }
+      <p-button [autofocus]="false" [label]="isLast() ? ui.SUBMIT : ui.NEXT" [loading]="saving()" (onClick)="next()" />
+    </div>
+  </section>
+}
+</div>

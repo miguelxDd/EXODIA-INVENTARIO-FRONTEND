@@ -1,24 +1,26 @@
-<p-toast />
 <div class="page-header">
   <div>
     <h1>{{ ui.TITLE }}</h1>
     <p>{{ ui.SUBTITLE }}</p>
   </div>
-  <p-button appRequiereDeshabilitar="configuracion.empresa.crear" [label]="ui.CREATE" icon="pi pi-plus" (onClick)="creating.set(true)" />
+  <p-button appRequiereDeshabilitar="configuracion.empresa.crear" [label]="ui.CREATE" icon="pi pi-plus" (onClick)="create()" />
 </div>
 
 <section class="surface-panel">
   <div class="page-toolbar" role="search">
     <label class="sr-only" for="plat-search">{{ ui.SEARCH }}</label>
     <input id="plat-search" pInputText class="search" [formControl]="search" [placeholder]="ui.SEARCH" autocomplete="off" maxlength="100" />
+    <label class="sr-only" for="plat-state">{{ ui.STATE_FILTER }}</label>
+    <p-select inputId="plat-state" class="state" [formControl]="state" [options]="states" optionLabel="label" optionValue="value"
+      [showClear]="true" [placeholder]="ui.STATE_ALL" appendTo="body" />
   </div>
 
   @if (loading()) {
-    <div class="loading-center" role="status" aria-live="polite"><p-progressSpinner strokeWidth="3" /></div>
+    <div class="loading" role="status" aria-busy="true"><p-skeleton height="2.5rem" /><p-skeleton height="2.5rem" /><p-skeleton height="2.5rem" /></div>
   } @else if (loadError()) {
     <div role="alert">
       <p-message severity="error" [text]="loadError()" />
-      <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+      <p-button class="retry" [label]="ui.PROVISIONING.RETRY_LOAD" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
     </div>
   } @else if (!companies().length) {
     <p class="empty-msg">{{ ui.EMPTY }}</p>
@@ -28,7 +30,9 @@
         <tr>
           <th>{{ ui.CODE }}</th>
           <th>{{ ui.NAME }}</th>
+          <th>{{ ui.SUBDOMAIN }}</th>
           <th>{{ ui.STATE }}</th>
+          <th>{{ ui.CREATED }}</th>
           <th>{{ ui.SETUP }}</th>
           <th class="actions">{{ ui.ACTIONS }}</th>
         </tr>
@@ -41,18 +45,12 @@
             @if (company.plataforma) { <p-tag [value]="ui.OWNER" severity="info" /> }
             @if (company.nombreComercial) { <span class="muted">{{ company.nombreComercial }}</span> }
           </td>
-          <td><p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" /></td>
-          <td>
-            @if (company.aprovisionamiento) {
-              <button type="button" class="setup" [attr.aria-label]="ui.SETUP_NAMED(company.razonSocial)" (click)="showProvisioning(company)">
-                <p-tag [value]="setupLabel(company.aprovisionamiento)" [severity]="setupSeverity(company.aprovisionamiento)" />
-              </button>
-            }
-          </td>
+          <td class="wrap">{{ company.subdominio || ui.NONE }}</td>
+          <td><p-tag [value]="company.stateName" [severity]="company.stateSeverity" /></td>
+          <td>{{ company.creadaEn ? (company.creadaEn | date: 'shortDate') : ui.NONE }}</td>
+          <td>@if (company.setupName) { <p-tag [value]="company.setupName" [severity]="company.setupSeverity" /> }</td>
           <td class="actions">
-            @if (!company.activa) {
-              <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
-            }
+            <a pButton [routerLink]="[company.id]" [attr.aria-label]="ui.OPEN_NAMED(company.razonSocial)" size="small" severity="secondary" [outlined]="true">{{ ui.OPEN }}</a>
           </td>
         </tr>
       </ng-template>
@@ -63,18 +61,10 @@
         <li class="card">
           <div class="card-head">
             <strong class="wrap">{{ company.razonSocial }}</strong>
-            <p-tag [value]="company.activa ? ui.ACTIVE : ui.INACTIVE" [severity]="company.activa ? 'success' : 'danger'" />
+            <p-tag [value]="company.stateName" [severity]="company.stateSeverity" />
           </div>
-          <p class="muted"><code>{{ company.codigo }}</code> @if (company.plataforma) { · {{ ui.OWNER }} }</p>
-          @if (company.aprovisionamiento) {
-            <button type="button" class="setup" [attr.aria-label]="ui.SETUP_NAMED(company.razonSocial)" (click)="showProvisioning(company)">
-              <span class="muted">{{ ui.SETUP }}</span>
-              <p-tag [value]="setupLabel(company.aprovisionamiento)" [severity]="setupSeverity(company.aprovisionamiento)" />
-            </button>
-          }
-          @if (!company.activa) {
-            <p-button appRequiereDeshabilitar="configuracion.plataforma.reactivar" [label]="ui.REACTIVATE" [ariaLabel]="ui.REACTIVATE_NAMED(company.razonSocial)" icon="pi pi-replay" size="small" (onClick)="open(company)" />
-          }
+          <p class="muted"><code>{{ company.codigo }}</code> @if (company.plataforma) { · {{ ui.OWNER }} } @if (company.subdominio) { · {{ company.subdominio }} }</p>
+          <a pButton [routerLink]="[company.id]" [attr.aria-label]="ui.OPEN_NAMED(company.razonSocial)" size="small" severity="secondary" [outlined]="true">{{ ui.OPEN }}</a>
         </li>
       }
     </ul>
@@ -84,28 +74,3 @@
     }
   }
 </section>
-
-@if (creating()) {
-  <app-company-create-dialog (created)="onCreated($event)" (closed)="creating.set(false)" />
-}
-@if (provisioning(); as company) {
-  <app-company-provisioning-dialog [companyId]="company.id" [companyName]="company.name" (closed)="closeProvisioning()" />
-}
-
-<p-dialog [header]="ui.DIALOG_TITLE" [visible]="!!selected()" (visibleChange)="close()" [modal]="true" styleClass="dialog-sm"
-  [closable]="!saving()" [closeOnEscape]="!saving()">
-  @if (selected()) {
-    <form class="form" [formGroup]="form" (ngSubmit)="reactivate()" novalidate>
-      <p>{{ dialogText() }}</p>
-      @if (saveError()) { <p-message class="form-alert" severity="error" [text]="saveError()" /> }
-      <app-form-field [label]="ui.REASON" for="plat-reason" [control]="form.controls.motivo" [hint]="ui.REASON_HELP">
-        <textarea id="plat-reason" pTextarea formControlName="motivo" rows="3" maxlength="200"></textarea>
-      </app-form-field>
-      <button type="submit" class="sr-only" tabindex="-1">{{ ui.CONFIRM }}</button>
-    </form>
-  }
-  <ng-template #footer>
-    <p-button [label]="common.CANCEL" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="close()" />
-    <p-button [label]="ui.CONFIRM" icon="pi pi-replay" [loading]="saving()" (onClick)="reactivate()" />
-  </ng-template>
-</p-dialog>

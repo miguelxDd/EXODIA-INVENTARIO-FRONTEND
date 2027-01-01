@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
@@ -24,7 +25,7 @@ import { serverFieldErrors } from '@core/utils/server-field-errors';
   providers: [ConfirmationService],
   imports: [
     ReactiveFormsModule, RouterLink, ButtonModule, ConfirmDialogModule, InputNumberModule, MessageModule,
-    ProgressSpinnerModule, SelectModule, FormFieldComponent,
+    ProgressSpinnerModule, SelectModule, ToggleSwitchModule, FormFieldComponent,
   ],
   template: `
     <p-confirmDialog />
@@ -52,6 +53,13 @@ import { serverFieldErrors } from '@core/utils/server-field-errors';
           <app-form-field [error]="fieldErrors.of('revocacion')" [label]="ui.REVOCATION" for="policy-revocation" [control]="form.controls.revocacion" [hint]="ui.REVOCATION_HELP">
             <p-select inputId="policy-revocation" formControlName="revocacion" [options]="revocationOptions" optionLabel="label" optionValue="value" appendTo="body" />
           </app-form-field>
+          <div>
+            <label class="form-check" for="policy-switch">
+              <p-toggleswitch inputId="policy-switch" formControlName="cambioSinClave" />
+              <span>{{ ui.SWITCH }}</span>
+            </label>
+            <small class="field-hint">{{ ui.SWITCH_HELP }}</small>
+          </div>
           @if (error()) { <p-message severity="error" role="alert">{{ error() }}</p-message> }
           @if (needsOwnMfa()) { <a class="auth-link" routerLink="/cuenta/seguridad">{{ ui.ACTIVATE_MINE }}</a> }
           @if (saved()) { <p-message severity="success" role="status">{{ ui.SAVED }}</p-message> }
@@ -83,6 +91,7 @@ export class SeguridadPageComponent {
     mfaGraciaDias: new FormControl<number | null>(7, [Validators.required, Validators.min(0), Validators.max(30)]),
     duracionSesionMinutos: new FormControl<number | null>(null, [Validators.min(15), Validators.max(1440)]),
     revocacion: new FormControl<RevocacionPolitica>('AL_RESTRINGIR', { nonNullable: true }),
+    cambioSinClave: new FormControl(true, { nonNullable: true }),
   });
 
   private readonly fieldInjector = inject(Injector);
@@ -131,12 +140,13 @@ export class SeguridadPageComponent {
   }
 
   private save(): void {
-    const { mfa, mfaGraciaDias, duracionSesionMinutos, revocacion } = this.form.getRawValue();
+    const { mfa, mfaGraciaDias, duracionSesionMinutos, revocacion, cambioSinClave } = this.form.getRawValue();
     this.saving.set(true);
     this.saved.set(false);
     this.error.set('');
     this.needsOwnMfa.set(false);
-    this.service.savePolicy({ mfa, mfaGraciaDias: mfaGraciaDias!, duracionSesionMinutos, revocacion }, this.current!.version)
+    this.service.savePolicy(
+      { mfa, mfaGraciaDias: mfaGraciaDias!, duracionSesionMinutos, revocacion, cambioSinClave }, this.current!.version)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: policy => {
           this.show(policy);
@@ -169,6 +179,7 @@ export class SeguridadPageComponent {
     this.form.reset({
       mfa: policy.mfa, mfaGraciaDias: policy.mfaGraciaDias, duracionSesionMinutos: policy.duracionSesionMinutos,
       revocacion: policy.revocacion ?? 'AL_RESTRINGIR',
+      cambioSinClave: policy.cambioSinClave ?? true,
     });
   }
 }

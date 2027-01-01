@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, Injector } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
@@ -18,6 +18,12 @@ import { FormSectionComponent } from '@shared/components/form-section/form-secti
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { readApiError } from '@core/utils/api-error';
+import { tenantUrl } from '@core/utils/tenant-host';
+import { COMPANY_STATE } from '@core/constants/tenant.constants';
+import { DOCUMENT } from '@angular/common';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { subdomainValidator } from '@shared/forms/subdomain.validator';
 
 type CompanyForm = FormGroup<{
   codigo: FormControl<string>;
@@ -31,6 +37,8 @@ type CompanyForm = FormGroup<{
   correo: FormControl<string>;
   prefijoGs1: FormControl<string>;
   digitoExtensionSscc: FormControl<number | null>;
+  subdominio: FormControl<string>;
+  suspensionSoloLectura: FormControl<boolean>;
 }>;
 
 const nonNull = { nonNullable: true } as const;
@@ -38,10 +46,10 @@ const nonNull = { nonNullable: true } as const;
 @Component({
   selector: 'app-identidad-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule, RequiereDeshabilitarDirective],
+  imports: [FormFieldComponent, FormSectionComponent, ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule, TagModule, TextareaModule, RequiereDeshabilitarDirective],
   template: `
     @if (company(); as c) {
-      <p class="state"><p-tag [value]="c.activo ? ui.ACTIVE : ui.INACTIVE" [severity]="c.activo ? 'success' : 'secondary'" /></p>
+      <p class="state">{{ ui.STATE }}: <p-tag [value]="state().label" [severity]="state().severity" /></p>
     }
 
     @if (loading()) {
@@ -94,6 +102,26 @@ const nonNull = { nonNullable: true } as const;
             </app-form-field>
           </div>
         </app-form-section>
+        <app-form-section [panel]="true" [level]="2" [heading]="ui.ACCESS_SECTION">
+          <div class="form-grid form-grid--1">
+            <app-form-field [error]="subdomainError()" [label]="ui.SUBDOMAIN" for="emp-subdominio" [control]="form.controls.subdominio"
+              [hint]="canEditSubdomain() ? ui.SUBDOMAIN_HELP : ui.SUBDOMAIN_READONLY"
+              [messages]="{ subdomain: ui.SUBDOMAIN_INVALID, reserved: ui.SUBDOMAIN_RESERVED }">
+              <input id="emp-subdominio" pInputText formControlName="subdominio" maxlength="40" autocomplete="off"
+                autocapitalize="none" spellcheck="false" />
+            </app-form-field>
+            <p class="preview" aria-live="polite">
+              @if (previewUrl(); as url) { {{ ui.SUBDOMAIN_PREVIEW }} <code>{{ url }}</code> } @else { {{ ui.SUBDOMAIN_EMPTY }} }
+            </p>
+            <div>
+              <label class="form-check" for="emp-solo-lectura">
+                <p-checkbox inputId="emp-solo-lectura" formControlName="suspensionSoloLectura" [binary]="true" />
+                <span>{{ ui.READ_ONLY_ON_SUSPENSION }}</span>
+              </label>
+              <small class="field-hint">{{ canEditSuspension() ? ui.READ_ONLY_ON_SUSPENSION_HELP : ui.SUSPENSION_READONLY }}</small>
+            </div>
+          </div>
+        </app-form-section>
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.GS1">
           @if (!canEditIdentity()) { <p class="field-hint">{{ ui.GS1_READONLY }}</p> }
           <div class="form-grid">
@@ -113,7 +141,11 @@ const nonNull = { nonNullable: true } as const;
       </form>
     }
   `,
-  styles: `.retry { display: inline-block; margin-top: 0.75rem; } .state { margin: 0 0 1rem; }`,
+  styles: `
+    .retry { display: inline-block; margin-top: 0.75rem; }
+    .state { margin: 0 0 1rem; }
+    .preview { margin: 0; overflow-wrap: anywhere; color: var(--p-text-muted-color); }
+  `,
 })
 export class IdentidadTabComponent implements OnInit {
   private readonly injector = inject(Injector);
@@ -145,10 +177,29 @@ export class IdentidadTabComponent implements OnInit {
     correo: new FormControl('', { ...nonNull, validators: [Validators.email, Validators.maxLength(150)] }),
     prefijoGs1: new FormControl('', { ...nonNull, validators: [Validators.pattern(/^\s*(\d{7,11})?\s*$/)] }),
     digitoExtensionSscc: new FormControl<number | null>(0, [Validators.min(0), Validators.max(9)]),
+    subdominio: new FormControl('', { ...nonNull, validators: [subdomainValidator] }),
+    suspensionSoloLectura: new FormControl(false, nonNull),
+  });
+
+  private readonly document = inject(DOCUMENT);
+  private readonly typedSubdomain = toSignal(this.form.controls.subdominio.valueChanges, { initialValue: '' });
+  private readonly subdomainTaken = signal(false);
+  readonly subdomainError = computed(() =>
+    this.subdomainTaken() ? ADMINISTRACION_UI.COMPANY.SUBDOMAIN_TAKEN : this.fieldErrors.of('subdominio'));
+  readonly previewUrl = computed(() => {
+    const value = this.typedSubdomain().trim().toLowerCase();
+    return value && !subdomainValidator(new FormControl(value))
+      ? tenantUrl(value, this.document.location) : '';
+  });
+  readonly state = computed(() => {
+    const company = this.company();
+    return COMPANY_STATE[company?.estado ?? (company?.activo === false ? 'SUSPENDIDA' : 'ACTIVA')];
   });
 
   readonly canEdit = computed(() => this.session.can('configuracion.empresa.editar'));
   readonly canEditIdentity = computed(() => this.session.can('configuracion.identidad.editar'));
+  readonly canEditSubdomain = computed(() => this.session.can('configuracion.empresa.editar_subdominio'));
+  readonly canEditSuspension = computed(() => this.session.can('configuracion.empresa.editar_suspension'));
 
   private readonly fieldInjector = inject(Injector);
   readonly fieldErrors = serverFieldErrors([this.form]);
@@ -161,6 +212,14 @@ export class IdentidadTabComponent implements OnInit {
         else control.disable({ emitEvent: false });
       }
     });
+    effect(() => {
+      const { subdominio, suspensionSoloLectura } = this.form.controls;
+      if (this.canEditSubdomain()) subdominio.enable({ emitEvent: false });
+      else subdominio.disable({ emitEvent: false });
+      if (this.canEditSuspension()) suspensionSoloLectura.enable({ emitEvent: false });
+      else suspensionSoloLectura.disable({ emitEvent: false });
+    });
+    this.form.controls.subdominio.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.subdomainTaken.set(false));
   }
 
   ngOnInit(): void {
@@ -226,6 +285,8 @@ export class IdentidadTabComponent implements OnInit {
       prefijoGs1: value.prefijoGs1.trim(),
       digitoExtensionSscc: value.digitoExtensionSscc,
       version: company.version,
+      ...(this.canEditSubdomain() ? { subdominio: value.subdominio.trim().toLowerCase() } : {}),
+      ...(this.canEditSuspension() ? { suspensionSoloLectura: value.suspensionSoloLectura } : {}),
     };
     this.saving.set(true);
     this.saveError.set('');
@@ -238,10 +299,15 @@ export class IdentidadTabComponent implements OnInit {
         this.messages.add({ severity: 'success', summary: this.ui.SAVE_SUCCESS, life: 4000 });
       },
       error: error => {
+        this.saving.set(false);
+        if (readApiError(error).codigo === 'CFG-052') {
+          this.subdomainTaken.set(true);
+          focusFirstError(this.fieldInjector);
+          return;
+        }
         if (this.fieldErrors.show(error)) focusFirstError(this.fieldInjector);
         this.saveError.set(adminErrorMessage(error, this.ui.SAVE_ERROR));
         this.conflict.set(error?.status === 409);
-        this.saving.set(false);
       },
     });
   }
@@ -260,6 +326,8 @@ export class IdentidadTabComponent implements OnInit {
       correo: company.correo ?? '',
       prefijoGs1: company.prefijoGs1 ?? '',
       digitoExtensionSscc: company.digitoExtensionSscc ?? 0,
+      subdominio: company.subdominio ?? '',
+      suspensionSoloLectura: company.suspensionSoloLectura ?? false,
     });
   }
 }

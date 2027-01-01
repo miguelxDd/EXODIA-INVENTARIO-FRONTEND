@@ -1,14 +1,15 @@
 .search { width: min(100%, 22rem); }
-.retry { display: inline-block; margin-top: 0.75rem; }
+.state { min-width: 12rem; }
+.loading { display: grid; gap: .5rem; }
+.retry { display: inline-block; margin-top: .75rem; }
 .wrap { overflow-wrap: anywhere; }
-.muted { display: block; font-size: 0.8125rem; color: var(--p-text-muted-color); }
+.muted { display: block; font-size: .8125rem; color: var(--p-text-muted-color); }
 .actions { text-align: right; }
-.setup { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.125rem; background: none; border: 0; cursor: pointer; }
-.cards { display: none; margin: 0; padding: 0; list-style: none; flex-direction: column; gap: 0.75rem; }
-.card { min-width: 0; padding: 0.875rem; background: var(--panel-background); border: 1px solid var(--panel-border); border-radius: var(--radius-sm); }
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.cards { display: none; margin: 0; padding: 0; list-style: none; flex-direction: column; gap: .75rem; }
+.card { min-width: 0; padding: .875rem; background: var(--panel-background); border: 1px solid var(--panel-border); border-radius: var(--radius-sm); }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .wide { display: none; }
   .cards { display: flex; }
 }

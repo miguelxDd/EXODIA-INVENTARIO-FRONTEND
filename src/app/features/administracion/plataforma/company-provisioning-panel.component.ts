@@ -1,17 +1,16 @@
 import { DatePipe } from '@angular/common';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
 import { Observable, Subscription, timer } from 'rxjs';
-import { ADMINISTRACION_UI } from '@core/constants';
+import { PLATFORM_UI } from '@core/constants/plataforma.constants';
 import type { Aprovisionamiento, CodigoPaso, EnlaceActivacion, EstadoPaso, PasoAprovisionamiento } from '@core/models';
 import { PlataformaService } from '@core/services';
 import { readApiError } from '@core/utils/api-error';
@@ -19,7 +18,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
 import { notBlank } from '@shared/forms/form-validators';
 import { adminErrorMessage } from '../admin-errors';
 
-const UI = ADMINISTRACION_UI.PLATFORM.PROVISIONING;
+const UI = PLATFORM_UI.PROVISIONING;
 const POLL_MS = 4000;
 const SEVERITY: Record<EstadoPaso, 'success' | 'info' | 'warn' | 'danger' | 'secondary'> = {
   COMPLETO: 'success', EN_CURSO: 'info', PENDIENTE: 'warn', FALLIDO: 'danger', MANUAL: 'secondary', OMITIDO: 'secondary',
@@ -36,20 +35,19 @@ interface Row extends PasoAprovisionamiento {
 }
 
 @Component({
-  selector: 'app-company-provisioning-dialog',
+  selector: 'app-company-provisioning-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, ProgressSpinnerModule,
+    DatePipe, ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     TagModule, RequiereDeshabilitarDirective,
   ],
   template: `
-    <p-dialog [header]="title()" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" styleClass="dialog-md">
       @if (loading()) {
         <div class="loading-center" role="status"><p-progressSpinner strokeWidth="3" /></div>
       } @else if (loadError()) {
         <div role="alert">
           <p-message severity="error" [text]="loadError()" />
-          <p-button class="retry" [label]="common.RETRY" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
+          <p-button class="retry" [label]="ui.RETRY_LOAD" icon="pi pi-refresh" severity="secondary" (onClick)="load()" />
         </div>
       } @else if (state(); as plan) {
         @if (plan.administrador) { <p class="muted">{{ ui.ADMIN(plan.administrador) }}</p> }
@@ -99,11 +97,9 @@ interface Row extends PasoAprovisionamiento {
           }
         </ol>
       }
-      <ng-template #footer>
-        <p-button [label]="ui.REFRESH" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load(true)" />
-        <p-button [label]="ui.CLOSE" (onClick)="closed.emit()" />
-      </ng-template>
-    </p-dialog>
+      @if (state()) {
+        <p-button class="retry" [label]="ui.REFRESH" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load(true)" />
+      }
   `,
   styles: `
     .retry { display: inline-block; margin-top: 0.75rem; }
@@ -117,16 +113,12 @@ interface Row extends PasoAprovisionamiento {
     .skip input, .link input { width: 100%; }
   `,
 })
-export class CompanyProvisioningDialogComponent implements OnInit {
+export class CompanyProvisioningPanelComponent implements OnInit {
   private readonly service = inject(PlataformaService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly companyId = input.required<number>();
-  readonly companyName = input.required<string>();
-  readonly closed = output<void>();
   readonly ui = UI;
-  readonly common = ADMINISTRACION_UI.COMMON;
-  readonly title = computed(() => UI.TITLE(this.companyName()));
 
   readonly state = signal<Aprovisionamiento | null>(null);
   readonly loading = signal(true);
@@ -243,7 +235,9 @@ export class CompanyProvisioningDialogComponent implements OnInit {
   }
 
   private row(step: PasoAprovisionamiento): Row {
-    const remote = step.paso === 'BODEGA' || (step.paso === 'ADMINISTRADOR' && !!this.state()?.administrador);
+    const remote = step.paso === 'ADMINISTRADOR'
+      ? !!this.state()?.administrador
+      : step.paso !== 'ESTRUCTURA' && step.paso !== 'PREFERENCIAS';
     const result = step.resultado ? (UI.RESULTS as Record<string, string>)[step.resultado] : undefined;
     const manual = step.estado === 'MANUAL' ? (UI.MANUAL_HELP as Record<string, string>)[step.paso] : undefined;
     const skipped = step.estado === 'OMITIDO' && step.motivo ? UI.SKIPPED_REASON(step.motivo) : undefined;

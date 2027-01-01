@@ -203,6 +203,8 @@ export const SECURITY_POLICY_UI = {
   SESSION: 'Duración máxima de la sesión (minutos)',
   SESSION_HELP: 'Entre 15 y 1440. Vacío usa el máximo del sistema.',
   SESSION_RANGE: 'Escribe un número entre 15 y 1440, o déjalo vacío.',
+  SWITCH: 'Entrar desde otra empresa sin volver a escribir la contraseña',
+  SWITCH_HELP: 'Quien ya tiene la sesión abierta en otra empresa cambia a esta con un clic. Si lo desactivas, se le pedirá la contraseña.',
   REVOCATION: 'Al quitar permisos o alcance',
   REVOCATION_OPTIONS: [
     { value: 'AL_RESTRINGIR', label: 'Cerrar las sesiones de las personas afectadas' },

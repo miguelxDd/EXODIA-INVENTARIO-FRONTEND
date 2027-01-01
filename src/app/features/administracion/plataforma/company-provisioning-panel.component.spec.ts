@@ -3,9 +3,9 @@ import { of } from 'rxjs';
 import type { Aprovisionamiento } from '@core/models';
 import { PlataformaService } from '@core/services';
 import { SessionService } from '@core/services/session.service';
-import { CompanyProvisioningDialogComponent } from './company-provisioning-dialog.component';
+import { CompanyProvisioningPanelComponent } from './company-provisioning-panel.component';
 
-describe('CompanyProvisioningDialogComponent', () => {
+describe('CompanyProvisioningPanelComponent', () => {
   const base = { intentos: 0, actualizadoEn: '2030-01-01T00:00:00Z' };
   const state: Aprovisionamiento = {
     empresaId: 9, codigo: 'ACME', razonSocial: 'Acme', estado: 'CON_ERRORES', administrador: 'maria',
@@ -28,9 +28,8 @@ describe('CompanyProvisioningDialogComponent', () => {
       { provide: PlataformaService, useValue: service },
       { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Exodia' } },
     ] });
-    const fixture = TestBed.createComponent(CompanyProvisioningDialogComponent);
+    const fixture = TestBed.createComponent(CompanyProvisioningPanelComponent);
     fixture.componentRef.setInput('companyId', 9);
-    fixture.componentRef.setInput('companyName', 'Acme');
     fixture.detectChanges();
     return fixture.componentInstance;
   }
