@@ -6,7 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { Observable, map, of, switchMap } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { COMPRAS_UI, FISCAL_UI } from '@core/constants';
 import { Factura, ResultadoVerificacion, VerificacionFiscalRequest } from '@core/models';
 import { FacturaProveedorService } from '@core/services';
@@ -16,6 +16,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { readBase64 } from '../archivo-utils';
 
 // Windows may report no type at all for a .json, so the extension decides.
 const TYPES: Readonly<Record<string, string>> = {
@@ -31,16 +32,6 @@ function attachmentRules(control: AbstractControl<File | null>): ValidationError
   if (!typeOf(file)) return { type: true };
   return file.size === 0 || file.size > MAX_ATTACHMENT ? { size: true } : null;
 }
-
-const base64 = (file: File) => new Observable<string>(subscriber => {
-  const reader = new FileReader();
-  reader.onload = () => {
-    subscriber.next(String(reader.result).split(',')[1] ?? '');
-    subscriber.complete();
-  };
-  reader.onerror = () => subscriber.error({ message: FISCAL_UI.ATTACHMENT_READ });
-  reader.readAsDataURL(file);
-});
 
 @Component({
   selector: 'app-factura-verificacion-dialog',
@@ -137,7 +128,7 @@ export class FacturaVerificacionDialogComponent {
     const request: VerificacionFiscalRequest = { version: this.invoice().version, resultado: resultado!, nota: nota.trim() };
     this.saving.set(true);
     this.failure.set(null);
-    (adjunto ? base64(adjunto).pipe(map(contenido => ({ ...request, adjunto: { nombre: adjunto.name, tipo: typeOf(adjunto), contenido } })))
+    (adjunto ? readBase64(adjunto, FISCAL_UI.ATTACHMENT_READ).pipe(map(contenido => ({ ...request, adjunto: { nombre: adjunto.name, tipo: typeOf(adjunto), contenido } })))
       : of(request)).pipe(
       switchMap(body => this.invoices.verificarFiscal(this.invoice().id, body)),
       takeUntilDestroyed(this.destroyRef),

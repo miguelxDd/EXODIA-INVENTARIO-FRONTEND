@@ -32,6 +32,7 @@ import { OrdenRecepcionesComponent } from '../recepciones/orden-recepciones.comp
 import { OrdenRechazarDialogComponent } from './orden-rechazar-dialog.component';
 import { UiError, actionFailure, isReceivable, isService, pendingText, summarizePending } from './orden-utils';
 import { OrdenEvaluacionComponent } from './orden-evaluacion.component';
+import { OrdenExcepcionesComponent } from './orden-excepciones.component';
 import { ConformidadesListaComponent } from '../conformidades/conformidades-lista.component';
 import { ConformidadRegistrarDialogComponent } from '../conformidades/conformidad-registrar-dialog.component';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
@@ -40,7 +41,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [ConformidadesListaComponent, ConformidadRegistrarDialogComponent, OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
+  imports: [OrdenExcepcionesComponent, ConformidadesListaComponent, ConformidadRegistrarDialogComponent, OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
@@ -85,6 +86,9 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
 
           @if (evaluationError()) { <p-message severity="warn" [text]="policyUi.EVALUATION.ERROR" role="status" /> }
           @if (findingsFor(null).length) { <app-orden-evaluacion [findings]="findingsFor(null)" /> }
+          @if (o.estado === 'BORRADOR' || o.estado === 'PENDIENTE_APROBACION') {
+            <app-orden-excepciones [orderId]="orderId" [needed]="missingOffers()" (changed)="onExceptionChanged()" />
+          }
 
           <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
             @if (canEdit()) {
@@ -511,6 +515,14 @@ export class OrdenDetailPageComponent {
   }
 
   // Findings the screen has no field for go above the actions (`null`).
+  missingOffers(): boolean {
+    return this.findings().some(f => f.codigo === 'COM-POL-031');
+  }
+
+  onExceptionChanged(): void {
+    this.refresh();
+  }
+
   findingsFor(field: 'proveedorId' | 'bodegaDestinoId' | 'lineas' | null): HallazgoPolitica[] {
     return this.findings().filter(f => {
       const own = f.campo === 'proveedorId' || f.campo === 'bodegaDestinoId' || f.campo === 'lineas' ? f.campo : null;

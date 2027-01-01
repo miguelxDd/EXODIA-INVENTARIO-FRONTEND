@@ -7,7 +7,10 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { Subject, catchError, of, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, of, switchMap } from 'rxjs';
+import { DatePickerModule } from 'primeng/datepicker';
+import { MultiSelectModule } from 'primeng/multiselect';
+import { businessNow } from '@core/utils/business-date';
 import { COMPRAS_UI, COTIZACION_UI } from '@core/constants';
 import { BodegaResponse, CotizacionRequest, Sucursal, UnidadSeleccion } from '@core/models';
 import { CotizacionService, ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
@@ -17,7 +20,7 @@ import { warehouseOptions } from '@core/utils/warehouse-branch';
 import { ProductoPickerComponent } from '@shared/components/producto-picker/producto-picker.component';
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { UnidadPickerComponent } from '@shared/components/unidad-picker/unidad-picker.component';
-import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
@@ -40,7 +43,7 @@ const newLine = (): LineForm => new FormGroup({
   selector: 'app-cotizacion-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, MessageModule, SelectModule, TextareaModule,
-    ProductoPickerComponent, TerceroPickerComponent, UnidadPickerComponent, FormFieldComponent],
+    ProductoPickerComponent, TerceroPickerComponent, UnidadPickerComponent, FormFieldComponent, DatePickerModule, MultiSelectModule],
   template: `
     <div class="page-header">
       <div><h1>{{ ui.NEW_TITLE }}</h1>
@@ -64,7 +67,19 @@ const newLine = (): LineForm => new FormGroup({
             <p-select inputId="co-bodega" formControlName="bodegaId" [options]="warehouses()" optionLabel="label"
               optionValue="id" [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
           </app-form-field>
+          <app-form-field class="field" [label]="ui.CLOSING_DATE" for="co-cierre" [hint]="ui.CLOSING_HINT"
+            [error]="fieldErrors.of('fechaCierre')">
+            <p-datepicker inputId="co-cierre" formControlName="fechaCierre" dateFormat="dd/mm/yy" [minDate]="today" [showIcon]="true"
+              [showClear]="true" appendTo="body" />
+          </app-form-field>
         </div>
+        @if (others().length) {
+          <app-form-field class="field" [label]="ui.OTHER_REQUESTS" for="co-otras" [hint]="ui.OTHER_REQUESTS_HINT"
+            [error]="fieldErrors.of('solicitudes')">
+            <p-multiselect inputId="co-otras" formControlName="solicitudes" [options]="others()" optionLabel="label" optionValue="id"
+              [filter]="true" filterBy="label" display="chip" appendTo="body" />
+          </app-form-field>
+        }
         <app-form-field class="field" [label]="ui.FIELDS.REASON" for="co-motivo" [control]="form.controls.motivo" [error]="fieldErrors.of('motivo')">
           <textarea pTextarea id="co-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
         </app-form-field>
@@ -158,7 +173,11 @@ export class CotizacionFormPageComponent {
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)] }),
     proveedores: new FormArray<FormControl<number | null>>([]),
     lineas: new FormArray<LineForm>([]),
+    fechaCierre: new FormControl<Date | null>(null),
+    solicitudes: new FormControl<number[]>([], { nonNullable: true }),
   });
+  readonly today = businessNow();
+  readonly others = signal<{ id: number; label: string }[]>([]);
 
   private readonly fieldInjector = inject(Injector);
   readonly fieldErrors = serverFieldErrors([this.form]);
@@ -179,12 +198,14 @@ export class CotizacionFormPageComponent {
     this.addSupplier();
     this.suppliers.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.supplierMissing.set(null));
     if (this.requestId) {
-      inject(SolicitudCompraService).obtener(this.requestId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      const requests = inject(SolicitudCompraService);
+      requests.obtener(this.requestId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: request => {
           this.requestNumber.set(request.numero);
           this.form.controls.motivo.setValue(request.motivo);
           this.warehouseQuery.next(request.sucursalId);
           this.form.controls.bodegaId.setValue(request.bodegaId);
+          this.loadOthers(requests, request.sucursalId);
         },
         error: (err: UiError) => this.error.set(serverDetail(err) || this.ui.LOAD_ERROR),
       });
@@ -196,6 +217,16 @@ export class CotizacionFormPageComponent {
           this.form.controls.sucursalId.setValue(proposedBranch(this.branches(), this.session.branchId()));
         });
     }
+  }
+
+  private loadOthers(requests: SolicitudCompraService, branch: number | null): void {
+    forkJoin([requests.listar('APROBADA', 0, 100), requests.listar('PARCIAL', 0, 100)])
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: pages => this.others.set(pages.flatMap(p => p.contenido)
+          .filter(r => r.id !== this.requestId && r.sucursalId === branch)
+          .map(r => ({ id: r.id, label: `${r.numero} · ${r.motivo}` }))),
+        error: () => this.others.set([]),
+      });
   }
 
   addSupplier(): void { this.suppliers.push(new FormControl<number | null>(null)); }
@@ -236,6 +267,8 @@ export class CotizacionFormPageComponent {
       bodegaId: v.bodegaId,
       motivo: v.motivo.trim(),
       proveedores: suppliers,
+      ...(v.solicitudes.length ? { solicitudes: v.solicitudes } : {}),
+      ...(v.fechaCierre ? { fechaCierre: toIsoDate(v.fechaCierre) } : {}),
     };
     const serialized = JSON.stringify(request);
     if (serialized !== this.lastSubmitted) {
