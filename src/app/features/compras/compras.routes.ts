@@ -235,6 +235,20 @@ export default [
     loadComponent: () => import('./disputas/disputa-detail-page.component').then(m => m.DisputaDetailPageComponent),
   },
   {
+    path: 'reposicion',
+    title: 'Reposición | Exodia',
+    data: { navId: 'purchasing-replenishment' },
+    canMatch: [permissionGuard('compras.reposicion.consultar')],
+    loadComponent: () => import('./reposicion/reposicion-page.component').then(m => m.ReposicionPageComponent),
+  },
+  {
+    path: 'reposicion/parametros',
+    title: 'Parámetros de reposición | Exodia',
+    data: { navId: 'purchasing-replenishment' },
+    canMatch: [permissionGuard('compras.reposicion.consultar')],
+    loadComponent: () => import('./reposicion/reposicion-parametros-page.component').then(m => m.ReposicionParametrosPageComponent),
+  },
+  {
     path: 'facturas/agrupada',
     title: 'Documento de varias órdenes | Exodia',
     data: { navId: 'purchasing-invoices' },

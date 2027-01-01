@@ -110,3 +110,4 @@ export { CategoriaService } from './categoria.service';
 export * from './venta-gestion.service';
 export { SincronizacionCompraService } from './sincronizacion-compra.service';
 export * from './disputa.service';
+export * from './reposicion.service';

@@ -373,6 +373,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['solicitud', 'pedido', 'requisicion', 'compra'],
       },
       {
+        id: 'purchasing-replenishment',
+        label: 'Reposición',
+        description: 'Qué conviene pedir para cada bodega y cómo convertirlo en solicitud u orden.',
+        path: '/compras/reposicion',
+        icon: 'pi pi-replay',
+        featureKey: 'purchasing.replenishment',
+        module: 'compras',
+        requires: 'compras.reposicion.consultar',
+        keywords: ['reposicion', 'sugerencia', 'punto de pedido', 'reabastecer', 'compra'],
+      },
+      {
         id: 'purchasing-quotes',
         label: 'Cotizaciones',
         description: 'Precios pedidos a proveedores y su comparativo.',

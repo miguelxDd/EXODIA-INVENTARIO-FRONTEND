@@ -78,6 +78,8 @@ export const ACCIONES = {
   'compras.proveedor.homologar': { nombre: 'Homologar y suspender proveedores' },
   'compras.recepcion.autorizar_reposicion': { nombre: 'Autorizar la reposición de lo rechazado' },
   'compras.recepcion.inspeccionar': { nombre: 'Levantar actas de inspección de lo recibido' },
+  'compras.reposicion.configurar': { nombre: 'Configurar la reposición' },
+  'compras.reposicion.consultar': { nombre: 'Consultar sugerencias de compra' },
   'compras.sincronizacion.consultar': { nombre: 'Ver lo pendiente de sincronizar' },
   'compras.sincronizacion.reintentar': { nombre: 'Reintentar una sincronización' },
   'compras.solicitud.aprobar': { nombre: 'Aprobar o rechazar solicitudes de compra' },

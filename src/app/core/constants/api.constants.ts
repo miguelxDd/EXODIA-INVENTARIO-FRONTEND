@@ -72,6 +72,7 @@ export const API = {
   CONTRATOS_SUMINISTRO: '/api/v1/contratos-suministro',
   INSPECCIONES: '/api/v1/inspecciones',
   DISPUTAS: '/api/v1/disputas',
+  REPOSICION: '/api/v1/reposicion',
   INDICADORES_COMPRAS: '/api/v1/indicadores-compras',
   CONFORMIDADES: '/api/v1/conformidades',
   POLITICA_TRIBUTARIA: '/api/v1/politica-tributaria',
