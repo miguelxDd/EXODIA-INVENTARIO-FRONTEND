@@ -1331,3 +1331,22 @@ export const INSPECCION_UI = {
   },
   RECEIPT_HINT: 'Va a inspección: entra en cuarentena, en un contenedor nuevo y sin merma. Si no eliges ubicación se usa la de cuarentena de la bodega.',
 };
+
+export const EMISION_UI = {
+  TITLE: 'Envío al proveedor',
+  COLUMN: 'Envío',
+  STATES: { SIN_ENVIAR: 'Sin enviar', ENVIADA: 'Enviada', CONFIRMADA: 'Confirmada', CON_CAMBIOS: 'Confirmada con cambios' },
+  SEVERITY: { SIN_ENVIAR: 'secondary', ENVIADA: 'info', CONFIRMADA: 'success', CON_CAMBIOS: 'warn' } as const,
+  RESEND_PENDING: 'Falta reenviar la última revisión',
+  SEND: 'Enviar al proveedor', CONFIRM: 'Registrar confirmación', PDF: 'PDF actual', SENT_PDF: 'PDF enviado',
+  SENDINGS: 'Envíos', NO_SENDINGS: 'La orden todavía no se ha enviado.', CONFIRMATIONS: 'Confirmaciones del proveedor',
+  DELIVERY: { EN_COLA: 'En cola', ENTREGADO: 'Entregado', FALLIDO: 'Falló', INCIERTO: 'Sin confirmar' },
+  DELIVERY_SEVERITY: { EN_COLA: 'info', ENTREGADO: 'success', FALLIDO: 'danger', INCIERTO: 'warn' } as const,
+  RECIPIENTS: 'Destinatarios', RECIPIENTS_HINT: 'Hasta 5 correos separados por comas. Vacío: el correo del proveedor en Catálogo.',
+  RECIPIENTS_INVALID: 'Escribe hasta 5 correos válidos.', MESSAGE: 'Mensaje (opcional)',
+  CONFIRMED_ON: 'Fecha en que confirmó', PROMISED: 'Entrega prometida', HAS_CHANGES: 'Acepta con cambios', NOTES: 'Observaciones',
+  WITH_CHANGES: 'Con cambios', AS_SENT: 'Sin cambios', REQUIRED: 'Este campo es obligatorio.',
+  SENT: 'Envío registrado.', CONFIRMED: 'Confirmación registrada.',
+  LOAD_ERROR: 'No se pudo consultar el envío de la orden.', SAVE_ERROR: 'No se pudo completar. Inténtalo de nuevo.',
+  PDF_ERROR: 'No se pudo descargar el PDF. Inténtalo de nuevo.',
+};
