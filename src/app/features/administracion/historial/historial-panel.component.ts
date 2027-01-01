@@ -22,7 +22,7 @@ import { changeViews } from './historial-utils';
 
 const PAGE_SIZE = 20;
 const UI = ADMINISTRACION_UI.HISTORY;
-const SINGLE: readonly EntidadHistorial[] = ['MARCA', 'APARIENCIA', 'REGIONAL'];
+const SINGLE: readonly EntidadHistorial[] = ['MARCA', 'APARIENCIA', 'REGIONAL', 'APROBACIONES'];
 
 export interface HistorialTarget {
   entidad: EntidadHistorial;

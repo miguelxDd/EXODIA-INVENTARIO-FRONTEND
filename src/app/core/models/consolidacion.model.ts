@@ -44,6 +44,7 @@ export interface LineaEliminacion {
 }
 
 export interface Eliminacion {
+  notaAprobacion?: string | null;
   id: number;
   periodo: string;
   descripcion: string;

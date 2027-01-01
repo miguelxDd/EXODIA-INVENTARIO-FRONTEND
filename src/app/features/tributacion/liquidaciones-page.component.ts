@@ -16,6 +16,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { command, resource } from '@shared/utils/resource';
 import { toIsoDate } from '../compras/ordenes/orden-utils';
 import { businessNow } from '@core/utils/business-date';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 @Component({
   selector: 'app-liquidaciones-page',
@@ -23,7 +24,7 @@ import { businessNow } from '@core/utils/business-date';
   imports: [FormFieldComponent, CurrencyPipe, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, TableModule, TagModule,
     LoadErrorComponent, RequiereDirective],
   template: `
-    <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div></div>
+    <div class="page-header"><div><h1>{{ ui.TITLE }}</h1><p>{{ subtitle() }}</p></div></div>
     <p-message severity="info" [text]="common.NEVER_SENDS" />
     <section class="surface-panel">
       <form *appRequiere="'tributacion.liquidacion.calcular'" class="page-toolbar" (submit)="$event.preventDefault(); calculate()">
@@ -64,6 +65,7 @@ export class LiquidacionesPageComponent {
   private readonly router = inject(Router);
 
   readonly ui = LIQUIDACIONES_UI;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly common = TRIBUTACION_UI;
   readonly items = resource<Liquidacion[]>();
   readonly period = new FormControl(toIsoDate(businessNow()).slice(0, 7), { nonNullable: true, validators: [Validators.required] });

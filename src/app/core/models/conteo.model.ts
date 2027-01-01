@@ -1,6 +1,7 @@
 import type { ScopeType } from './existencias.model';
 
 export interface ConteoFisicoResponse {
+  notaAprobacion?: string | null;
   id: number;
   numeroConteo: string;
   bodegaId: number;

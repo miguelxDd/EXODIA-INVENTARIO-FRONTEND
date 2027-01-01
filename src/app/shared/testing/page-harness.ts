@@ -11,6 +11,8 @@ export interface PageOptions {
   /** Actions the session does not have. */
   denied?: readonly string[];
   userId?: number;
+  /** The system administrator exempt from a second signature. */
+  exempt?: boolean;
 }
 
 export interface Page<T> {
@@ -34,6 +36,7 @@ export async function mountPage<T>(component: Type<T>, answers: Record<string, u
       } } },
       { provide: SessionService, useValue: {
         can, canAny: (...actions: string[]) => actions.some(can), userId: signal(options.userId ?? 1), sessionKey: signal('t'),
+        sinSegundaFirma: signal(options.exempt ?? false),
         companyName: signal('Empresa'), permissionsRevision: signal(0), actions: signal(new Set()), branchId: signal(null),
       } },
     ],

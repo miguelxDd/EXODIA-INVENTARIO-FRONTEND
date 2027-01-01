@@ -23,17 +23,17 @@ describe('EmpresaPageComponent', () => {
   const values = (page: EmpresaPageComponent) => page.tabs().map(tab => tab.value);
 
   it('should show every tab to an administrator with the module', () => {
-    expect(values(create(['configuracion'], true))).toEqual(['identidad', 'sucursales', 'regional', 'historial']);
+    expect(values(create(['configuracion'], true))).toEqual(['identidad', 'sucursales', 'regional', 'aprobaciones', 'historial']);
   });
 
   it('should hide the history from those who are not administrators', () => {
-    expect(values(create(['configuracion'], false))).toEqual(['identidad', 'sucursales', 'regional']);
+    expect(values(create(['configuracion'], false))).toEqual(['identidad', 'sucursales', 'regional', 'aprobaciones']);
   });
 
-  it('should leave only the regional settings without the module', () => {
+  it('should leave only what any session reads without the module', () => {
     const page = create(['ventas'], true, { pestana: 'historial' });
 
-    expect(values(page)).toEqual(['regional']);
+    expect(values(page)).toEqual(['regional', 'aprobaciones']);
     expect(page.tab()).toBe('regional');
   });
 

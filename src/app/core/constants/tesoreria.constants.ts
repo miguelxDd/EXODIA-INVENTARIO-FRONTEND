@@ -15,6 +15,7 @@ export const TESORERIA_UI = {
     TITLE: 'Cuentas financieras', SUBTITLE: 'Bancos, caja general y adquirentes, con su saldo.', NEW: 'Nueva cuenta',
     EDIT: (code: string) => `Editar ${code}`, DETAIL: (code: string) => `Ver saldo de ${code}`,
     POLICY: 'Aprobaciones y cierre', POLICY_HELP: 'Los egresos desde este importe los aprueba otra persona.',
+    POLICY_HELP_EXEMPT: 'Los egresos desde este importe necesitan aprobación.',
     THRESHOLD: 'Pide aprobación desde', CLOSED_UNTIL: 'Cerrado hasta', EMPTY: 'Todavía no hay cuentas.',
     PENDING_OUT: 'Salidas por aprobar', AVAILABLE: 'Disponible', IN_TRANSIT: 'En tránsito por recibir',
     BALANCE_OF: (name: string) => `Saldo de ${name}`,

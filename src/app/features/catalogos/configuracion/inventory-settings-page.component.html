@@ -105,7 +105,7 @@
             <p class="field-hint">{{ ui.LABEL_SETTINGS }} <a routerLink="/catalogos/codigos">{{ ui.LABEL_SETTINGS_LINK }}</a>.</p>
           </p-tabpanel>
           <p-tabpanel value="approval">
-            <app-form-section [level]="2" [heading]="ui.APPROVAL.HEADING" [description]="ui.APPROVAL.HELP">
+            <app-form-section [level]="2" [heading]="ui.APPROVAL.HEADING" [description]="approvalHelp()">
               @for (option of ui.APPROVAL.OPTIONS; track option.value) {
                 <div class="radio-row">
                   <p-radiobutton [inputId]="'approval-' + option.value" formControlName="ajusteAprobacion" [value]="option.value" />

@@ -24,12 +24,13 @@ import { command, resource } from '@shared/utils/resource';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 import { toIsoDate } from '../compras/ordenes/orden-utils';
 import { businessNow } from '@core/utils/business-date';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 @Component({
   selector: 'app-liquidacion-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, MessageModule,
+  imports: [ApprovalNoteComponent, CurrencyPipe, IsoDatePipe, ReactiveFormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, MessageModule,
     ProgressSpinnerModule, TagModule, ToastModule, FormFieldComponent, LoadErrorComponent, MotivoDialogComponent,
     UsuarioNombreComponent, RequiereDirective, RequiereDeshabilitarDirective],
   template: `
@@ -75,7 +76,7 @@ import { businessNow } from '@core/utils/business-date';
         }
         <dl class="facts">
           <div><dt>{{ ui.CALCULATED_BY }}</dt><dd><app-usuario-nombre [id]="l.calculadaPor" [detail]="true" /></dd></div>
-          @if (l.aprobadaPor) { <div><dt>{{ ui.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="l.aprobadaPor" /></dd></div> }
+          @if (l.aprobadaPor) { <div><dt>{{ ui.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="l.aprobadaPor" /><app-approval-note [note]="l.notaAprobacion" /></dd></div> }
           @if (l.motivoRectificacion) { <div><dt>{{ ui.REASON }}</dt><dd>{{ l.motivoRectificacion }}</dd></div> }
         </dl>
       </section>
@@ -143,7 +144,7 @@ export class LiquidacionDetailPageComponent {
   readonly reference = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly date = new FormControl(toIsoDate(businessNow()), { nonNullable: true, validators: [Validators.required] });
 
-  readonly mine = computed(() => this.item.data()?.calculadaPor === this.session.userId());
+  readonly mine = computed(() => !this.session.sinSegundaFirma() && this.item.data()?.calculadaPor === this.session.userId());
   readonly rows = computed(() => {
     const data = this.item.data();
     return data ? (Object.keys(LIQUIDACIONES_UI.ROWS) as (keyof typeof LIQUIDACIONES_UI.ROWS)[]).map(key => ({

@@ -6,17 +6,18 @@ import { ToastModule } from 'primeng/toast';
 import { ADMINISTRACION_UI } from '@core/constants';
 import { SessionService } from '@core/services';
 import { HistorialPanelComponent } from '../historial/historial-panel.component';
+import { AprobacionesTabComponent } from '../aprobaciones/aprobaciones-tab.component';
 import { RegionalTabComponent } from '../regional/regional-tab.component';
 import { SucursalesTabComponent } from '../sucursales/sucursales-tab.component';
 import { IdentidadTabComponent } from './identidad-tab.component';
 
-type CompanyTab = 'identidad' | 'sucursales' | 'regional' | 'historial';
+type CompanyTab = 'identidad' | 'sucursales' | 'regional' | 'aprobaciones' | 'historial';
 
 @Component({
   selector: 'app-empresa-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [TabsModule, ToastModule, HistorialPanelComponent, IdentidadTabComponent, RegionalTabComponent, SucursalesTabComponent],
+  imports: [TabsModule, ToastModule, HistorialPanelComponent, IdentidadTabComponent, AprobacionesTabComponent, RegionalTabComponent, SucursalesTabComponent],
   template: `
     <p-toast />
     <div class="page-header">
@@ -37,6 +38,7 @@ type CompanyTab = 'identidad' | 'sucursales' | 'regional' | 'historial';
               @case ('identidad') { @if (identityOpened()) { <app-identidad-tab /> } }
               @case ('sucursales') { @if (tab() === 'sucursales') { <app-sucursales-tab /> } }
               @case ('regional') { @if (tab() === 'regional') { <app-regional-tab /> } }
+              @case ('aprobaciones') { @if (tab() === 'aprobaciones') { <app-aprobaciones-tab /> } }
               @case ('historial') { @if (tab() === 'historial') { <app-historial-panel /> } }
             }
           </p-tabpanel>
@@ -68,6 +70,7 @@ export class EmpresaPageComponent {
       ...(this.session.canAny('configuracion.sucursal.gestionar', 'configuracion.sucursal.supervisar')
         ? [{ value: 'sucursales' as const, label: labels.BRANCHES }] : []),
       { value: 'regional' as const, label: labels.REGIONAL },
+      { value: 'aprobaciones' as const, label: labels.APPROVALS },
       ...(this.session.can('configuracion.historial.consultar') ? [{ value: 'historial' as const, label: labels.HISTORY }] : []),
     ];
   }

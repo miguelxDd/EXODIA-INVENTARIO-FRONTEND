@@ -19,6 +19,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 type LevelForm = FormGroup<{
   nombre: FormControl<string>;
@@ -45,7 +46,7 @@ const newLevel = (level?: NivelAprobacion): LevelForm => new FormGroup({
     <div class="page-header">
       <div>
         <h1>{{ ui.TITLE }}</h1>
-        <p>{{ ui.SUBTITLE }}</p>
+        <p>{{ subtitle() }}</p>
       </div>
     </div>
 
@@ -119,6 +120,7 @@ export class NivelesPageComponent {
   private readonly injector = inject(Injector);
 
   readonly ui = COMPRAS_UI.LEVELS;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly common = COMPRAS_UI.COMMON;
   readonly loading = signal(true);
   readonly saving = signal(false);

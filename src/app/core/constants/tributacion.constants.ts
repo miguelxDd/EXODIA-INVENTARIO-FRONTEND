@@ -49,6 +49,7 @@ export const LIBROS_IVA_UI = {
 export const LIQUIDACIONES_UI = {
   TITLE: 'Liquidación de IVA',
   SUBTITLE: 'Una liquidación por mes, con versiones. La aprueba una persona distinta de quien la calculó.',
+  SUBTITLE_EXEMPT: 'Una liquidación por mes, con versiones.',
   CALCULATE: 'Calcular',
   CALCULATED: 'Liquidación calculada.',
   VERSION: 'Versión',
@@ -103,5 +104,6 @@ export const POLITICAS_IVA_UI = {
   VALIDATED: 'Política validada.',
   VALIDATED_BY: 'Validada por',
   SAVED: 'Versión registrada: la valida otra persona.',
+  SAVED_EXEMPT: 'Versión registrada: falta validarla.',
   EMPTY: 'No hay políticas registradas.',
 } as const;

@@ -28,6 +28,7 @@ export interface LineaPresupuesto {
 }
 
 export interface VersionPresupuesto {
+  notaAprobacion?: string | null;
   id: number;
   presupuestoId: number;
   ejercicio: number;

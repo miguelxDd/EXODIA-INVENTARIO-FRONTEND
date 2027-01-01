@@ -15,7 +15,7 @@ describe('LiquidacionDetailPageComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: TributacionService, useValue: api },
-        { provide: SessionService, useValue: { userId: () => 1 } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, userId: () => 1 } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '2' })) } },
         { provide: Router, useValue: router },
       ],

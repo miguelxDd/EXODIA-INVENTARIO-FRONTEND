@@ -5,6 +5,7 @@
     @if (version(); as v) {
       <p><p-tag [value]="labels[v.estado]" [severity]="severity[v.estado]" /> {{ ui.YEAR }} {{ v.ejercicio }}
         @if (v.nota) { · {{ v.nota }} }</p>
+      <app-approval-note [note]="v.notaAprobacion" />
     }
   </div>
   @if (version(); as v) {
@@ -44,7 +45,7 @@
   <app-load-error [message]="error()!" (retry)="load()" />
 } @else if (version(); as v) {
   @if (acting.error()) { <p-message severity="error" role="alert" styleClass="block" [text]="acting.error()!" /> }
-  @if (v.estado === 'EN_REVISION') { <p-message severity="info" styleClass="block" [text]="ui.SOD_NOTE" /> }
+  @if (v.estado === 'EN_REVISION') { <p-message severity="info" styleClass="block" [text]="separationNote()" /> }
   @if (refs.failed().length) {
     <app-load-error [message]="ui.REFERENCES_ERROR" severity="warn" (retry)="refs.retry()" />
   }

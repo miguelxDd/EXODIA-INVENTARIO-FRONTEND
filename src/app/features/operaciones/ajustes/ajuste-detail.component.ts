@@ -10,6 +10,7 @@ import { injectSeesCosts } from '@core/utils/inject-sees-costs';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import type { AjusteResolution } from './ajuste-resolution-dialog.component';
 
 const UI = INVENTARIO_UI.AJUSTES;
@@ -17,7 +18,7 @@ const UI = INVENTARIO_UI.AJUSTES;
 @Component({
   selector: 'app-ajuste-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, DatePipe, DayTimePipe, SkeletonModule, UsuarioNombreComponent, RequiereDeshabilitarDirective, RequiereDirective],
+  imports: [ApprovalNoteComponent, ButtonModule, DatePipe, DayTimePipe, SkeletonModule, UsuarioNombreComponent, RequiereDeshabilitarDirective, RequiereDirective],
   template: `
     <dl class="people">
       <div>
@@ -27,7 +28,7 @@ const UI = INVENTARIO_UI.AJUSTES;
       @if (ajuste().resueltoEn; as date) {
         <div>
           <dt>{{ rejected() ? approval.REJECTED_BY : approval.APPROVED_BY }}</dt>
-          <dd><app-usuario-nombre [id]="ajuste().resueltoPor" [detail]="true" /> · {{ date | appDayTime }}</dd>
+          <dd><app-usuario-nombre [id]="ajuste().resueltoPor" [detail]="true" /> · {{ date | appDayTime }}<app-approval-note [note]="ajuste().notaAprobacion" /></dd>
         </div>
       }
       @if (ajuste().motivoRechazo; as reason) {
@@ -134,7 +135,8 @@ export class AjusteDetailComponent {
   readonly pending = computed(() => this.ajuste().estado === 'PENDIENTE');
   readonly rejected = computed(() => this.ajuste().estado === 'RECHAZADO');
   readonly requester = computed(() => this.ajuste().solicitadoPor ?? this.ajuste().creadoPor);
-  readonly ownReason = computed(() => this.requester() === this.session.userId() ? UI.APPROVAL.OWN : null);
+  readonly ownReason = computed(() =>
+    !this.session.sinSegundaFirma() && this.requester() === this.session.userId() ? UI.APPROVAL.OWN : null);
   private readonly containerIds = computed(() => this.ajuste().lineas.map(l => l.contenedorId));
   private readonly productIds = computed(() => this.containerIds().flatMap(id => {
     const state = this.containers.state(id);

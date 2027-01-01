@@ -28,6 +28,7 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 const UI = INVENTARIO_UI.CONTEOS;
 
@@ -40,7 +41,7 @@ interface PendingCount {
 @Component({
   selector: 'app-conteo-detail-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UsuarioNombreComponent, BodegaLabelComponent, LocationLabelComponent, ProductoLabelComponent, TagModule, FormFieldComponent, ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
+  imports: [ApprovalNoteComponent, UsuarioNombreComponent, BodegaLabelComponent, LocationLabelComponent, ProductoLabelComponent, TagModule, FormFieldComponent, ReactiveFormsModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, TableModule, ContenedorPickerComponent,
     ScanScopeBarComponent, ScanInputDirective],
   template: `
     <p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="dialog-lg">
@@ -51,8 +52,9 @@ interface PendingCount {
           </p>
           @if (scopeName(); as scope) { <p class="muted">{{ ui.SCOPE_OF(scope) }}</p> }
           <p class="muted">{{ authorUi.REGISTERED_BY }}: <app-usuario-nombre [id]="c.creadoPor" [detail]="true" /></p>
+          <app-approval-note [note]="c.notaAprobacion" />
           @if (c.alcanceTipo && editable()) {
-            <p-message severity="info" [text]="ui.OTHER_APPROVER" />
+            @if (!exempt()) { <p-message severity="info" [text]="ui.OTHER_APPROVER" /> }
             @if (counters().length) {
               <p class="muted">{{ ui.COUNTED_BY }}:
                 @for (id of counters(); track id; let last = $last) { <app-usuario-nombre [id]="id" />@if (!last) {, } }
@@ -182,6 +184,7 @@ interface PendingCount {
 })
 export class ConteoDetailDialogComponent {
   private readonly session = inject(SessionService);
+  readonly exempt = computed(() => this.session.sinSegundaFirma());
   readonly authorUi = AUTHOR_UI;
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);

@@ -119,6 +119,16 @@ describe('Inventory sessions', () => {
     expect(guard('/inicio')).toBeTrue();
   });
 
+  it('treats the second signature exemption as absent unless the session says so', async () => {
+    await login();
+    expect(auth.sinSegundaFirma()).toBeFalse();
+
+    const refreshed = auth.refresh();
+    requests.expectOne(API.ACCESS + '/sesion').flush({ exito: true, datos: { acciones: [], sinSegundaFirma: true } });
+    await refreshed;
+    expect(auth.sinSegundaFirma()).toBeTrue();
+  });
+
   it('keeps the actions the session brings', async () => {
     expect(await login(['facturacion.dte.listar'])).toBeTrue();
     expect(auth.active()?.actions).toEqual(['facturacion.dte.listar']);

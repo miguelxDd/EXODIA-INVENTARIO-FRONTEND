@@ -23,6 +23,7 @@ export const INVENTORY_SETTINGS_UI = {
   APPROVAL: {
     HEADING: 'Qué ajustes necesitan aprobación',
     HELP: 'Un ajuste que espera aprobación no mueve stock ni cambia precios hasta que lo apruebe otra persona con permiso. Aplica a los ajustes manuales; los conteos y las salidas por venta no pasan por aquí.',
+    HELP_EXEMPT: 'Un ajuste que espera aprobación no mueve stock ni cambia precios hasta que lo apruebe alguien con permiso. Aplica a los ajustes manuales; los conteos y las salidas por venta no pasan por aquí.',
     OPTIONS: [
       { value: 'NUNCA', label: 'Nunca', help: 'Los ajustes se aplican en cuanto se guardan.' },
       { value: 'SIEMPRE', label: 'Siempre', help: 'Todos los ajustes quedan pendientes.' },

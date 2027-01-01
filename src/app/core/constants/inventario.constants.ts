@@ -390,11 +390,15 @@ export const INVENTARIO_UI = {
     STATE_LABELS: { PENDIENTE: 'Pendiente', APLICADO: 'Aplicado', RECHAZADO: 'Rechazado' } as Readonly<Record<string, string>>,
     CREATED_PENDING: (numero: string) =>
       `Solicitud enviada para aprobación: el ajuste ${numero} no mueve stock ni cambia precios hasta que otra persona lo apruebe.`,
+    CREATED_PENDING_EXEMPT: (numero: string) =>
+      `Solicitud enviada para aprobación: el ajuste ${numero} no mueve stock ni cambia precios hasta que se apruebe.`,
     REQUEST: {
       TITLE: 'Solicitar ajuste de inventario',
       SUBMIT: 'Solicitar ajuste',
       ALWAYS: 'La solicitud queda pendiente hasta que otra persona con permiso la apruebe.',
+      ALWAYS_EXEMPT: 'La solicitud queda pendiente hasta que se apruebe.',
       OVER_THRESHOLD: 'Si supera el umbral de la empresa, quedará pendiente hasta que otra persona con permiso lo apruebe.',
+      OVER_THRESHOLD_EXEMPT: 'Si supera el umbral de la empresa, quedará pendiente hasta que se apruebe.',
     },
     APPROVAL: {
       REQUESTED_BY: 'Pedido por',
@@ -553,6 +557,7 @@ export const INVENTARIO_UI = {
       { value: 'MANUAL', label: 'Lista que armo yo' },
     ],
     MODE_HINT_SCOPE: 'Se cargan todos los contenedores con existencias de lo que elijas. Lo aplica una persona distinta de quien contó.',
+    MODE_HINT_SCOPE_EXEMPT: 'Se cargan todos los contenedores con existencias de lo que elijas.',
     MODE_HINT_MANUAL: 'Empiezas con la lista vacía y agregas los contenedores de una bodega.',
     SCOPE_CODE: 'Código de lo que vas a contar',
     SCOPE_CODE_PLACEHOLDER: 'Escanea o escribe el código',

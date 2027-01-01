@@ -41,6 +41,7 @@
           </ng-container>
         }
       </header>
+      <app-approval-note [note]="e.notaAprobacion" />
       <p-table [value]="e.lineas" styleClass="p-datatable-sm" [scrollable]="true">
         <ng-template #header>
           <tr><th>{{ ui.ACCOUNT }}</th><th>{{ ui.CLASS }}</th><th class="num">{{ ui.DEBIT }}</th><th class="num">{{ ui.CREDIT }}</th></tr>

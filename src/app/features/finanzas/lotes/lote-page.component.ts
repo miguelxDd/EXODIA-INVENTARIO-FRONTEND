@@ -21,6 +21,7 @@ import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/direct
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { businessNow } from '@core/utils/business-date';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 type Dialog = 'cancel' | 'execute';
 
@@ -28,7 +29,7 @@ type Dialog = 'cancel' | 'execute';
   selector: 'app-lote-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, FundsLookup],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, UsuarioNombreComponent, RequiereDirective, RequiereDeshabilitarDirective, IsoDayPipe, UsdPipe],
   styleUrl: '../../../shared/styles/money.scss',
   template: `
@@ -64,7 +65,7 @@ type Dialog = 'cancel' | 'execute';
         <div><dt>{{ ui.PLANNED }}</dt><dd>{{ l.fechaPrevista | isoDay }}</dd></div>
         <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ l.total | usd }}</strong></dd></div>
         @if (l.creadoPor) { <div><dt>{{ ui.CREATED_BY }}</dt><dd><app-usuario-nombre [id]="l.creadoPor" /></dd></div> }
-        @if (l.aprobadoPor) { <div><dt>{{ ui.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="l.aprobadoPor" /></dd></div> }
+        @if (l.aprobadoPor) { <div><dt>{{ ui.APPROVED_BY }}</dt><dd><app-usuario-nombre [id]="l.aprobadoPor" /><app-approval-note [note]="l.notaAprobacion" /></dd></div> }
         @if (l.motivoCancelacion) { <div><dt>{{ ui.CANCEL_REASON }}</dt><dd>{{ l.motivoCancelacion }}</dd></div> }
       </dl>
       <div class="surface-panel">
@@ -104,7 +105,7 @@ export class LotePageComponent {
   readonly resource = rxResource({ stream: () => this.api.lote(this.id) });
   readonly lot = computed(() => this.resource.hasValue() ? this.resource.value() : null);
   readonly error = computed(() => resourceError(this.resource, this.ui.LOAD_ERROR));
-  readonly own = computed(() => this.lot()?.creadoPor === this.session.userId());
+  readonly own = computed(() => !this.session.sinSegundaFirma() && this.lot()?.creadoPor === this.session.userId());
   readonly fields = computed<DataField[]>(() => this.dialog() === 'cancel'
     ? [{ key: 'motivo', label: this.ui.CANCEL_REASON, type: 'textarea', required: true }]
     : [

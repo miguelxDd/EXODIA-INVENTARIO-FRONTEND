@@ -26,6 +26,8 @@ import { ReferenciasStore } from '@shared/referencias/referencias.store';
 import { FilaForm, claveDe, filasDe, lineasDe, nuevaFila, totalDe } from './lineas';
 import { command } from '@shared/utils/resource';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { secondSignatureText } from '@core/utils/second-signature';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 const ROWS_PER_PAGE = 20;
 
@@ -33,7 +35,7 @@ const ROWS_PER_PAGE = 20;
   selector: 'app-version-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, ReferenciasStore],
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, ButtonModule, DialogModule, MessageModule,
+  imports: [ApprovalNoteComponent, CurrencyPipe, ReactiveFormsModule, RouterLink, ButtonModule, DialogModule, MessageModule,
     ProgressSpinnerModule, SelectModule, TagModule, ToastModule, FormFieldComponent, LoadErrorComponent,
     MotivoDialogComponent, RequiereDeshabilitarDirective],
   templateUrl: './version-page.component.html',
@@ -49,6 +51,7 @@ export class VersionPageComponent {
   readonly refs = inject(ReferenciasStore);
 
   readonly ui = PRESUPUESTOS_UI;
+  readonly separationNote = secondSignatureText(this.ui.SOD_NOTE, this.ui.SOD_NOTE_EXEMPT);
   readonly labels = PRESUPUESTO_ESTADO;
   readonly severity = PRESUPUESTO_SEVERITY;
   readonly version = signal<VersionPresupuesto | null>(null);

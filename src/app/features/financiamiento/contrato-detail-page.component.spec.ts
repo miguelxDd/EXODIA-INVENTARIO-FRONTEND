@@ -38,7 +38,7 @@ describe('ContratoDetailPageComponent', () => {
           garantias: () => of([]),
         } },
         { provide: TesoreriaService, useValue: { cuentas: () => of([]) } },
-        { provide: SessionService, useValue: { userId: () => 7, can: () => true } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, userId: () => 7, can: () => true } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '2' })) } },
       ],
     });

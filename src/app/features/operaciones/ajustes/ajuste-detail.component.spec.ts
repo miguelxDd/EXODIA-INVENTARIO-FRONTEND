@@ -11,10 +11,10 @@ const AJUSTE = {
 } as AjusteResponse;
 
 describe('AjusteDetailComponent', () => {
-  async function create(userId: number, approves = true) {
+  async function create(userId: number, approves = true, exempt = false) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: SessionService, useValue: { userId: () => userId, canAny: () => approves, can: () => false, companyName: () => 'Demo' } },
+        { provide: SessionService, useValue: { userId: () => userId, sinSegundaFirma: () => exempt, canAny: () => approves, can: () => false, companyName: () => 'Demo' } },
         { provide: ContenedorCacheService, useValue: { ensure: () => undefined, state: () => ({ status: 'ready', value: { productoId: 2 } }) } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined, state: () => ({ status: 'ready', value: { sku: 'CLAV-2', nombre: 'Clavos' } }) } },
         { provide: UsuarioNombreService, useValue: { ensure: () => undefined, nameOf: () => 'Ana' } },
@@ -41,6 +41,13 @@ describe('AjusteDetailComponent', () => {
 
     expect(buttons().length).toBe(0);
     expect(element.textContent).toContain(UI.WAITING);
+  });
+
+  it('should let an exempt administrator resolve their own request', async () => {
+    const { element, buttons } = await create(7, true, true);
+
+    expect(element.textContent).not.toContain(UI.OWN);
+    expect(buttons().some(b => b.hasAttribute('aria-disabled'))).toBeFalse();
   });
 
   it('should block whoever asked for it and say why', async () => {

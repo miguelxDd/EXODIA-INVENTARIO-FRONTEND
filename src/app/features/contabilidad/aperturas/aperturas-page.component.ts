@@ -23,6 +23,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { command, resource } from '@shared/utils/resource';
+import { secondSignatureText } from '@core/utils/second-signature';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { accountLabel } from '../plan/plan-tree';
 import { CONTA_STYLES } from '../conta-styles';
@@ -42,7 +43,7 @@ const split = () => new FormGroup({
   template: `
     <p-toast />
     <div class="page-header">
-      <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
+      <div><h1>{{ ui.TITLE }}</h1><p>{{ subtitle() }}</p></div>
       <p-button *appRequiere="'contabilidad.partida.crear'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
     <section class="surface-panel">
@@ -136,6 +137,7 @@ export class AperturasPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = APERTURAS_UI;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly common = CONTA_UI;
   readonly auxiliaries = Object.entries(CONTA_UI.AUXILIARIES).map(([value, label]) => ({ value, label }));
   readonly openings = resource<Apertura[]>();

@@ -19,13 +19,15 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { secondSignatureText } from '@core/utils/second-signature';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-destino-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [IsoDatePipe, CurrencyPipe, DecimalPipe, RouterLink, ButtonModule, DialogModule, MessageModule, ProgressSpinnerModule,
+  imports: [ApprovalNoteComponent, IsoDatePipe, CurrencyPipe, DecimalPipe, RouterLink, ButtonModule, DialogModule, MessageModule, ProgressSpinnerModule,
     TableModule, TagModule, ToastModule, LoadErrorComponent, MotivoDialogComponent, RequiereDeshabilitarDirective, ProductoLabelComponent],
   template: `
     <p-toast />
@@ -35,6 +37,7 @@ import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
         @if (document(); as d) {
           <p><p-tag [value]="states[d.estado]" [severity]="severity[d.estado]" /> {{ types[d.tipo] }} · {{ d.proveedorNombre }}
             · {{ d.fecha | isoDate }}</p>
+          <app-approval-note [note]="d.notaAprobacion" />
         }
       </div>
       <div class="action-buttons">
@@ -97,7 +100,7 @@ import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
       [busy]="busy()" [error]="actionError() ?? ''" (confirmed)="revert($event)" />
     <p-dialog [header]="confirming() === 'anular' ? ui.VOID : ui.APPLY" [visible]="confirming() !== null"
       (visibleChange)="confirming.set(null)" [modal]="true" styleClass="dialog-sm">
-      <p>{{ confirming() === 'anular' ? ui.VOID_CONFIRM : ui.APPLY_CONFIRM }}</p>
+      <p>{{ confirming() === 'anular' ? ui.VOID_CONFIRM : applyConfirm() }}</p>
       <ng-template #footer>
         <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="confirming.set(null)" />
         <p-button type="button" [label]="ui.CONFIRM" [loading]="busy()" (onClick)="confirm()" />
@@ -113,6 +116,7 @@ export class DestinoDetailPageComponent {
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   readonly ui = COSTOS_UI;
+  readonly applyConfirm = secondSignatureText(this.ui.APPLY_CONFIRM, this.ui.APPLY_CONFIRM_EXEMPT);
   readonly types = TIPO_COSTO;
   readonly states = COSTO_ESTADO;
   readonly severity = COSTO_SEVERITY;

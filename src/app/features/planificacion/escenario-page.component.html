@@ -21,9 +21,10 @@
     <p-select [formControl]="versionControl" [options]="versionOptions()" optionLabel="label" optionValue="value"
       [ariaLabel]="ui.VERSIONS" />
     <p-tag [value]="states[v.estado]" [severity]="severity[v.estado]" />
+    <app-approval-note [note]="v.notaAprobacion" />
     <p-button [label]="ui.CALCULATE" icon="pi pi-calculator" [loading]="acting.busy()"
       appRequiereDeshabilitar="planificacion.escenario.preparar"
-      [requiereBloqueo]="v.estado === 'APROBADA' ? ui.APPROVE_NOTE : dirty() ? ui.DIRTY : null" (onClick)="calculate()" />
+      [requiereBloqueo]="v.estado === 'APROBADA' ? approveNote() : dirty() ? ui.DIRTY : null" (onClick)="calculate()" />
     @if (v.puedeAprobar) {
       <p-button [label]="ui.APPROVE" icon="pi pi-check" severity="success"
         appRequiereDeshabilitar="planificacion.escenario.aprobar" [requiereBloqueo]="dirty() ? ui.DIRTY : null"
@@ -146,7 +147,7 @@
 }
 
 <p-dialog [header]="ui.APPROVE" [visible]="approving()" (visibleChange)="approving.set($event)" [modal]="true" styleClass="dialog-sm">
-  <p>{{ ui.APPROVE_NOTE }}</p>
+  <p>{{ approveNote() }}</p>
   <ng-template #footer>
     <p-button type="button" [label]="ui.CANCEL" severity="secondary" [text]="true" (onClick)="approving.set(false)" />
     <p-button type="button" [label]="ui.CONFIRM" [loading]="acting.busy()" (onClick)="approve()" />

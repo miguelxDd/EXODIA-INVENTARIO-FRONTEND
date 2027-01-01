@@ -19,7 +19,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => of(order), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {
@@ -42,13 +42,14 @@ describe('OrdenDetailPageComponent', () => {
   it('does not let who created or edited the draft approve it', () => {
     const order = signal({ id: 1, estado: 'BORRADOR', creadoPor: 7, modificadoPor: 8, lineas: [] });
     const userId = signal(7);
+    const exempt = signal(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => of(order()), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId, companyName: () => 'Empresa' } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId, sinSegundaFirma: exempt, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {
@@ -67,6 +68,9 @@ describe('OrdenDetailPageComponent', () => {
       userId.set(user);
       expect(component.ownApprovalBlock() !== null).withContext(`${user}`).toBe(blocked);
     }
+    userId.set(7);
+    exempt.set(true);
+    expect(component.ownApprovalBlock()).toBeNull();
   });
 
   it('offers to send, not to approve, a draft that needs several signatures and says why one cannot sign', () => {
@@ -77,7 +81,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => of(order()), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {
@@ -110,7 +114,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => throwError(() => ({ status: 404, error: { codigo: 'ACC-105' } })) } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {
@@ -140,7 +144,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => of(order), aprobar } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {
@@ -170,7 +174,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => of(order), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {
@@ -207,7 +211,7 @@ describe('OrdenDetailPageComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: OrdenCompraService, useValue: { obtener: () => of(order), evaluacion: () => of(evaluation) } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
       ],
     });
     TestBed.overrideComponent(OrdenDetailPageComponent, {

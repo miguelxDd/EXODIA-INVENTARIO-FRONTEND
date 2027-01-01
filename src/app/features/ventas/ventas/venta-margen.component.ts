@@ -9,12 +9,13 @@ import { VENTAS_MARGEN_UI } from '@core/constants';
 import { MargenVenta, Venta } from '@core/models';
 import { SessionService, VentaGestionService } from '@core/services';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { UiError, errorText } from './venta-utils';
 
 @Component({
   selector: 'app-venta-margen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DecimalPipe, ButtonModule, MessageModule, TableModule, RequiereDeshabilitarDirective],
+  imports: [ApprovalNoteComponent, CurrencyPipe, DecimalPipe, ButtonModule, MessageModule, TableModule, RequiereDeshabilitarDirective],
   template: `
     @if (visible()) {
       <section aria-labelledby="ve-det-margin" class="stack surface-panel">
@@ -39,6 +40,7 @@ import { UiError, errorText } from './venta-utils';
           @if (m.requiereAprobacion && m.aprobadoPor === null) {
             <p-message severity="warn" [text]="ui.REQUIRES" />
           } @else if (m.aprobadoPor !== null) { <p-message severity="success" [text]="ui.APPROVED" /> }
+          <app-approval-note [note]="m.notaAprobacion" />
           @if (pending()) {
             <div>
               <p-button appRequiereDeshabilitar="ventas.margen.autorizar" [label]="ui.APPROVE" icon="pi pi-check" [loading]="approving()"

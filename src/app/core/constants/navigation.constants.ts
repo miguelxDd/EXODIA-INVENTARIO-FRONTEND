@@ -570,7 +570,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
       {
         id: 'finance-batches',
         label: 'Lotes de pago',
-        description: 'Pagos en lote con aprobación de otra persona.',
+        description: 'Pagos en lote con aprobación.',
         path: '/finanzas/lotes-pago',
         icon: 'pi pi-clone',
         featureKey: 'finance.batches',
@@ -666,7 +666,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
       {
         id: 'sales-approvals',
         label: 'Aprobaciones',
-        description: 'Márgenes, devoluciones y comisiones que esperan a otra persona.',
+        description: 'Márgenes, devoluciones y comisiones que esperan aprobación.',
         path: '/ventas/aprobaciones',
         icon: 'pi pi-check-square',
         featureKey: 'sales.approvals',
@@ -1392,7 +1392,7 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         featureKey: 'admin.company',
         module: 'configuracion',
         requires: 'configuracion.empresa.consultar',
-        keywords: ['empresa', 'razon social', 'datos'],
+        keywords: ['empresa', 'razon social', 'datos', 'aprobaciones', 'segunda firma'],
       },
       {
         id: 'admin-brand',

@@ -17,12 +17,13 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 @Component({
   selector: 'app-turno-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, UsuarioNombreComponent, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -39,7 +40,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
         <dl class="facts">
           <div><dt>{{ ui.SHIFT.REGISTER }}</dt><dd>{{ t.puntoVentaCodigo }} · {{ t.puntoVentaNombre }}</dd></div>
           <div><dt>{{ ui.SHIFTS.CASHIER }}</dt><dd><app-usuario-nombre [id]="t.cajeroId" /></dd></div>
-          <div><dt>{{ ui.STATE }}</dt><dd><p-tag [value]="ui.SHIFTS.STATES[t.estado]" [severity]="t.estado === 'CERRADO' ? 'success' : 'warn'" /></dd></div>
+          <div><dt>{{ ui.STATE }}</dt><dd><p-tag [value]="ui.SHIFTS.STATES[t.estado]" [severity]="t.estado === 'CERRADO' ? 'success' : 'warn'" /><app-approval-note [note]="t.notaAprobacion" /></dd></div>
           <div><dt>{{ ui.SHIFT.FUND }}</dt><dd>{{ t.fondoInicial | usd }}</dd></div>
           @if (t.contado !== null && t.contado !== undefined) {
             <div><dt>{{ ui.SHIFTS.COUNTED }}</dt><dd>{{ t.contado | usd }}</dd></div>
@@ -49,7 +50,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
           @if (t.motivoDiferencia) { <div><dt>{{ ui.SHIFTS.DIFFERENCE_REASON }}</dt><dd>{{ t.motivoDiferencia }}</dd></div> }
         </dl>
         @if (t.estado === 'EN_APROBACION') {
-          @if (t.cajeroId === me()) {
+          @if (t.cajeroId === blockedAuthor()) {
             <p-message severity="info" [text]="ui.OWN" />
           } @else {
             <div class="actions">
@@ -103,7 +104,8 @@ export class TurnoPageComponent {
   readonly ui = CAJAS_UI;
   readonly command = injectCommand();
   readonly visible = signal(false);
-  readonly me = computed(() => this.session.userId());
+  /** Whose records this person cannot decide on; nobody's for an exempt administrator. */
+  readonly blockedAuthor = computed(() => this.session.sinSegundaFirma() ? -1 : this.session.userId());
   readonly fields: DataField[] = [{ key: 'motivo', label: CAJAS_UI.SHIFTS.DIFFERENCE_REASON, type: 'textarea', required: true }];
   readonly resource = rxResource({ stream: () => this.api.turno(this.id) });
   private readonly movementsResource = rxResource({ stream: () => this.api.movimientos(this.id) });

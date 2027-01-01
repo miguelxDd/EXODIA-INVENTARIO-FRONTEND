@@ -19,6 +19,7 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar'>; id: number };
@@ -27,7 +28,7 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
   selector: 'app-cuadre-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -44,7 +45,7 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
         <dl class="facts">
           <div><dt>{{ ui.TYPE }}</dt><dd>{{ ui.TYPES[r.tipo] }}</dd></div>
           @if (r.desde) { <div><dt>{{ ui.RANGE }}</dt><dd>{{ r.desde | isoDate }} — {{ r.hasta | isoDate }}</dd></div> }
-          <div><dt>{{ ui.STATE }}</dt><dd><p-tag [value]="ui.STATES[r.estado]" [severity]="r.estado === 'CERRADA' ? 'success' : 'warn'" /></dd></div>
+          <div><dt>{{ ui.STATE }}</dt><dd><p-tag [value]="ui.STATES[r.estado]" [severity]="r.estado === 'CERRADA' ? 'success' : 'warn'" /><app-approval-note [note]="r.notaAprobacion" /></dd></div>
           <div><dt>{{ ui.TOTAL_A }}</dt><dd>{{ r.totalA | usd }}</dd></div>
           <div><dt>{{ ui.TOTAL_B }}</dt><dd>{{ r.totalB | usd }}</dd></div>
         </dl>
@@ -54,7 +55,7 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
               [outlined]="true" [loading]="command.busy()" (onClick)="send(api.ejecutar(r.id))" />
             @if (r.puedeCerrar) {
               <p-button [label]="ui.CLOSE" icon="pi pi-lock" [loading]="command.busy()" (onClick)="send(api.cerrar(r.id))" />
-            } @else if (r.ejecutadoPor === me()) {
+            } @else if (r.ejecutadoPor === blockedAuthor()) {
               <span class="muted">{{ ui.OWN_RUN }}</span>
             }
           } @else {
@@ -77,7 +78,7 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
                 @if (row.justificacion) { <span class="muted">{{ row.justificacion }}</span> }</td>
               <td class="num">{{ row.importeA === null || row.importeA === undefined ? '—' : (row.importeA | usd) }}</td>
               <td class="num">{{ row.importeB === null || row.importeB === undefined ? '—' : (row.importeB | usd) }}</td>
-              <td><p-tag [value]="stateName(row.estado)" /></td>
+              <td><p-tag [value]="stateName(row.estado)" /><app-approval-note [note]="row.notaAprobacion" /></td>
               <td><div class="cell-actions">
                 @if (r.estado === 'EN_REVISION') {
                   @if (row.estado === 'ABIERTA') {
@@ -88,7 +89,7 @@ type Pending = { kind: 'reopen' } | { kind: Exclude<DecisionDiferencia, 'aprobar
                     @if (row.puedeAprobar) {
                       <p-button [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
                       <p-button [label]="ui.REJECT" size="small" severity="danger" [outlined]="true" (onClick)="decide('rechazar', row)" />
-                    } @else if (row.propuestoPor === me()) {
+                    } @else if (row.propuestoPor === blockedAuthor()) {
                       <span class="muted">{{ ui.OWN }}</span>
                     }
                   }
@@ -112,7 +113,8 @@ export class CuadrePageComponent {
 
   private readonly session = inject(SessionService);
   readonly ui = CUADRE_UI;
-  readonly me = computed(() => this.session.userId());
+  /** Whose records this person cannot decide on; nobody's for an exempt administrator. */
+  readonly blockedAuthor = computed(() => this.session.sinSegundaFirma() ? -1 : this.session.userId());
   readonly command = injectCommand();
   readonly visible = signal(false);
   readonly pending = signal<Pending>({ kind: 'reopen' });

@@ -18,7 +18,7 @@ describe('CierrePageComponent', () => {
       providers: [
         { provide: ContabilidadService, useValue: api },
         { provide: MessageService, useValue: { add: () => undefined } },
-        { provide: SessionService, useValue: { userId: () => 1, can: () => true } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, userId: () => 1, can: () => true } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id }), queryParamMap: convertToParamMap({ libro: '1' }) } } },
       ],
     });

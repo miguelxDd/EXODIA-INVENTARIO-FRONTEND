@@ -17,12 +17,13 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 @Component({
   selector: 'app-reembolsos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [RouterLink, ButtonModule, MessageModule, TableModule, TagModule, ToastModule, DataDialogComponent, LoadErrorComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, TableModule, TagModule, ToastModule, DataDialogComponent, LoadErrorComponent,
     UsuarioNombreComponent, RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -46,10 +47,10 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
               <td class="wrap">{{ row.motivo }} <span class="muted"><app-usuario-nombre [id]="row.solicitadoPor" /></span>
                 @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }</td>
               <td class="num">{{ row.importe | usd }}</td>
-              <td><p-tag [value]="stateName(row.estado)" [severity]="row.estado === 'CONFIRMADO' ? 'success' : row.estado === 'RECHAZADO' ? 'danger' : 'warn'" /></td>
+              <td><p-tag [value]="stateName(row.estado)" [severity]="row.estado === 'CONFIRMADO' ? 'success' : row.estado === 'RECHAZADO' ? 'danger' : 'warn'" /><app-approval-note [note]="row.notaAprobacion" /></td>
               <td><div class="cell-actions">
                 @if (row.estado === 'PENDIENTE_APROBACION') {
-                  @if (row.solicitadoPor === me()) {
+                  @if (row.solicitadoPor === blockedAuthor()) {
                     <span class="muted">{{ ui.OWN }}</span>
                   } @else {
                     <p-button appRequiereDeshabilitar="pagos.reembolso.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
@@ -77,7 +78,8 @@ export class ReembolsosPageComponent {
   readonly ui = RECAUDACION_UI;
   readonly command = injectCommand();
   readonly visible = signal(false);
-  readonly me = computed(() => this.session.userId());
+  /** Whose records this person cannot decide on; nobody's for an exempt administrator. */
+  readonly blockedAuthor = computed(() => this.session.sinSegundaFirma() ? -1 : this.session.userId());
   readonly fields: DataField[] = [{ key: 'motivo', label: RECAUDACION_UI.REASON, type: 'textarea', required: true }];
   private target = 0;
   readonly size = 20;

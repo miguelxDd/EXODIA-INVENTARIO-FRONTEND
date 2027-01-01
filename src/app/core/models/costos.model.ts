@@ -15,6 +15,7 @@ export interface RepartoCosto {
 }
 
 export interface CostoDestino {
+  notaAprobacion?: string | null;
   id: number;
   tipo: TipoCosto;
   numero: string;

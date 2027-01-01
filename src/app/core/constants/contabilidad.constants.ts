@@ -101,6 +101,7 @@ export const DIMENSIONES_UI = {
 export const PARTIDAS_UI = {
   TITLE: 'Partidas',
   SUBTITLE: 'Partidas manuales y automáticas. Las manuales las aprueba otra persona antes de contabilizarse.',
+  SUBTITLE_EXEMPT: 'Partidas manuales y automáticas. Las manuales se aprueban antes de contabilizarse.',
   NEW: 'Nueva partida',
   EDIT_TITLE: 'Editar partida',
   DETAIL_TITLE: (number: string) => `Partida ${number}`,
@@ -258,6 +259,7 @@ export const CIERRE_UI = {
 export const REGLAS_UI = {
   TITLE: 'Reglas de contabilización',
   SUBTITLE: 'Cómo se asientan los hechos de los demás módulos. Publica una versión una persona distinta de quien la creó.',
+  SUBTITLE_EXEMPT: 'Cómo se asientan los hechos de los demás módulos.',
   NEW: 'Nueva regla',
   NEW_VERSION: 'Nueva versión',
   SIMULATE: 'Simular',
@@ -357,6 +359,7 @@ export const BANDEJA_UI = {
 export const APERTURAS_UI = {
   TITLE: 'Saldos de apertura',
   SUBTITLE: 'Lo que cada auxiliar ya tenía antes de Contabilidad. Crea una partida que aprueba y contabiliza otra persona.',
+  SUBTITLE_EXEMPT: 'Lo que cada auxiliar ya tenía antes de Contabilidad. Crea una partida que después se aprueba y contabiliza.',
   NEW: 'Nueva apertura',
   AUXILIARY: 'Auxiliar',
   CUT: 'Fecha de corte',

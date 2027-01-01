@@ -1,6 +1,6 @@
 <p-toast />
 <div class="page-header">
-  <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
+  <div><h1>{{ ui.TITLE }}</h1><p>{{ subtitle() }}</p></div>
   <p-button *appRequiere="'contabilidad.regla.gestionar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="openForm('new')" />
 </div>
 <section class="surface-panel">

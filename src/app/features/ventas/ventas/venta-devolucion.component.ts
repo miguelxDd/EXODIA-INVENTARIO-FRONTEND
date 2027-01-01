@@ -23,6 +23,8 @@ import { FORM_UI } from '@core/constants/form.constants';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { command } from '@shared/utils/resource';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { secondSignatureText } from '@core/utils/second-signature';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
 
 /** Devolución de mercadería entregada sin documento válido, y cierre de la venta. */
@@ -30,7 +32,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
   selector: 'app-venta-devolucion',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, MessageModule, TagModule, TextareaModule,
+  imports: [ApprovalNoteComponent, ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, MessageModule, TagModule, TextareaModule,
     FormsModule, RouterLink, DecimalPipe, ProductoLabelComponent, PersonaAnulacionFieldsComponent,
     RequiereDirective, RequiereDeshabilitarDirective, FormFieldComponent],
   template: `
@@ -47,7 +49,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
       <section class="surface-panel" [attr.aria-label]="ui.TITLE">
       <h2>{{ ui.TITLE }}</h2>
       @if (canRequest()) {
-        <p class="muted">{{ withoutDocument() ? ui.INTRO : ui.INTRO_ACCEPTED }}</p>
+        <p class="muted">{{ withoutDocument() ? intro() : ui.INTRO_ACCEPTED }}</p>
         <div><p-button *appRequiere="'ventas.devolucion.solicitar'" [label]="ui.REQUEST" icon="pi pi-replay" severity="secondary"
           [outlined]="true" (onClick)="openRequest()" /></div>
       }
@@ -59,6 +61,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
             <span class="muted">{{ row.date }}</span>
           </p>
           <p class="flat">{{ row.motivo }}</p>
+          <app-approval-note [note]="row.notaAprobacion" />
           <ul>
             @for (line of row.lineas; track line.lineaId) {
               <li>{{ line.cantidad | number:'1.0-4' }} × <app-producto-label [id]="line.productoId" /></li>
@@ -179,6 +182,7 @@ export class VentaDevolucionComponent {
   readonly closed = output<Venta>();
 
   readonly ui = VENTAS_DEVOLUCION_UI;
+  readonly intro = secondSignatureText(this.ui.INTRO, this.ui.INTRO_EXEMPT);
   readonly common = VENTAS_UI.COMMON;
   readonly returns = signal<readonly DevolucionVenta[]>([]);
   readonly loadError = signal<string | null>(null);

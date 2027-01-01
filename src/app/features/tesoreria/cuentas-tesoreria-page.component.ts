@@ -16,6 +16,7 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 @Component({
   selector: 'app-cuentas-tesoreria-page',
@@ -71,7 +72,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
       }
     </div>
     <app-data-dialog [(visible)]="visible" [heading]="heading()" [confirmLabel]="ui.SAVE" [fields]="fields()"
-      [help]="mode() === 'policy' ? ui.ACCOUNTS.POLICY_HELP : ''" [busy]="command.busy()" [failure]="command.failure()" [error]="command.error()" (confirmed)="save($event)" />
+      [help]="mode() === 'policy' ? policyHelp() : ''" [busy]="command.busy()" [failure]="command.failure()" [error]="command.error()" (confirmed)="save($event)" />
   `,
 })
 export class CuentasTesoreriaPageComponent {
@@ -80,6 +81,7 @@ export class CuentasTesoreriaPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = TESORERIA_UI;
+  readonly policyHelp = secondSignatureText(this.ui.ACCOUNTS.POLICY_HELP, this.ui.ACCOUNTS.POLICY_HELP_EXEMPT);
   readonly command = injectCommand();
   readonly visible = signal(false);
   readonly mode = signal<'account' | 'policy'>('account');

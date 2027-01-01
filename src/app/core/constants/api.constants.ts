@@ -50,6 +50,7 @@ export const API = {
   PUNTOS_VENTA: '/api/v1/configuracion/puntos-venta',
   CONFIG_HISTORIAL: '/api/v1/configuracion/historial',
   CONFIG_REGIONAL: '/api/v1/configuracion/regional',
+  CONFIG_APROBACIONES: '/api/v1/configuracion/aprobaciones',
   PLATAFORMA_EMPRESAS: '/api/v1/configuracion/plataforma/empresas',
 
   PRODUCTOS: '/api/v1/productos',

@@ -1,6 +1,7 @@
 import type { DocumentoRequest } from './respaldo.model';
 
 export interface AjusteResponse {
+  notaAprobacion?: string | null;
   id: number;
   numeroAjuste: string;
   bodegaId: number;

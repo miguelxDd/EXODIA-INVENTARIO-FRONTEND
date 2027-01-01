@@ -36,6 +36,7 @@ import { OrdenExcepcionesComponent } from './orden-excepciones.component';
 import { ConformidadesListaComponent } from '../conformidades/conformidades-lista.component';
 import { ConformidadRegistrarDialogComponent } from '../conformidades/conformidad-registrar-dialog.component';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 @Component({
   selector: 'app-orden-detail-page',
@@ -184,7 +185,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
           <section aria-labelledby="oc-det-lines">
             <h2 id="oc-det-lines">{{ ui.LINES }}</h2>
             @if (findingsFor('lineas').length) { <app-orden-evaluacion [findings]="findingsFor('lineas')" /> }
-            @if (hasServices()) { <p-message class="services" severity="info" [text]="lineUi.SERVICES_HELP" role="status" /> }
+            @if (hasServices()) { <p-message class="services" severity="info" [text]="servicesHelp()" role="status" /> }
             <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
               <ng-template #header>
                 <tr>
@@ -324,6 +325,7 @@ export class OrdenDetailPageComponent {
   readonly common = COMPRAS_UI.COMMON;
   readonly originLabel = SOLICITUD_UI.ORIGIN;
   readonly lineUi = LINEA_UI;
+  readonly servicesHelp = secondSignatureText(this.lineUi.SERVICES_HELP, this.lineUi.SERVICES_HELP_EXEMPT);
   readonly policyUi = POLITICA_UI;
   readonly conformity = CONFORMIDAD_UI;
   readonly conformVisible = signal(false);
@@ -421,7 +423,7 @@ export class OrdenDetailPageComponent {
     const userId = this.session.userId();
     // The server knows the levels; older responses only allow to tell authorship.
     if (order?.impedimentoFirma !== undefined) return order.impedimentoFirma;
-    return order && userId !== null && (order.creadoPor === userId || order.modificadoPor === userId)
+    return order && userId !== null && !this.session.sinSegundaFirma() && (order.creadoPor === userId || order.modificadoPor === userId)
       ? this.ui.OWN_APPROVAL : null;
   });
   // The tooltip of the disabled buttons is easy to miss; the reason is also written out.

@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 type Dialog = 'approve' | 'reject' | 'void' | 'deliver' | 'return';
 
@@ -26,7 +27,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'deliver' | 'return';
   selector: 'app-anticipo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, FundsLookup],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, RequiereDirective, RequiereDeshabilitarDirective, IsoDayPipe, UsdPipe],
   styleUrl: '../../../shared/styles/money.scss',
   template: `
@@ -72,6 +73,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'deliver' | 'return';
         <div><dt>{{ ui.REASON }}</dt><dd>{{ a.motivo }}</dd></div>
         @if (a.motivoDecision) { <div><dt>{{ ui.DECISION_NOTE }}</dt><dd>{{ a.motivoDecision }}</dd></div> }
       </dl>
+      <app-approval-note [note]="a.notaAprobacion" />
       <app-data-dialog [(visible)]="visible" [heading]="label()" [confirmLabel]="label()" [fields]="fields()"
         [danger]="dialog() === 'reject' || dialog() === 'void'" [busy]="command.busy()" [failure]="command.failure()" [error]="command.error() || funds.error()"
         (confirmed)="confirm($event)" />
@@ -94,7 +96,7 @@ export class AnticipoPageComponent {
   readonly resource = rxResource({ stream: () => this.api.anticipo(this.id) });
   readonly advance = computed(() => this.resource.hasValue() ? this.resource.value() : null);
   readonly error = computed(() => resourceError(this.resource, this.ui.LOAD_ERROR));
-  readonly own = computed(() => this.advance()?.empleadoId === this.session.userId());
+  readonly own = computed(() => !this.session.sinSegundaFirma() && this.advance()?.empleadoId === this.session.userId());
   readonly label = computed(() => ({ approve: this.ui.APPROVE, reject: this.ui.REJECT, void: this.ui.VOID, deliver: this.ui.DELIVER,
     return: this.ui.RETURN })[this.dialog()]);
   readonly fields = computed<DataField[]>(() => {

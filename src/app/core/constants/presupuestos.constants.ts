@@ -19,6 +19,7 @@ export const COMPROMISO_ESTADO = {
 export const PRESUPUESTOS_UI = {
   TITLE: 'Presupuestos',
   SUBTITLE: 'Cada ejercicio tiene versiones que alguien distinto de quien las prepara aprueba. Solo una está vigente.',
+  SUBTITLE_EXEMPT: 'Cada ejercicio tiene versiones que se aprueban antes de regir. Solo una está vigente.',
   NEW: 'Nuevo presupuesto',
   CODE: 'Código',
   NAME: 'Nombre',
@@ -76,6 +77,7 @@ export const PRESUPUESTOS_UI = {
   REJECT_HELP: 'El motivo queda como nota de la versión, que vuelve a borrador.',
   CONFIRM: 'Confirmar',
   SOD_NOTE: 'La aprueba alguien distinto de quien la preparó o la envió.',
+  SOD_NOTE_EXEMPT: 'Falta aprobarla.',
   CONFLICT: 'La versión cambió: se volvió a cargar.',
   POLICY: {
     TITLE: 'Control presupuestario',

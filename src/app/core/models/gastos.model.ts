@@ -6,6 +6,7 @@ export type TipoComprobante = 'DTE_COMPRA' | 'SUJETO_EXCLUIDO';
 export type ConceptoGasto = 'ALIMENTACION' | 'HOSPEDAJE' | 'TRANSPORTE' | 'COMBUSTIBLE' | 'OTRO';
 
 export interface AnticipoGasto {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   empleadoId: number;
@@ -38,6 +39,7 @@ export interface Comprobante {
 }
 
 export interface Rendicion {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   empleadoId: number;

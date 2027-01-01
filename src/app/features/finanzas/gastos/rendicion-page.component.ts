@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
 
@@ -26,7 +27,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
   selector: 'app-rendicion-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, FundsLookup],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, RequiereDirective, RequiereDeshabilitarDirective, IsoDayPipe, UsdPipe],
   styleUrl: '../../../shared/styles/money.scss',
   template: `
@@ -71,6 +72,7 @@ type Dialog = 'approve' | 'reject' | 'void' | 'reimburse';
         <div><dt>{{ ui.TO_REIMBURSE }}</dt><dd><strong>{{ r.porReembolsar | usd }}</strong></dd></div>
         @if (r.motivoDecision) { <div><dt>{{ ui.DECISION_NOTE }}</dt><dd>{{ r.motivoDecision }}</dd></div> }
       </dl>
+      <app-approval-note [note]="r.notaAprobacion" />
       <section class="surface-panel" aria-labelledby="comprobantes">
         <h2 id="comprobantes">{{ ui.VOUCHERS }}</h2>
         <p-table [value]="r.comprobantes" styleClass="p-datatable-sm" [scrollable]="true">
@@ -119,7 +121,7 @@ export class RendicionPageComponent {
   });
   readonly advanceNumber = computed(() => this.advance.hasValue() ? this.advance.value().numero : '');
   readonly error = computed(() => resourceError(this.resource, this.ui.LOAD_ERROR));
-  readonly own = computed(() => this.report()?.empleadoId === this.session.userId());
+  readonly own = computed(() => !this.session.sinSegundaFirma() && this.report()?.empleadoId === this.session.userId());
   readonly label = computed(() => ({ approve: this.ui.APPROVE, reject: this.ui.REJECT, void: this.ui.VOID,
     reimburse: this.ui.REIMBURSE })[this.dialog()]);
   readonly fields = computed<DataField[]>(() => {

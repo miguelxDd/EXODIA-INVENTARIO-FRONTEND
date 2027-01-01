@@ -25,6 +25,7 @@ import { StructureNodePickerComponent } from '@shared/components/structure-node-
 import { ScanInputDirective } from '@shared/directives/scan-input.directive';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { secondSignatureText } from '@core/utils/second-signature';
 import { DestinationLocationComponent } from '../../inventario/movimientos/destination-location.component';
 
 const UI = INVENTARIO_UI.CONTEOS;
@@ -73,7 +74,7 @@ const toChosen = ({ alcance, totales }: ScopeSheet): ChosenScope => ({
         <form [formGroup]="form" (ngSubmit)="submit()" id="conteo-form" class="form" novalidate
           scanInput scanEditableOnly (scanned)="scanHandler.handle($event)">
           @if (submitError()) { <p-message class="form-alert" severity="error" [text]="submitError()!" /> }
-          <app-form-field [label]="ui.MODE" for="ct-modo" [hint]="mode() === 'SCOPE' ? ui.MODE_HINT_SCOPE : ui.MODE_HINT_MANUAL">
+          <app-form-field [label]="ui.MODE" for="ct-modo" [hint]="mode() === 'SCOPE' ? scopeHint() : ui.MODE_HINT_MANUAL">
             <p-selectbutton id="ct-modo" formControlName="mode" [options]="modes" optionLabel="label" optionValue="value"
               [allowEmpty]="false" [ariaLabel]="ui.MODE" />
           </app-form-field>
@@ -180,6 +181,7 @@ export class ConteoFormDialogComponent {
   readonly created = output<ConteoFisicoResponse>();
 
   readonly ui = UI;
+  readonly scopeHint = secondSignatureText(this.ui.MODE_HINT_SCOPE, this.ui.MODE_HINT_SCOPE_EXEMPT);
   readonly form_ = FORM;
   readonly common = INVENTARIO_UI.COMMON;
   readonly modes = [...UI.MODES];

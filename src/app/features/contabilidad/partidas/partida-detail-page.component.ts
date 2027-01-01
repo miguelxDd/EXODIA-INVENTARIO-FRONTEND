@@ -186,8 +186,9 @@ export class PartidaDetailPageComponent {
     const entry = this.entry.data();
     const state = entry?.cabecera.estado;
     const user = this.session.userId();
-    const mine = !!entry && entry.creadoPor === user;
-    const sent = !!entry?.historial.some(m => m.accion === 'SOLICITAR_APROBACION' && m.usuarioId === user);
+    const separated = !this.session.sinSegundaFirma();
+    const mine = separated && !!entry && entry.creadoPor === user;
+    const sent = separated && !!entry?.historial.some(m => m.accion === 'SOLICITAR_APROBACION' && m.usuarioId === user);
     const pending = state === 'PENDIENTE_APROBACION';
     const editable = state === 'BORRADOR' || state === 'RECHAZADA';
     const reversible = state === 'CONTABILIZADA' && entry!.cabecera.tipo !== 'REVERSION' && !entry!.revertidaPor;

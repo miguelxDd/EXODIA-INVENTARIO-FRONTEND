@@ -251,7 +251,7 @@ export interface CambioEstadoRequest {
   motivo?: string;
 }
 
-export type EntidadHistorial = 'EMPRESA' | 'MARCA' | 'APARIENCIA' | 'REGIONAL' | 'SUCURSAL' | 'PUNTO_VENTA';
+export type EntidadHistorial = 'EMPRESA' | 'MARCA' | 'APARIENCIA' | 'REGIONAL' | 'APROBACIONES' | 'SUCURSAL' | 'PUNTO_VENTA';
 export type AccionHistorial = 'CREACION' | 'CAMBIO' | 'DESACTIVACION' | 'REACTIVACION';
 
 export interface CambioCampo {
@@ -350,5 +350,10 @@ export interface EmpresaPlataforma {
   nombreComercial?: string;
   activa: boolean;
   plataforma: boolean;
+  version: number;
+}
+
+export interface PoliticaAprobaciones {
+  adminSistemaExentoSegundaFirma: boolean;
   version: number;
 }

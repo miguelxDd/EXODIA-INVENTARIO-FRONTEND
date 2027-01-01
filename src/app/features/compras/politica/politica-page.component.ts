@@ -173,7 +173,7 @@ const number = (initial: number, ...bounds: ValidatorFn[]) =>
                   </div>
                 </div>
               }
-              <p class="muted">{{ segregationUi.FIXED_RULE }}</p>
+              @if (!session.sinSegundaFirma()) { <p class="muted">{{ segregationUi.FIXED_RULE }}</p> }
             </div>
           </app-form-section>
 
@@ -213,7 +213,7 @@ const number = (initial: number, ...bounds: ValidatorFn[]) =>
 export class PoliticaPageComponent {
   private readonly api = inject(OrdenCompraService);
   private readonly catalog = inject(CategoriaService);
-  private readonly session = inject(SessionService);
+  protected readonly session = inject(SessionService);
   private readonly toast = inject(MessageService);
   private readonly confirm = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);

@@ -84,6 +84,7 @@ export interface PagoResumen {
 }
 
 export interface Pago extends PagoResumen {
+  notaAprobacion?: string | null;
   comentario?: string | null;
   motivoReverso?: string | null;
   revertidoPor?: number | null;
@@ -138,6 +139,7 @@ export interface NotaCreditoSaldo {
 export type EstadoLote = 'PENDIENTE' | 'APROBADO' | 'PAGADO' | 'CANCELADO';
 
 export interface LotePago {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   descripcion: string;

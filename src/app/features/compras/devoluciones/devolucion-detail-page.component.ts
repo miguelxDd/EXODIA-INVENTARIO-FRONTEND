@@ -63,7 +63,7 @@ export class DevolucionDetailPageComponent {
   readonly noteVoidVisible = signal(false);
   readonly noteError = signal('');
 
-  readonly own = computed(() => this.item()?.creadoPor === this.session.userId());
+  readonly own = computed(() => !this.session.sinSegundaFirma() && this.item()?.creadoPor === this.session.userId());
   readonly canVoid = computed(() => {
     const item = this.item();
     return !!item && !item.notaCredito && ['BORRADOR', 'APROBADA', 'DESPACHADA'].includes(item.estado);

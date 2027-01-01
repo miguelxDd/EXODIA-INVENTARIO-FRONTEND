@@ -5,6 +5,7 @@ export type EstadoDocumentoFiscal = 'PENDIENTE' | 'VIGENTE' | 'ANULADO' | 'RECHA
 export type EstadoLiquidacion = 'BORRADOR' | 'APROBADA' | 'RECTIFICADA';
 
 export interface PoliticaFiscal {
+  notaAprobacion?: string | null;
   id: number;
   codigo: CodigoPolitica;
   tasa: number;
@@ -60,6 +61,7 @@ export interface LibroFiscal {
 }
 
 export interface Liquidacion {
+  notaAprobacion?: string | null;
   id: number;
   periodo: string;
   numeroVersion: number;

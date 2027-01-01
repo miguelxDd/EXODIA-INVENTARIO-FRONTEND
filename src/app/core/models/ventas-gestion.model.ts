@@ -10,6 +10,7 @@ export interface MargenLinea {
 }
 
 export interface MargenVenta {
+  notaAprobacion?: string | null;
   neto: number;
   costo: number | null;
   margen: number | null;
@@ -73,6 +74,7 @@ export interface ReglaComision extends ReglaComisionRequest {
 export type EstadoComision = 'CALCULADA' | 'APROBADA' | 'PAGADA';
 
 export interface LiquidacionComision {
+  notaAprobacion?: string | null;
   id: number;
   periodo: string;
   estado: EstadoComision;

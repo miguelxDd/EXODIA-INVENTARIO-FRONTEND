@@ -31,7 +31,7 @@
           (onClick)="voiding.set(true)" />
       }
     </div>
-    @if (c.estado === 'BORRADOR') { <p-message severity="info" [text]="ui.APPROVE_HELP" /> }
+    @if (c.estado === 'BORRADOR') { <p-message severity="info" [text]="approveHelp()" /> }
     @if (acting.error() && !action() && !voiding()) { <p-message severity="error" role="alert" [text]="acting.error()!" /> }
     <dl class="facts">
       <div><dt>{{ ui.PRINCIPAL }}</dt><dd>{{ c.capital | usd }}</dd></div>
@@ -44,6 +44,7 @@
       @if (c.fechaDesembolso) { <div><dt>{{ ui.DISBURSED_ON }}</dt><dd>{{ c.fechaDesembolso | isoDay }}</dd></div> }
       @if (c.motivoAnulacion) { <div><dt>{{ ui.VOID_REASON }}</dt><dd>{{ c.motivoAnulacion }}</dd></div> }
     </dl>
+    <app-approval-note [note]="c.notaAprobacion" />
   </section>
 
   <section class="surface-panel" aria-labelledby="schedule">

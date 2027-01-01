@@ -31,6 +31,8 @@ import { command } from '@shared/utils/resource';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
+import { secondSignatureText } from '@core/utils/second-signature';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 type SupuestoForm = FormGroup<{
@@ -55,7 +57,7 @@ export function supuestoForm(s?: Supuesto): SupuestoForm {
   selector: 'app-escenario-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [IsoDatePipe, CurrencyPipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule,
+  imports: [ApprovalNoteComponent, IsoDatePipe, CurrencyPipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, DialogModule,
     InputTextModule, MessageModule, ProgressSpinnerModule, SelectModule, SelectButtonModule, TableModule, TagModule, FormFieldComponent,
     ToastModule, LoadErrorComponent, RequiereDeshabilitarDirective, CashChartComponent],
   templateUrl: './escenario-page.component.html',
@@ -71,6 +73,7 @@ export class EscenarioPageComponent {
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   readonly ui = PLANIFICACION_UI;
+  readonly approveNote = secondSignatureText(this.ui.APPROVE_NOTE, this.ui.APPROVE_NOTE_EXEMPT);
   readonly types = TIPO_ESCENARIO;
   readonly states = ESCENARIO_ESTADO;
   readonly severity = ESCENARIO_SEVERITY;

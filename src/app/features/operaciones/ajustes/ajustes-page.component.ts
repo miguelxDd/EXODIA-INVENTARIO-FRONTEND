@@ -20,6 +20,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { ActivatedRoute } from '@angular/router';
+import { secondSignatureText } from '@core/utils/second-signature';
 import { AjusteDetailComponent } from './ajuste-detail.component';
 import { AjusteResolution, AjusteResolutionDialogComponent, ResolutionOutcome } from './ajuste-resolution-dialog.component';
 
@@ -156,6 +157,7 @@ export class AjustesPageComponent implements OnInit {
   readonly warehouses = inject(WarehouseCacheService);
 
   readonly ui = INVENTARIO_UI.AJUSTES;
+  readonly createdPending = secondSignatureText(this.ui.CREATED_PENDING, this.ui.CREATED_PENDING_EXEMPT);
   readonly units = toSignal(
     inject(SessionService).can('catalogo.producto.consultar')
       ? inject(UnidadService).listar().pipe(
@@ -239,7 +241,7 @@ export class AjustesPageComponent implements OnInit {
 
   onCreated(created: AjusteResponse): void {
     this.feedback.set(created.estado === 'PENDIENTE'
-      ? { severity: 'warn', text: this.ui.CREATED_PENDING(created.numeroAjuste) }
+      ? { severity: 'warn', text: this.createdPending()(created.numeroAjuste) }
       : { severity: 'success', text: this.ui.CREATED });
     this.cargar(0);
   }

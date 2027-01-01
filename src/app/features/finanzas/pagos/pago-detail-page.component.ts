@@ -18,6 +18,7 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { IsoDatePipe } from '../../compras/ordenes/iso-date.pipe';
 import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
 
@@ -25,7 +26,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
   selector: 'app-pago-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [CurrencyPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule,
+  imports: [ApprovalNoteComponent, CurrencyPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule,
     ToastModule, MotivoDialogComponent, UsuarioNombreComponent, RequiereDeshabilitarDirective, RequiereDirective, DataDialogComponent],
   template: `
     <p-toast />
@@ -69,6 +70,7 @@ import { UiError, serverDetail } from '../../compras/ordenes/orden-utils';
         @if (p.revertidoPor) { <div><dt>{{ ui.REVERSED_BY }}</dt><dd><app-usuario-nombre [id]="p.revertidoPor" /></dd></div> }
         @if (p.motivoReverso) { <div><dt>{{ ui.REVERSE_REASON }}</dt><dd>{{ p.motivoReverso }}</dd></div> }
       </dl>
+      <app-approval-note [note]="p.notaAprobacion" />
       </div>
 
       <section class="surface-panel" aria-labelledby="pago-aplicado">

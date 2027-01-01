@@ -170,6 +170,7 @@ export const REGLAS_PAGO_UI = {
 export const LOTES_UI = {
   TITLE: 'Lotes de pago',
   SUBTITLE: 'Se preparan, los aprueba otra persona y después se ejecutan.',
+  SUBTITLE_EXEMPT: 'Se preparan, se aprueban y después se ejecutan.',
   NEW: 'Preparar lote',
   NUMBER: 'Lote',
   DESCRIPTION: 'Descripción',

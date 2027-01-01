@@ -21,6 +21,8 @@ import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { command, resource } from '@shared/utils/resource';
 import { businessNow } from '@core/utils/business-date';
+import { secondSignatureText } from '@core/utils/second-signature';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 export type AccionContrato = 'desembolso' | 'pagos' | 'pagos-anticipados' | 'garantias';
 
@@ -28,7 +30,7 @@ export type AccionContrato = 'desembolso' | 'pagos' | 'pagos-anticipados' | 'gar
   selector: 'app-contrato-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, UsdPipe],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, MotivoDialogComponent, RequiereDirective, RequiereDeshabilitarDirective, IsoDayPipe, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   templateUrl: './contrato-detail-page.component.html',
@@ -41,6 +43,7 @@ export class ContratoDetailPageComponent {
   private id = 0;
 
   readonly ui = PRESTAMOS_UI;
+  readonly approveHelp = secondSignatureText(this.ui.APPROVE_HELP, this.ui.APPROVE_HELP_EXEMPT);
   readonly item = resource<ContratoPrestamo>();
   readonly schedule = resource<CuotaPrestamo[]>();
   readonly payments = resource<PagoPrestamo[]>();
@@ -49,7 +52,7 @@ export class ContratoDetailPageComponent {
   private readonly accounts = resource<CuentaFinanciera[]>();
   private readonly treasury = inject(TesoreriaService);
   private readonly session = inject(SessionService);
-  readonly own = computed(() => this.item.data()?.creadoPor === this.session.userId());
+  readonly own = computed(() => !this.session.sinSegundaFirma() && this.item.data()?.creadoPor === this.session.userId());
   readonly acting = command();
   readonly action = signal<AccionContrato | null>(null);
   readonly voiding = signal(false);

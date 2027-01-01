@@ -23,6 +23,7 @@ import { cuadra } from './eliminaciones';
 import { command } from '@shared/utils/resource';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 function lineaForm() {
   return new FormGroup({
@@ -36,7 +37,7 @@ function lineaForm() {
 @Component({
   selector: 'app-eliminaciones-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
+  imports: [ApprovalNoteComponent, CurrencyPipe, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, MessageModule,
     ProgressSpinnerModule, SelectModule, TableModule, TagModule, LoadErrorComponent, RequiereDeshabilitarDirective,
     RequiereDirective, FormFieldComponent],
   templateUrl: './eliminaciones-section.component.html',

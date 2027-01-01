@@ -43,6 +43,7 @@ export interface Intencion {
 }
 
 export interface Reembolso {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   intencionId: number;

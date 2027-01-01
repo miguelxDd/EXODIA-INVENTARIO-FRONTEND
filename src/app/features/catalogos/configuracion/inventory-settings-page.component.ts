@@ -22,6 +22,7 @@ import { WarehouseTypesComponent } from './warehouse-types.component';
 import { DayTimePipe } from '@shared/pipes/day-time.pipe';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 const TABS = ['exits', 'expiry', 'codes', 'approval', 'types', 'defaults'] as const;
 type Tab = typeof TABS[number];
@@ -49,6 +50,7 @@ export class InventorySettingsPageComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly ui = INVENTORY_SETTINGS_UI;
+  readonly approvalHelp = secondSignatureText(this.ui.APPROVAL.HELP, this.ui.APPROVAL.HELP_EXEMPT);
   readonly warehouseUi = WAREHOUSE_SETUP_UI;
   readonly form = inventorySettingsForm();
   readonly tab = signal<Tab>(TABS.find(t => t === this.route.snapshot.queryParamMap.get('seccion')) ?? 'exits');

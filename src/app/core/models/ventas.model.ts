@@ -121,6 +121,7 @@ export type EstadoDevolucionVenta = 'SOLICITADA' | 'APROBADA' | 'RECIBIDA' | 'RE
 export type EfectoFiscalDevolucion = 'NOTA_CREDITO' | 'REEMPLAZO' | 'RESCISION';
 
 export interface DevolucionVenta {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   estado: EstadoDevolucionVenta;

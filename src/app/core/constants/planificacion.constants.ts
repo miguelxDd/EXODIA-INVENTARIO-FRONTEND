@@ -109,6 +109,7 @@ export const PLANIFICACION_UI = {
   RANGE_ORDER: 'En cada supuesto, «hasta» no puede ser anterior a «desde».',
   CALCULATE: 'Calcular', CALCULATED: 'Proyección calculada.',
   APPROVE: 'Aprobar', APPROVE_NOTE: 'Una versión aprobada no cambia. La aprueba alguien distinto de quien la preparó.',
+  APPROVE_NOTE_EXEMPT: 'Una versión aprobada no cambia.',
   APPROVED: 'Versión aprobada.',
   NEEDS_CALCULATION: 'Calcula la versión para ver la proyección.',
   PROJECTION: 'Proyección', CONCEPT: 'Concepto', STATEMENT: 'Estado proyectado', WARNINGS: 'Avisos',

@@ -21,13 +21,15 @@ import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuari
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { command, resource } from '@shared/utils/resource';
+import { secondSignatureText } from '@core/utils/second-signature';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 @Component({
   selector: 'app-politicas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
-  imports: [PercentPipe, CurrencyPipe, IsoDatePipe, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule,
+  imports: [ApprovalNoteComponent, PercentPipe, CurrencyPipe, IsoDatePipe, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule,
     MessageModule, SelectModule, TableModule, TagModule, ToastModule, FormFieldComponent, LoadErrorComponent, UsuarioNombreComponent,
     RequiereDirective, RequiereDeshabilitarDirective],
   template: `
@@ -56,6 +58,7 @@ import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
               <td>
                 <p-tag [value]="stateName(row)" [severity]="row.estado === 'VALIDADA' ? 'success' : 'warn'" />
                 @if (row.validadaPor) { <span class="muted">{{ ui.VALIDATED_BY }} <app-usuario-nombre [id]="row.validadaPor" /></span> }
+                <app-approval-note [note]="row.notaAprobacion" />
                 @if (row.estado === 'PENDIENTE') {
                   <p-button appRequiereDeshabilitar="tributacion.politica.validar" [label]="ui.VALIDATE" icon="pi pi-check" [text]="true"
                     [ariaLabel]="ui.VALIDATE_LABEL(codeName(row))" [loading]="validating.busy()" (onClick)="validate(row)" />
@@ -99,6 +102,7 @@ export class PoliticasPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = POLITICAS_IVA_UI;
+  readonly saved = secondSignatureText(this.ui.SAVED, this.ui.SAVED_EXEMPT);
   readonly common = TRIBUTACION_UI;
   readonly codes = Object.entries(POLITICAS_IVA_UI.CODES).map(([value, label]) => ({ value, label }));
   readonly items = resource<PoliticaFiscal[]>();
@@ -145,7 +149,7 @@ export class PoliticasPageComponent {
     this.saving.run(this.api.crearPolitica(body, this.submission.keyFor(body)), () => {
       this.visible.set(false);
       this.submission.reset();
-      this.toast.add({ severity: 'success', summary: this.ui.SAVED });
+      this.toast.add({ severity: 'success', summary: this.saved() });
       this.load();
     });
   }

@@ -131,6 +131,7 @@ export interface CobroResumen {
 }
 
 export interface Cobro extends CobroResumen {
+  notaAprobacion?: string | null;
   sucursalId?: number | null;
   cuentaFinancieraId?: number | null;
   puntoVentaId?: number | null;

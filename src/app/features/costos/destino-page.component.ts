@@ -11,6 +11,7 @@ import { CostoService } from '@core/services/costo.service';
 import { gestionError } from '@core/utils/gestion-error';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { secondSignatureText } from '@core/utils/second-signature';
 import { IsoDatePipe } from '../compras/ordenes/iso-date.pipe';
 
 const SIZE = 20;
@@ -21,7 +22,7 @@ const SIZE = 20;
   imports: [IsoDatePipe, CurrencyPipe, RouterLink, ButtonModule, TableModule, TagModule, LoadErrorComponent, RequiereDirective],
   template: `
     <div class="page-header">
-      <div><h1>{{ ui.TITLE }}</h1><p>{{ ui.SUBTITLE }}</p></div>
+      <div><h1>{{ ui.TITLE }}</h1><p>{{ subtitle() }}</p></div>
       <div class="actions">
         <p-button [label]="ui.PRORATION.LINK" icon="pi pi-percentage" severity="secondary" [outlined]="true"
           routerLink="/costos/destino/prorrateo" />
@@ -64,6 +65,7 @@ export class DestinoPageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ui = COSTOS_UI;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly types = TIPO_COSTO;
   readonly states = COSTO_ESTADO;
   readonly severity = COSTO_SEVERITY;

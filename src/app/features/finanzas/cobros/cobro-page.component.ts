@@ -20,6 +20,7 @@ import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuari
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 import { refundFields, refundRequest } from './reintegro-fields';
 
 type Dialog = 'apply' | 'refund' | 'reverse';
@@ -28,7 +29,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
   selector: 'app-cobro-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, FundsLookup],
-  imports: [RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, UsuarioNombreComponent, RequiereDirective, RequiereDeshabilitarDirective, IsoDayPipe, UsdPipe],
   styleUrl: '../../../shared/styles/money.scss',
   template: `
@@ -73,6 +74,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
         @if (p.revertidoPor) { <div><dt>{{ ui.REVERSED_BY }}</dt><dd><app-usuario-nombre [id]="p.revertidoPor" /></dd></div> }
         @if (p.motivoReverso) { <div><dt>{{ ui.REVERSE_REASON }}</dt><dd>{{ p.motivoReverso }}</dd></div> }
       </dl>
+      <app-approval-note [note]="p.notaAprobacion" />
       <section class="surface-panel" aria-labelledby="cobro-aplicado">
         <h2 id="cobro-aplicado">{{ applications }}</h2>
         <p-table [value]="p.aplicaciones" styleClass="p-datatable-sm" [scrollable]="true">

@@ -29,6 +29,7 @@ import { notBlank } from '@shared/forms/form-validators';
 import { command } from '@shared/utils/resource';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { businessNow } from '@core/utils/business-date';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
   (Object.keys(labels) as T[]).map(value => ({ value, label: labels[value] }));
@@ -40,7 +41,7 @@ const options = <T extends string>(labels: Readonly<Record<T, string>>) =>
     MessageModule, MultiSelectModule, SelectModule, FormFieldComponent, LoadErrorComponent, TerceroPickerComponent],
   template: `
     <div class="page-header">
-      <div><h1>{{ ui.NEW }}</h1><p>{{ ui.SUBTITLE }}</p></div>
+      <div><h1>{{ ui.NEW }}</h1><p>{{ subtitle() }}</p></div>
       <p-button [label]="ui.BACK" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/costos/destino" />
     </div>
     @if (ordersError()) { <app-load-error [message]="ordersError()!" (retry)="loadOrders()" /> }
@@ -87,6 +88,7 @@ export class DestinoFormPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = COSTOS_UI;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly types = options<TipoCosto>(TIPO_COSTO);
   readonly bases = options<BaseReparto>(BASE_REPARTO);
   private readonly orderList = signal<OrdenCompraResumen[]>([]);

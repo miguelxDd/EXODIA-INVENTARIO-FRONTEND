@@ -12,6 +12,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 @Component({
   selector: 'app-lotes-page',
@@ -22,7 +23,7 @@ import { UsdPipe } from '@shared/pipes/usd.pipe';
     <div class="page-header">
       <div>
         <h1>{{ ui.TITLE }}</h1>
-        <p>{{ ui.SUBTITLE }}</p>
+        <p>{{ subtitle() }}</p>
       </div>
       <p-button *appRequiere="'finanzas.lote.preparar'" [label]="ui.NEW" icon="pi pi-plus" routerLink="/finanzas/lotes-pago/nuevo" />
     </div>
@@ -55,6 +56,7 @@ export class LotesPageComponent {
   private readonly api = inject(CuentaPorPagarService);
 
   readonly ui = LOTES_UI;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly size = 20;
   readonly first = signal(0);
   readonly resource = rxResource({

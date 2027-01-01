@@ -34,6 +34,15 @@ describe('Tesorería', () => {
     expect(page.text()).not.toContain('Rechazar');
   });
 
+  it('lets an exempt administrator approve what they registered', async () => {
+    const answers = { '/tesoreria/movimientos': pageOf([movimiento]), '/tesoreria/cuentas': [cuenta] };
+    const page = await mountPage(MovimientosTesoreriaPageComponent, answers, { userId: 7, exempt: true });
+
+    expect(page.text()).not.toContain('aprueba otra persona');
+    expect(page.text()).toContain('Rechazar');
+    expect(page.component.canRevert({ ...movimiento, estado: 'CONFIRMADO' } as never)).toBeTrue();
+  });
+
   it('approves a movement of someone else with its version', async () => {
     const answers = { '/tesoreria/movimientos': pageOf([movimiento]), '/tesoreria/cuentas': [cuenta] };
     const page = await mountPage(MovimientosTesoreriaPageComponent, answers, { userId: 1 });

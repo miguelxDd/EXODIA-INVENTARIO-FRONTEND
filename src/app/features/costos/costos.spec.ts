@@ -31,7 +31,7 @@ describe('DestinoDetailPageComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '3' }) } } },
         { provide: CostoService, useValue: api },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => '' } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, companyName: () => '' } },
       ],
     });
   });
@@ -71,7 +71,7 @@ describe('DestinoPageComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]), { provide: CostoService, useValue: api },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true } },
       ],
     });
     const page = TestBed.createComponent(DestinoPageComponent).componentInstance;

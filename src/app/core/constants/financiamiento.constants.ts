@@ -25,6 +25,7 @@ export const PRESTAMOS_UI = {
   VOID_REASON: 'Motivo de la anulación',
   APPROVE: 'Aprobar',
   APPROVE_HELP: 'La aprueba una persona distinta de quien lo registró.',
+  APPROVE_HELP_EXEMPT: 'Falta aprobarlo.',
   VOID: 'Anular',
   VOID_HELP: 'Un préstamo anulado no se desembolsa ni se vuelve a abrir.',
   DISBURSE: 'Desembolsar',

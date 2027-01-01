@@ -6,6 +6,7 @@ export type EstadoVale = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
 export type EstadoReposicion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 
 export interface Turno {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   puntoVentaId: number;
@@ -57,6 +58,7 @@ export interface FondoCajaChica {
 }
 
 export interface Vale {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   importe: number;
@@ -71,6 +73,7 @@ export interface Vale {
 }
 
 export interface Reposicion {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   cuentaId: number;

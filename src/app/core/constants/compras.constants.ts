@@ -164,6 +164,7 @@ export const COMPRAS_UI = {
   LEVELS: {
     TITLE: 'Niveles de aprobación',
     SUBTITLE: 'Cada orden pide, en este orden, todos los niveles cuyo monto no supera su total sin IVA. Quien la creó o editó no la firma y nadie firma dos niveles.',
+    SUBTITLE_EXEMPT: 'Cada orden pide, en este orden, todos los niveles cuyo monto no supera su total sin IVA.',
     EMPTY: 'Sin niveles: basta una firma de cualquiera que pueda aprobar.',
     POSITION: (position: number) => `Firma ${position}`,
     NAME: 'Nombre del nivel',
@@ -515,6 +516,7 @@ export const DEVOLUCION_UI = {
   QUANTITY_ARIA: (row: number) => `Cantidad a devolver de la línea ${row}`,
   SAVE: 'Crear devolución',
   CREATED: 'Devolución creada. Falta que otra persona la apruebe.',
+  CREATED_EXEMPT: 'Devolución creada. Falta aprobarla.',
   APPROVE: 'Aprobar',
   APPROVED: 'Aprobada. Bodega la despacha desde Operaciones.',
   OWN: 'La aprueba alguien distinto de quien la creó.',
@@ -902,6 +904,7 @@ export const LINEA_UI = {
   PENDING_REGULARIZATION: 'Por regularizar',
   PENDING_REGULARIZATION_HELP: 'Es una línea anterior a la que le faltan datos. Revísala antes de usar sus importes en informes.',
   SERVICES_HELP: 'Los servicios y gastos no se reciben en bodega: se cumplen con una conformidad que aprueba otra persona.',
+  SERVICES_HELP_EXEMPT: 'Los servicios y gastos no se reciben en bodega: se cumplen con una conformidad que se aprueba aparte.',
 } as const;
 
 export const POLITICA_UI = {

@@ -22,6 +22,7 @@ export const AGRUPACION: Readonly<Record<AgrupacionRentabilidad, string>> = {
 export const COSTOS_UI = {
   TITLE: 'Costos en destino',
   SUBTITLE: 'Fletes, seguros y aranceles repartidos entre lo recibido de una o varias órdenes. Lo aplica otra persona.',
+  SUBTITLE_EXEMPT: 'Fletes, seguros y aranceles repartidos entre lo recibido de una o varias órdenes.',
   NEW: 'Registrar costo',
   TYPE: 'Tipo',
   NUMBER: 'Número de documento',
@@ -69,6 +70,7 @@ export const COSTOS_UI = {
   APPLY: 'Aplicar',
   APPLY_RETRY: 'Reintentar aplicación',
   APPLY_CONFIRM: 'Se ajustará el costo de lo recibido en Inventario. Quien registró el documento no puede aplicarlo.',
+  APPLY_CONFIRM_EXEMPT: 'Se ajustará el costo de lo recibido en Inventario.',
   REVERT: 'Revertir',
   REVERT_RETRY: 'Reintentar reversión',
   REVERT_HELP: 'El motivo queda registrado. Lo que ya salió de bodega queda como variación.',

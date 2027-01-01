@@ -16,6 +16,7 @@ export interface Supuesto {
 }
 
 export interface VersionEscenario {
+  notaAprobacion?: string | null;
   id: number;
   escenarioId: number;
   numero: number;

@@ -29,6 +29,7 @@ export { TerceroService } from './tercero.service';
 export { EmpresaService } from './empresa.service';
 export { PlataformaService } from './plataforma.service';
 export { RegionalService } from './regional.service';
+export { AprobacionesService } from './aprobaciones.service';
 export { BrandingService } from './branding.service';
 export { UsuarioService } from './usuario.service';
 export { RolService } from './rol.service';

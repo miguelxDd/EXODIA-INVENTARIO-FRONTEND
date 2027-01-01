@@ -66,7 +66,7 @@ export class FacturaDetailPageComponent {
   readonly voidVisible = signal(false);
   readonly acceptVisible = signal(false);
   readonly rejectVisible = signal(false);
-  readonly own = computed(() => this.invoice()?.creadoPor === this.session.userId());
+  readonly own = computed(() => !this.session.sinSegundaFirma() && this.invoice()?.creadoPor === this.session.userId());
   readonly error = signal<string | null>(null);
   readonly expense = computed(() => this.invoice()?.clase === 'GASTO');
   readonly charges = computed(() => this.invoice()?.lineas.filter(l => l.tipo === 'CARGO') ?? []);

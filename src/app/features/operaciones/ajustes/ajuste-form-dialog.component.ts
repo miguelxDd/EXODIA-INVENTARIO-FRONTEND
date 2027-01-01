@@ -20,6 +20,7 @@ import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { DocumentoRespaldoComponent } from '@shared/components/documento-respaldo/documento-respaldo.component';
 import { respaldoForm, respaldoRequest } from '@shared/components/documento-respaldo/respaldo-form';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 const UI = INVENTARIO_UI.AJUSTES;
 const FORM = INVENTARIO_UI.FORM;
@@ -124,14 +125,16 @@ export class AjusteFormDialogComponent {
   readonly approval = signal<AdjustmentApproval | null>(null);
   readonly approvalNote = computed(() => {
     const mode = this.approval();
-    if (mode === 'SIEMPRE') return UI.REQUEST.ALWAYS;
-    return mode === 'SOBRE_UMBRAL' ? UI.REQUEST.OVER_THRESHOLD : null;
+    if (mode === 'SIEMPRE') return this.alwaysNote();
+    return mode === 'SOBRE_UMBRAL' ? this.thresholdNote() : null;
   });
 
   readonly visible = model(false);
   readonly created = output<AjusteResponse>();
 
   readonly ui = UI;
+  readonly alwaysNote = secondSignatureText(UI.REQUEST.ALWAYS, UI.REQUEST.ALWAYS_EXEMPT);
+  readonly thresholdNote = secondSignatureText(UI.REQUEST.OVER_THRESHOLD, UI.REQUEST.OVER_THRESHOLD_EXEMPT);
   readonly form_ = FORM;
   readonly common = INVENTARIO_UI.COMMON;
   readonly types = [...UI.TYPES];

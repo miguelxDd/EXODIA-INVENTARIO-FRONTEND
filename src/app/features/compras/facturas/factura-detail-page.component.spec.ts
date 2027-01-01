@@ -23,7 +23,7 @@ describe('FacturaDetailPageComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', '3']]) } } },
         { provide: FacturaProveedorService, useValue: { obtener: () => of(invoice), ...api } },
-        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => userId } },
+        { provide: SessionService, useValue: { sinSegundaFirma: () => false, can: () => true, canAny: () => true, userId: () => userId } },
       ],
     });
     TestBed.overrideComponent(FacturaDetailPageComponent, { set: { template: '' } });

@@ -20,6 +20,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { businessNow } from '@core/utils/business-date';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 type Action = 'new' | 'reject' | 'revert';
 
@@ -27,7 +28,7 @@ type Action = 'new' | 'reject' | 'revert';
   selector: 'app-movimientos-tesoreria-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, FundsLookup],
-  imports: [ReactiveFormsModule, ButtonModule, SelectModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, ReactiveFormsModule, ButtonModule, SelectModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, RequiereDeshabilitarDirective, IsoDayPipe, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -64,10 +65,10 @@ type Action = 'new' | 'reject' | 'revert';
                 @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }
               </td>
               <td class="num">{{ (row.sentido === 'SALIDA' ? -row.importe : row.importe) | usd }}</td>
-              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
+              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /><app-approval-note [note]="row.notaAprobacion" /></td>
               <td><div class="cell-actions">
                 @if (row.estado === 'PENDIENTE_APROBACION') {
-                  @if (row.registradoPor === me()) {
+                  @if (row.registradoPor === blockedAuthor()) {
                     <span class="muted">{{ ui.OWN }}</span>
                   } @else {
                     <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
@@ -99,7 +100,8 @@ export class MovimientosTesoreriaPageComponent {
   readonly ui = TESORERIA_UI;
   readonly command = injectCommand();
   readonly size = 20;
-  readonly me = computed(() => this.session.userId());
+  /** Whose records this person cannot decide on; nobody's for an exempt administrator. */
+  readonly blockedAuthor = computed(() => this.session.sinSegundaFirma() ? -1 : this.session.userId());
   readonly account = new FormControl<number | null>(null);
   readonly state = new FormControl<EstadoMovimiento | null>(null);
   readonly states = Object.entries(TESORERIA_UI.MOVEMENTS.STATES).map(([value, label]) => ({ value, label }));
@@ -140,7 +142,7 @@ export class MovimientosTesoreriaPageComponent {
 
   // Only manual movements and bank adjustments are reverted here, by someone else.
   canRevert(row: MovimientoTesoreria): boolean {
-    return row.estado === 'CONFIRMADO' && row.registradoPor !== this.me()
+    return row.estado === 'CONFIRMADO' && row.registradoPor !== this.blockedAuthor()
       && (row.tipo in this.ui.MOVEMENTS.TYPES || row.tipo === 'AJUSTE_BANCARIO');
   }
 

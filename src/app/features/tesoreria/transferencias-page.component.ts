@@ -20,6 +20,7 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
 import { businessNow } from '@core/utils/business-date';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 type Action = 'new' | 'reject' | 'confirm';
 
@@ -27,7 +28,7 @@ type Action = 'new' | 'reject' | 'confirm';
   selector: 'app-transferencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, FundsLookup],
-  imports: [ReactiveFormsModule, ButtonModule, SelectModule, TableModule, TagModule, ToastModule, DataDialogComponent,
+  imports: [ApprovalNoteComponent, ReactiveFormsModule, ButtonModule, SelectModule, TableModule, TagModule, ToastModule, DataDialogComponent,
     LoadErrorComponent, RequiereDeshabilitarDirective, IsoDayPipe, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -61,10 +62,10 @@ type Action = 'new' | 'reject' | 'confirm';
               <td>{{ funds.accountName(row.cuentaDestinoId) }}</td>
               <td class="wrap">{{ row.concepto }} @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }</td>
               <td class="num">{{ row.importe | usd }}</td>
-              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
+              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /><app-approval-note [note]="row.notaAprobacion" /></td>
               <td><div class="cell-actions">
                 @if (row.estado === 'PENDIENTE_APROBACION') {
-                  @if (row.registradaPor === me()) {
+                  @if (row.registradaPor === blockedAuthor()) {
                     <span class="muted">{{ ui.OWN }}</span>
                   } @else {
                     <p-button appRequiereDeshabilitar="tesoreria.movimiento.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approve(row)" />
@@ -96,7 +97,8 @@ export class TransferenciasPageComponent {
   readonly ui = TESORERIA_UI;
   readonly command = injectCommand();
   readonly size = 20;
-  readonly me = computed(() => this.session.userId());
+  /** Whose records this person cannot decide on; nobody's for an exempt administrator. */
+  readonly blockedAuthor = computed(() => this.session.sinSegundaFirma() ? -1 : this.session.userId());
   readonly state = new FormControl<EstadoTransferencia | null>(null);
   readonly states = Object.entries(TESORERIA_UI.TRANSFERS.STATES).map(([value, label]) => ({ value, label }));
   readonly first = signal(0);

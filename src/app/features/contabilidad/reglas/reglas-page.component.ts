@@ -31,6 +31,7 @@ import {
   RuleLineForm, completeLines, definitionInputs, fillRuleForm, pairGroup, pairsToRecord, ruleForm, ruleLineGroup, versionRequest,
 } from './regla-form';
 import { businessNow } from '@core/utils/business-date';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 interface Simulation {
   regla: ReglaContable;
@@ -56,6 +57,7 @@ export class ReglasPageComponent {
   private readonly injector = inject(Injector);
 
   readonly ui = REGLAS_UI;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly common = CONTA_UI;
   readonly reasons = BANDEJA_UI.REASONS;
   readonly sides = Object.entries(CONTA_UI.SIDES).map(([value, label]) => ({ value, label }));
@@ -100,7 +102,7 @@ export class ReglasPageComponent {
   }
 
   mine(version: VersionRegla): boolean {
-    return version.creadoPor === this.session.userId();
+    return !this.session.sinSegundaFirma() && version.creadoPor === this.session.userId();
   }
 
   lineText(line: LineaRegla): string {

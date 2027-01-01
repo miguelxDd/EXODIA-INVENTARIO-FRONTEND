@@ -33,6 +33,7 @@ export type EstadoMovimiento = 'PENDIENTE_APROBACION' | 'CONFIRMADO' | 'RECHAZAD
 export type TipoMovimientoManual = 'SALDO_INICIAL' | 'INGRESO' | 'INTERES' | 'EGRESO' | 'COMISION';
 
 export interface MovimientoTesoreria {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   cuentaId: number;
@@ -54,6 +55,7 @@ export interface MovimientoTesoreria {
 export type EstadoTransferencia = 'PENDIENTE_APROBACION' | 'EN_TRANSITO' | 'LIQUIDADA' | 'RECHAZADA';
 
 export interface Transferencia {
+  notaAprobacion?: string | null;
   id: number;
   numero: string;
   tipo: 'TRANSFERENCIA' | 'DEPOSITO';

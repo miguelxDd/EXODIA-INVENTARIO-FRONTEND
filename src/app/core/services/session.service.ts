@@ -34,6 +34,7 @@ interface SessionInfo {
   zonaHoraria?: string;
   sucursalId?: number;
   alcance?: Alcance;
+  sinSegundaFirma?: boolean;
   restriccion?: string;
   mfa?: MfaRequirement;
 }
@@ -72,6 +73,7 @@ interface ActiveSession {
   scope: Alcance | null;
   restricted: boolean;
   mfa: MfaRequirement | null;
+  sinSegundaFirma: boolean;
 }
 
 type LoginError = { status?: number; headers?: HttpHeaders };
@@ -108,6 +110,8 @@ export class SessionService {
   });
   /** Grows each time the permissions of the open session change. */
   readonly permissionsRevision = this.permissionsChanges.asReadonly();
+  /** The system administrator may approve their own work; the API still decides. */
+  readonly sinSegundaFirma = computed(() => this.current()?.sinSegundaFirma ?? false);
   /** null means every branch the member reaches. */
   readonly branchId = computed(() => this.current()?.branchId ?? null);
   readonly scope = computed(() => this.current()?.scope ?? null);
@@ -199,7 +203,7 @@ export class SessionService {
       timeZone: info.zonaHoraria,
       actions: [...info.acciones], permissionsVersion: info.permisosVersion ?? 0,
       branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
-      restricted, mfa: info.mfa ?? null,
+      restricted, mfa: info.mfa ?? null, sinSegundaFirma: info.sinSegundaFirma === true,
     });
     this.timer = setTimeout(() => this.expire(token), expiresAt - Date.now());
     if (previous && previous !== token) void this.revoke(previous);
@@ -285,6 +289,7 @@ export class SessionService {
       scope: info.alcance ?? null,
       restricted: info.restriccion === MFA_PENDING,
       mfa: info.mfa ?? null,
+      sinSegundaFirma: info.sinSegundaFirma === true,
     };
     this.current.set(next);
     if (permissionKey(next) !== permissionKey(session)) this.permissionsChanges.update(n => n + 1);

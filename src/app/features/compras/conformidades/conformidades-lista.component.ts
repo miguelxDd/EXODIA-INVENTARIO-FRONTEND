@@ -165,7 +165,7 @@ export class ConformidadesListaComponent {
   }
 
   own(act: Conformidad): boolean {
-    return act.registradaPor === this.session.userId();
+    return !this.session.sinSegundaFirma() && act.registradaPor === this.session.userId();
   }
 
   load(): void {

@@ -21,6 +21,7 @@ import { UiError, errorText, toIsoDate } from '../ventas/venta-utils';
 import { ReglaComisionDialogComponent } from './regla-comision-dialog.component';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 import { businessNow } from '@core/utils/business-date';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 type Tab = 'rules' | 'settlements' | 'mine';
 
@@ -28,7 +29,7 @@ type Tab = 'rules' | 'settlements' | 'mine';
   selector: 'app-comisiones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
-  imports: [CurrencyPipe, DecimalPipe, FormsModule, ButtonModule, ConfirmDialogModule, DatePickerModule, FechaInicialDirective, DialogModule, MessageModule,
+  imports: [ApprovalNoteComponent, CurrencyPipe, DecimalPipe, FormsModule, ButtonModule, ConfirmDialogModule, DatePickerModule, FechaInicialDirective, DialogModule, MessageModule,
     TableModule, TabsModule, TagModule, LoadErrorComponent, RequiereDirective, RequiereDeshabilitarDirective, ReglaComisionDialogComponent],
   template: `
     <div class="page-header"><h1>{{ ui.TITLE }}</h1></div>
@@ -83,7 +84,7 @@ type Tab = 'rules' | 'settlements' | 'mine';
             <ng-template #body let-row>
               <tr>
                 <td>{{ row.periodo }}@if (row.ventasSinCosto) { <small class="block muted">{{ ui.WITHOUT_COST(row.ventasSinCosto) }}</small> }</td>
-                <td><p-tag [value]="row.label" [severity]="row.severity" /></td>
+                <td><p-tag [value]="row.label" [severity]="row.severity" /><app-approval-note [note]="row.notaAprobacion" /></td>
                 <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                 <td class="actions">
                   <p-button [label]="ui.VIEW" size="small" [text]="true" [ariaLabel]="ui.VIEW_ARIA(row.periodo)" (onClick)="open(row)" />
@@ -108,7 +109,7 @@ type Tab = 'rules' | 'settlements' | 'mine';
             <ng-template #body let-row>
               <tr>
                 <td>{{ row.periodo }}</td>
-                <td><p-tag [value]="row.label" [severity]="row.severity" /></td>
+                <td><p-tag [value]="row.label" [severity]="row.severity" /><app-approval-note [note]="row.notaAprobacion" /></td>
                 <td class="num">{{ row.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                 <td><p-button [label]="ui.VIEW" size="small" [text]="true" [ariaLabel]="ui.VIEW_ARIA(row.periodo)" (onClick)="detail.set(row)" /></td>
               </tr>

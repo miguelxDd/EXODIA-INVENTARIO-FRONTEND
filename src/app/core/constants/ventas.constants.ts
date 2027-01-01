@@ -483,6 +483,7 @@ export const VENTAS_CORRECCION_UI = {
 export const VENTAS_DEVOLUCION_UI = {
   TITLE: 'Devolución de mercadería',
   INTRO: 'La mercadería salió y no hay un documento válido. Si el cliente la devuelve, pide la devolución: otra persona la aprueba y Bodega la recibe.',
+  INTRO_EXEMPT: 'La mercadería salió y no hay un documento válido. Si el cliente la devuelve, pide la devolución: se aprueba y Bodega la recibe.',
   REQUEST: 'Pedir devolución',
   DIALOG: (number: string): string => `Devolución de ${number}`,
   NO_QUANTITY: 'Indica cuánto vuelve en al menos una línea.',

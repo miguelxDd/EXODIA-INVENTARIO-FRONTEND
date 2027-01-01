@@ -16,6 +16,7 @@ import { COMPRAS_UI, DEVOLUCION_UI } from '@core/constants';
 import { Devolvible } from '@core/models';
 import { DevolucionProveedorService, EquivalenciaCacheService, OrdenCompraService } from '@core/services';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+import { secondSignatureText } from '@core/utils/second-signature';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
 
 @Component({
@@ -102,6 +103,7 @@ export class DevolucionFormPageComponent {
   readonly units = inject(EquivalenciaCacheService);
 
   readonly ui = DEVOLUCION_UI;
+  readonly createdNotice = secondSignatureText(this.ui.CREATED, this.ui.CREATED_EXEMPT);
   readonly common = COMPRAS_UI.COMMON;
   readonly orderId = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('ordenId'));
 
@@ -168,7 +170,7 @@ export class DevolucionFormPageComponent {
       recepcionId: this.receiptId()!, motivo: this.reason().trim(), esperaReposicion: this.replacement(),
       lineas: lineas.map(({ lineaRecepcionId, cantidad }) => ({ lineaRecepcionId, cantidad })),
     }, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: created => void this.router.navigate(['/compras/devoluciones', created.id], { state: { notice: this.ui.CREATED } }),
+      next: created => void this.router.navigate(['/compras/devoluciones', created.id], { state: { notice: this.createdNotice() } }),
       error: (err: UiError) => {
         if (err.status && err.status < 500) this.idempotencyKey = crypto.randomUUID();
         this.error.set(serverDetail(err) || this.ui.ACTION_ERROR);

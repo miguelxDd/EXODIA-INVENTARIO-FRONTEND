@@ -6,7 +6,7 @@ import { ReglasPageComponent } from './reglas-page.component';
 
 describe('ReglasPageComponent', () => {
   function create(api: object) {
-    TestBed.configureTestingModule({ providers: [{ provide: ContabilidadService, useValue: api }, { provide: SessionService, useValue: { userId: () => 1 } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: ContabilidadService, useValue: api }, { provide: SessionService, useValue: { sinSegundaFirma: () => false, userId: () => 1 } }] });
     TestBed.overrideComponent(ReglasPageComponent, { set: { template: '', templateUrl: undefined, providers: [{ provide: MessageService, useValue: { add: () => undefined } }] } });
     return TestBed.createComponent(ReglasPageComponent).componentInstance;
   }

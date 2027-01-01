@@ -192,7 +192,7 @@ export class CierrePageComponent {
   });
   readonly closedByMe = computed(() => {
     const last = this.state.data()?.fotos.find(f => !f.reabiertoEn);
-    return !!last && last.cerradoPor === this.session.userId();
+    return !!last && !this.session.sinSegundaFirma() && last.cerradoPor === this.session.userId();
   });
   readonly heading = computed(() => {
     const step = this.step();

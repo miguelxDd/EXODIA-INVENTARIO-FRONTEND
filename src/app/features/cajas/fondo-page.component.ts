@@ -18,6 +18,7 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { ApprovalNoteComponent } from '@shared/components/approval-note/approval-note.component';
 
 type Action = 'voucher' | 'reject' | 'replenish';
 
@@ -25,7 +26,7 @@ type Action = 'voucher' | 'reject' | 'replenish';
   selector: 'app-fondo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService, FundsLookup],
-  imports: [RouterLink, ButtonModule, MessageModule, TableModule, TagModule, ToastModule, DataDialogComponent, LoadErrorComponent,
+  imports: [ApprovalNoteComponent, RouterLink, ButtonModule, MessageModule, TableModule, TagModule, ToastModule, DataDialogComponent, LoadErrorComponent,
     RequiereDeshabilitarDirective, UsdPipe],
   styleUrl: '../../shared/styles/money.scss',
   template: `
@@ -63,10 +64,10 @@ type Action = 'voucher' | 'reject' | 'replenish';
               <td class="wrap">{{ row.concepto }} <span class="muted">{{ row.beneficiario }} {{ row.comprobante }}</span>
                 @if (row.motivoRechazo) { <span class="muted">{{ row.motivoRechazo }}</span> }</td>
               <td class="num">{{ row.importe | usd }}</td>
-              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
+              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /><app-approval-note [note]="row.notaAprobacion" /></td>
               <td><div class="cell-actions">
                 @if (row.estado === 'PENDIENTE') {
-                  @if (row.registradoPor === me()) {
+                  @if (row.registradoPor === blockedAuthor()) {
                     <span class="muted">{{ ui.OWN }}</span>
                   } @else {
                     <p-button appRequiereDeshabilitar="tesoreria.cajachica.aprobar" [label]="ui.APPROVE" size="small" (onClick)="approveVoucher(row)" />
@@ -89,10 +90,10 @@ type Action = 'voucher' | 'reject' | 'replenish';
             <tr>
               <td>{{ row.numero }}</td>
               <td class="num">{{ row.importe | usd }}</td>
-              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /></td>
+              <td><p-tag [value]="stateName(row.estado)" [severity]="severity(row.estado)" /><app-approval-note [note]="row.notaAprobacion" /></td>
               <td><div class="cell-actions">
                 @if (row.estado === 'PENDIENTE') {
-                  @if (row.registradaPor === me()) {
+                  @if (row.registradaPor === blockedAuthor()) {
                     <span class="muted">{{ ui.OWN }}</span>
                   } @else {
                     <p-button appRequiereDeshabilitar="tesoreria.cajachica.aprobar" [label]="ui.APPROVE" size="small" (onClick)="decideReplenishment(row, true)" />
@@ -122,7 +123,8 @@ export class FondoPageComponent {
   readonly command = injectCommand();
   readonly visible = signal(false);
   readonly action = signal<Action>('voucher');
-  readonly me = computed(() => this.session.userId());
+  /** Whose records this person cannot decide on; nobody's for an exempt administrator. */
+  readonly blockedAuthor = computed(() => this.session.sinSegundaFirma() ? -1 : this.session.userId());
   private target: Vale | null = null;
   private readonly fundResource = rxResource({ stream: () => this.api.fondo(this.id) });
   private readonly vouchersResource = rxResource({ stream: () => this.api.vales(this.id) });

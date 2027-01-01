@@ -20,6 +20,7 @@ import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
 import { command } from '@shared/utils/resource';
 import { businessNow } from '@core/utils/business-date';
+import { secondSignatureText } from '@core/utils/second-signature';
 
 @Component({
   selector: 'app-presupuestos-page',
@@ -30,7 +31,7 @@ import { businessNow } from '@core/utils/business-date';
     <div class="page-header">
       <div>
         <h1>{{ ui.TITLE }}</h1>
-        <p>{{ ui.SUBTITLE }}</p>
+        <p>{{ subtitle() }}</p>
       </div>
       <p-button *appRequiere="'presupuestos.presupuesto.preparar'" [label]="ui.NEW" icon="pi pi-plus" (onClick)="open()" />
     </div>
@@ -89,6 +90,7 @@ export class PresupuestosPageComponent {
   private readonly submission = new IdempotentSubmission();
 
   readonly ui = PRESUPUESTOS_UI;
+  readonly subtitle = secondSignatureText(this.ui.SUBTITLE, this.ui.SUBTITLE_EXEMPT);
   readonly labels = PRESUPUESTO_ESTADO;
   readonly severity = PRESUPUESTO_SEVERITY;
   readonly rows = signal<Presupuesto[]>([]);
