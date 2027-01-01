@@ -60,5 +60,7 @@
   "^/api/v1/tributacion(?:[/?]|$)": { "target": "http://localhost:8098", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
   "^/api/v1/(?:activos|categorias-activos|politica-activos|depreciaciones)(?:[/?]|$)": { "target": "http://localhost:8099", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
   "^/api/v1/(?:contratos|devengos|porciones|saldo)(?:[/?]|$)": { "target": "http://localhost:8104", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
+  "^/api/v1/empleados(?:[/?]|$)": { "target": "http://localhost:8120", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
+  "^/api/v1/relaciones-laborales(?:[/?]|$)": { "target": "http://localhost:8121", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
   "/api": { "target": "http://localhost:8080", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } }
 }
