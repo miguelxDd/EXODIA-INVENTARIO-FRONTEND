@@ -80,6 +80,20 @@ export default [
     loadComponent: () => import('./cotizaciones/cotizacion-detail-page.component').then(m => m.CotizacionDetailPageComponent),
   },
   {
+    path: 'conformidades',
+    title: 'Conformidades | Exodia',
+    data: { navId: 'purchasing-conformities' },
+    canMatch: [permissionGuard('compras.conformidad.consultar')],
+    loadComponent: () => import('./conformidades/conformidades-page.component').then(m => m.ConformidadesPageComponent),
+  },
+  {
+    path: 'tributaria',
+    title: 'Retenciones y sujeto excluido | Exodia',
+    data: { navId: 'purchasing-tax' },
+    canMatch: [permissionGuard('compras.tributaria.consultar')],
+    loadComponent: () => import('./politica/tributaria-page.component').then(m => m.TributariaPageComponent),
+  },
+  {
     path: 'sincronizaciones',
     title: 'Pendientes de sincronizar | Exodia',
     data: { navId: 'purchasing-sync' },

@@ -9,10 +9,11 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
+import { InputTextModule } from 'primeng/inputtext';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { COMPRAS_UI, SOLICITUD_UI } from '@core/constants';
-import { BodegaResponse, OpcionUnidad, SolicitudCompra, SolicitudCompraRequest, Sucursal, UnidadSeleccion } from '@core/models';
-import { ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
+import { BodegaResponse, OpcionUnidad, SolicitudCompra, SolicitudCompraRequest, Sucursal, TipoDimension, UnidadSeleccion } from '@core/models';
+import { ContabilidadService, ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
 import { proposedBranch } from '@core/utils/scope-options';
 import { optionBody } from '@core/utils/unidad-opcion';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
@@ -31,6 +32,7 @@ type LineForm = FormGroup<{
   presentacionId: FormControl<number | null>;
   cantidad: FormControl<number | null>;
   proveedorSugeridoId: FormControl<number | null>;
+  precioEstimado: FormControl<number | null>;
 }>;
 
 const newLine = (): LineForm => new FormGroup({
@@ -39,13 +41,14 @@ const newLine = (): LineForm => new FormGroup({
   presentacionId: new FormControl<number | null>(null),
   cantidad: new FormControl<number | null>(null, [Validators.required, Validators.min(0.000001)]),
   proveedorSugeridoId: new FormControl<number | null>(null),
+  precioEstimado: new FormControl<number | null>(null, Validators.min(0)),
 });
 
 @Component({
   selector: 'app-solicitud-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, MessageModule,
-    ProgressSpinnerModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
+    InputTextModule, ProgressSpinnerModule, SelectModule, TextareaModule, ProductoPickerComponent, TerceroPickerComponent,
     UnidadPickerComponent, FormFieldComponent],
   template: `
     <div class="page-header">
@@ -76,6 +79,24 @@ const newLine = (): LineForm => new FormGroup({
                 [showClear]="true" appendTo="body" />
             </app-form-field>
           </div>
+          <div class="grid">
+            <app-form-field class="field" [label]="ui.FIELDS.DEPARTMENT" for="sc-depto" [hint]="ui.DEPARTMENT_HINT"
+              [error]="fieldErrors.of('departamento')">
+              <input pInputText id="sc-depto" formControlName="departamento" maxlength="100" />
+            </app-form-field>
+            @if (centers().length) {
+              <app-form-field class="field" [label]="ui.FIELDS.COST_CENTER" for="sc-centro" [error]="fieldErrors.of('centroCostoId')">
+                <p-select inputId="sc-centro" formControlName="centroCostoId" [options]="centers()" optionLabel="label" optionValue="id"
+                  [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
+              </app-form-field>
+            }
+            @if (projects().length) {
+              <app-form-field class="field" [label]="ui.FIELDS.PROJECT" for="sc-proyecto" [error]="fieldErrors.of('proyectoId')">
+                <p-select inputId="sc-proyecto" formControlName="proyectoId" [options]="projects()" optionLabel="label" optionValue="id"
+                  [showClear]="true" [filter]="true" filterBy="label" appendTo="body" />
+              </app-form-field>
+            }
+          </div>
           <app-form-field class="field" [label]="ui.FIELDS.REASON" for="sc-motivo" [control]="form.controls.motivo" [error]="fieldErrors.of('motivo')">
             <textarea pTextarea id="sc-motivo" formControlName="motivo" rows="2" maxlength="500"></textarea>
           </app-form-field>
@@ -99,6 +120,11 @@ const newLine = (): LineForm => new FormGroup({
                   [error]="fieldErrors.of('lineas.' + i + '.cantidad')">
                   <p-inputNumber [inputId]="'sc-cant-' + i" formControlName="cantidad" [inputStyle]="{ width: '100%' }" [min]="0" [maxFractionDigits]="4"
                     [useGrouping]="false" />
+                </app-form-field>
+                <app-form-field class="field" [label]="ui.FIELDS.ESTIMATED_PRICE" [for]="'sc-precio-' + i"
+                  [error]="fieldErrors.of('lineas.' + i + '.precioEstimado')">
+                  <p-inputNumber [inputId]="'sc-precio-' + i" formControlName="precioEstimado" mode="currency" currency="USD" locale="en-US"
+                    [inputStyle]="{ width: '100%' }" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="6" />
                 </app-form-field>
                 <app-form-field class="field product" [label]="ui.FIELDS.SUGGESTED" [for]="'sc-prov-' + i"
                   [error]="fieldErrors.of('lineas.' + i + '.proveedorSugeridoId')">
@@ -134,6 +160,7 @@ export class SolicitudFormPageComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly initialOptions = new WeakMap<LineForm, OpcionUnidad>();
   private readonly warehouseQuery = new Subject<number | null>();
   private idempotencyKey = crypto.randomUUID();
@@ -155,9 +182,13 @@ export class SolicitudFormPageComponent {
     fechaRequerida: new FormControl<Date | null>(null),
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)] }),
     lineas: new FormArray<LineForm>([]),
+    departamento: new FormControl('', { nonNullable: true }),
+    centroCostoId: new FormControl<number | null>(null),
+    proyectoId: new FormControl<number | null>(null),
   });
+  readonly centers = signal<{ id: number; label: string }[]>([]);
+  readonly projects = signal<{ id: number; label: string }[]>([]);
 
-  private readonly fieldInjector = inject(Injector);
   readonly fieldErrors = serverFieldErrors([this.form]);
 
   get lines(): FormArray<LineForm> { return this.form.controls.lineas; }
@@ -171,6 +202,11 @@ export class SolicitudFormPageComponent {
       this.form.controls.bodegaId.setValue(null);
       this.warehouseQuery.next(branch);
     });
+    // Without permission the stored dimensions are kept as they came.
+    if (this.session.can('contabilidad.plan.consultar')) {
+      this.loadDimensions('CENTRO_COSTO', this.centers);
+      this.loadDimensions('PROYECTO', this.projects);
+    }
     // Sin sucursales el servidor usa la activa o la casa matriz.
     this.scopeOptions.branches().pipe(catchError(() => of<Sucursal[]>([])), takeUntilDestroyed(this.destroyRef))
       .subscribe(list => {
@@ -207,7 +243,7 @@ export class SolicitudFormPageComponent {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.invalid.set(null);
-      focusFirstError(this.fieldInjector);
+      focusFirstError(this.injector);
       return;
     }
     const problem = new Set(ids).size !== ids.length ? this.ui.DUPLICATED : null;
@@ -220,11 +256,18 @@ export class SolicitudFormPageComponent {
     command.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => void this.router.navigate(['/compras/solicitudes', saved.id], { state: { notice: this.ui.SAVED } }),
       error: (err: UiError) => {
-        if (this.fieldErrors.show(err)) focusFirstError(this.fieldInjector);
+        if (this.fieldErrors.show(err)) focusFirstError(this.injector);
         if (err.status && err.status < 500) this.idempotencyKey = crypto.randomUUID();
         this.error.set(serverDetail(err) || this.ui.ACTION_ERROR);
         this.saving.set(false);
       },
+    });
+  }
+
+  private loadDimensions(type: TipoDimension, target: typeof this.centers): void {
+    this.injector.get(ContabilidadService).dimensiones(type).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => target.set(list.filter(d => d.activo).map(d => ({ id: d.id, label: `${d.codigo} · ${d.nombre}` }))),
+      error: () => target.set([]),
     });
   }
 
@@ -246,7 +289,11 @@ export class SolicitudFormPageComponent {
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad!,
         ...(l.proveedorSugeridoId === null ? {} : { proveedorSugeridoId: l.proveedorSugeridoId }),
+        ...(l.precioEstimado === null ? {} : { precioEstimado: l.precioEstimado }),
       })),
+      ...(v.departamento.trim() ? { departamento: v.departamento.trim() } : {}),
+      ...(v.centroCostoId === null ? {} : { centroCostoId: v.centroCostoId }),
+      ...(v.proyectoId === null ? {} : { proyectoId: v.proyectoId }),
     };
   }
 
@@ -256,7 +303,7 @@ export class SolicitudFormPageComponent {
       const group = this.watched(newLine());
       group.patchValue({
         productoId: line.productoId, cantidad: line.cantidad, proveedorSugeridoId: line.proveedorSugeridoId,
-        unidadId: line.unidadId, presentacionId: line.presentacionId,
+        unidadId: line.unidadId, presentacionId: line.presentacionId, precioEstimado: line.precioEstimado ?? null,
       });
       const option = line.presentacionId != null ? { presentacionId: line.presentacionId }
         : line.unidadId != null ? { unidadId: line.unidadId } : null;
@@ -268,6 +315,9 @@ export class SolicitudFormPageComponent {
       bodegaId: request.bodegaId,
       fechaRequerida: request.fechaRequerida ? fromIsoDate(request.fechaRequerida) : null,
       motivo: request.motivo,
+      departamento: request.departamento ?? '',
+      centroCostoId: request.centroCostoId ?? null,
+      proyectoId: request.proyectoId ?? null,
     }, { emitEvent: false });
     this.warehouseQuery.next(request.sucursalId);
     this.loading.set(false);

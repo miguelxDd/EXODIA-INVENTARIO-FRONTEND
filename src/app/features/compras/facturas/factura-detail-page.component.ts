@@ -10,7 +10,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { ACEPTAR_UI, COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI, LINEA_UI } from '@core/constants';
+import { ACEPTAR_UI, COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI, LINEA_UI, EMISION_DTE_UI } from '@core/constants';
 import { Factura } from '@core/models';
 import { FacturaProveedorService, SessionService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
@@ -45,6 +45,8 @@ const QUANTITY_RULES = ['RECIBIDO', 'CANTIDAD_ORDEN'];
     .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .rules { display: flex; flex-direction: column; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
     .rules li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .emission { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.75rem; }
+    .emission p { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
   `,
 })
 export class FacturaDetailPageComponent {
@@ -72,6 +74,7 @@ export class FacturaDetailPageComponent {
   readonly acceptHelp = computed(() => this.expense() ? this.ui.EXPENSE.ACCEPT_MESSAGE : this.ui.DETAIL.ACCEPT_MESSAGE);
   readonly voided = computed(() => this.invoice()?.estado === 'ANULADA');
   readonly fiscal = FISCAL_UI;
+  readonly dteUi = EMISION_DTE_UI;
   readonly fiscalSeverity = FISCAL_SEVERITY;
   readonly acceptUi = ACEPTAR_UI;
   private readonly differences = computed(() =>
@@ -143,6 +146,12 @@ export class FacturaDetailPageComponent {
   // Lines without product are named by what the supplier's document says.
   descriptionOf(lineaOrdenId: number | null): string {
     return this.invoice()?.lineas.find(l => l.lineaOrdenId === lineaOrdenId)?.descripcion || LINEA_UI.NO_DESCRIPTION;
+  }
+
+  readonly canRetryDte = computed(() => (this.invoice()?.emisionesDte ?? []).some(e => e.estado !== 'CANCELADA'));
+
+  retryDte(): void {
+    this.run(this.invoices.reintentarEmision(this.id), EMISION_DTE_UI.RETRIED);
   }
 
   recheck(): void {

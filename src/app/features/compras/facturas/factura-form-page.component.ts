@@ -264,7 +264,8 @@ export class FacturaFormPageComponent {
       ...(this.expense() ? { proveedorId: this.expenseForm.controls.proveedorId.value! } : {}),
     };
     if (read) return { ...base, dte: this.dteContent! };
-    if (!v.numeroDocumento.trim() || !v.fechaEmision || v.total === null) return this.ui.FORM.REQUIRED;
+    // Compras asks for the DTE 14 itself, so that purchase may have no number yet.
+    if ((!v.numeroDocumento.trim() && v.tipo !== '14') || !v.fechaEmision || v.total === null) return this.ui.FORM.REQUIRED;
     return {
       ...base, tipo: v.tipo, numeroDocumento: v.numeroDocumento.trim(), fechaEmision: v.fechaEmision, total: v.total,
       iva: v.iva ?? 0, percepcion: v.percepcion ?? 0, retencionIva: v.retencionIva ?? 0, retencionRenta: v.retencionRenta ?? 0,

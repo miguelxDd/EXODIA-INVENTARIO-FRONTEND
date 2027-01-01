@@ -402,6 +402,7 @@ export interface Factura extends Omit<FacturaResumen, 'cuentaPorPagar'> {
   receptorNrc?: string | null;
   cantidadAutorizada?: boolean;
   verificaciones?: VerificacionFiscal[];
+  emisionesDte?: EmisionDte[];
   lineas: {
     id: number;
     tipo: TipoLineaFactura;
@@ -517,7 +518,7 @@ export interface DevolucionPorDespachar {
   }[];
 }
 
-export type EstadoSolicitud = 'BORRADOR' | 'ENVIADA' | 'APROBADA' | 'RECHAZADA' | 'PARCIAL' | 'ORDENADA' | 'CANCELADA';
+export type EstadoSolicitud = 'BORRADOR' | 'ENVIADA' | 'APROBADA' | 'RECHAZADA' | 'PARCIAL' | 'ORDENADA' | 'CANCELADA' | 'CERRADA';
 
 export interface SolicitudCompraResumen {
   id: number;
@@ -530,6 +531,8 @@ export interface SolicitudCompraResumen {
   estado: EstadoSolicitud;
   creadoPor: number | null;
   creadoEn: string;
+  departamento?: string | null;
+  montoEstimado?: number | null;
 }
 
 export interface SolicitudCompraLinea {
@@ -541,6 +544,7 @@ export interface SolicitudCompraLinea {
   cantidad: number;
   pendiente: number;
   proveedorSugeridoId: number | null;
+  precioEstimado?: number | null;
 }
 
 export interface SolicitudCompra extends SolicitudCompraResumen {
@@ -550,16 +554,27 @@ export interface SolicitudCompra extends SolicitudCompraResumen {
   version: number;
   propia: boolean;
   lineas: SolicitudCompraLinea[];
+  departamento?: string | null;
+  centroCostoId?: number | null;
+  proyectoId?: number | null;
+  montoEstimado?: number | null;
+  cerradaPor?: number | null;
+  cerradaEn?: string | null;
+  motivoCierre?: string | null;
   ordenes: { id: number; numero: string; proveedorId: number; estado: EstadoOrdenCompra }[];
 }
 
 export interface SolicitudCompraRequest {
+  departamento?: string;
+  centroCostoId?: number;
+  proyectoId?: number;
   sucursalId?: number;
   bodegaId: number | null;
   fechaRequerida: string | null;
   motivo: string;
   lineas: {
     productoId: number; unidadId?: number; presentacionId?: number; cantidad: number; proveedorSugeridoId?: number;
+    precioEstimado?: number;
   }[];
 }
 
@@ -762,6 +777,7 @@ export interface ReglasCompras {
   fraccionamiento: { modo: ModoFraccionamiento; dias: number; montoLimite: number };
   homologacion: Exigencia;
   inspeccion: Inspeccion;
+  precompromiso?: boolean;
 }
 
 export interface PoliticaComprasRequest extends ReglasCompras {
@@ -800,3 +816,71 @@ export interface EvaluacionPolitica {
   hallazgos: HallazgoPolitica[];
 }
 
+export type EstadoConformidad = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'ANULADA';
+
+export interface LineaConformidad {
+  lineaOrdenId: number;
+  tipoLinea: TipoLineaOrden;
+  descripcion: string | null;
+  unidad: string | null;
+  cantidad: number;
+  importe: number;
+  cuentaContable: string | null;
+  centroCostoId: number | null;
+}
+
+export interface Conformidad {
+  id: number;
+  numero: string;
+  ordenId: number;
+  ordenNumero: string;
+  proveedorId: number;
+  estadoOrden: EstadoOrdenCompra;
+  estado: EstadoConformidad;
+  fecha: string;
+  hito: string | null;
+  observaciones: string | null;
+  evidencia: string | null;
+  motivo: string | null;
+  importe: number;
+  registradaPor: number | null;
+  registradaEn: string;
+  resueltaPor: number | null;
+  resueltaEn: string | null;
+  version: number;
+  lineas: LineaConformidad[];
+}
+
+export interface ConformidadRequest {
+  ordenId: number;
+  fecha: string;
+  hito?: string;
+  observaciones?: string;
+  evidencia?: string;
+  lineas: { lineaOrdenId: number; cantidad: number }[];
+}
+
+export type EstadoEmisionDte = 'PENDIENTE' | 'EN_PROCESO' | 'EMITIDO' | 'RECHAZADO' | 'INVALIDADO' | 'CANCELADA';
+
+/** The DTE 07 or 14 Compras asked Facturación for. */
+export interface EmisionDte {
+  tipoDte: string;
+  estado: EstadoEmisionDte;
+  codigoGeneracion: string | null;
+  numeroControl: string | null;
+  sello: string | null;
+  base: number;
+  monto: number;
+  descontado: boolean;
+  observaciones: string | null;
+}
+
+export interface PoliticaTributaria {
+  agenteRetencion: boolean;
+  tasaRetencionIva: number;
+  baseMinimaRetencion: number;
+  emiteSujetoExcluido: boolean;
+  proveedoresNoRetenibles: number[];
+  // Null until the company saves it for the first time.
+  version: number | null;
+}

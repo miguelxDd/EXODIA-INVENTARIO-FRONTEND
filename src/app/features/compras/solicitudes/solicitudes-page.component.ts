@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
 @Component({
   selector: 'app-solicitudes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, SelectModule, TableModule, TagModule,
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, ButtonModule, MessageModule, SelectModule, TableModule, TagModule,
     IsoDatePipe, RequiereDirective, UsuarioNombreComponent],
   template: `
     <div class="page-header">
@@ -41,7 +42,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
           <ng-template #header>
             <tr>
               <th>{{ ui.FIELDS.NUMBER }}</th><th>{{ ui.FIELDS.BRANCH }}</th><th>{{ ui.FIELDS.REASON }}</th>
-              <th>{{ ui.FIELDS.NEEDED }}</th><th>{{ ui.FIELDS.REQUESTED_BY }}</th><th>{{ ui.FIELDS.STATE }}</th>
+              <th>{{ ui.FIELDS.NEEDED }}</th><th>{{ ui.FIELDS.REQUESTED_BY }}</th><th class="num">{{ ui.FIELDS.ESTIMATED_TOTAL }}</th><th>{{ ui.FIELDS.STATE }}</th>
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -51,15 +52,16 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
               <td>{{ row.motivo }}</td>
               <td>{{ row.fechaRequerida | isoDate }}</td>
               <td><app-usuario-nombre [id]="row.creadoPor" /></td>
+              <td class="num">{{ (row.montoEstimado | currency: 'USD' : 'symbol' : '1.2-2') ?? '—' }}</td>
               <td><p-tag [value]="ui.STATES[asState(row.estado)]" [severity]="ui.SEVERITY[asState(row.estado)]" /></td>
             </tr>
           </ng-template>
-          <ng-template #emptymessage><tr><td colspan="6" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+          <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
         </p-table>
       }
     </section>
   `,
-  styles: `.empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }`,
+  styles: `.num { text-align: right; white-space: nowrap; } .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }`,
 })
 export class SolicitudesPageComponent {
   private readonly api = inject(SolicitudCompraService);

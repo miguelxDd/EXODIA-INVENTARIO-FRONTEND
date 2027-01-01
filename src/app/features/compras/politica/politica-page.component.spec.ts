@@ -14,7 +14,7 @@ const saved: PoliticaCompras = {
   cotizacion: never, homologacion: never,
   minimoOfertas: { activo: false, ofertas: 3, montoDesde: 5000 },
   fraccionamiento: { modo: 'APAGADO', dias: 30, montoLimite: 5000 },
-  inspeccion: 'OPCIONAL',
+  inspeccion: 'OPCIONAL', precompromiso: false,
   segregacion: { solicitanteNoAdjudica: true, cotizadorNoAdjudica: false, cotizadorNoAprueba: false,
     aprobadorSolicitudNoAprueba: false, version: 2 },
   presupuesto: { activo: false, politica: '/api/v1/politica', recomendado: null },
