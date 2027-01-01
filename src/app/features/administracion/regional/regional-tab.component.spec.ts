@@ -5,8 +5,8 @@ import { RegionalService, SessionService } from '@core/services';
 import { RegionalTabComponent } from './regional-tab.component';
 
 describe('RegionalTabComponent', () => {
-  const settings = { moneda: 'USD', zonaHoraria: 'America/El_Salvador', idioma: 'es', formato: 'es-SV', version: 2 };
-  const options = { monedas: ['USD'], zonasHorarias: ['America/El_Salvador', 'America/Guatemala'], idiomas: ['es'], formatos: ['es-SV'] };
+  const settings = { moneda: 'USD', zonaHoraria: 'America/El_Salvador', idioma: 'es', formato: 'es-SV', pais: 'SV', version: 2 };
+  const options = { monedas: ['USD'], zonasHorarias: ['America/El_Salvador', 'America/Guatemala'], idiomas: ['es'], formatos: ['es-SV'], paises: ['SV', 'GT'] };
   let service: jasmine.SpyObj<RegionalService>;
 
   const create = (admin: boolean) => {
@@ -32,8 +32,17 @@ describe('RegionalTabComponent', () => {
     tab.save();
 
     expect(service.update).toHaveBeenCalledOnceWith(
-      { moneda: 'USD', zonaHoraria: 'America/Guatemala', idioma: 'es', formato: 'es-SV', version: 2 });
+      { pais: 'SV', moneda: 'USD', zonaHoraria: 'America/Guatemala', idioma: 'es', formato: 'es-SV', version: 2 });
     expect(tab.form.pristine).toBeTrue();
+  });
+
+  it('should offer countries by name and send the chosen one', () => {
+    const tab = create(true);
+    expect(tab.fields()[0].options.map(o => o.label)).toEqual(['El Salvador', 'Guatemala']);
+    tab.form.controls.pais.setValue('GT');
+    tab.save();
+
+    expect(service.update.calls.mostRecent().args[0].pais).toBe('GT');
   });
 
   it('should keep what was typed and explain a conflict', () => {

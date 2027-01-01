@@ -19,7 +19,7 @@ const UI = ADMINISTRACION_UI.REGIONAL;
 const SAMPLE_AMOUNT = 1234.5;
 const nonNull = { nonNullable: true } as const;
 
-type Field = 'moneda' | 'zonaHoraria' | 'idioma' | 'formato';
+type Field = 'pais' | 'moneda' | 'zonaHoraria' | 'idioma' | 'formato';
 
 @Component({
   selector: 'app-regional-tab',
@@ -88,6 +88,7 @@ export class RegionalTabComponent implements OnInit {
   private readonly options = signal<OpcionesRegionales | null>(null);
 
   readonly form = new FormGroup({
+    pais: new FormControl('', nonNull),
     moneda: new FormControl('', nonNull),
     zonaHoraria: new FormControl('', nonNull),
     idioma: new FormControl('', nonNull),
@@ -99,10 +100,13 @@ export class RegionalTabComponent implements OnInit {
     const options = this.options();
     const currencies = new Intl.DisplayNames(['es'], { type: 'currency' });
     const languages = new Intl.DisplayNames(['es'], { type: 'language' });
+    const regions = new Intl.DisplayNames(['es'], { type: 'region' });
     const list = (values: string[] | undefined, label: (value: string) => string) =>
       (values ?? []).map(value => ({ value, label: label(value) }));
     const field = (name: Field, options: { value: string; label: string }[]) => ({ name, label: UI.FIELDS[name], options });
     return [
+      field('pais', list(options?.paises, code => regions.of(code) ?? code)
+        .sort((a, b) => a.label.localeCompare(b.label, 'es'))),
       field('moneda', list(options?.monedas, code => `${code} · ${currencies.of(code) ?? code}`)),
       field('zonaHoraria', list(options?.zonasHorarias, zone => zone.replaceAll('_', ' '))),
       field('idioma', list(options?.idiomas, code => languages.of(code) ?? code)),
@@ -176,7 +180,7 @@ export class RegionalTabComponent implements OnInit {
   private apply(settings: ConfiguracionRegional): void {
     this.current.set(settings);
     this.form.reset({
-      moneda: settings.moneda, zonaHoraria: settings.zonaHoraria, idioma: settings.idioma, formato: settings.formato,
+      pais: settings.pais ?? 'SV', moneda: settings.moneda, zonaHoraria: settings.zonaHoraria, idioma: settings.idioma, formato: settings.formato,
     });
     if (!this.editable()) this.form.disable();
   }

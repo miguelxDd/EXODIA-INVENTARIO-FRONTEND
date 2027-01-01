@@ -295,6 +295,7 @@ export interface ConfiguracionRegional {
   zonaHoraria: string;
   idioma: string;
   formato: string;
+  pais?: string;
   version: number;
 }
 
@@ -302,6 +303,7 @@ export interface OpcionesRegionales {
   monedas: string[];
   zonasHorarias: string[];
   idiomas: string[];
+  paises?: string[];
   formatos: string[];
 }
 

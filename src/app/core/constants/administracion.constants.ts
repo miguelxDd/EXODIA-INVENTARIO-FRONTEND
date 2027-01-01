@@ -539,10 +539,10 @@ export const ADMINISTRACION_UI = {
   },
   REGIONAL: {
     HEADING: 'Configuración regional',
-    INTRO: 'Moneda, zona horaria, idioma y formato de tu empresa.',
+    INTRO: 'País, moneda, zona horaria, idioma y formato de tu empresa.',
     FISCAL_NOTE: 'Los documentos fiscales siempre van en dólares (USD) y con la hora de El Salvador.',
     ADOPTION_NOTE: 'Las pantallas del ERP todavía no cambian con esta configuración; queda disponible para reportes y avisos.',
-    FIELDS: { moneda: 'Moneda', zonaHoraria: 'Zona horaria', idioma: 'Idioma', formato: 'Formato regional' },
+    FIELDS: { pais: 'País', moneda: 'Moneda', zonaHoraria: 'Zona horaria', idioma: 'Idioma', formato: 'Formato regional' },
     EXAMPLE: 'Ejemplo con lo elegido',
     EXAMPLE_DATE: 'Fecha y hora',
     EXAMPLE_AMOUNT: 'Importe',
