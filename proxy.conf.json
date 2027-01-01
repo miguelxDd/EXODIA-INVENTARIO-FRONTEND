@@ -62,5 +62,8 @@
   "^/api/v1/(?:contratos|devengos|porciones|saldo)(?:[/?]|$)": { "target": "http://localhost:8104", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
   "^/api/v1/empleados(?:[/?]|$)": { "target": "http://localhost:8120", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
   "^/api/v1/relaciones-laborales(?:[/?]|$)": { "target": "http://localhost:8121", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
+  "^/api/v1/calendarios(?:[/?]|$)": { "target": "http://localhost:8122", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
+  "^/api/v1/tipos-licencia(?:[/?]|$)": { "target": "http://localhost:8123", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
+  "^/api/v1/biometria(?:[/?]|$)": { "target": "http://localhost:8130", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } },
   "/api": { "target": "http://localhost:8080", "secure": false, "changeOrigin": true, "headers": { "origin": "http://localhost:4200" } }
 }
