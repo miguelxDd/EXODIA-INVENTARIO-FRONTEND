@@ -24,9 +24,12 @@ export class CumplimientoService {
     const since = Date.parse(dispute.creadoEn);
     switch (dispute.resolucion) {
       case 'NOTA_CREDITO':
-        return this.disputas.facturasDeOrden(dispute.ordenId).pipe(
-          switchMap(invoices => invoices.length ? forkJoin(invoices.map(f => this.notas.deFactura(f.id))) : of([])),
-          map(lists => lists.flat().filter(n => n.tipo === '05' && n.estado === 'APROBADA')
+        return (dispute.facturaId === null
+          ? this.disputas.facturasDeOrden(dispute.ordenId).pipe(map(invoices => invoices.map(f => f.id)))
+          : of([dispute.facturaId])).pipe(
+          switchMap(ids => ids.length ? forkJoin(ids.map(id => this.notas.deFactura(id))) : of([])),
+          map(lists => lists.flat()
+            .filter(n => n.tipo === '05' && n.estado !== 'ANULADA' && n.total >= (dispute.importeAcordado ?? 0))
             .map(n => ({ id: n.id, label: `${n.numero} · ${n.numeroDocumento} · ${usd(n.total)}` }))),
         );
       case 'DEVOLUCION':

@@ -5,7 +5,7 @@ import { DisputaService, NotaProveedorService, OrdenCompraService } from '@core/
 import { CumplimientoService, OpcionCumplimiento } from './cumplimiento.service';
 
 const dispute = (resolucion: Disputa['resolucion']) =>
-  ({ ordenId: 1, proveedorId: 2, creadoEn: '2027-01-05T10:00:00Z', resolucion } as Disputa);
+  ({ facturaId: 7, importeAcordado: 5, ordenId: 1, proveedorId: 2, creadoEn: '2027-01-05T10:00:00Z', resolucion } as Disputa);
 
 describe('CumplimientoService', () => {
   function options(resolucion: Disputa['resolucion']): OpcionCumplimiento[] {
@@ -19,7 +19,15 @@ describe('CumplimientoService', () => {
             ]),
           },
         },
-        { provide: NotaProveedorService, useValue: {} },
+        {
+          provide: NotaProveedorService,
+          useValue: {
+            deFactura: (id: number) => of(id !== 7 ? [] : [
+              { id: 1, tipo: '05', estado: 'REGISTRADA', total: 5 }, { id: 2, tipo: '05', estado: 'ANULADA', total: 9 },
+              { id: 3, tipo: '05', estado: 'REGISTRADA', total: 4 }, { id: 4, tipo: '06', estado: 'APROBADA', total: 9 },
+            ]),
+          },
+        },
         {
           provide: OrdenCompraService,
           useValue: {
@@ -36,6 +44,10 @@ describe('CumplimientoService', () => {
     TestBed.inject(CumplimientoService).opciones(dispute(resolucion)).subscribe(list => (result = list));
     return result;
   }
+
+  it('offers the credit notes in force of the disputed invoice that cover the agreement', () => {
+    expect(options('NOTA_CREDITO').map(o => o.id)).toEqual([1]);
+  });
 
   it('offers only the returns that left the warehouse', () => {
     expect(options('DEVOLUCION').map(o => o.label)).toEqual(['DEV-2']);

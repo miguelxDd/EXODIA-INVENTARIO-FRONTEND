@@ -1583,7 +1583,7 @@ export const EXPEDIENTE_UI = {
     SETTLE: 'Liquidar al costo', SETTLED: 'Liquidación enviada a Costos.',
     SETTLE_CONFIRM: 'Se reparten a lo recibido los gastos aprobados que aún no fueron a Costos. ¿Liquidar?',
     SENT: (order: string, amount: string, state: string) => `${order}: ${amount} · ${state}`,
-    SYNC: { PENDIENTE: 'Pendiente', ENVIADA: 'Enviada', ENVIADO: 'Enviado', FALLIDA: 'Con error', APLICADO: 'Aplicado' } as Record<string, string>,
+    SYNC: { PENDIENTE: 'Pendiente', APLICADA: 'Aplicada', ANULADA: 'Anulada', ANULADO: 'Anulado', ENVIADA: 'Enviada', ENVIADO: 'Enviado', FALLIDA: 'Con error', APLICADO: 'Aplicado' } as Record<string, string>,
     RANGE_DAYS: 'Entre 0 y 365 días.',
   },
   COSTS: {
