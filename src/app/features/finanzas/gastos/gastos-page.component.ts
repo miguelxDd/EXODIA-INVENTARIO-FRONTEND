@@ -11,12 +11,12 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { GASTOS_UI } from '@core/constants';
 import { EstadoAnticipo, EstadoRendicion } from '@core/models';
-import { GastoService, SessionService, UsuarioService } from '@core/services';
+import { GastoService, SessionService } from '@core/services';
+import { UsuarioNombreService } from '@core/services/usuario-nombre.service';
 import { FundsLookup } from '@core/services/funds-lookup.service';
 import { injectCommand } from '@core/utils/command';
 import { IdempotentSubmission } from '@core/utils/idempotent-submission';
 import { resourceError } from '@core/utils/money-error';
-import { allMembers } from '../../administracion/all-members';
 import { DataDialogComponent, DataField, DataValues } from '@shared/components/data-dialog/data-dialog.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { IsoDayPipe } from '@shared/pipes/iso-day.pipe';
@@ -84,7 +84,7 @@ type State = EstadoAnticipo | EstadoRendicion;
 })
 export class GastosPageComponent {
   private readonly api = inject(GastoService);
-  private readonly users = inject(UsuarioService);
+  private readonly users = inject(UsuarioNombreService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly funds = inject(FundsLookup);
@@ -126,9 +126,9 @@ export class GastosPageComponent {
     });
     this.state.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.first.set(0));
     // Asking for someone else needs finanzas.gasto.consultar; the names come from Accesos.
-    if (this.session.can('finanzas.gasto.consultar') && this.session.can('accesos.usuario.consultar')) {
-      allMembers(this.users).pipe(takeUntilDestroyed()).subscribe({
-        next: users => this.employees.set(users.filter(u => u.activo).map(u => ({ value: u.usuarioId, label: u.nombre || u.usuario }))),
+    if (this.session.can('finanzas.gasto.consultar')) {
+      this.users.activos().pipe(takeUntilDestroyed()).subscribe({
+        next: users => this.employees.set(users.map(u => ({ value: u.id, label: u.nombre }))),
         error: () => this.employees.set([]),
       });
     }
