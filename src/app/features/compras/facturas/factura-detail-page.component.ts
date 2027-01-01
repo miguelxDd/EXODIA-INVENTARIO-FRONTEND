@@ -10,7 +10,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { ACEPTAR_UI, COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI } from '@core/constants';
+import { ACEPTAR_UI, COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI, LINEA_UI } from '@core/constants';
 import { Factura } from '@core/models';
 import { FacturaProveedorService, SessionService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
@@ -138,6 +138,11 @@ export class FacturaDetailPageComponent {
 
   productOf(lineaOrdenId: number | null): number | null {
     return this.invoice()?.comparacion.find(c => c.lineaOrdenId === lineaOrdenId)?.productoId ?? null;
+  }
+
+  // Lines without product are named by what the supplier's document says.
+  descriptionOf(lineaOrdenId: number | null): string {
+    return this.invoice()?.lineas.find(l => l.lineaOrdenId === lineaOrdenId)?.descripcion || LINEA_UI.NO_DESCRIPTION;
   }
 
   recheck(): void {

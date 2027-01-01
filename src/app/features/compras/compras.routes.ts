@@ -122,12 +122,13 @@ export default [
     loadComponent: () => import('./aprobaciones/tolerancias-page.component').then(m => m.ToleranciasPageComponent),
   },
   {
-    path: 'segregacion',
-    title: 'Separación de funciones | Exodia',
-    data: { navId: 'purchasing-segregation' },
+    path: 'politica',
+    title: 'Política de compras | Exodia',
+    data: { navId: 'purchasing-policy' },
     canMatch: [permissionGuard('compras.politica.gestionar')],
-    loadComponent: () => import('./aprobaciones/segregacion-page.component').then(m => m.SegregacionPageComponent),
+    loadComponent: () => import('./politica/politica-page.component').then(m => m.PoliticaPageComponent),
   },
+  { path: 'segregacion', redirectTo: 'politica', pathMatch: 'full' },
   {
     path: 'facturas',
     title: 'Facturas de proveedor | Exodia',

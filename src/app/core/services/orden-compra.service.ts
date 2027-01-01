@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   Aprobador, CalculoOrden, ComprasPagina, NivelAprobacion, OrdenPorAprobar, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
-  RecepcionOrden, HistorialOrden, SegregacionCompras, RecepcionDetalle, FiltrosRecepcion,
+  RecepcionOrden, HistorialOrden, PoliticaCompras, PoliticaComprasRequest, PerfilCompras, VersionPoliticaCompras, EvaluacionPolitica, RecepcionDetalle, FiltrosRecepcion,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -72,12 +72,24 @@ export class OrdenCompraService extends BaseApiService {
     return this.get<HistorialOrden[]>(`${API.ORDENES_COMPRA}/${id}/historial`);
   }
 
-  segregacion(): Observable<SegregacionCompras> {
-    return this.get<SegregacionCompras>(`${API.POLITICA_COMPRAS}/segregacion`);
+  politica(): Observable<PoliticaCompras> {
+    return this.get<PoliticaCompras>(API.POLITICA_COMPRAS);
   }
 
-  guardarSegregacion(request: SegregacionCompras): Observable<SegregacionCompras> {
-    return this.put<SegregacionCompras>(`${API.POLITICA_COMPRAS}/segregacion`, request);
+  guardarPolitica(request: PoliticaComprasRequest): Observable<PoliticaCompras> {
+    return this.put<PoliticaCompras>(API.POLITICA_COMPRAS, request);
+  }
+
+  aplicarPerfil(perfil: PerfilCompras, version: number): Observable<PoliticaCompras> {
+    return this.post<PoliticaCompras>(`${API.POLITICA_COMPRAS}/aplicar-perfil`, { perfil, version });
+  }
+
+  historialPolitica(): Observable<VersionPoliticaCompras[]> {
+    return this.get<VersionPoliticaCompras[]>(`${API.POLITICA_COMPRAS}/historial`);
+  }
+
+  evaluacion(ordenId: number): Observable<EvaluacionPolitica> {
+    return this.get<EvaluacionPolitica>(`${API.POLITICA_COMPRAS}/evaluacion`, { ordenId });
   }
 
   cerrar(id: number, version: number, motivo: string): Observable<OrdenCompra> {

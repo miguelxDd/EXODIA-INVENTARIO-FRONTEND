@@ -1,10 +1,12 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { TableModule } from 'primeng/table';
-import { COMPRAS_UI } from '@core/constants';
+import { COMPRAS_UI, LINEA_UI } from '@core/constants';
 import { CalculoOrden } from '@core/models';
 import { ProductoCacheService } from '@core/services';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
+
+const productIds = (lines: CalculoOrden['lineas']): number[] => lines.flatMap(l => l.productoId ?? []);
 
 @Component({
   selector: 'app-orden-reparto',
@@ -26,7 +28,10 @@ import { ProductoLabelComponent } from '@shared/components/producto-label/produc
       </ng-template>
       <ng-template #body let-line>
         <tr>
-          <td><app-producto-label [id]="line.productoId" /></td>
+          <td>
+            @if (line.productoId != null) { <app-producto-label [id]="line.productoId" /> }
+            @else { {{ line.descripcion || lineUi.NO_DESCRIPTION }} }
+          </td>
           <td class="num">{{ line.neto | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
           <td class="num">{{ line.descuentoGlobal | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
           <td class="num">{{ line.cargos | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
@@ -59,7 +64,8 @@ export class OrdenRepartoComponent {
   private readonly products = inject(ProductoCacheService);
   readonly calculo = input.required<CalculoOrden>();
   readonly ui = COMPRAS_UI.SPLIT;
+  readonly lineUi = LINEA_UI;
 
-  ngOnInit(): void { this.products.ensure(this.calculo().lineas.map(l => l.productoId)); }
-  ngOnChanges(): void { this.products.ensure(this.calculo().lineas.map(l => l.productoId)); }
+  ngOnInit(): void { this.products.ensure(productIds(this.calculo().lineas)); }
+  ngOnChanges(): void { this.products.ensure(productIds(this.calculo().lineas)); }
 }

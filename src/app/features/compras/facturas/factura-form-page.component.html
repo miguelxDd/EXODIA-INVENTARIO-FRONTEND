@@ -111,7 +111,10 @@
               } @else {
                 <div>
                   <p-checkbox formControlName="incluir" [binary]="true" [inputId]="'fp-incluir-' + i" />
-                  <label [for]="'fp-incluir-' + i"> <app-producto-label [id]="productOf(line.controls.lineaOrdenId.value)" /></label>
+                  <label [for]="'fp-incluir-' + i">
+                    @if (productOf(line.controls.lineaOrdenId.value); as product) { <app-producto-label [id]="product" /> }
+                    @else { {{ descriptionOf(line.controls.lineaOrdenId.value) }} }
+                  </label>
                 </div>
                 <app-form-field [error]="fieldErrors.of('lineas.' + i + '.cantidad')" [label]="ui.FORM.QUANTITY" [for]="'fp-cantidad-' + i">
                   <p-inputNumber [inputId]="'fp-cantidad-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" locale="en-US" />

@@ -1,6 +1,6 @@
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { CurrencyPipe, DatePipe, formatCurrency } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -9,11 +9,12 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI, COTIZACION_UI, PRECIO_UI } from '@core/constants';
-import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse, DesviacionPrecio } from '@core/models';
-import { CotizacionService, EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
+import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI, COTIZACION_UI, PRECIO_UI, LINEA_UI, POLITICA_UI } from '@core/constants';
+import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse, DesviacionPrecio, HallazgoPolitica } from '@core/models';
+import { ContabilidadService, CotizacionService, EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -29,14 +30,15 @@ import { OrdenFirmasComponent } from './orden-firmas.component';
 import { OrdenHistorialComponent } from './orden-historial.component';
 import { OrdenRecepcionesComponent } from '../recepciones/orden-recepciones.component';
 import { OrdenRechazarDialogComponent } from './orden-rechazar-dialog.component';
-import { UiError, actionFailure, pendingText, summarizePending } from './orden-utils';
+import { UiError, actionFailure, isReceivable, isService, pendingText, summarizePending } from './orden-utils';
+import { OrdenEvaluacionComponent } from './orden-evaluacion.component';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
+  imports: [OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
@@ -79,17 +81,20 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
             </div>
           }
 
+          @if (evaluationError()) { <p-message severity="warn" [text]="policyUi.EVALUATION.ERROR" role="status" /> }
+          @if (findingsFor(null).length) { <app-orden-evaluacion [findings]="findingsFor(null)" /> }
+
           <div class="actions" role="group" [attr.aria-label]="common.ACTIONS">
             @if (canEdit()) {
               <p-button [label]="ui.EDIT" icon="pi pi-pencil" severity="secondary" (onClick)="edit()" />
             }
             @if (canSend()) {
               <p-button [label]="approval.SEND" icon="pi pi-send" [severity]="order()!.requiereEnvio ? undefined : 'secondary'"
-                [loading]="acting()" (onClick)="confirmSend()" />
+                [loading]="acting()" (onClick)="confirmSend()" [disabled]="policyBlocked()" />
             }
             @if (canApprove()) {
               <p-button [label]="ui.APPROVE" icon="pi pi-check" [loading]="acting()" (onClick)="confirmApprove()"
-                appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="ownApprovalBlock()" />
+                appRequiereDeshabilitar="compras.orden.aprobar" [requiereBloqueo]="approvalBlock()" />
             }
             @if (canReject()) {
               <p-button [label]="approval.REJECT" icon="pi pi-undo" severity="danger" [outlined]="true" (onClick)="rejectVisible.set(true)"
@@ -115,14 +120,19 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
                 (onClick)="cancelVisible.set(true)" appRequiereDeshabilitar="compras.orden.cancelar" />
             }
           </div>
+          @if (policyBlocked() && (canSend() || canApprove())) { <small class="field-error" role="status">{{ policyUi.EVALUATION.BLOCKED }}</small> }
           @if (signatureBlock(); as reason) { <p-message severity="info" [text]="ui.CANNOT_APPROVE(reason)" role="status" /> }
           @if (receivable() && !session.can('inventario.recepcion.crear')) { <small class="muted">{{ receipt.NEEDS_INVENTORY }}</small> }
           @if (cancelBlocked()) { <small class="muted">{{ ui.CANCEL_BLOCKED }}</small> }
 
           <dl class="summary">
-            <div><dt>{{ ui.SUPPLIER }}</dt><dd><app-tercero-label [id]="o.proveedorId" /></dd></div>
+            <div><dt>{{ ui.SUPPLIER }}</dt><dd><app-tercero-label [id]="o.proveedorId" />
+              @if (findingsFor('proveedorId').length) { <app-orden-evaluacion [findings]="findingsFor('proveedorId')" /> }
+            </dd></div>
             <div><dt>{{ common.BRANCH }}</dt><dd>{{ o.sucursal?.nombre ?? common.UNKNOWN_BRANCH }}</dd></div>
-            <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-orden-destino [id]="o.bodegaDestinoId" [warehouse]="o.bodegaDestino" /></dd></div>
+            <div><dt>{{ ui.WAREHOUSE }}</dt><dd><app-orden-destino [id]="o.bodegaDestinoId" [warehouse]="o.bodegaDestino" />
+              @if (findingsFor('bodegaDestinoId').length) { <app-orden-evaluacion [findings]="findingsFor('bodegaDestinoId')" /> }
+            </dd></div>
             <div><dt>{{ ui.ISSUE_DATE }}</dt><dd>{{ o.fechaEmision | isoDate }}</dd></div>
             <div><dt>{{ ui.EXPECTED_DATE }}</dt><dd>{{ o.fechaEntregaEsperada | isoDate }}</dd></div>
             <div><dt>{{ ui.TOTAL }}</dt><dd><strong>{{ o.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></dd></div>
@@ -164,6 +174,8 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
 
           <section aria-labelledby="oc-det-lines">
             <h2 id="oc-det-lines">{{ ui.LINES }}</h2>
+            @if (findingsFor('lineas').length) { <app-orden-evaluacion [findings]="findingsFor('lineas')" /> }
+            @if (hasServices()) { <p-message class="services" severity="info" [text]="lineUi.SERVICES_PENDING" role="status" /> }
             <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
               <ng-template #header>
                 <tr>
@@ -177,11 +189,23 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
               </ng-template>
               <ng-template #body let-line>
                 <tr>
-                  <td><app-producto-label [id]="line.productoId" /></td>
+                  <td>
+                    @if (line.productoId != null) { <app-producto-label [id]="line.productoId" /> }
+                    @else { <span>{{ line.descripcion || lineUi.NO_DESCRIPTION }}</span> }
+                    <div class="line-tags">
+                      @if (line.typeName) { <p-tag severity="secondary" [value]="line.typeName" /> }
+                      @if (line.pendienteRegularizacion) { <p-tag severity="warn" [value]="lineUi.PENDING_REGULARIZATION" /> }
+                    </div>
+                    @if (line.categoriaActivo) { <small class="muted base">{{ lineUi.CATEGORY }}: {{ line.categoriaActivo }}</small> }
+                    @if (line.cuentaContable) { <small class="muted base">{{ lineUi.ACCOUNT }}: {{ line.cuentaContable }}</small> }
+                    @if (line.centroCostoId) { <small class="muted base">{{ centerName(line.centroCostoId) }}</small> }
+                    @if (line.pendienteRegularizacion) { <small class="muted base">{{ lineUi.PENDING_REGULARIZATION_HELP }}</small> }
+                  </td>
                   <td class="num">{{ line.ordered }}
                     @if (line.orderedBase) { <small class="muted base">{{ line.orderedBase }}</small> }
                   </td>
-                  <td class="num">{{ line.received }}
+                  <td class="num">
+                    @if (line.service) { <small class="muted">{{ lineUi.NOT_RECEIVABLE }}</small> } @else {{{ line.received }}}
                     @if (line.receivedBase) { <small class="muted base">{{ line.receivedBase }}</small> }
                   </td>
                   <td class="num"><strong>{{ line.balance }}</strong>
@@ -252,6 +276,8 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
     .base { display: block; }
     .charge-list { margin: 0 0 0.75rem; padding-left: 1.25rem; }
     .origin { margin-right: 0.75rem; }
+    .services { display: block; margin-bottom: 0.75rem; }
+    .line-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     .empty-msg { text-align: center; padding: 1.5rem; color: var(--p-text-muted-color); }
   `,
 })
@@ -277,6 +303,14 @@ export class OrdenDetailPageComponent {
   readonly receipt = COMPRAS_UI.RECEIPT;
   readonly common = COMPRAS_UI.COMMON;
   readonly originLabel = SOLICITUD_UI.ORIGIN;
+  readonly lineUi = LINEA_UI;
+  readonly policyUi = POLITICA_UI;
+  // Resolved only when a line has a cost center to name.
+  private readonly injector = inject(Injector);
+  private readonly findings = signal<HallazgoPolitica[]>([]);
+  readonly evaluationError = signal(false);
+  readonly policyBlocked = computed(() => this.findings().some(f => f.severidad === 'BLOQUEO'));
+  private readonly centers = signal<ReadonlyMap<number, string>>(new Map());
   readonly splitUi = COMPRAS_UI.SPLIT;
   readonly approval = COMPRAS_UI.APPROVAL;
   readonly invoiceLabel = FACTURA_UI.NEW;
@@ -297,13 +331,15 @@ export class OrdenDetailPageComponent {
   readonly checking = signal(false);
 
   readonly lines = computed(() => (this.order()?.lineas ?? []).map(line => {
-    const baseName = this.units.baseName(line.productoId);
+    const baseName = line.productoId === null ? null : this.units.baseName(line.productoId);
     // Lines older than the units bring no name: they were captured in the base unit of the product.
     const unit = line.unidadNombre ?? baseName;
     const equivalence = (cantidadBase: number | undefined) =>
       baseEquivalence({ cantidad: line.cantidad, factor: line.factor, cantidadBase }, baseName);
     return {
       ...line,
+      service: isService(line),
+      typeName: line.tipoLinea && line.tipoLinea !== 'BIEN' ? LINEA_UI.TYPES[line.tipoLinea] : null,
       baseName: baseName ?? CATALOGO_UI.UNIT_PICKER.BASE_FALLBACK,
       ordered: quantityText(line.cantidad, unit),
       orderedBase: equivalence(line.cantidadBase),
@@ -342,6 +378,9 @@ export class OrdenDetailPageComponent {
     const order = this.order();
     return order?.estado === 'PENDIENTE_APROBACION' || (order?.estado === 'BORRADOR' && !order.requiereEnvio);
   });
+  readonly hasServices = computed(() => (this.order()?.lineas ?? []).some(isService));
+  readonly approvalBlock = computed(() => this.ownApprovalBlock()
+    ?? (this.policyBlocked() ? this.policyUi.EVALUATION.BLOCKED : null));
   readonly canReject = computed(() => this.order()?.estado === 'PENDIENTE_APROBACION');
   readonly ownApprovalBlock = computed(() => {
     const order = this.order();
@@ -356,7 +395,8 @@ export class OrdenDetailPageComponent {
     && this.session.can('compras.orden.aprobar') ? this.ownApprovalBlock() : null);
   readonly receivable = computed(() => {
     const state = this.order()?.estado;
-    return (state === 'APROBADA' || state === 'PARCIAL') && this.pendingSummary().lines > 0;
+    return (state === 'APROBADA' || state === 'PARCIAL')
+      && (this.order()?.lineas ?? []).some(line => line.saldo > 0 && isReceivable(line));
   });
   readonly canReceive = computed(() => this.receivable() && this.session.can('inventario.recepcion.crear'));
   readonly canCancel = computed(() => {
@@ -393,6 +433,8 @@ export class OrdenDetailPageComponent {
         this.order.set(order);
         this.loading.set(false);
         this.resolveNames(order);
+        this.evaluate(order);
+        this.loadCenters(order);
         this.loadPendingReceipts(order);
         this.loadDeviations(order.id);
         if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
@@ -414,7 +456,7 @@ export class OrdenDetailPageComponent {
     const { numero, version } = this.order()!;
     this.confirm.confirm({
       header: numero,
-      message: this.ui.CONFIRM_APPROVE,
+      message: this.withWarnings(this.ui.CONFIRM_APPROVE),
       icon: 'pi pi-question-circle',
       acceptLabel: this.ui.APPROVE,
       rejectLabel: this.common.CANCEL,
@@ -430,11 +472,54 @@ export class OrdenDetailPageComponent {
     const { numero, version } = this.order()!;
     this.confirm.confirm({
       header: numero,
-      message: this.approval.CONFIRM_SEND,
+      message: this.withWarnings(this.approval.CONFIRM_SEND),
       icon: 'pi pi-question-circle',
       acceptLabel: this.approval.SEND,
       rejectLabel: this.common.CANCEL,
       accept: () => this.run(this.ordenes.enviar(this.orderId, version), this.approval.SENT),
+    });
+  }
+
+  // Findings the screen has no field for go above the actions (`null`).
+  findingsFor(field: 'proveedorId' | 'bodegaDestinoId' | 'lineas' | null): HallazgoPolitica[] {
+    return this.findings().filter(f => {
+      const own = f.campo === 'proveedorId' || f.campo === 'bodegaDestinoId' || f.campo === 'lineas' ? f.campo : null;
+      return own === field;
+    });
+  }
+
+  centerName(id: number): string {
+    return this.centers().get(id) ?? this.lineUi.CENTER_UNKNOWN;
+  }
+
+  private withWarnings(question: string): string {
+    const warnings = this.findings().filter(f => f.severidad === 'AVISO').map(f => f.mensaje);
+    return warnings.length ? `${question} ${this.policyUi.EVALUATION.WARNINGS(warnings.join(' '))}` : question;
+  }
+
+  private evaluate(order: OrdenCompra): void {
+    if (order.estado !== 'BORRADOR' && order.estado !== 'PENDIENTE_APROBACION') {
+      this.findings.set([]);
+      this.evaluationError.set(false);
+      return;
+    }
+    this.ordenes.evaluacion(order.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.findings.set(result.hallazgos);
+        this.evaluationError.set(false);
+      },
+      error: () => {
+        this.findings.set([]);
+        this.evaluationError.set(true);
+      },
+    });
+  }
+
+  private loadCenters(order: OrdenCompra): void {
+    if (!order.lineas.some(l => l.centroCostoId != null) || !this.session.can('contabilidad.plan.consultar')) return;
+    this.injector.get(ContabilidadService).dimensiones('CENTRO_COSTO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => this.centers.set(new Map(list.map(c => [c.id, `${c.codigo} · ${c.nombre}`]))),
+      error: () => this.centers.set(new Map()),
     });
   }
 
@@ -516,6 +601,7 @@ export class OrdenDetailPageComponent {
       next: order => {
         this.acting.set(false);
         this.order.set(order);
+        this.evaluate(order);
         const partial = successMessage === this.ui.APPROVED && order.estado === 'PENDIENTE_APROBACION';
         this.toast.add({ severity: 'success', summary: partial ? this.approval.SIGNED : successMessage });
       },
@@ -532,6 +618,7 @@ export class OrdenDetailPageComponent {
       next: order => {
         this.order.set(order);
         this.loadPendingReceipts(order);
+        this.evaluate(order);
       },
       error: () => undefined,
     });
@@ -552,9 +639,10 @@ export class OrdenDetailPageComponent {
   }
 
   private resolveNames(order: OrdenCompra): void {
-    this.productCache.ensure(order.lineas.map(l => l.productoId));
+    this.productCache.ensure(order.lineas.flatMap(l => l.productoId ?? []));
     const { productoId } = summarizePending(order.lineas);
-    const captured = order.lineas.filter(l => !l.unidadNombre || (l.factor != null && l.factor !== 1)).map(l => l.productoId);
+    const captured = order.lineas.filter(l => !l.unidadNombre || (l.factor != null && l.factor !== 1))
+      .flatMap(l => l.productoId ?? []);
     this.units.ensure(productoId === null ? captured : [...captured, productoId]);
   }
 }

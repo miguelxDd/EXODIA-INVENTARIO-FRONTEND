@@ -50,7 +50,7 @@ describe('OrdenFormPageComponent', () => {
     component.onUnit(component.lines.at(0), box);
     component.save();
     expect(orders.crear.calls.mostRecent().args[0].lineas)
-      .toEqual([{ productoId: 9, presentacionId: 4, cantidad: 2, precioUnitario: 24 }]);
+      .toEqual([{ tipoLinea: 'BIEN', productoId: 9, presentacionId: 4, cantidad: 2, precioUnitario: 24 }]);
   });
 
   it('sends the charges and asks the server how they split', async () => {
@@ -147,4 +147,56 @@ describe('OrdenFormPageComponent', () => {
     expect(component.lines.at(0).controls.presentacionId.value).toBeNull();
     expect(orders.crear).not.toHaveBeenCalled();
   });
+
+  it('asks a service for its description, unit and account, and sends no product', () => {
+    const component = create();
+    const line = component.lines.at(0);
+    line.controls.tipoLinea.setValue('SERVICIO');
+
+    expect(line.controls.productoId.value).toBeNull();
+    component.save();
+    expect(orders.crear).not.toHaveBeenCalled();
+    expect(line.controls.cuentaContable.hasError('required')).toBeTrue();
+
+    line.patchValue({ descripcion: ' Flete ', unidad: 'Viaje', cuentaContable: '6101', gravado: false });
+    component.save();
+
+    expect(orders.crear.calls.mostRecent().args[0].lineas).toEqual([{
+      tipoLinea: 'SERVICIO', descripcion: 'Flete', unidad: 'Viaje', gravado: false, cantidad: 2, precioUnitario: 24,
+      cuentaContable: '6101',
+    }]);
+  });
+
+  it('asks an asset for its category and lets a product repeat', () => {
+    const component = create();
+    component.onUnit(component.lines.at(0), box);
+    component.addLine();
+    const second = component.lines.at(1);
+    second.patchValue({ productoId: 9, cantidad: 1, precioUnitario: 20 });
+    component.onUnit(second, box);
+    second.controls.tipoLinea.setValue('ACTIVO_FIJO');
+    component.save();
+    expect(orders.crear).not.toHaveBeenCalled();
+
+    second.controls.categoriaActivo.setValue('EQ');
+    component.save();
+
+    const sent = orders.crear.calls.mostRecent().args[0].lineas;
+    expect(sent.map(l => [l.tipoLinea, l.productoId, l.categoriaActivo]))
+      .toEqual([['BIEN', 9, undefined], ['ACTIVO_FIJO', 9, 'EQ']]);
+  });
+
+  it('shows a line rule of the server under the field of that line', () => {
+    const component = create();
+    component.onUnit(component.lines.at(0), box);
+    const detail = 'La línea 1 necesita la cuenta del gasto';
+    orders.crear.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 422, error: { codigo: 'COM-LIN-003', detail, errores: [{ campo: 'lineas[0].cuentaContable', mensaje: detail }] },
+    })));
+
+    component.save();
+
+    expect(component.errors.of('lineas.0.cuentaContable')).toBe(detail);
+  });
+
 });

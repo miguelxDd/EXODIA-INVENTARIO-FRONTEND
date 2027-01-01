@@ -11,7 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SelectModule } from 'primeng/select';
 import { catchError, forkJoin, map, of, startWith } from 'rxjs';
-import { COMPRAS_UI, FACTURA_UI, FISCAL_UI } from '@core/constants';
+import { COMPRAS_UI, FACTURA_UI, FISCAL_UI, LINEA_UI } from '@core/constants';
 import { CargoTercero, ClaseFactura, DteLeido, FacturaRequest, LineaFacturaRequest, OrdenCompra, OrdenCompraResumen } from '@core/models';
 import { FacturaProveedorService, OrdenCompraService, ProductoCacheService, ProductoService, SessionService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -155,6 +155,10 @@ export class FacturaFormPageComponent {
 
   productOf(lineaOrdenId: number | null): number | null {
     return this.order()?.lineas.find(l => l.id === lineaOrdenId)?.productoId ?? null;
+  }
+
+  descriptionOf(lineaOrdenId: number | null): string {
+    return this.order()?.lineas.find(l => l.id === lineaOrdenId)?.descripcion || LINEA_UI.NO_DESCRIPTION;
   }
 
   loadFile(event: Event): void {
@@ -315,13 +319,13 @@ export class FacturaFormPageComponent {
         // The provider codes only help to match: without them the user picks each line.
         const supplierCodes = this.invoices.codigos(order.proveedorId).pipe(catchError(() => of([])));
         const names = this.session.can('catalogo.producto.consultar')
-          ? forkJoin(order.lineas.map(l => this.products.obtenerPorId(l.productoId).pipe(
-            map(p => `${p.sku} · ${p.nombre}`), catchError(() => of(null)))))
+          ? forkJoin(order.lineas.map(l => l.productoId === null ? of(l.descripcion ?? null)
+            : this.products.obtenerPorId(l.productoId).pipe(map(p => `${p.sku} · ${p.nombre}`), catchError(() => of(null)))))
           : of(order.lineas.map(() => null));
         forkJoin([supplierCodes, names]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(([codes, labels]) => {
           this.codes = new Map(codes.map(c => [c.codigo, c.productoId]));
           this.lineOptions.set(order.lineas.map((l, i) => ({ value: l.id, label: labels[i] ?? `${i + 1}` })));
-          this.productNames.ensure(order.lineas.map(l => l.productoId));
+          this.productNames.ensure(order.lineas.flatMap(l => l.productoId ?? []));
           this.order.set(order);
           this.fill();
           this.loadCharges();

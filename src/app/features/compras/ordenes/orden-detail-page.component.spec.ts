@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { of, throwError } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 import { EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { OrdenDetailPageComponent } from './orden-detail-page.component';
 
@@ -17,7 +17,7 @@ describe('OrdenDetailPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
-        { provide: OrdenCompraService, useValue: { obtener: () => of(order) } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
         { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
       ],
@@ -46,7 +46,7 @@ describe('OrdenDetailPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
-        { provide: OrdenCompraService, useValue: { obtener: () => of(order()) } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order()), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
         { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId, companyName: () => 'Empresa' } },
       ],
@@ -75,7 +75,7 @@ describe('OrdenDetailPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
-        { provide: OrdenCompraService, useValue: { obtener: () => of(order()) } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order()), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
         { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
       ],
@@ -168,7 +168,7 @@ describe('OrdenDetailPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
-        { provide: OrdenCompraService, useValue: { obtener: () => of(order) } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order), evaluacion: () => EMPTY } },
         { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
         { provide: SessionService, useValue: { can: () => true, canAny: () => true, companyName: () => 'Empresa' } },
       ],
@@ -192,4 +192,41 @@ describe('OrdenDetailPageComponent', () => {
     component.onClosed({ ...order, estado: 'CERRADA' } as never);
     expect(component.canClose()).toBeFalse();
   });
+
+  it('receives only goods in a warehouse and blocks the approval the policy refuses', () => {
+    const order = {
+      id: 1, estado: 'PENDIENTE_APROBACION',
+      lineas: [{ id: 1, tipoLinea: 'SERVICIO', productoId: null, descripcion: 'Flete', cantidad: 1, cantidadRecibida: 0, saldo: 1 }],
+    };
+    const evaluation = {
+      cumple: false, hallazgos: [{ codigo: 'COM-POL-012', severidad: 'BLOQUEO', campo: 'proveedorId', mensaje: 'Suspendido' }],
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: OrdenCompraService, useValue: { obtener: () => of(order), evaluacion: () => of(evaluation) } },
+        { provide: ProductoCacheService, useValue: { ensure: () => undefined } },
+        { provide: SessionService, useValue: { can: () => true, canAny: () => true, userId: () => 9, companyName: () => 'Empresa' } },
+      ],
+    });
+    TestBed.overrideComponent(OrdenDetailPageComponent, {
+      set: {
+        template: '', imports: [],
+        providers: [
+          { provide: ConfirmationService, useValue: {} },
+          { provide: MessageService, useValue: {} },
+          { provide: EquivalenciaCacheService, useValue: { ensure: () => undefined, baseName: () => null } },
+        ],
+      },
+    });
+    const component = TestBed.createComponent(OrdenDetailPageComponent).componentInstance;
+
+    expect(component.receivable()).toBeFalse();
+    expect(component.hasServices()).toBeTrue();
+    expect(component.policyBlocked()).toBeTrue();
+    expect(component.findingsFor('proveedorId').length).toBe(1);
+    expect(component.approvalBlock()).not.toBeNull();
+  });
+
 });

@@ -32,9 +32,19 @@ export interface OrdenCompraResumen {
   version: number;
 }
 
+export type TipoLineaOrden = 'BIEN' | 'SERVICIO' | 'GASTO' | 'ACTIVO_FIJO';
+
 export interface LineaOrdenCompra {
   id: number;
-  productoId: number;
+  tipoLinea?: TipoLineaOrden;
+  // Null on services, expenses and assets that are not a product.
+  productoId: number | null;
+  // Free text of a line without product; its unit comes in unidadNombre.
+  descripcion?: string | null;
+  categoriaActivo?: string | null;
+  cuentaContable?: string | null;
+  centroCostoId?: number | null;
+  pendienteRegularizacion?: boolean;
   unidadId?: number | null;
   presentacionId?: number | null;
   unidadNombre?: string | null;
@@ -88,7 +98,9 @@ export interface TotalesOrden {
 /** How the server splits an order into the cost of each line. */
 export interface CalculoOrden extends TotalesOrden {
   lineas: {
-    productoId: number;
+    productoId: number | null;
+    tipoLinea?: TipoLineaOrden;
+    descripcion?: string | null;
     neto?: number;
     descuentoGlobal?: number;
     cargos?: number;
@@ -128,7 +140,16 @@ export interface OrdenCompra extends OrdenCompraResumen {
 }
 
 export interface LineaOrdenCompraRequest {
-  productoId: number;
+  // The line being edited: an order may repeat a product.
+  id?: number;
+  tipoLinea?: TipoLineaOrden;
+  productoId?: number;
+  descripcion?: string;
+  unidad?: string;
+  gravado?: boolean;
+  categoriaActivo?: string;
+  cuentaContable?: string;
+  centroCostoId?: number;
   unidadId?: number;
   presentacionId?: number;
   cantidad: number;
@@ -384,6 +405,7 @@ export interface Factura extends Omit<FacturaResumen, 'cuentaPorPagar'> {
   lineas: {
     id: number;
     tipo: TipoLineaFactura;
+    lineaOrdenId?: number | null;
     descripcion: string | null;
     importe: number;
     cargoId: number | null;
@@ -717,3 +739,64 @@ export interface FiltrosRecepcion {
   otraBodega: boolean;
   pendienteRegularizacion: boolean;
 }
+
+export type ModoExigencia = 'NUNCA' | 'SEGUN_REGLAS' | 'SIEMPRE';
+export type RiesgoProveedor = 'BAJO' | 'MEDIO' | 'ALTO';
+export type ModoFraccionamiento = 'APAGADO' | 'AVISAR' | 'BLOQUEAR';
+export type Inspeccion = 'OPCIONAL' | 'POR_PRODUCTO' | 'POR_RIESGO' | 'SIEMPRE';
+export type PerfilCompras = 'PYME' | 'EMPRESARIAL' | 'CORPORATIVO';
+
+export interface Exigencia {
+  modo: ModoExigencia;
+  montoDesde: number | null;
+  categorias: number[];
+  departamentos: string[];
+  riesgos: RiesgoProveedor[];
+}
+
+export interface ReglasCompras {
+  bodegaObligatoria: boolean;
+  solicitud: Exigencia;
+  cotizacion: Exigencia;
+  minimoOfertas: { activo: boolean; ofertas: number; montoDesde: number };
+  fraccionamiento: { modo: ModoFraccionamiento; dias: number; montoLimite: number };
+  homologacion: Exigencia;
+  inspeccion: Inspeccion;
+}
+
+export interface PoliticaComprasRequest extends ReglasCompras {
+  version: number;
+  segregacion: Omit<SegregacionCompras, 'version'>;
+}
+
+export interface PoliticaCompras extends ReglasCompras {
+  version: number;
+  perfil: PerfilCompras | null;
+  perfilModificado: boolean;
+  segregacion: SegregacionCompras;
+  presupuesto: { activo: boolean; politica: string; recomendado: string | null };
+  sinAplicar: string[];
+}
+
+export interface VersionPoliticaCompras {
+  version: number;
+  origen: 'EDICION' | 'PERFIL' | 'SEGREGACION';
+  usuarioId: number | null;
+  registradoEn: string;
+  politica: { perfil: PerfilCompras | null };
+}
+
+export interface HallazgoPolitica {
+  codigo: string;
+  severidad: 'BLOQUEO' | 'AVISO';
+  campo: string | null;
+  mensaje: string;
+}
+
+export interface EvaluacionPolitica {
+  ordenId: number;
+  version: number;
+  cumple: boolean;
+  hallazgos: HallazgoPolitica[];
+}
+

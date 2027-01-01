@@ -56,13 +56,16 @@ describe('OrdenCompraService', () => {
       .flush({ exito: true, datos: [] });
   });
 
-  it('should save the segregation policy with its version', () => {
-    const policy = { solicitanteNoAdjudica: true, cotizadorNoAdjudica: false, cotizadorNoAprueba: true,
-      aprobadorSolicitudNoAprueba: false, version: 2 };
-    service.guardarSegregacion(policy).subscribe();
-    const req = http.expectOne(r => r.method === 'PUT' && r.url.endsWith('/api/v1/politica-compras/segregacion'));
-    expect(req.request.body).toEqual(policy);
-    req.flush({ exito: true, datos: policy });
+  it('should apply a profile and ask how an order complies with the policy', () => {
+    service.aplicarPerfil('PYME', 3).subscribe();
+    const apply = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/politica-compras/aplicar-perfil'));
+    expect(apply.request.body).toEqual({ perfil: 'PYME', version: 3 });
+    apply.flush({ exito: true, datos: {} });
+
+    service.evaluacion(8).subscribe();
+    const evaluation = http.expectOne(r => r.method === 'GET' && r.url.endsWith('/api/v1/politica-compras/evaluacion'));
+    expect(evaluation.request.params.get('ordenId')).toBe('8');
+    evaluation.flush({ exito: true, datos: {} });
   });
 
   it('should omit empty filters when listing', () => {

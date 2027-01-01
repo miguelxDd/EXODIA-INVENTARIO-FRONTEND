@@ -98,7 +98,10 @@
               </ng-template>
               <ng-template #body let-row>
                 <tr>
-                  <td><app-producto-label [id]="row.productoId" /></td>
+                  <td>
+                    @if (row.productoId) { <app-producto-label [id]="row.productoId" /> }
+                    @else { {{ descriptionOf(row.lineaOrdenId) }} }
+                  </td>
                   <td class="num">{{ row.facturado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                   <td class="num">{{ row.esperado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                   <td class="num">{{ row.capitalizado | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
@@ -173,7 +176,10 @@
             <li>
               <p-tag [value]="ui.RESULTS[rule.resultado]" [severity]="resultSeverity[rule.resultado]" />
               <strong>{{ ruleName(rule.regla) }}</strong>
-              @if (rule.lineaOrdenId) { <app-producto-label [id]="productOf(rule.lineaOrdenId)" /> }
+              @if (rule.lineaOrdenId) {
+                @if (productOf(rule.lineaOrdenId); as product) { <app-producto-label [id]="product" /> }
+                @else { <span>{{ descriptionOf(rule.lineaOrdenId) }}</span> }
+              }
               @if (rule.resultado !== 'CUMPLE' && rule.esperado !== null) {
                 <span>{{ ui.VERSUS((rule.esperado | number: '1.0-4') ?? '', (rule.facturado | number: '1.0-4') ?? '') }}</span>
               }
@@ -196,7 +202,10 @@
           </ng-template>
           <ng-template #body let-row>
             <tr>
-              <td><app-producto-label [id]="row.productoId" /></td>
+              <td>
+                    @if (row.productoId) { <app-producto-label [id]="row.productoId" /> }
+                    @else { {{ descriptionOf(row.lineaOrdenId) }} }
+                  </td>
               <td class="num">{{ row.pedido | number: '1.0-6' }} {{ row.unidadNombre }}</td>
               <td class="num">{{ row.recibido | number: '1.0-6' }}</td>
               <td class="num">{{ row.facturadoAntes | number: '1.0-6' }}</td>

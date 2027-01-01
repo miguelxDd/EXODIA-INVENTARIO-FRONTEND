@@ -18,6 +18,7 @@ import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
   DevolucionPorRecibir, RecepcionResponse, ScanFeedback, UnidadResponse, PaisMh
 } from '@core/models';
+import { isReceivable } from '@features/compras/ordenes/orden-utils';
 import {
   OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService, ScopeOptionsService,
   ScanScopeService, SessionService, UbicacionService, UnidadService, CatalogoMhService,
@@ -73,6 +74,22 @@ function withinQuantity(control: AbstractControl): ValidationErrors | null {
 }
 
 type LineGroup = ReturnType<typeof lineGroup>;
+
+// Inventory receives by product: lines that repeat one add up their balance in the base unit.
+const receivableByProduct = (order: OrdenCompra): LineaOrdenCompra[] => {
+  const byProduct = new Map<number, LineaOrdenCompra>();
+  for (const line of order.lineas.filter(l => l.saldo > 0 && isReceivable(l))) {
+    const former = byProduct.get(line.productoId!);
+    if (!former) {
+      byProduct.set(line.productoId!, line);
+      continue;
+    }
+    const balance = (former.saldoBase ?? former.saldo) + (line.saldoBase ?? line.saldo);
+    const total = Math.round(balance * 1e6) / 1e6;
+    byProduct.set(line.productoId!, { ...former, saldo: total, saldoBase: total, factor: 1 });
+  }
+  return [...byProduct.values()];
+};
 
 @Component({
   selector: 'app-recepcion-form-dialog',
@@ -430,7 +447,8 @@ export class RecepcionFormDialogComponent {
   }
 
   private orderLine(line: LineGroup): LineaOrdenCompra | undefined {
-    return this.order()?.lineas.find(l => l.productoId === line.controls.productoId.value);
+    const order = this.order();
+    return order ? receivableByProduct(order).find(l => l.productoId === line.controls.productoId.value) : undefined;
   }
 
   submit(): void {
@@ -654,7 +672,7 @@ export class RecepcionFormDialogComponent {
     this.ordenService.obtener(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: order => {
         this.loadingOrder.set(false);
-        if (order.lineas.every(l => l.saldo <= 0)) {
+        if (receivableByProduct(order).length === 0) {
           this.orderError.set(UI.ORDER_NOTHING_PENDING);
           return;
         }
@@ -679,7 +697,7 @@ export class RecepcionFormDialogComponent {
     const warehouse = this.form.controls.bodegaId;
     if (warehouse.pristine) warehouse.setValue(order.bodegaDestinoId ?? null);
     this.clearLines();
-    for (const line of order.lineas.filter(l => l.saldo > 0)) {
+    for (const line of receivableByProduct(order)) {
       this.addLine();
       const group = this.lines.at(this.lines.length - 1);
       // Orders are received in the base unit, whatever unit they were captured in.

@@ -49,6 +49,7 @@ export function actionFailure(err: UiError): ActionFailure {
   if (isInactiveBranch(err)) return stay(withHint(serverDetail(err), ui.INACTIVE_BRANCH_HINT));
   if (err.status === 503) return stay(withHint(serverDetail(err), ui.UNAVAILABLE_HINT));
   if (err.status === 403) return stay(forbiddenText(err, COMPRAS_UI.COMMON.FORBIDDEN_HINT));
+  if (err.status === 422) return stay(serverDetail(err) || ui.BLOCKED);
   if (err.status === 409) {
     const rule = RULE_CODE.test(readApiError(err).codigo ?? '');
     return { message: rule ? serverDetail(err) || ui.BLOCKED : ui.ACTION_CONFLICT, reload: true };
@@ -64,6 +65,13 @@ export interface PendingSummary {
   // Product whose base unit names the total, when no pending line brings that name.
   readonly productoId: number | null;
 }
+
+/** Goods with a product are the only lines a warehouse receives. */
+export const isReceivable = (line: LineaOrdenCompra): boolean =>
+  (line.tipoLinea ?? 'BIEN') === 'BIEN' && !line.categoriaActivo && line.productoId != null;
+
+export const isService = (line: LineaOrdenCompra): boolean =>
+  line.tipoLinea === 'SERVICIO' || line.tipoLinea === 'GASTO';
 
 export function summarizePending(lines: readonly LineaOrdenCompra[]): PendingSummary {
   const pending = lines.filter(line => line.saldo > 0);
