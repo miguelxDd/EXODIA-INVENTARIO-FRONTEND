@@ -10,13 +10,14 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Observable } from 'rxjs';
-import { COMPRAS_UI, INSPECCION_UI } from '@core/constants';
+import { COMPRAS_UI, DISPUTA_UI, INSPECCION_UI } from '@core/constants';
 import { ActaInspeccion, InspeccionRecepcion } from '@core/models';
 import { InspeccionService, SessionService } from '@core/services';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { DisputasDocumentoComponent } from '../disputas/disputas-documento.component';
 import { ActaDialogComponent } from './acta-dialog.component';
 import { OrdenNumeroComponent } from './orden-numero.component';
 
@@ -25,7 +26,7 @@ import { OrdenNumeroComponent } from './orden-numero.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
   imports: [DatePipe, DecimalPipe, RouterLink, ButtonModule, ConfirmDialogModule, MessageModule, ProgressSpinnerModule, TableModule,
-    TagModule, ProductoLabelComponent, UsuarioNombreComponent, ActaDialogComponent, OrdenNumeroComponent],
+    TagModule, ProductoLabelComponent, UsuarioNombreComponent, ActaDialogComponent, OrdenNumeroComponent, DisputasDocumentoComponent],
   template: `
     <p-confirmDialog />
     <div class="page-header">
@@ -90,6 +91,8 @@ import { OrdenNumeroComponent } from './orden-numero.component';
               <p class="muted">{{ ui.NO_REPORTS }}</p>
             }
           </section>
+          <app-disputas-documento subject="INSPECCION" [subjectId]="i.id" [subjectName]="disputeUi.SUBJECTS.INSPECCION + ' ' + i.numero"
+            [orderId]="i.ordenId" />
         </div>
         @if (reporting()) {
           <app-acta-dialog [inspection]="i" [visible]="true" (visibleChange)="reporting.set($event)" (saved)="onSaved($event)" />
@@ -113,6 +116,7 @@ export class InspeccionDetailPageComponent {
   private readonly session = inject(SessionService);
 
   readonly ui = INSPECCION_UI;
+  readonly disputeUi = DISPUTA_UI;
   readonly common = COMPRAS_UI.COMMON;
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   readonly inspection = signal<InspeccionRecepcion | null>(null);

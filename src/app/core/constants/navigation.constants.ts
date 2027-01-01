@@ -494,6 +494,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['indicadores', 'tablero', 'gasto', 'ahorro'],
       },
       {
+        id: 'purchasing-disputes',
+        label: 'Disputas',
+        description: 'Reclamos al proveedor, su resolución y el pago que queda retenido.',
+        path: '/compras/disputas',
+        icon: 'pi pi-comments',
+        featureKey: 'purchasing.disputes',
+        module: 'compras',
+        requires: 'compras.disputa.consultar',
+        keywords: ['disputa', 'reclamo', 'proveedor', 'calidad', 'retenido'],
+      },
+      {
         id: 'purchasing-returns',
         label: 'Devoluciones',
         description: 'Mercadería devuelta al proveedor y sus notas de crédito.',

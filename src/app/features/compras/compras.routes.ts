@@ -221,6 +221,20 @@ export default [
     loadComponent: () => import('./indicadores/indicadores-page.component').then(m => m.IndicadoresPageComponent),
   },
   {
+    path: 'disputas',
+    title: 'Disputas con proveedores | Exodia',
+    data: { navId: 'purchasing-disputes' },
+    canMatch: [permissionGuard('compras.disputa.consultar')],
+    loadComponent: () => import('./disputas/disputas-page.component').then(m => m.DisputasPageComponent),
+  },
+  {
+    path: 'disputas/:id',
+    title: 'Disputa | Exodia',
+    data: { navId: 'purchasing-disputes' },
+    canMatch: [permissionGuard('compras.disputa.consultar')],
+    loadComponent: () => import('./disputas/disputa-detail-page.component').then(m => m.DisputaDetailPageComponent),
+  },
+  {
     path: 'facturas/agrupada',
     title: 'Documento de varias órdenes | Exodia',
     data: { navId: 'purchasing-invoices' },

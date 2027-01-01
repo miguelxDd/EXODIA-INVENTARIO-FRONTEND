@@ -990,6 +990,7 @@ export interface EstadoDePago {
   vencimiento: string | null;
   diasVencido: number;
   bloqueo: string | null;
+  retenido?: number | null;
   pagos: { numero: string; fecha: string; formaPago: string; importe: number }[];
 }
 

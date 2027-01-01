@@ -1,16 +1,18 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { COMPRAS_UI, RECEPCIONES_UI, RECEPCION_SEVERITY } from '@core/constants';
+import { COMPRAS_UI, DISPUTA_UI, RECEPCIONES_UI, RECEPCION_SEVERITY } from '@core/constants';
 import { OrdenCompra, RecepcionDetalle } from '@core/models';
-import { OrdenCompraService } from '@core/services';
+import { OrdenCompraService, SessionService } from '@core/services';
 import { forbiddenText } from '@core/utils/api-error';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
+import { DisputaAbrirDialogComponent } from '../disputas/disputa-abrir-dialog.component';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
 import { RecepcionBodegaComponent } from './recepcion-bodega.component';
 import { RecepcionLineasComponent } from './recepcion-lineas.component';
@@ -25,7 +27,7 @@ interface ReceiptsState {
   selector: 'app-orden-recepciones',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, ButtonModule, MessageModule, ProgressSpinnerModule, TagModule, UsuarioNombreComponent,
-    RecepcionBodegaComponent, RecepcionLineasComponent],
+    RecepcionBodegaComponent, RecepcionLineasComponent, RouterLink, DisputaAbrirDialogComponent],
   template: `
     <section aria-labelledby="oc-det-receipts">
       <h2 id="oc-det-receipts">{{ ui.SECTION }}</h2>
@@ -46,10 +48,24 @@ interface ReceiptsState {
             </header>
             <app-recepcion-bodega [receipt]="receipt" />
             <app-recepcion-lineas [lines]="receipt.lineas" />
+            @if (canDispute && receipt.estado === 'CONFIRMADA') {
+              <div>
+                <p-button [label]="disputeUi.NEW" icon="pi pi-comments" severity="secondary" [text]="true" size="small"
+                  (onClick)="disputed.set(receipt)" />
+              </div>
+            }
           </article>
         } @empty {
           <p class="empty-msg">{{ ui.ORDER_EMPTY }}</p>
         }
+        @if (canSeeDisputes) {
+          <a [routerLink]="['/compras/disputas']" [queryParams]="{ ordenId: order().id }">{{ disputeUi.ORDER_LINK }}</a>
+        }
+      }
+      @if (disputed(); as receipt) {
+        <app-disputa-abrir-dialog subject="RECEPCION" [subjectId]="receipt.id" [orderId]="order().id"
+          [subjectName]="disputeUi.SUBJECTS.RECEPCION + ' del ' + (receipt.creadoEn | date: 'dd/MM/yyyy HH:mm')" [visible]="true"
+          (visibleChange)="disputed.set(null)" (opened)="openDispute($event.id)" />
       }
     </section>
   `,
@@ -65,7 +81,14 @@ export class OrdenRecepcionesComponent {
   private readonly ordenes = inject(OrdenCompraService);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly router = inject(Router);
+  private readonly session = inject(SessionService);
+
   readonly order = input.required<OrdenCompra>();
+  readonly disputeUi = DISPUTA_UI;
+  readonly canSeeDisputes = this.session.can('compras.disputa.consultar');
+  readonly canDispute = this.session.can('compras.disputa.gestionar');
+  readonly disputed = signal<RecepcionDetalle | null>(null);
   readonly ui = RECEPCIONES_UI;
   readonly common = COMPRAS_UI.COMMON;
   readonly severity = RECEPCION_SEVERITY;
@@ -86,6 +109,10 @@ export class OrdenRecepcionesComponent {
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(state => this.state.set(state));
+  }
+
+  openDispute(id: number): void {
+    void this.router.navigate(['/compras/disputas', id]);
   }
 
   retry(): void {

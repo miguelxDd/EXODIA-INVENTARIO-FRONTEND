@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -15,7 +15,7 @@ import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
 @Component({
   selector: 'app-proveedor-desempeno',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, IsoDatePipe, ReactiveFormsModule, ButtonModule, DatePickerModule, MessageModule, FormFieldComponent],
+  imports: [CurrencyPipe, DecimalPipe, IsoDatePipe, ReactiveFormsModule, ButtonModule, DatePickerModule, MessageModule, FormFieldComponent],
   template: `
     <form class="range" [formGroup]="form" (ngSubmit)="load()">
       <app-form-field [label]="ui.PERFORMANCE.FROM" for="pr-desde">
@@ -39,6 +39,11 @@ import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
         <div><dt>{{ ui.PERFORMANCE.CLEAN }}</dt>
           <dd>{{ d.facturasSinDiferencias === null ? ui.PERFORMANCE.NONE : (d.facturasSinDiferencias | number: '1.0-1') + ' %' }}</dd>
           <small>{{ ui.PERFORMANCE.OF(d.facturas - d.facturasConDiferencias, d.facturas) }}</small></div>
+        @if (d.disputas !== undefined) {
+          <div><dt>{{ ui.PERFORMANCE.DISPUTES }}</dt><dd>{{ d.disputas }}</dd>
+            <small>{{ ui.PERFORMANCE.OPEN_DISPUTES(d.disputasAbiertas ?? 0) }}</small></div>
+          <div><dt>{{ ui.PERFORMANCE.DISPUTED }}</dt><dd>{{ d.montoDisputado | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+        }
       </dl>
     }
   `,

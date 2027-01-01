@@ -106,4 +106,7 @@ export interface DesempenoProveedor {
   facturas: number;
   facturasConDiferencias: number;
   facturasSinDiferencias: number | null;
+  disputas?: number;
+  disputasAbiertas?: number;
+  montoDisputado?: number;
 }
