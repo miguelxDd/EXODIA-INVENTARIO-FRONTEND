@@ -157,6 +157,7 @@ export const COMPRAS_UI = {
     LOAD_ERROR: 'No se pudo cargar el historial de la orden.',
     DATE: 'Fecha', ACTION: 'Acción', USER: 'Usuario', STATE: 'Quedó en', VERSION: 'Versión', DETAIL: 'Detalle',
     ACTIONS: {
+      ENVIADA_PROVEEDOR: 'Enviada al proveedor', CONFIRMADA_PROVEEDOR: 'Confirmada por el proveedor',
       CREADA: 'Creada', EDITADA: 'Editada', ENVIADA: 'Enviada a aprobación', FIRMADA: 'Firmada', APROBADA: 'Aprobada',
       RECHAZADA: 'Rechazada', CANCELADA: 'Cancelada', CERRADA: 'Cerrada',
     },

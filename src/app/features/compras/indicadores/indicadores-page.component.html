@@ -130,7 +130,7 @@
               <div>
                 <dt>{{ stage(e.etapa) }}</dt>
                 <dd>{{ e.promedioDias === null ? ui.NONE : ui.DAYS(days(e.promedioDias)) }}</dd>
-                <small>{{ ui.CYCLE_DETAIL(days(e.medianaDias), days(e.maximoDias), e.documentos) }}</small>
+                @if (e.documentos) { <small>{{ ui.CYCLE_DETAIL(days(e.medianaDias), days(e.maximoDias), e.documentos) }}</small> }
               </div>
             }
           </dl>

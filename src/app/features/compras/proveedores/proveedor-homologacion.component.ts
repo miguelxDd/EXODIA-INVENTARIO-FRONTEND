@@ -70,6 +70,7 @@ import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
   `,
   styles: `
     h2 { font-size: 1.15rem; }
+    form p-button { display: block; margin-top: 0.75rem; }
     .muted { color: var(--p-text-muted-color); }
   `,
 })

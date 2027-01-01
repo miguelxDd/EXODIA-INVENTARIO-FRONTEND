@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -9,10 +9,10 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { Observable } from 'rxjs';
+import { Observable, catchError, filter, of, switchMap } from 'rxjs';
 import { COMPRAS_UI, DISPUTA_UI, INSPECCION_UI } from '@core/constants';
 import { ActaInspeccion, InspeccionRecepcion } from '@core/models';
-import { InspeccionService, SessionService } from '@core/services';
+import { DevolucionProveedorService, InspeccionService, SessionService } from '@core/services';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { downloadBlob } from '@shared/utils/download-blob';
@@ -112,6 +112,7 @@ import { OrdenNumeroComponent } from './orden-numero.component';
 export class InspeccionDetailPageComponent {
   private readonly api = inject(InspeccionService);
   private readonly confirm = inject(ConfirmationService);
+  private readonly returns = inject(DevolucionProveedorService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly session = inject(SessionService);
 
@@ -127,14 +128,25 @@ export class InspeccionDetailPageComponent {
   readonly notice = signal<string | null>(null);
 
   private readonly rejected = computed(() => !!this.inspection()?.lineas.some(l => l.rechazada > 0));
+  /** A voided return frees the rejected goods again; unread, the link is taken as live. */
+  private readonly voidedReturn = signal<number | null>(null);
+  private readonly liveReturn = computed(() => {
+    const id = this.inspection()?.devolucionId ?? null;
+    return id !== null && id !== this.voidedReturn();
+  });
   readonly canInspect = computed(() => !!this.inspection()?.lineas.some(l => l.porInspeccionar > 0)
     && this.session.can('compras.recepcion.inspeccionar'));
-  readonly canReturn = computed(() => this.rejected() && this.inspection()?.devolucionId === null
+  readonly canReturn = computed(() => this.rejected() && !this.liveReturn()
     && this.session.can('compras.devolucion.crear'));
-  readonly canReplace = computed(() => this.rejected() && !this.inspection()?.reposicionAutorizada
+  readonly canReplace = computed(() => this.rejected() && !this.liveReturn() && !this.inspection()?.reposicionAutorizada
     && this.session.can('compras.recepcion.autorizar_reposicion'));
 
   constructor() {
+    toObservable(computed(() => this.inspection()?.devolucionId ?? null)).pipe(
+      filter(id => id !== null),
+      switchMap(id => this.returns.obtener(id).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(),
+    ).subscribe(found => this.voidedReturn.set(found?.estado === 'ANULADA' ? found.id : null));
     this.load();
   }
 

@@ -73,6 +73,7 @@ import { ContratoLineaForm, ContratoLineasComponent, contratoLinea, contratoLine
     </section>
   `,
   styles: `
+    form { display: flex; flex-direction: column; gap: 0.75rem; }
     h2 { font-size: 1.15rem; }
     .actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
   `,

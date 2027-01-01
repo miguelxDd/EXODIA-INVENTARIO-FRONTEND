@@ -68,7 +68,8 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
     h3 { font-size: 1rem; }
     ul { list-style: none; padding: 0; }
     li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-    .add { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; }
+    .add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+    .add app-form-field { flex: 1 1 14rem; min-width: 0; }
     .muted { color: var(--p-text-muted-color); }
   `,
 })
