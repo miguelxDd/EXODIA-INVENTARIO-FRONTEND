@@ -34,6 +34,7 @@ interface SessionInfo {
   permisosVersion?: number;
   codigoEmpresa: string | null;
   nombreEmpresa: string | null;
+  nombreComercial?: string | null;
   zonaHoraria?: string;
   sucursalId?: number;
   alcance?: Alcance;
@@ -254,7 +255,7 @@ export class SessionService {
     this.clear();
     this.current.set({
       username, token, userId: Number(info.usuarioId), companyId: info.empresaId, expiresAt,
-      companyName: info.nombreEmpresa ?? '', companyCode: info.codigoEmpresa ?? undefined,
+      companyName: info.nombreComercial?.trim() || info.nombreEmpresa || '', companyCode: info.codigoEmpresa ?? undefined,
       timeZone: info.zonaHoraria,
       actions: [...info.acciones], permissionsVersion: info.permisosVersion ?? 0,
       branchId: info.sucursalId ?? null, scope: info.alcance ?? null,
