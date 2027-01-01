@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import type { AccionEfectiva, ServicioAcciones } from '@core/models';
@@ -17,6 +17,7 @@ const EXTRA: AccionEfectiva = {
 
 describe('UserExtrasComponent', () => {
   let service: jasmine.SpyObj<RolService>;
+  let lastFixture: ComponentFixture<UserExtrasComponent>;
 
   function create(self = false) {
     service = jasmine.createSpyObj<RolService>('RolService', ['grantExtra', 'removeExtra']);
@@ -33,6 +34,7 @@ describe('UserExtrasComponent', () => {
     fixture.componentRef.setInput('self', self);
     fixture.componentRef.setInput('catalog', CATALOG);
     fixture.componentRef.setInput('actions', [{ accion: 'ver', nombre: 'Consultar', servicio: 'Ventas', roles: [2] }, EXTRA]);
+    lastFixture = fixture;
     return fixture.componentInstance;
   }
 
@@ -42,18 +44,43 @@ describe('UserExtrasComponent', () => {
     expect(extras.extras().map(a => a.accion)).toEqual(['crear']);
   });
 
-  it('should require a reason and a future expiry', () => {
+  it('should require a reason and an expiry from tomorrow on', () => {
     const extras = create();
     extras.form.setValue({ accion: 'crear', motivo: '  ', venceEn: null });
     extras.add();
     extras.form.setValue({ accion: 'crear', motivo: 'Turno', venceEn: new Date(2000, 0, 1) });
     extras.add();
+    expect(extras.untilError()).toContain('a partir de mañana');
+    const laterToday = new Date();
+    laterToday.setHours(23, 59, 59, 999);
+    extras.form.controls.venceEn.setValue(laterToday);
+    extras.add();
     expect(service.grantExtra).not.toHaveBeenCalled();
-    expect(extras.error()).toContain('futuras');
+    extras.form.controls.venceEn.setValue(extras.minDate);
+    expect(extras.untilError()).toBeNull();
 
     extras.form.setValue({ accion: 'crear', motivo: ' Turno ', venceEn: null });
     extras.add();
     expect(service.grantExtra).toHaveBeenCalledOnceWith(9, { accion: 'crear', motivo: 'Turno', venceEn: null });
+  });
+
+  it('should say under the field why a typed date is not accepted, without losing it', async () => {
+    const extras = create();
+    extras.form.patchValue({ accion: 'crear', motivo: 'Turno' });
+    const fixture = lastFixture;
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const input = element.querySelector<HTMLInputElement>('#extra-until')!;
+    const today = new Date();
+    const two = (n: number) => String(n).padStart(2, '0');
+    input.value = `${two(today.getDate())}/${two(today.getMonth() + 1)}/${today.getFullYear()} 23:59`;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: '9' }));
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(element.querySelector('#extra-until-error')?.textContent).toContain('a partir de mañana');
+    expect(extras.valid()).toBeFalse();
   });
 
   it('should not let people add permissions to themselves', () => {
