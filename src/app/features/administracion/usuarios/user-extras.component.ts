@@ -13,9 +13,17 @@ import { TagModule } from 'primeng/tag';
 import { ROLES_UI } from '@core/constants/roles.constants';
 import type { AccionEfectiva, ServicioAcciones } from '@core/models';
 import { RolService, SessionService } from '@core/services';
+import { dayStart } from '@core/utils/business-date';
+import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { roleErrorMessage } from '../roles/role-errors';
 
 const UI = ROLES_UI.USER.EXTRAS;
+
+function tomorrow(): Date {
+  const date = dayStart(new Date());
+  date.setDate(date.getDate() + 1);
+  return date;
+}
 
 /** Single actions a person has besides its roles. */
 @Component({
@@ -24,7 +32,7 @@ const UI = ROLES_UI.USER.EXTRAS;
   providers: [ConfirmationService],
   imports: [
     DatePipe, ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DatePickerModule, InputTextModule, MessageModule,
-    SelectModule, TagModule,
+    SelectModule, TagModule, FormFieldComponent,
   ],
   templateUrl: './user-extras.component.html',
   styleUrl: './user-extras.component.scss',
@@ -44,7 +52,8 @@ export class UserExtrasComponent {
   readonly changed = output<AccionEfectiva[]>();
 
   readonly ui = UI;
-  readonly minDate = new Date();
+  /** A grant that ends today is not worth giving. */
+  readonly minDate = tomorrow();
   readonly saving = signal(false);
   readonly removing = signal('');
   readonly error = signal('');
@@ -73,16 +82,19 @@ export class UserExtrasComponent {
   });
   readonly valid = computed(() => {
     const { accion, motivo } = this.value();
-    return !!accion && !!motivo?.trim() && motivo.length <= 300;
+    return !!accion && !!motivo?.trim() && motivo.length <= 300 && !this.untilError();
+  });
+  // The picker keeps what was typed, so a rejected date is never taken as "no expiry".
+  readonly untilError = computed(() => {
+    const until: unknown = this.value().venceEn;
+    if (!until) return null;
+    if (!(until instanceof Date) || Number.isNaN(until.getTime())) return UI.UNTIL_INVALID;
+    return until < this.minDate ? UI.UNTIL_TOO_SOON : null;
   });
 
   add(): void {
     const { accion, motivo, venceEn } = this.form.getRawValue();
     if (!this.canManage() || !this.valid() || this.saving()) return;
-    if (venceEn && venceEn.getTime() <= Date.now()) {
-      this.error.set(UI.UNTIL_PAST);
-      return;
-    }
     this.saving.set(true);
     this.error.set('');
     this.service.grantExtra(this.userId(), { accion: accion!, motivo: motivo.trim(), venceEn: venceEn?.toISOString() ?? null })

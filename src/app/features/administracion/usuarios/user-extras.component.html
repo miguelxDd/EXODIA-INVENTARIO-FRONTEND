@@ -43,12 +43,10 @@
       <input pInputText id="extra-reason" formControlName="motivo" maxlength="300" autocomplete="off" />
       <small class="field-hint">{{ ui.REASON_HINT }}</small>
     </div>
-    <div class="form-field">
-      <label for="extra-until">{{ ui.UNTIL }}</label>
+    <app-form-field [label]="ui.UNTIL" for="extra-until" [control]="form.controls.venceEn" [hint]="ui.UNTIL_HINT" [error]="untilError()">
       <p-datepicker inputId="extra-until" formControlName="venceEn" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24"
-        [minDate]="minDate" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
-      <small class="field-hint">{{ ui.UNTIL_HINT }}</small>
-    </div>
+        [minDate]="minDate" [keepInvalid]="true" [showIcon]="true" [showButtonBar]="true" appendTo="body" />
+    </app-form-field>
     <p-button type="submit" [label]="ui.ADD" icon="pi pi-plus" [disabled]="!valid()" [loading]="saving()" />
   </form>
 } @else {
