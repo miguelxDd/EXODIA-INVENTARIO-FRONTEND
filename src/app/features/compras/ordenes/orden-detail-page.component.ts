@@ -14,7 +14,7 @@ import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
 import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI, COTIZACION_UI, PRECIO_UI, LINEA_UI, POLITICA_UI } from '@core/constants';
 import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse, DesviacionPrecio, HallazgoPolitica } from '@core/models';
-import { ContabilidadService, CotizacionService, EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
+import { ActivosService, ContabilidadService, CotizacionService, EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
 import { RecepcionFormDialogComponent } from '../../operaciones/recepciones/recepcion-form-dialog.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -196,8 +196,8 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
                       @if (line.typeName) { <p-tag severity="secondary" [value]="line.typeName" /> }
                       @if (line.pendienteRegularizacion) { <p-tag severity="warn" [value]="lineUi.PENDING_REGULARIZATION" /> }
                     </div>
-                    @if (line.categoriaActivo) { <small class="muted base">{{ lineUi.CATEGORY }}: {{ line.categoriaActivo }}</small> }
-                    @if (line.cuentaContable) { <small class="muted base">{{ lineUi.ACCOUNT }}: {{ line.cuentaContable }}</small> }
+                    @if (line.categoriaActivo) { <small class="muted base">{{ lineUi.CATEGORY }}: {{ categoryName(line.categoriaActivo) }}</small> }
+                    @if (line.cuentaContable) { <small class="muted base">{{ lineUi.ACCOUNT }}: {{ accountName(line.cuentaContable) }}</small> }
                     @if (line.centroCostoId) { <small class="muted base">{{ centerName(line.centroCostoId) }}</small> }
                     @if (line.pendienteRegularizacion) { <small class="muted base">{{ lineUi.PENDING_REGULARIZATION_HELP }}</small> }
                   </td>
@@ -311,6 +311,8 @@ export class OrdenDetailPageComponent {
   readonly evaluationError = signal(false);
   readonly policyBlocked = computed(() => this.findings().some(f => f.severidad === 'BLOQUEO'));
   private readonly centers = signal<ReadonlyMap<number, string>>(new Map());
+  private readonly accounts = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly categories = signal<ReadonlyMap<string, string>>(new Map());
   readonly splitUi = COMPRAS_UI.SPLIT;
   readonly approval = COMPRAS_UI.APPROVAL;
   readonly invoiceLabel = FACTURA_UI.NEW;
@@ -434,7 +436,7 @@ export class OrdenDetailPageComponent {
         this.loading.set(false);
         this.resolveNames(order);
         this.evaluate(order);
-        this.loadCenters(order);
+        this.loadClassifications(order);
         this.loadPendingReceipts(order);
         this.loadDeviations(order.id);
         if (notice) { this.toast.add({ severity: 'success', summary: notice }); }
@@ -492,6 +494,15 @@ export class OrdenDetailPageComponent {
     return this.centers().get(id) ?? this.lineUi.CENTER_UNKNOWN;
   }
 
+  // Without permission to read those lists the code alone still identifies them.
+  accountName(code: string): string {
+    return this.accounts().get(code) ?? code;
+  }
+
+  categoryName(code: string): string {
+    return this.categories().get(code) ?? code;
+  }
+
   private withWarnings(question: string): string {
     const warnings = this.findings().filter(f => f.severidad === 'AVISO').map(f => f.mensaje);
     return warnings.length ? `${question} ${this.policyUi.EVALUATION.WARNINGS(warnings.join(' '))}` : question;
@@ -515,12 +526,26 @@ export class OrdenDetailPageComponent {
     });
   }
 
-  private loadCenters(order: OrdenCompra): void {
-    if (!order.lineas.some(l => l.centroCostoId != null) || !this.session.can('contabilidad.plan.consultar')) return;
-    this.injector.get(ContabilidadService).dimensiones('CENTRO_COSTO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: list => this.centers.set(new Map(list.map(c => [c.id, `${c.codigo} · ${c.nombre}`]))),
-      error: () => this.centers.set(new Map()),
-    });
+  private loadClassifications(order: OrdenCompra): void {
+    const accounting = this.session.can('contabilidad.plan.consultar');
+    if (accounting && order.lineas.some(l => l.centroCostoId != null)) {
+      this.injector.get(ContabilidadService).dimensiones('CENTRO_COSTO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: list => this.centers.set(new Map(list.map(c => [c.id, `${c.codigo} · ${c.nombre}`]))),
+        error: () => this.centers.set(new Map()),
+      });
+    }
+    if (accounting && order.lineas.some(l => !!l.cuentaContable)) {
+      this.injector.get(ContabilidadService).cuentas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: list => this.accounts.set(new Map(list.map(c => [c.codigo, `${c.codigo} · ${c.nombre}`]))),
+        error: () => this.accounts.set(new Map()),
+      });
+    }
+    if (order.lineas.some(l => !!l.categoriaActivo) && this.session.can('activos.activo.consultar')) {
+      this.injector.get(ActivosService).categorias().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: list => this.categories.set(new Map(list.map(c => [c.codigo, `${c.codigo} · ${c.nombre}`]))),
+        error: () => this.categories.set(new Map()),
+      });
+    }
   }
 
   onRejected(order: OrdenCompra | null): void {
