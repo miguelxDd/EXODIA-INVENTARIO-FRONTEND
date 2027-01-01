@@ -12,15 +12,15 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { EMPTY, Subject, Subscription, catchError, filter, forkJoin, map, switchMap } from 'rxjs';
-import { CATALOGO_UI, COMPRAS_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
+import { EMPTY, Subject, Subscription, catchError, filter, forkJoin, map, of, switchMap } from 'rxjs';
+import { CATALOGO_UI, COMPRAS_UI, INSPECCION_UI, INVENTARIO_UI, RESPALDO_UI, SCAN_UI, FORM_UI, } from '@core/constants';
 import {
   BodegaResponse, CrearRecepcionRequest, LineaOrdenCompra, OrdenCompra, OrdenCompraResumen, ProductoResponse, RecepcionLineaRequest,
   DevolucionPorRecibir, RecepcionResponse, ScanFeedback, UnidadResponse, PaisMh
 } from '@core/models';
 import { isReceivable } from '@features/compras/ordenes/orden-utils';
 import {
-  OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService, ScopeOptionsService,
+  InspeccionService, OrdenCompraService, ProductScanScopeFactory, ProductoService, RecepcionService, ScanHandlerService, ScopeOptionsService,
   ScanScopeService, SessionService, UbicacionService, UnidadService, CatalogoMhService,
 } from '@core/services';
 import { serverFieldErrors } from '@core/utils/server-field-errors';
@@ -42,11 +42,14 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSectionComponent } from '@shared/components/form-section/form-section.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
+import { DestinationFilter } from '@features/inventario/movimientos/destination-location.component';
 import { DocumentoRespaldoComponent } from '@shared/components/documento-respaldo/documento-respaldo.component';
 import { respaldoForm, respaldoRequest } from '@shared/components/documento-respaldo/respaldo-form';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
 
 const UI = INVENTARIO_UI.RECEPCIONES;
+const ANY_ZONE: readonly DestinationFilter[] = [{}];
+const QUARANTINE_ZONE: readonly DestinationFilter[] = [{ tipoZona: 'CUARENTENA' }];
 
 function lineGroup(fb: NonNullableFormBuilder) {
   return fb.group({
@@ -179,7 +182,8 @@ const receivableByProduct = (order: OrdenCompra): LineaOrdenCompra[] => {
                   <app-form-field [label]="ui.LOCATION" [for]="'rec-ubi-' + i" [error]="errors.of('lineas.' + i + '.ubicacionId')" [control]="line.controls.ubicacionId">
                     <app-destination-location [inputId]="'rec-ubi-' + i" [control]="line.controls.ubicacionId" [bodegaId]="warehouseId()"
                       [label]="ui.LOCATION" [placeholder]="ui.LOCATION_PLACEHOLDER" [needsWarehouse]="ui.LOCATION_NEEDS_BODEGA"
-                      [emptyText]="ui.NO_LOCATIONS" [hint]="false" />
+                      [emptyText]="ui.NO_LOCATIONS" [hint]="false" [filters]="inQuarantine(line) ? quarantineZone : anyZone" />
+                    @if (inQuarantine(line)) { <small class="field-hint">{{ quarantineHint }}</small> }
                   </app-form-field>
                   <app-form-field [label]="ui.QUANTITY" [for]="'rec-qty-' + i" [error]="errors.of('lineas.' + i + '.cantidad')" [control]="line.controls.cantidad" [messages]="{ required: common.POSITIVE, min: common.POSITIVE, max: isReturnType() ? ui.RETURN_QTY_OVER : ui.ORDER_QTY_OVER }" [hint]="balanceHint(line)">
                     <p-inputNumber [inputId]="'rec-qty-' + i" formControlName="cantidad" [min]="0" [maxFractionDigits]="6" />
@@ -196,8 +200,10 @@ const receivableByProduct = (order: OrdenCompra): LineaOrdenCompra[] => {
                   <app-form-field [label]="ui.EXPIRY" [for]="'rec-exp-' + i" [error]="errors.of('lineas.' + i + '.fechaVencimiento')">
                     <p-datepicker appFechaInicial [inputId]="'rec-exp-' + i" formControlName="fechaVencimiento" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
                   </app-form-field>
-                  <app-recepcion-waste-fields [line]="line.controls" [index]="i" [bodegaId]="warehouseId()" [unit]="unitName(line)"
-                    [error]="errors.of('lineas.' + i + '.cantidadMerma')" />
+                  @if (!inQuarantine(line)) {
+                    <app-recepcion-waste-fields [line]="line.controls" [index]="i" [bodegaId]="warehouseId()" [unit]="unitName(line)"
+                      [error]="errors.of('lineas.' + i + '.cantidadMerma')" />
+                  }
                 </div>
                 <details class="more">
                   <summary>{{ ui.MORE }}</summary>
@@ -259,6 +265,11 @@ export class RecepcionFormDialogComponent {
   private readonly unidadService = inject(UnidadService);
   private readonly productoService = inject(ProductoService);
   private readonly ordenService = inject(OrdenCompraService);
+  private readonly inspectionService = inject(InspeccionService);
+  private readonly quarantine = signal<ReadonlySet<number>>(new Set());
+  protected readonly anyZone = ANY_ZONE;
+  protected readonly quarantineZone = QUARANTINE_ZONE;
+  protected readonly quarantineHint = INSPECCION_UI.RECEIPT_HINT;
   private readonly injector = inject(Injector);
   private readonly scanScopes = inject(ScanScopeService);
   private readonly scanFactory = inject(ProductScanScopeFactory);
@@ -495,7 +506,7 @@ export class RecepcionFormDialogComponent {
     const lineas: RecepcionLineaRequest[] = v.lineas.map(l => ({
       productoId: l.productoId!,
       unidadId: l.unidadId!,
-      ubicacionId: l.ubicacionId!,
+      ubicacionId: l.ubicacionId ?? undefined,
       cantidad: l.cantidad!,
       // The cost of an order is set by the order; a price typed before choosing it is not sent.
       precioUnitario: this.isOrderType() ? undefined : l.precioUnitario ?? undefined,
@@ -507,9 +518,10 @@ export class RecepcionFormDialogComponent {
       infoGarantia: l.infoGarantia.trim() || undefined,
       paisOrigenCodigo: l.paisOrigenCodigo ?? undefined,
       proveedorId: l.proveedorId ?? undefined,
-      cantidadMerma: l.cantidadMerma || undefined,
+      cantidadMerma: this.quarantine().has(l.productoId!) ? undefined : l.cantidadMerma || undefined,
       // An explicit zero means no waste, so the suggestion only fills an empty field.
-      aplicarMermaSugerida: l.cantidadMerma == null && l.aplicarMermaSugerida ? true : undefined,
+      aplicarMermaSugerida: !this.quarantine().has(l.productoId!) && l.cantidadMerma == null && l.aplicarMermaSugerida
+        ? true : undefined,
     }));
     return {
       bodegaId: v.bodegaId!,
@@ -687,6 +699,7 @@ export class RecepcionFormDialogComponent {
 
   private applyOrder(order: OrdenCompra): void {
     this.order.set(order);
+    this.loadQuarantine(order.id);
     if (!this.orders().some(o => o.id === order.id)) {
       this.orders.update(list => [...list, { id: order.id, label: order.numero }]);
     }
@@ -716,11 +729,32 @@ export class RecepcionFormDialogComponent {
   private releaseOrder(): void {
     if (!this.order() && this.form.controls.ordenId.value == null) return;
     this.order.set(null);
+    this.quarantine.set(new Set());
     this.form.controls.ordenId.setValue(null, { emitEvent: false });
     this.form.controls.proveedorId.enable({ emitEvent: false });
     this.form.controls.proveedorId.setValue(null);
     this.clearLines();
     this.addLine();
+  }
+
+  inQuarantine(line: LineGroup): boolean {
+    return this.quarantine().has(line.controls.productoId.getRawValue()!);
+  }
+
+  /** What the policy sends to inspection enters quarantine; without this answer the server still enforces it. */
+  private loadQuarantine(orderId: number): void {
+    this.quarantine.set(new Set());
+    this.inspectionService.productosAInspeccionar(orderId).pipe(
+      catchError(() => of([] as number[])), takeUntilDestroyed(this.destroyRef),
+    ).subscribe(products => {
+      if (this.order()?.id !== orderId) return;
+      this.quarantine.set(new Set(products));
+      for (const line of this.lines.controls.filter(l => this.inQuarantine(l))) {
+        line.controls.ubicacionId.removeValidators(Validators.required);
+        line.controls.ubicacionId.setValue(null);
+        line.controls.cantidadMerma.setValue(null);
+      }
+    });
   }
 
   unitName(line: LineGroup): string | null {

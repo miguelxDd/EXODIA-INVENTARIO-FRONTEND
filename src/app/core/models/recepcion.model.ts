@@ -46,7 +46,7 @@ export interface CrearRecepcionRequest {
 export interface RecepcionLineaRequest {
   productoId: number;
   unidadId: number;
-  ubicacionId: number;
+  ubicacionId?: number;
   cantidad: number;
   cantidadMerma?: number;
   aplicarMermaSugerida?: boolean;

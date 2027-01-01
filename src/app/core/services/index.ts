@@ -47,6 +47,7 @@ export * from './nota-proveedor.service';
 export * from './revision-orden.service';
 export * from './proveedor-comercial.service';
 export * from './contrato-suministro.service';
+export * from './inspeccion.service';
 export * from './politica-tributaria.service';
 export * from './cotizacion.service';
 export { CuentaPorPagarService } from './cuenta-por-pagar.service';

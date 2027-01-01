@@ -200,6 +200,20 @@ export default [
     loadComponent: () => import('./contratos/contrato-detail-page.component').then(m => m.ContratoDetailPageComponent),
   },
   {
+    path: 'inspecciones',
+    title: 'Inspecciones | Exodia',
+    data: { navId: 'purchasing-inspections' },
+    canMatch: [permissionGuard('compras.orden.consultar')],
+    loadComponent: () => import('./inspecciones/inspecciones-page.component').then(m => m.InspeccionesPageComponent),
+  },
+  {
+    path: 'inspecciones/:id',
+    title: 'Inspección | Exodia',
+    data: { navId: 'purchasing-inspections' },
+    canMatch: [permissionGuard('compras.orden.consultar')],
+    loadComponent: () => import('./inspecciones/inspeccion-detail-page.component').then(m => m.InspeccionDetailPageComponent),
+  },
+  {
     path: 'facturas/agrupada',
     title: 'Documento de varias órdenes | Exodia',
     data: { navId: 'purchasing-invoices' },

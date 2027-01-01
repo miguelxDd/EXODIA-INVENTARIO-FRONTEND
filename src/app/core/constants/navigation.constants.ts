@@ -472,6 +472,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['contrato', 'suministro', 'liberacion', 'adenda'],
       },
       {
+        id: 'purchasing-inspections',
+        label: 'Inspecciones',
+        description: 'Lo recibido en cuarentena y sus actas de aceptación o rechazo.',
+        path: '/compras/inspecciones',
+        icon: 'pi pi-search',
+        featureKey: 'purchasing.inspections',
+        module: 'compras',
+        requires: 'compras.orden.consultar',
+        keywords: ['inspeccion', 'calidad', 'cuarentena', 'acta'],
+      },
+      {
         id: 'purchasing-returns',
         label: 'Devoluciones',
         description: 'Mercadería devuelta al proveedor y sus notas de crédito.',
