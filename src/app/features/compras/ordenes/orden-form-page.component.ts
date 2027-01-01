@@ -89,10 +89,11 @@ const syncRules = (line: LineForm): void => {
   const noProduct = tipoLinea !== 'BIEN' && productoId === null;
   const expense = tipoLinea === 'SERVICIO' || tipoLinea === 'GASTO';
   const c = line.controls;
-  const rules: [AbstractControl, boolean, ValidatorFn][] = [
+  const filled = [Validators.required, notBlank];
+  const rules: [AbstractControl, boolean, ValidatorFn | ValidatorFn[]][] = [
     [c.productoId, tipoLinea === 'BIEN', Validators.required],
-    [c.descripcion, noProduct, notBlank],
-    [c.unidad, noProduct, notBlank],
+    [c.descripcion, noProduct, filled],
+    [c.unidad, noProduct, filled],
     [c.cuentaContable, expense, Validators.required],
     [c.categoriaActivo, tipoLinea === 'ACTIVO_FIJO', Validators.required],
   ];

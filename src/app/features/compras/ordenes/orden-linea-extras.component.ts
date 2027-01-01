@@ -26,7 +26,8 @@ export interface LineExtrasControls {
   template: `
     <div class="form-grid form-grid--3" [formGroup]="line()">
       @if (tipo() === 'ACTIVO_FIJO') {
-        <app-form-field [label]="ui.CATEGORY" [for]="'oc-cat-' + index()" [control]="controls().categoriaActivo"
+        <app-form-field [label]="ui.CATEGORY" [for]="'oc-cat-' + index()"
+          [control]="catalogs.categories().estado === 'forbidden' ? null : controls().categoriaActivo"
           [error]="errors().of('lineas.' + index() + '.categoriaActivo')" [messages]="{ required: ui.REQUIRED.CATEGORY }">
           @let categories = catalogs.categories();
           @if (categories.estado === 'forbidden') {
@@ -49,7 +50,8 @@ export interface LineExtrasControls {
         }
       }
       @if (tipo() === 'SERVICIO' || tipo() === 'GASTO') {
-        <app-form-field [label]="ui.ACCOUNT" [for]="'oc-cta-' + index()" [control]="controls().cuentaContable"
+        <app-form-field [label]="ui.ACCOUNT" [for]="'oc-cta-' + index()"
+          [control]="catalogs.accounts().estado === 'forbidden' ? null : controls().cuentaContable"
           [error]="errors().of('lineas.' + index() + '.cuentaContable')" [messages]="{ required: ui.REQUIRED.ACCOUNT }">
           @let accounts = catalogs.accounts();
           @if (accounts.estado === 'forbidden') {
