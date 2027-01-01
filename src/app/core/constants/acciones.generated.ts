@@ -36,6 +36,7 @@ export const ACCIONES = {
   'catalogo.producto.validar': { nombre: 'Validar productos y proveedores' },
   'catalogo.tercero.cambiar_estado': { nombre: 'Activar o desactivar terceros' },
   'catalogo.tercero.consultar': { nombre: 'Consultar clientes y proveedores' },
+  'catalogo.tercero.corregir_fiscal': { nombre: 'Corregir los datos fiscales de un cliente' },
   'catalogo.tercero.crear': { nombre: 'Registrar clientes y proveedores' },
   'catalogo.tercero.editar': { nombre: 'Editar clientes y proveedores' },
   'catalogo.unidad.consultar': { nombre: 'Consultar unidades' },

@@ -21,7 +21,7 @@ const fiscal: FiscalVenta = {
 };
 
 describe('VentaFiscalComponent', () => {
-  function create(failure?: number) {
+  function create(failure?: number, can: (action: string) => boolean = () => true) {
     const ventas = jasmine.createSpyObj<VentaService>('VentaService', ['fiscal', 'reemitir']);
     ventas.fiscal.and.returnValue(of(fiscal));
     ventas.reemitir.and.returnValue(failure ? throwError(() => new HttpErrorResponse({ status: failure }))
@@ -29,7 +29,7 @@ describe('VentaFiscalComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: VentaService, useValue: ventas },
-        { provide: SessionService, useValue: { can: () => true } },
+        { provide: SessionService, useValue: { can } },
       ],
     });
     TestBed.overrideComponent(VentaFiscalComponent, { set: { template: '', imports: [] } });
@@ -43,6 +43,20 @@ describe('VentaFiscalComponent', () => {
     const component = create();
     expect(component.pending()!.advice).toBe(VENTAS_FISCAL_UI.ADVICE.RECEPTOR);
     expect(component.history()[0].name).toBe(VENTAS_FISCAL_UI.FIRST_ATTEMPT);
+  });
+
+  it('offers the limited correction only to who cannot edit the whole record', () => {
+    expect(create().canFixCustomer()).toBeFalse();
+    TestBed.resetTestingModule();
+    expect(create(undefined, action => action !== 'catalogo.tercero.editar').canFixCustomer()).toBeTrue();
+  });
+
+  it('asks to reissue after the customer is fixed', () => {
+    const component = create(undefined, action => action !== 'catalogo.tercero.editar');
+    const ask = spyOn(component, 'ask');
+    component.customerFixed();
+    expect(component.notice()).toBe(VENTAS_FISCAL_UI.CUSTOMER_FIXED);
+    expect(ask).toHaveBeenCalled();
   });
 
   it('has a label and advice for a document without answer or invalidated', () => {

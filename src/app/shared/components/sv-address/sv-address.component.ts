@@ -25,25 +25,25 @@ const NONE: DivisionMh[] = [];
       <p-button [label]="ui.RETRY" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="load()" />
     }
     <div class="form-grid form-grid--3" [formGroup]="group()">
-      <app-form-field [label]="ui.DEPARTMENT" [for]="idPrefix() + '-departamento'" [control]="controls().departamento">
+      <app-form-field [label]="ui.DEPARTMENT" [for]="idPrefix() + '-departamento'" [control]="controls().departamento" [error]="serverError()('departamento')">
         <p-select [inputId]="idPrefix() + '-departamento'" formControlName="departamento" [options]="departments()"
           optionLabel="nombre" optionValue="codigo" [placeholder]="catalog() ? ui.DEPARTMENT_PLACEHOLDER : ui.LOADING"
           [filter]="true" [showClear]="true" appendTo="body" />
       </app-form-field>
-      <app-form-field [label]="ui.MUNICIPALITY" [for]="idPrefix() + '-municipio'" [control]="controls().municipio"
+      <app-form-field [label]="ui.MUNICIPALITY" [for]="idPrefix() + '-municipio'" [control]="controls().municipio" [error]="serverError()('municipio')"
         [required]="!!department()" [hint]="staleHint('municipio')">
         <p-select [inputId]="idPrefix() + '-municipio'" formControlName="municipio" [options]="municipalities()"
           optionLabel="nombre" optionValue="codigo"
           [placeholder]="department() ? ui.MUNICIPALITY_PLACEHOLDER : ui.NEEDS_DEPARTMENT" [filter]="true" appendTo="body" />
       </app-form-field>
-      <app-form-field [label]="ui.DISTRICT" [for]="idPrefix() + '-distrito'" [control]="controls().distrito"
+      <app-form-field [label]="ui.DISTRICT" [for]="idPrefix() + '-distrito'" [control]="controls().distrito" [error]="serverError()('distrito')"
         [required]="!!department()" [hint]="staleHint('distrito')">
         <p-select [inputId]="idPrefix() + '-distrito'" formControlName="distrito" [options]="districts()"
           optionLabel="nombre" optionValue="codigo"
           [placeholder]="department() ? ui.DISTRICT_PLACEHOLDER : ui.NEEDS_DEPARTMENT" [filter]="true" appendTo="body" />
       </app-form-field>
       <app-form-field class="span-full" [label]="ui.STREET" [for]="idPrefix() + '-complemento'"
-        [control]="controls().complemento">
+        [control]="controls().complemento" [error]="serverError()('complemento')">
         <input [id]="idPrefix() + '-complemento'" pInputText formControlName="complemento" maxlength="250" autocomplete="off" />
       </app-form-field>
     </div>
@@ -58,6 +58,7 @@ export class SvAddressComponent {
 
   readonly form = input.required<FormGroup<any>>();
   readonly idPrefix = input.required<string>();
+  readonly serverError = input<(field: string) => string | null>(() => null);
 
   protected readonly ui = SV_ADDRESS_UI;
   protected readonly catalog = signal<UbicacionesMh | null>(null);

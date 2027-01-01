@@ -154,6 +154,10 @@ export interface TerceroRequest {
   codigoPais?: string | null;
 }
 
+/** Un dato omitido no cambia; en blanco queda vacío. */
+export type DatosFiscalesRequest = Partial<Record<'numDocumento' | 'nrc' | 'codActividad' | 'descActividad'
+  | 'departamento' | 'municipio' | 'distrito' | 'complemento' | 'correo', string>> & { version: number; motivo: string };
+
 export interface TerceroResponse extends FichaAuditoria {
   id: number;
   tipoDocumento: TipoDocumentoTercero;

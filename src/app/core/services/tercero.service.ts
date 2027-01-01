@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { CatalogoPagina, TerceroRequest, TerceroResponse, TercerosFiltros } from '@core/models';
+import { CatalogoPagina, DatosFiscalesRequest, TerceroRequest, TerceroResponse, TercerosFiltros } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -27,6 +27,10 @@ export class TerceroService extends BaseApiService {
 
   actualizar(id: number, version: number, request: TerceroRequest): Observable<TerceroResponse> {
     return this.put<TerceroResponse>(`${API.TERCEROS}/${id}`, request, { version });
+  }
+
+  corregirDatosFiscales(id: number, request: DatosFiscalesRequest): Observable<TerceroResponse> {
+    return this.patch<TerceroResponse>(`${API.TERCEROS}/${id}/datos-fiscales`, request);
   }
 
   cambiarEstado(id: number, activo: boolean, version: number): Observable<TerceroResponse> {

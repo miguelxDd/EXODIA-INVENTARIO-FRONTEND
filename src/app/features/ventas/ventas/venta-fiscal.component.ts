@@ -14,6 +14,7 @@ import { SessionService, VentaService } from '@core/services';
 import { forbiddenText } from '@core/utils/api-error';
 import { RequiereDeshabilitarDirective, RequiereDirective } from '@shared/directives/requiere.directive';
 import { Subscription } from 'rxjs';
+import { VentaClienteFiscalDialogComponent } from './venta-cliente-fiscal-dialog.component';
 import { VentaCorreccionDialogComponent } from './venta-correccion-dialog.component';
 import { VentaInvalidacionDialogComponent } from './venta-invalidacion-dialog.component';
 import { UiError, longDateTime, serverDetail } from './venta-utils';
@@ -24,7 +25,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService],
   imports: [ButtonModule, ConfirmDialogModule, MessageModule, TableModule, TagModule, RouterLink, CurrencyPipe, RequiereDirective,
-    RequiereDeshabilitarDirective, VentaCorreccionDialogComponent, VentaInvalidacionDialogComponent],
+    RequiereDeshabilitarDirective, VentaClienteFiscalDialogComponent, VentaCorreccionDialogComponent, VentaInvalidacionDialogComponent],
   template: `
     <p-confirmDialog />
     @if (loadError()) {
@@ -65,7 +66,7 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
           @if (p.fueraDePlazo) { <p-tag [value]="ui.OVERDUE" severity="warn" /> }
         </p>
         @if (p.fueraDePlazo) { <small>{{ ui.OVERDUE_HINT }}</small> }
-        <small class="muted">{{ p.advice }}</small>
+        <small class="muted">{{ p.causa === 'RECEPTOR' && canFixCustomer() ? ui.CORRECT_ADVICE : p.advice }}</small>
         <div class="row">
           @if (canReissue()) {
             <p-button appRequiereDeshabilitar="ventas.fiscal.reemitir" [label]="reissueLabel()" icon="pi pi-send"
@@ -74,8 +75,16 @@ import { UiError, longDateTime, serverDetail } from './venta-utils';
           @if (p.causa === 'RECEPTOR' && canEditCustomer()) {
             <a class="link" routerLink="/catalogo/terceros">{{ ui.EDIT_CUSTOMER }}</a>
           }
+          @if (p.causa === 'RECEPTOR' && canFixCustomer()) {
+            <p-button [label]="ui.CORRECT_CUSTOMER" icon="pi pi-user-edit" severity="secondary" [outlined]="true"
+              (onClick)="fixingCustomer.set(true)" />
+          }
         </div>
       </div>
+    }
+
+    @if (canFixCustomer()) {
+      <app-venta-cliente-fiscal-dialog [customerId]="sale().clienteId" [(visible)]="fixingCustomer" (done)="customerFixed()" />
     }
 
     @if (corrections().length) {
@@ -185,6 +194,8 @@ export class VentaFiscalComponent {
     return estado === 'DESPACHADA' && estadoDte === 'RECHAZADO';
   });
   readonly canEditCustomer = computed(() => this.session.can('catalogo.tercero.editar'));
+  readonly canFixCustomer = computed(() => !this.canEditCustomer() && this.session.can('catalogo.tercero.corregir_fiscal'));
+  readonly fixingCustomer = signal(false);
   readonly pending = computed(() => {
     const incident = this.data()?.incidencia;
     if (!incident || incident.estado === 'RESUELTA') return null;
@@ -236,6 +247,12 @@ export class VentaFiscalComponent {
       rejectLabel: this.common.CANCEL,
       accept: () => this.reissue(),
     });
+  }
+
+  customerFixed(): void {
+    this.error.set(null);
+    this.notice.set(this.ui.CUSTOMER_FIXED);
+    if (this.canReissue() && this.session.can('ventas.fiscal.reemitir')) this.ask();
   }
 
   reissue(): void {
