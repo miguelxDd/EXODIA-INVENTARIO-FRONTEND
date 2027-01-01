@@ -14,7 +14,7 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { downloadBlob } from '@shared/utils/download-blob';
 import { readBase64 } from '../archivo-utils';
 import { IsoDatePipe } from '../ordenes/iso-date.pipe';
-import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { UiError, serverDetail, failureText } from '../ordenes/orden-utils';
 
 const MAX_SIZE = 2 * 1024 * 1024;
 const TYPES: Record<string, string> = {
@@ -190,7 +190,7 @@ export class FacturaDocumentosComponent {
       },
       error: (err: UiError) => {
         this.saving.set(false);
-        this.error.set(serverDetail(err) || (err as { message?: string }).message || this.ui.ACTION_ERROR);
+        this.error.set(failureText(err, this.ui.ACTION_ERROR));
       },
     });
   }

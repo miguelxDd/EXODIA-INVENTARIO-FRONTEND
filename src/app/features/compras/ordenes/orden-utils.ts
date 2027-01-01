@@ -24,6 +24,13 @@ export const serverDetail = (err: UiError): string => {
   return serverMessage(err) ?? '';
 };
 
+/** A local failure keeps its own message; an HTTP one never shows Angular's. */
+export const failureText = (err: unknown, fallback: string): string => {
+  const { status, message } = err as UiError & { message?: string };
+  if (status === undefined) return message || fallback;
+  return serverMessage(err) || (status === 0 ? readApiError(err).mensaje : fallback);
+};
+
 export const isInactiveBranch = (err: UiError): boolean =>
   err.status === 409 && readApiError(err).codigo === 'COM-SUC-002';
 

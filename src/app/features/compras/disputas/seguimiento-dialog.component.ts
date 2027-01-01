@@ -15,7 +15,7 @@ import { serverFieldErrors } from '@core/utils/server-field-errors';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
 import { focusFirstError } from '@shared/forms/focus-first-error';
 import { notBlank } from '@shared/forms/form-validators';
-import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { UiError, failureText } from '../ordenes/orden-utils';
 import { EvidenciaInputComponent, evidenceOf } from './evidencia-input.component';
 
 @Component({
@@ -99,7 +99,7 @@ export class SeguimientoDialogComponent {
       error: (err: UiError) => {
         this.saving.set(false);
         if (this.errors.show(err)) focusFirstError(this.injector);
-        else this.error.set(serverDetail(err) || (err as { message?: string }).message || this.ui.SAVE_ERROR);
+        else this.error.set(failureText(err, this.ui.SAVE_ERROR));
         if (err.status === 409) this.stale.emit();
       },
     });
