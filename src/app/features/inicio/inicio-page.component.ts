@@ -4,12 +4,13 @@ import { MessageModule } from 'primeng/message';
 import { APP_NAVIGATION_SECTIONS, SHELL_UI } from '@core/constants';
 import { SessionService } from '@core/services';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { FirstStepsComponent } from './first-steps.component';
 import { PendingAdjustmentsNoticeComponent } from '../operaciones/ajustes/pending-adjustments-notice.component';
 
 @Component({
   selector: 'app-inicio-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MessageModule, RequiereDirective, PendingAdjustmentsNoticeComponent],
+  imports: [RouterLink, MessageModule, RequiereDirective, PendingAdjustmentsNoticeComponent, FirstStepsComponent],
   template: `
     <div class="page-header">
       <div>
@@ -23,6 +24,7 @@ import { PendingAdjustmentsNoticeComponent } from '../operaciones/ajustes/pendin
     }
 
     <app-pending-adjustments-notice *appRequiere="'inventario.ajuste.aprobar'" />
+    <app-first-steps *appRequiere="'configuracion.empresa.editar'" />
 
     @if (sections().length === 0) {
       <p-message severity="warn" [text]="ui.HOME_EMPTY" />
