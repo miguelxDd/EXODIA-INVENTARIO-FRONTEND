@@ -11,7 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SelectModule } from 'primeng/select';
 import { catchError, forkJoin, map, of, startWith } from 'rxjs';
-import { COMPRAS_UI, FACTURA_UI } from '@core/constants';
+import { COMPRAS_UI, FACTURA_UI, FISCAL_UI } from '@core/constants';
 import { CargoTercero, ClaseFactura, DteLeido, FacturaRequest, LineaFacturaRequest, OrdenCompra, OrdenCompraResumen } from '@core/models';
 import { FacturaProveedorService, OrdenCompraService, ProductoCacheService, ProductoService, SessionService } from '@core/services';
 import { FormFieldComponent } from '@shared/components/form-field/form-field.component';
@@ -80,6 +80,7 @@ export class FacturaFormPageComponent {
   readonly common = COMPRAS_UI.COMMON;
   readonly orderOptions = signal<{ value: number; label: string }[]>([]);
   readonly order = signal<OrdenCompra | null>(null);
+  readonly fiscal = FISCAL_UI;
   readonly dte = signal<DteLeido | null>(null);
   readonly lineOptions = signal<{ value: number; label: string }[]>([]);
   readonly saving = signal(false);

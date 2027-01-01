@@ -58,8 +58,19 @@ describe('FacturaDetailPageComponent', () => {
     const aceptar = jasmine.createSpy('aceptar').and.returnValue(of({ ...invoice, estado: 'ACEPTADA' }));
     const component = create(7, { aceptar });
     expect(component.own()).toBeTrue();
-    component.accept('Precio nuevo');
-    expect(aceptar).toHaveBeenCalledWith(3, 2, 'Precio nuevo');
+    component.accept({ comentario: 'Precio nuevo' });
+    expect(aceptar).toHaveBeenCalledWith(3, 2, 'Precio nuevo', undefined);
     expect(component.invoice()?.estado).toBe('ACEPTADA');
+  });
+
+  it('does not offer to accept a wrong receiver and asks to authorize extra quantity', () => {
+    const component = create(9, {});
+    const rules = (...names: string[]) => names.map(regla => ({ regla, resultado: 'DIFERENCIA' }));
+    component.invoice.set({ ...invoice, reglas: rules('RECIBIDO') } as unknown as Factura);
+    expect(component.acceptable()).toBeTrue();
+    expect(component.overQuantity()).toBeTrue();
+    component.invoice.set({ ...invoice, reglas: rules('PRECIO', 'RECEPTOR') } as unknown as Factura);
+    expect(component.acceptable()).toBeFalse();
+    expect(component.overQuantity()).toBeFalse();
   });
 });

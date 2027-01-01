@@ -27,6 +27,7 @@ import { OrdenEstadoTagComponent } from './orden-estado-tag.component';
 import { OrdenRepartoComponent } from './orden-reparto.component';
 import { OrdenFirmasComponent } from './orden-firmas.component';
 import { OrdenHistorialComponent } from './orden-historial.component';
+import { OrdenRecepcionesComponent } from '../recepciones/orden-recepciones.component';
 import { OrdenRechazarDialogComponent } from './orden-rechazar-dialog.component';
 import { UiError, actionFailure, pendingText, summarizePending } from './orden-utils';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
@@ -35,7 +36,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenCancelarDialogComponent, OrdenHistorialComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
+  imports: [OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
@@ -210,6 +211,10 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
               </ul>
               <app-orden-reparto [calculo]="calculo" />
             </section>
+          }
+
+          @if (o.estado !== 'BORRADOR' && o.estado !== 'PENDIENTE_APROBACION') {
+            <app-orden-recepciones [order]="o" />
           }
 
           <app-orden-historial [order]="o" />

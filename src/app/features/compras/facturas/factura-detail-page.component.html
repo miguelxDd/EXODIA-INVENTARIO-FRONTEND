@@ -4,6 +4,7 @@
     <h1>{{ ui.DETAIL.TITLE(invoice()?.numero ?? '') }}
       @if (invoice(); as f) { <p-tag [value]="ui.STATES[f.estado]" [severity]="severity[f.estado]" /> }
       @if (expense()) { <p-tag [value]="ui.KINDS.GASTO" severity="info" /> }
+      @if (invoice()?.estadoFiscal; as state) { <p-tag [value]="fiscal.STATES[state]" [severity]="fiscalSeverity[state]" /> }
     </h1>
   </div>
   <p-button label="{{ ui.BACK }}" icon="pi pi-arrow-left" severity="secondary" [text]="true" routerLink="/compras/facturas" />
@@ -19,8 +20,10 @@
       @if (f.estado !== 'ANULADA') {
         <div class="buttons">
           @if (f.estado === 'CON_DIFERENCIAS' && !own()) {
-            <p-button *appRequiere="'compras.factura.aprobar_diferencia'" [label]="ui.DETAIL.ACCEPT" icon="pi pi-check"
-              (onClick)="acceptVisible.set(true)" />
+            @if (acceptable()) {
+              <p-button *appRequiere="'compras.factura.aprobar_diferencia'" [label]="ui.DETAIL.ACCEPT" icon="pi pi-check"
+                (onClick)="acceptVisible.set(true)" />
+            }
             <p-button *appRequiere="'compras.factura.aprobar_diferencia'" [label]="ui.DETAIL.REJECT" icon="pi pi-ban"
               severity="danger" (onClick)="rejectVisible.set(true)" />
           }
@@ -31,6 +34,10 @@
           <p-button *appRequiere="'compras.factura.registrar'" [label]="ui.DETAIL.VOID" icon="pi pi-times" severity="danger"
             [outlined]="true" (onClick)="voidVisible.set(true)" />
         </div>
+      }
+
+      @if (f.estado === 'CON_DIFERENCIAS' && !acceptable()) {
+        <p-message severity="warn" [text]="acceptUi.CANNOT_ACCEPT" />
       }
 
       @if (f.estado === 'CON_DIFERENCIAS' && own()) {
@@ -154,6 +161,10 @@
         </section>
       }
 
+      @if (f.estadoFiscal) {
+        <app-factura-fiscal [invoice]="f" (saved)="onVerified($event)" (stale)="onStale()" />
+      }
+
       <section aria-labelledby="fp-rules">
         <h2 id="fp-rules">{{ ui.DETAIL.RULES }}</h2>
         <ul class="rules">
@@ -201,8 +212,8 @@
 
     <app-motivo-dialog [(visible)]="voidVisible" [heading]="ui.DETAIL.VOID_TITLE(f.numero)" [help]="voidHelp()"
       [confirmLabel]="ui.DETAIL.VOID" [busy]="acting()" (confirmed)="voidInvoice($event)" />
-    <app-motivo-dialog [(visible)]="acceptVisible" [heading]="ui.DETAIL.ACCEPT_TITLE(f.numero)" [help]="acceptHelp()"
-      [confirmLabel]="ui.DETAIL.ACCEPT" [busy]="acting()" (confirmed)="accept($event)" />
+    <app-factura-aceptar-dialog [(visible)]="acceptVisible" [heading]="ui.DETAIL.ACCEPT_TITLE(f.numero)" [help]="acceptHelp()"
+      [quantity]="overQuantity()" [busy]="acting()" (confirmed)="accept($event)" />
     <app-motivo-dialog [(visible)]="rejectVisible" [heading]="ui.DETAIL.REJECT_TITLE(f.numero)" [help]="ui.DETAIL.REJECT_MESSAGE"
       [confirmLabel]="ui.DETAIL.REJECT" [busy]="acting()" (confirmed)="reject($event)" />
   }

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
-import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen, Tolerancias, CargoTercero } from '@core/models';
+import { ComprasPagina, DteLeido, EstadoFactura, Factura, FacturaRequest, FacturaResumen, Tolerancias, CargoTercero, VerificacionFiscalRequest } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -12,8 +12,16 @@ export class FacturaProveedorService extends BaseApiService {
       { estado: estado ?? undefined, porSincronizar: porSincronizar || undefined, pagina, tamano });
   }
 
-  aceptar(id: number, version: number, comentario: string): Observable<Factura> {
-    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/aceptar`, { version, comentario });
+  aceptar(id: number, version: number, comentario: string, autorizaCantidad?: boolean): Observable<Factura> {
+    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/aceptar`, { version, comentario, autorizaCantidad });
+  }
+
+  verificarFiscal(id: number, request: VerificacionFiscalRequest): Observable<Factura> {
+    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/verificacion-fiscal`, request);
+  }
+
+  adjuntoFiscal(id: number, verificacionId: number): Observable<Blob> {
+    return this.getBlob(`${API.FACTURAS_PROVEEDOR}/${id}/verificaciones-fiscales/${verificacionId}/adjunto`);
   }
 
   rechazar(id: number, version: number, motivo: string): Observable<Factura> {

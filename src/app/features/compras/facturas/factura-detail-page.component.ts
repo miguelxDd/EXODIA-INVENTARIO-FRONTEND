@@ -10,7 +10,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI } from '@core/constants';
+import { ACEPTAR_UI, COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI } from '@core/constants';
 import { Factura } from '@core/models';
 import { FacturaProveedorService, SessionService } from '@core/services';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
@@ -21,6 +21,12 @@ import { RequiereDirective } from '@shared/directives/requiere.directive';
 import { IsoDatePipe } from '../ordenes/iso-date.pipe';
 import { readApiError } from '@core/utils/api-error';
 import { UiError, serverDetail } from '../ordenes/orden-utils';
+import { Acceptance, FacturaAceptarDialogComponent } from './factura-aceptar-dialog.component';
+import { FacturaFiscalComponent } from './factura-fiscal.component';
+
+// A wrong issuer, receiver or environment is never accepted; only rejected or voided.
+const NOT_ACCEPTABLE = ['PROVEEDOR', 'RECEPTOR', 'AMBIENTE'];
+const QUANTITY_RULES = ['RECIBIDO', 'CANTIDAD_ORDEN'];
 
 @Component({
   selector: 'app-factura-detail-page',
@@ -28,7 +34,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
   providers: [MessageService],
   imports: [CurrencyPipe, DecimalPipe, IsoDatePipe, RouterLink, ButtonModule, MessageModule, ProgressSpinnerModule, TableModule,
     TagModule, ToastModule, MotivoDialogComponent, ProductoLabelComponent, TerceroLabelComponent, UsuarioNombreComponent,
-    RequiereDirective],
+    RequiereDirective, FacturaAceptarDialogComponent, FacturaFiscalComponent],
   templateUrl: './factura-detail-page.component.html',
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }
@@ -65,6 +71,13 @@ export class FacturaDetailPageComponent {
   readonly voidHelp = computed(() => this.expense() ? this.ui.EXPENSE.VOID_MESSAGE : this.ui.DETAIL.VOID_MESSAGE);
   readonly acceptHelp = computed(() => this.expense() ? this.ui.EXPENSE.ACCEPT_MESSAGE : this.ui.DETAIL.ACCEPT_MESSAGE);
   readonly voided = computed(() => this.invoice()?.estado === 'ANULADA');
+  readonly fiscal = FISCAL_UI;
+  readonly fiscalSeverity = FISCAL_SEVERITY;
+  readonly acceptUi = ACEPTAR_UI;
+  private readonly differences = computed(() =>
+    this.invoice()?.reglas.filter(r => r.resultado === 'DIFERENCIA').map(r => r.regla) ?? []);
+  readonly acceptable = computed(() => !this.differences().some(r => NOT_ACCEPTABLE.includes(r)));
+  readonly overQuantity = computed(() => this.differences().some(r => QUANTITY_RULES.includes(r)));
   readonly settlementState = computed(() => {
     const state = this.invoice()?.liquidacion?.estado;
     if (this.voided()) return state ? this.ui.SETTLEMENT.VOIDED_STATES[state] : this.ui.SETTLEMENT.STATES.CANCELADA;
@@ -78,8 +91,19 @@ export class FacturaDetailPageComponent {
     return cents / 100;
   }
 
-  accept(comentario: string): void {
-    this.run(this.invoices.aceptar(this.id, this.invoice()!.version, comentario), this.ui.DETAIL.ACCEPTED);
+  accept({ comentario, autorizaCantidad }: Acceptance): void {
+    this.run(this.invoices.aceptar(this.id, this.invoice()!.version, comentario, autorizaCantidad), this.ui.DETAIL.ACCEPTED);
+  }
+
+  onVerified(invoice: Factura): void {
+    this.invoice.set(invoice);
+    this.error.set(null);
+    this.toast.add({ severity: 'success', summary: this.fiscal.SAVED });
+  }
+
+  onStale(): void {
+    this.error.set(this.ui.DETAIL.CONFLICT);
+    this.load();
   }
 
   reject(motivo: string): void {
@@ -144,7 +168,8 @@ export class FacturaDetailPageComponent {
         this.acting.set(false);
         this.closeDialogs();
         // con pagos aplicados no es un cambio ajeno: hay que decir por qué
-        const conflict = err.status === 409 && readApiError(err).codigo !== 'COM-FAC-008';
+        const code = readApiError(err).codigo;
+        const conflict = err.status === 409 && !code?.startsWith('COM-FAC-');
         this.error.set(conflict ? this.ui.DETAIL.CONFLICT : serverDetail(err) || this.ui.DETAIL.ERROR);
         if (conflict) this.load();
       },

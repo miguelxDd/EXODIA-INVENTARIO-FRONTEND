@@ -50,6 +50,7 @@ export const ACCIONES = {
   'compras.factura.aprobar_diferencia': { nombre: 'Aceptar o rechazar diferencias de factura' },
   'compras.factura.consultar': { nombre: 'Consultar facturas del proveedor' },
   'compras.factura.registrar': { nombre: 'Registrar y anular facturas del proveedor' },
+  'compras.factura.verificar_fiscal': { nombre: 'Registrar la verificación fiscal de un documento' },
   'compras.orden.aprobar': { nombre: 'Aprobar órdenes de compra' },
   'compras.orden.cancelar': { nombre: 'Cancelar órdenes de compra' },
   'compras.orden.cerrar': { nombre: 'Cerrar órdenes con cantidades pendientes' },

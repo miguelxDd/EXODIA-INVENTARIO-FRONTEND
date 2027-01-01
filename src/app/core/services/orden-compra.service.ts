@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import {
   Aprobador, CalculoOrden, ComprasPagina, NivelAprobacion, OrdenPorAprobar, OrdenCompra, OrdenCompraRequest, OrdenCompraResumen, OrdenesCompraFiltros,
-  RecepcionOrden, HistorialOrden, SegregacionCompras,
+  RecepcionOrden, HistorialOrden, SegregacionCompras, RecepcionDetalle, FiltrosRecepcion,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
 
@@ -82,6 +82,24 @@ export class OrdenCompraService extends BaseApiService {
 
   cerrar(id: number, version: number, motivo: string): Observable<OrdenCompra> {
     return this.post<OrdenCompra>(`${API.ORDENES_COMPRA}/${id}/cerrar?version=${version}`, { motivo });
+  }
+
+  recepcionesDeOrden(id: number): Observable<RecepcionDetalle[]> {
+    return this.get<RecepcionDetalle[]>(`${API.ORDENES_COMPRA}/${id}/recepciones`);
+  }
+
+  recepciones(filtros: FiltrosRecepcion, pagina: number, tamano: number): Observable<ComprasPagina<RecepcionDetalle>> {
+    return this.get<ComprasPagina<RecepcionDetalle>>(`${API.ORDENES_COMPRA}/recepciones`, {
+      proveedorId: filtros.proveedorId ?? undefined,
+      bodegaId: filtros.bodegaId ?? undefined,
+      estado: filtros.estado ?? undefined,
+      desde: filtros.desde ?? undefined,
+      hasta: filtros.hasta ?? undefined,
+      otraBodega: filtros.otraBodega || undefined,
+      pendienteRegularizacion: filtros.pendienteRegularizacion || undefined,
+      pagina,
+      tamano,
+    });
   }
 
   pendientes(id: number): Observable<RecepcionOrden[]> {

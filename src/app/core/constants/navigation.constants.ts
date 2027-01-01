@@ -384,6 +384,17 @@ export const APP_NAVIGATION_SECTIONS: readonly AppNavigationSection[] = [
         keywords: ['cotizacion', 'comparativo', 'oferta', 'proveedor'],
       },
       {
+        id: 'purchasing-receipts',
+        label: 'Recepciones',
+        description: 'Lo que ha entrado a bodega por cada orden de compra.',
+        path: '/compras/recepciones',
+        icon: 'pi pi-download',
+        featureKey: 'purchasing.receipts',
+        module: 'compras',
+        requires: 'compras.orden.consultar',
+        keywords: ['recepcion', 'bodega', 'orden', 'entrada'],
+      },
+      {
         id: 'purchasing-sync',
         label: 'Pendientes de sincronizar',
         description: 'Lo que falta por llegar a Inventario, Finanzas, Activos o Presupuestos.',

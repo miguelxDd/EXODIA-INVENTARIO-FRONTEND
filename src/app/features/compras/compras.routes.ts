@@ -87,6 +87,13 @@ export default [
     loadComponent: () => import('./sincronizaciones/sincronizaciones-page.component').then(m => m.SincronizacionesPageComponent),
   },
   {
+    path: 'recepciones',
+    title: 'Recepciones de compra | Exodia',
+    data: { navId: 'purchasing-receipts' },
+    canMatch: [permissionGuard('compras.orden.consultar')],
+    loadComponent: () => import('./recepciones/recepciones-page.component').then(m => m.RecepcionesPageComponent),
+  },
+  {
     path: 'precios',
     title: 'Historial de precios | Exodia',
     data: { navId: 'purchasing-prices' },

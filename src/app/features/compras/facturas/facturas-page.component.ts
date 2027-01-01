@@ -10,8 +10,8 @@ import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Subscription, merge } from 'rxjs';
-import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI } from '@core/constants';
-import { EstadoFactura, EstadoSincronizacion, FacturaResumen } from '@core/models';
+import { COMPRAS_UI, FACTURA_SEVERITY, FACTURA_UI, FISCAL_SEVERITY, FISCAL_UI } from '@core/constants';
+import { EstadoFactura, EstadoFiscal, EstadoSincronizacion, FacturaResumen } from '@core/models';
 import { FacturaProveedorService } from '@core/services';
 import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-label.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
@@ -49,7 +49,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
             <tr>
               <th>{{ ui.FIELDS.NUMBER }}</th><th>{{ ui.FIELDS.SUPPLIER }}</th><th>{{ ui.FIELDS.DOCUMENT }}</th>
               <th>{{ ui.FIELDS.ORDER }}</th><th>{{ ui.FIELDS.DATE }}</th><th class="num">{{ ui.FIELDS.TOTAL }}</th>
-              <th>{{ ui.FIELDS.STATE }}</th>
+              <th>{{ ui.FIELDS.STATE }}</th><th>{{ fiscal.COLUMN }}</th>
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -71,9 +71,14 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
                   <p-tag [value]="ui.PAYABLE_SYNC[asSync(row.cuentaPorPagar)]" [severity]="row.cuentaPorPagar === 'FALLIDA' ? 'danger' : 'warn'" />
                 }
               </td>
+              <td>
+                @if (row.estadoFiscal) {
+                  <p-tag [value]="fiscal.STATES[asFiscal(row.estadoFiscal)]" [severity]="fiscalSeverity[asFiscal(row.estadoFiscal)]" />
+                } @else { {{ common.NO_VALUE }} }
+              </td>
             </tr>
           </ng-template>
-          <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+          <ng-template #emptymessage><tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
         </p-table>
       }
     </section>
@@ -95,6 +100,8 @@ export class FacturasPageComponent {
   readonly common = COMPRAS_UI.COMMON;
   readonly severity = FACTURA_SEVERITY;
   readonly size = 20;
+  readonly fiscal = FISCAL_UI;
+  readonly fiscalSeverity = FISCAL_SEVERITY;
   readonly states = Object.entries(FACTURA_UI.STATES).filter(([value]) => value !== 'REGISTRADA')
     .map(([value, label]) => ({ value: value as EstadoFactura, label }));
   readonly state = new FormControl<EstadoFactura | null>(null);
@@ -114,6 +121,8 @@ export class FacturasPageComponent {
   }
 
   asState(value: unknown): EstadoFactura { return value as EstadoFactura; }
+
+  asFiscal(value: unknown): EstadoFiscal { return value as EstadoFiscal; }
 
   asSync(value: unknown): EstadoSincronizacion { return value as EstadoSincronizacion; }
 

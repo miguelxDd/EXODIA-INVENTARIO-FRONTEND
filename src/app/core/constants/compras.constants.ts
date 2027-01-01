@@ -451,6 +451,9 @@ export const FACTURA_UI = {
     PROVEEDOR: 'El emisor del documento no es el proveedor de la orden',
     CANTIDAD_ORDEN: 'Cantidad mayor que la pedida', RECIBIDO: 'Cantidad recibida', PRECIO: 'Precio',
     CARGOS: 'Cargos del proveedor', DESCUENTO: 'Descuento global', CARGO_TERCERO: 'Importe frente a lo estimado',
+    PRECIO_ACUMULADO: 'Precio acumulado de las facturas parciales',
+    RECEPTOR: 'El documento está a nombre de otro receptor',
+    AMBIENTE: 'El documento es de un ambiente de Hacienda que no se admite',
   } as Readonly<Record<string, string>>,
   RESULTS: { CUMPLE: 'Cuadra', ESPERA: 'Falta recibir', DIFERENCIA: 'No cuadra' },
   VERSUS: (expected: string, invoiced: string) => `esperado ${expected}, facturado ${invoiced}`,
@@ -728,3 +731,85 @@ export const SEGREGACION_UI = {
   SAVE_ERROR: 'No se pudo guardar la política. Reintenta.',
   CONFLICT: 'Otra persona cambió la política: se volvió a cargar. Revisa y guarda de nuevo.',
 } as const;
+
+export const FISCAL_UI = {
+  TITLE: 'Verificación fiscal',
+  HINT: 'Se revisa aparte de la conciliación. No consulta a Hacienda: quien verifica deja la evidencia.',
+  COLUMN: 'Fiscal',
+  STATES: {
+    NO_VERIFICADO: 'Sin verificar', PENDIENTE_VERIFICACION: 'Por verificar', VERIFICADO: 'Verificado', OBSERVADO: 'Observado',
+    RECHAZADO: 'Rechazado por Hacienda', INVALIDADO: 'Invalidado', ERROR_VERIFICACION: 'Error al verificar',
+  },
+  STATE: 'Estado fiscal',
+  OBSERVATION: 'Observación',
+  ENVIRONMENT: 'Ambiente',
+  ENVIRONMENTS: { '00': 'Pruebas', '01': 'Producción' } as Readonly<Record<string, string | undefined>>,
+  RECEIVER: 'Receptor del documento',
+  RECEIVER_ID: (document: string | null | undefined, nrc: string | null | undefined) =>
+    [document ? `NIT ${document}` : '', nrc ? `NRC ${nrc}` : ''].filter(Boolean).join(' · '),
+  BLOCKS_PAYMENT: 'Mientras esté así, la factura no se puede pagar.',
+  QUANTITY_AUTHORIZED: 'Se autorizó facturar más de lo recibido.',
+  REGISTER: 'Registrar verificación',
+  HISTORY_EMPTY: 'Nadie ha registrado una verificación de este documento.',
+  DATE: 'Fecha', RESULT: 'Resultado', NOTE: 'Nota', USER: 'Usuario', EVIDENCE: 'Evidencia',
+  AUTOMATIC: 'Automática',
+  DOWNLOAD: (name: string) => `Descargar ${name}`,
+  DOWNLOAD_ERROR: 'No se pudo descargar el adjunto. Inténtalo de nuevo.',
+  DIALOG_TITLE: (number: string) => `Verificación fiscal de ${number}`,
+  RESULT_PLACEHOLDER: 'Elige el resultado',
+  RESULT_REQUIRED: 'Elige el resultado.',
+  RESULTS: [
+    { value: 'VERIFICADO', label: 'Verificado' }, { value: 'OBSERVADO', label: 'Observado' },
+    { value: 'RECHAZADO', label: 'Rechazado por Hacienda' }, { value: 'INVALIDADO', label: 'Invalidado' },
+  ] as const,
+  NOTE_HINT: 'Qué se revisó y dónde.',
+  NOTE_REQUIRED: 'Escribe qué se revisó.',
+  ATTACHMENT: 'Adjunto (opcional)',
+  ATTACHMENT_HINT: 'PDF, JSON, PNG o JPEG de hasta 2 MB.',
+  ATTACHMENT_TYPE: 'El adjunto debe ser PDF, JSON, PNG o JPEG.',
+  ATTACHMENT_SIZE: 'El adjunto supera los 2 MB o está vacío.',
+  ATTACHMENT_READ: 'No se pudo leer el archivo. Elígelo de nuevo.',
+  SAVE: 'Guardar',
+  SAVED: 'Verificación registrada.',
+  ERROR: 'No se pudo registrar la verificación. Inténtalo de nuevo.',
+} as const;
+
+export const FISCAL_SEVERITY = {
+  NO_VERIFICADO: 'secondary', PENDIENTE_VERIFICACION: 'warn', VERIFICADO: 'success', OBSERVADO: 'warn',
+  RECHAZADO: 'danger', INVALIDADO: 'danger', ERROR_VERIFICACION: 'danger',
+} as const;
+
+export const ACEPTAR_UI = {
+  QUANTITY_TITLE: 'Autorización de cantidad',
+  QUANTITY_LABEL: 'Autorizo pagar más cantidad de la recibida o pedida',
+  QUANTITY_HINT: 'La factura cobra unidades que no han entrado o que no se pidieron. Marca la casilla solo si corresponde pagarlas y explica por qué.',
+  QUANTITY_REQUIRED: 'Marca la autorización para aceptar esta cantidad.',
+  COMMENT: 'Por qué se aceptan',
+  COMMENT_REQUIRED: 'Escribe por qué se aceptan.',
+  CANNOT_ACCEPT: 'Estas diferencias no se pueden aceptar: el emisor, el receptor o el ambiente del documento no son correctos. Rechaza la factura o anúlala.',
+} as const;
+
+export const RECEPCIONES_UI = {
+  TITLE: 'Recepciones de compra',
+  SUBTITLE: 'Lo que ha entrado a bodega por cada orden.',
+  SECTION: 'Recepciones',
+  EMPTY: 'No hay recepciones con estos filtros.',
+  ORDER_EMPTY: 'Esta orden todavía no tiene recepciones.',
+  LOAD_ERROR: 'No se pudieron cargar las recepciones.',
+  STATES: { POR_CONFIRMAR: 'Por confirmar', CONFIRMADA: 'Confirmada', ANULADA: 'Anulada' },
+  OTHER_WAREHOUSE: 'Otra bodega',
+  TO_REGULARIZE: 'Por regularizar',
+  UNKNOWN_WAREHOUSE: 'No se sabe en qué bodega entró',
+  EXPECTED: 'Se esperaba en',
+  DATE: 'Fecha', ORDER: 'Orden', SUPPLIER: 'Proveedor', WAREHOUSE: 'Bodega', STATE: 'Estado', USER: 'Registrada por',
+  PRODUCT: 'Producto', QUANTITY: 'Cantidad (unidad base)', COST: 'Costo de entrada',
+  TOGGLE: (order: string) => `Ver las líneas de la recepción de ${order}`,
+  FILTER_WAREHOUSE: 'Filtrar por bodega', ALL_WAREHOUSES: 'Todas las bodegas',
+  FILTER_STATE: 'Filtrar por estado', ALL_STATES: 'Todos los estados',
+  FROM: 'Desde', TO: 'Hasta',
+  ONLY_OTHER: 'Solo en otra bodega',
+  ONLY_REGULARIZE: 'Solo por regularizar',
+  WAREHOUSES_ERROR: 'No se pudieron cargar las bodegas para filtrar.',
+} as const;
+
+export const RECEPCION_SEVERITY = { POR_CONFIRMAR: 'warn', CONFIRMADA: 'success', ANULADA: 'danger' } as const;

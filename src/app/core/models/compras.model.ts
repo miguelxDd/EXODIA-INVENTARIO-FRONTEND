@@ -296,6 +296,10 @@ export interface FacturaRequest {
 
 export interface DteLeido {
   tipo: string;
+  ambiente?: string | null;
+  receptorDocumento?: string | null;
+  receptorNrc?: string | null;
+  receptorNombre?: string | null;
   numeroControl: string | null;
   fechaEmision: string;
   emisorNit: string | null;
@@ -330,6 +334,7 @@ export interface FacturaResumen {
   sincronizacion?: EstadoSincronizacion | null;
   cuentaPorPagar?: EstadoSincronizacion | null;
   clase?: ClaseFactura;
+  estadoFiscal?: EstadoFiscal;
 }
 
 export interface Tolerancias {
@@ -370,6 +375,12 @@ export interface Factura extends Omit<FacturaResumen, 'cuentaPorPagar'> {
   creadoPor: number;
   version: number;
   liquidacion?: LiquidacionCargo | null;
+  observacionFiscal?: string | null;
+  ambiente?: string | null;
+  receptorDocumento?: string | null;
+  receptorNrc?: string | null;
+  cantidadAutorizada?: boolean;
+  verificaciones?: VerificacionFiscal[];
   lineas: {
     id: number;
     tipo: TipoLineaFactura;
@@ -648,4 +659,61 @@ export interface CompararPreciosRequest {
   proveedorId: number;
   preciosIncluyenIva: boolean;
   lineas: { productoId: number; unidadId?: number; presentacionId?: number; precioUnitario: number }[];
+}
+
+export type EstadoFiscal = 'NO_VERIFICADO' | 'PENDIENTE_VERIFICACION' | 'VERIFICADO' | 'OBSERVADO' | 'RECHAZADO'
+  | 'INVALIDADO' | 'ERROR_VERIFICACION';
+
+export type ResultadoVerificacion = 'VERIFICADO' | 'OBSERVADO' | 'RECHAZADO' | 'INVALIDADO';
+
+export interface VerificacionFiscal {
+  id: number;
+  origen: 'MANUAL' | 'AUTOMATICA';
+  resultado: EstadoFiscal;
+  nota: string | null;
+  adjuntoNombre: string | null;
+  adjuntoTipo: string | null;
+  hechoPor: number | null;
+  hechoEn: string;
+}
+
+export interface VerificacionFiscalRequest {
+  version: number;
+  resultado: ResultadoVerificacion;
+  nota: string;
+  adjunto?: { nombre: string; tipo: string; contenido: string };
+}
+
+export type EstadoRecepcion = 'POR_CONFIRMAR' | 'CONFIRMADA' | 'ANULADA';
+
+export interface RecepcionDetalle {
+  id: number;
+  ordenId: number;
+  ordenNumero: string;
+  proveedorId: number;
+  estado: EstadoRecepcion;
+  creadoEn: string;
+  creadoPor: number;
+  resueltaEn: string | null;
+  bodega: BodegaDestino | null;
+  bodegaDestino: BodegaDestino | null;
+  otraBodega: boolean;
+  pendienteRegularizacion: boolean;
+  lineas: {
+    lineaOrdenId: number;
+    productoId: number;
+    cantidad: number;
+    costoImporte: number | null;
+    costoUnitario: number | null;
+  }[];
+}
+
+export interface FiltrosRecepcion {
+  proveedorId: number | null;
+  bodegaId: number | null;
+  estado: EstadoRecepcion | null;
+  desde: string | null;
+  hasta: string | null;
+  otraBodega: boolean;
+  pendienteRegularizacion: boolean;
 }
