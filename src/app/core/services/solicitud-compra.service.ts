@@ -41,6 +41,10 @@ export class SolicitudCompraService extends BaseApiService {
     return this.post<SolicitudCompra>(`${API.SOLICITUDES_COMPRA}/${id}/cancelar`, { version, motivo });
   }
 
+  cerrar(id: number, version: number, motivo: string): Observable<SolicitudCompra> {
+    return this.post<SolicitudCompra>(`${API.SOLICITUDES_COMPRA}/${id}/cerrar`, { version, motivo });
+  }
+
   ordenar(id: number, request: OrdenarSolicitudRequest, idempotencyKey: string): Observable<OrdenCompra> {
     return this.postCommand<OrdenCompra>(`${API.SOLICITUDES_COMPRA}/${id}/ordenes`, request, idempotencyKey);
   }

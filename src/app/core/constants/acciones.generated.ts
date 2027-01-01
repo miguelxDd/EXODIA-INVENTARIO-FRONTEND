@@ -60,6 +60,7 @@ export const ACCIONES = {
   'compras.orden.consultar': { nombre: 'Consultar órdenes de compra' },
   'compras.orden.crear': { nombre: 'Crear órdenes de compra' },
   'compras.orden.editar': { nombre: 'Editar órdenes de compra' },
+  'compras.orden.revisar': { nombre: 'Proponer revisiones de órdenes de compra' },
   'compras.politica.gestionar': { nombre: 'Configurar niveles de aprobación y tolerancias de factura' },
   'compras.precio.consultar': { nombre: 'Consultar precios pagados y cotizados' },
   'compras.sincronizacion.consultar': { nombre: 'Ver lo pendiente de sincronizar' },

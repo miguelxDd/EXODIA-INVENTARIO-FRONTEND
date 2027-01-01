@@ -169,6 +169,31 @@
         <app-factura-fiscal [invoice]="f" (saved)="onVerified($event)" (stale)="onStale()" />
       }
 
+      @if (f.emisionesDte?.length) {
+        <section aria-labelledby="fp-dte">
+          <h2 id="fp-dte">{{ dteUi.TITLE }}</h2>
+          @for (e of f.emisionesDte; track e.tipoDte) {
+            <div class="emission">
+              <p><strong>{{ dteUi.TYPES[e.tipoDte] ?? e.tipoDte }}</strong>
+                <p-tag [value]="dteUi.STATES[e.estado]" [severity]="dteUi.SEVERITY[e.estado]" /></p>
+              <dl class="facts">
+                <div><dt>{{ dteUi.BASE }}</dt><dd>{{ e.base | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+                <div><dt>{{ dteUi.AMOUNT }}</dt><dd>{{ e.monto | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+                @if (e.codigoGeneracion) { <div><dt>{{ dteUi.CODE }}</dt><dd>{{ e.codigoGeneracion }}</dd></div> }
+                @if (e.numeroControl) { <div><dt>{{ dteUi.CONTROL }}</dt><dd>{{ e.numeroControl }}</dd></div> }
+                @if (e.sello) { <div><dt>{{ dteUi.SEAL }}</dt><dd>{{ e.sello }}</dd></div> }
+              </dl>
+              @if (e.descontado) { <small>{{ dteUi.DEDUCTED }}</small> }
+              @if (e.observaciones) { <p-message severity="warn" [text]="e.observaciones" /> }
+            </div>
+          }
+          @if (canRetryDte()) {
+            <p-button *appRequiere="'compras.factura.registrar'" [label]="dteUi.RETRY" icon="pi pi-refresh" severity="secondary"
+              [loading]="acting()" (onClick)="retryDte()" />
+          }
+        </section>
+      }
+
       <section aria-labelledby="fp-rules">
         <h2 id="fp-rules">{{ ui.DETAIL.RULES }}</h2>
         <ul class="rules">

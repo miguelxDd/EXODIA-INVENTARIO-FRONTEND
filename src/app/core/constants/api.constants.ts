@@ -63,6 +63,8 @@ export const API = {
 
   ORDENES_COMPRA: '/api/v1/ordenes-compra',
   SOLICITUDES_COMPRA: '/api/v1/solicitudes-compra',
+  CONFORMIDADES: '/api/v1/conformidades',
+  POLITICA_TRIBUTARIA: '/api/v1/politica-tributaria',
   COTIZACIONES: '/api/v1/cotizaciones',
   PRECIOS_COMPRA: '/api/v1/precios',
   POLITICA_COMPRAS: '/api/v1/politica-compras',

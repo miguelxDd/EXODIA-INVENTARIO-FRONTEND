@@ -1,5 +1,5 @@
-import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,10 +12,10 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { COMPRAS_UI, COTIZACION_UI, ORDEN_ESTADO_LABELS, SOLICITUD_UI } from '@core/constants';
 import { SolicitudCompra } from '@core/models';
-import { ScopeOptionsService, SolicitudCompraService } from '@core/services';
+import { ContabilidadService, SessionService, ScopeOptionsService, SolicitudCompraService } from '@core/services';
 import { warehouseOptions } from '@core/utils/warehouse-branch';
 import { BodegaLabelComponent } from '@shared/components/bodega-label/bodega-label.component';
 import { ProductoLabelComponent } from '@shared/components/producto-label/producto-label.component';
@@ -23,6 +23,7 @@ import { TerceroLabelComponent } from '@shared/components/tercero-label/tercero-
 import { TerceroPickerComponent } from '@shared/components/tercero-picker/tercero-picker.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
+import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { IsoDatePipe } from '../ordenes/iso-date.pipe';
 import { UiError, serverDetail, toIsoDate } from '../ordenes/orden-utils';
 import { FechaInicialDirective } from '@shared/directives/fecha-inicial.directive';
@@ -34,7 +35,7 @@ import { businessNow } from '@core/utils/business-date';
   imports: [DecimalPipe, FormsModule, RouterLink, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule,
     MessageModule, ProgressSpinnerModule, SelectModule, TableModule, TagModule, TextareaModule, BodegaLabelComponent,
     ProductoLabelComponent, TerceroLabelComponent, TerceroPickerComponent, UsuarioNombreComponent, RequiereDirective,
-    IsoDatePipe],
+    IsoDatePipe, CurrencyPipe, DatePipe, MotivoDialogComponent],
   template: `
     <div class="page-header">
       <div><h1>{{ request()?.numero }}</h1></div>
@@ -68,6 +69,10 @@ import { businessNow } from '@core/utils/business-date';
               <p-button *appRequiere="'compras.cotizacion.gestionar'" [label]="quoteLabel" icon="pi pi-list-check"
                 severity="secondary" [outlined]="true" routerLink="/compras/cotizaciones/nueva" [queryParams]="{ solicitudId: r.id }" />
             }
+            @if (r.estado === 'APROBADA' || r.estado === 'PARCIAL') {
+              <p-button *appRequiere="'compras.solicitud.crear'" [label]="ui.CLOSE" icon="pi pi-lock" severity="secondary"
+                [outlined]="true" (onClick)="closing.set(true)" />
+            }
             @if (r.estado === 'BORRADOR' || r.estado === 'ENVIADA' || r.estado === 'APROBADA') {
               <p-button *appRequiere="'compras.solicitud.crear'" [label]="ui.CANCEL" icon="pi pi-ban" severity="secondary"
                 [text]="true" (onClick)="ask('cancel')" />
@@ -98,6 +103,17 @@ import { businessNow } from '@core/utils/business-date';
             @if (r.resueltaPor !== null) {
               <div><dt>{{ ui.FIELDS.RESOLVED_BY }}</dt><dd><app-usuario-nombre [id]="r.resueltaPor" /></dd></div>
             }
+            @if (r.departamento) { <div><dt>{{ ui.FIELDS.DEPARTMENT }}</dt><dd>{{ r.departamento }}</dd></div> }
+            @if (r.centroCostoId) { <div><dt>{{ ui.FIELDS.COST_CENTER }}</dt><dd>{{ dimensionName(r.centroCostoId) }}</dd></div> }
+            @if (r.proyectoId) { <div><dt>{{ ui.FIELDS.PROJECT }}</dt><dd>{{ dimensionName(r.proyectoId) }}</dd></div> }
+            @if (r.montoEstimado) {
+              <div><dt>{{ ui.FIELDS.ESTIMATED_TOTAL }}</dt><dd>{{ r.montoEstimado | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            }
+            @if (r.estado === 'CERRADA') {
+              <div><dt>{{ ui.FIELDS.CLOSED_BY }}</dt><dd><app-usuario-nombre [id]="r.cerradaPor" /></dd></div>
+              <div><dt>{{ ui.FIELDS.CLOSED_ON }}</dt><dd>{{ r.cerradaEn | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+              <div class="wide"><dt>{{ ui.FIELDS.CLOSE_REASON }}</dt><dd>{{ r.motivoCierre }}</dd></div>
+            }
             <div class="wide"><dt>{{ ui.FIELDS.REASON }}</dt><dd>{{ r.motivo }}</dd></div>
             @if (r.motivoResolucion) {
               <div class="wide"><dt>{{ ui.FIELDS.RESOLUTION }}</dt><dd>{{ r.motivoResolucion }}</dd></div>
@@ -110,7 +126,7 @@ import { businessNow } from '@core/utils/business-date';
               <ng-template #header>
                 <tr>
                   <th>{{ ui.FIELDS.PRODUCT }}</th><th class="num">{{ ui.FIELDS.QUANTITY }}</th>
-                  <th class="num">{{ ui.FIELDS.PENDING }}</th><th>{{ ui.FIELDS.SUGGESTED }}</th>
+                  <th class="num">{{ ui.FIELDS.PENDING }}</th><th class="num">{{ ui.FIELDS.ESTIMATED_PRICE }}</th><th>{{ ui.FIELDS.SUGGESTED }}</th>
                 </tr>
               </ng-template>
               <ng-template #body let-line>
@@ -118,6 +134,7 @@ import { businessNow } from '@core/utils/business-date';
                   <td><app-producto-label [id]="line.productoId" /></td>
                   <td class="num">{{ line.cantidad | number: '1.0-6' }} {{ line.unidadNombre }}</td>
                   <td class="num">{{ line.pendiente | number: '1.0-6' }}</td>
+                  <td class="num">{{ (line.precioEstimado | currency: 'USD' : 'symbol' : '1.2-6') ?? common.NO_VALUE }}</td>
                   <td>
                     @if (line.proveedorSugeridoId !== null) { <app-tercero-label [id]="line.proveedorSugeridoId" /> }
                     @else { {{ common.NO_VALUE }} }
@@ -179,6 +196,11 @@ import { businessNow } from '@core/utils/business-date';
         </div>
       }
     </section>
+
+    @if (closing() && request(); as r) {
+      <app-motivo-dialog [visible]="true" (visibleChange)="closing.set(false)" [heading]="ui.CLOSE_HEADING(r.numero)"
+        [help]="ui.CLOSE_HELP" [confirmLabel]="ui.CLOSE" [maxLength]="500" [busy]="acting()" (confirmed)="close(r, $event)" />
+    }
   `,
   styles: `
     .stack { display: flex; flex-direction: column; gap: 1rem; }
@@ -204,6 +226,8 @@ export class SolicitudDetailPageComponent {
   private readonly scopeOptions = inject(ScopeOptionsService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly session = inject(SessionService);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   private idempotencyKey = crypto.randomUUID();
   private lastSubmitted = '';
@@ -220,6 +244,8 @@ export class SolicitudDetailPageComponent {
   readonly notice = signal<string | null>(
     (this.router.getCurrentNavigation()?.extras.state?.['notice'] as string | undefined) ?? null);
   readonly asking = signal<'reject' | 'cancel' | null>(null);
+  readonly closing = signal(false);
+  private readonly dimensions = signal<ReadonlyMap<number, string>>(new Map());
 
   reason = '';
   supplier: number | null = null;
@@ -231,6 +257,14 @@ export class SolicitudDetailPageComponent {
   constructor() { this.load(); }
 
   amount(value: number | string | null | undefined): number { return Number(value ?? 0); }
+
+  close(r: SolicitudCompra, motivo: string): void {
+    this.run(this.api.cerrar(r.id, r.version, motivo), this.ui.CLOSED);
+  }
+
+  dimensionName(id: number): string {
+    return this.dimensions().get(id) ?? this.ui.DIMENSION_UNKNOWN;
+  }
 
   send(r: SolicitudCompra): void { this.run(this.api.enviar(r.id, r.version), this.ui.SENT); }
 
@@ -292,6 +326,7 @@ export class SolicitudDetailPageComponent {
       next: updated => {
         this.acting.set(false);
         this.asking.set(null);
+        this.closing.set(false);
         this.notice.set(notice);
         this.show(updated);
       },
@@ -301,7 +336,10 @@ export class SolicitudDetailPageComponent {
 
   private fail(err: UiError): void {
     this.acting.set(false);
+    this.closing.set(false);
     this.error.set(serverDetail(err) || this.ui.ACTION_ERROR);
+    // The request on screen is old: show what is stored.
+    if (err.status === 409) this.load();
   }
 
   private load(): void {
@@ -319,6 +357,7 @@ export class SolicitudDetailPageComponent {
 
   private show(request: SolicitudCompra): void {
     this.request.set(request);
+    this.loadDimensions(request);
     this.quantities = Object.fromEntries(request.lineas.map(l => [l.id, l.pendiente]));
     this.warehouse ??= request.bodegaId;
     if ((request.estado === 'APROBADA' || request.estado === 'PARCIAL') && !this.warehouses().length) {
@@ -327,5 +366,14 @@ export class SolicitudDetailPageComponent {
         error: () => this.warehouses.set([]),
       });
     }
+  }
+
+  private loadDimensions(request: SolicitudCompra): void {
+    if (!(request.centroCostoId || request.proyectoId) || !this.session.can('contabilidad.plan.consultar')) return;
+    const api = this.injector.get(ContabilidadService);
+    forkJoin([api.dimensiones('CENTRO_COSTO'), api.dimensiones('PROYECTO')]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: lists => this.dimensions.set(new Map(lists.flat().map(d => [d.id, `${d.codigo} · ${d.nombre}`]))),
+      error: () => this.dimensions.set(new Map()),
+    });
   }
 }

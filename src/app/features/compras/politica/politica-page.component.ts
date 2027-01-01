@@ -177,14 +177,21 @@ const number = (initial: number, ...bounds: ValidatorFn[]) =>
             </div>
           </app-form-section>
 
+          <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.BUDGET">
+            <p>{{ p.presupuesto.activo ? ui.BUDGET_ACTIVE : ui.BUDGET_INACTIVE }}</p>
+            @if (p.presupuesto.recomendado) { <p class="muted">{{ ui.BUDGET_RECOMMENDED(p.presupuesto.recomendado) }}</p> }
+            <div class="form-check">
+              <p-toggleswitch inputId="pol-precompromiso" formControlName="precompromiso" />
+              <div>
+                <label for="pol-precompromiso">{{ ui.PRECOMMIT }}</label>
+                <small class="field-hint">{{ ui.PRECOMMIT_HELP }}</small>
+              </div>
+            </div>
+            <a *appRequiere="'presupuestos.politica.gestionar'" routerLink="/presupuestos/politica">{{ ui.BUDGET_LINK }}</a>
+          </app-form-section>
+
           <div><p-button type="submit" [label]="ui.SAVE" icon="pi pi-check" [loading]="saving()" /></div>
         </form>
-
-        <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.BUDGET">
-          <p>{{ p.presupuesto.activo ? ui.BUDGET_ACTIVE : ui.BUDGET_INACTIVE }}</p>
-          @if (p.presupuesto.recomendado) { <p class="muted">{{ ui.BUDGET_RECOMMENDED(p.presupuesto.recomendado) }}</p> }
-          <a *appRequiere="'presupuestos.politica.gestionar'" routerLink="/presupuestos/politica">{{ ui.BUDGET_LINK }}</a>
-        </app-form-section>
 
         <app-form-section [panel]="true" [level]="2" [heading]="ui.SECTIONS.HISTORY">
           <app-politica-historial [version]="p.version" />
@@ -249,6 +256,7 @@ export class PoliticaPageComponent {
       montoLimite: number(5000, Validators.min(0.01)),
     }),
     inspeccion: new FormControl<Inspeccion>('OPCIONAL', { nonNullable: true }),
+    precompromiso: toggle(),
     segregacion: new FormGroup({
       solicitanteNoAdjudica: toggle(),
       cotizadorNoAdjudica: toggle(),
@@ -381,6 +389,7 @@ export class PoliticaPageComponent {
       minimoOfertas: saved.minimoOfertas,
       fraccionamiento: saved.fraccionamiento,
       inspeccion: saved.inspeccion,
+      precompromiso: saved.precompromiso ?? false,
       segregacion: saved.segregacion,
     });
   }
@@ -402,6 +411,7 @@ export class PoliticaPageComponent {
       },
       homologacion: v.homologacion,
       inspeccion: v.inspeccion,
+      precompromiso: v.precompromiso,
       segregacion: { solicitanteNoAdjudica, cotizadorNoAdjudica, cotizadorNoAprueba, aprobadorSolicitudNoAprueba },
     };
   }

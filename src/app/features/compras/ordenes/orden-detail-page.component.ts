@@ -12,7 +12,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Observable } from 'rxjs';
-import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI, COTIZACION_UI, PRECIO_UI, LINEA_UI, POLITICA_UI } from '@core/constants';
+import { FACTURA_UI, CATALOGO_UI, COMPRAS_UI, DEVOLUCION_UI, INVENTARIO_UI, SOLICITUD_UI, COTIZACION_UI, PRECIO_UI, LINEA_UI, POLITICA_UI, CONFORMIDAD_UI } from '@core/constants';
 import { CalculoOrden, CargoOrden, OrdenCompra, RecepcionResponse, DesviacionPrecio, HallazgoPolitica } from '@core/models';
 import { ActivosService, ContabilidadService, CotizacionService, EquivalenciaCacheService, OrdenCompraService, ProductoCacheService, SessionService } from '@core/services';
 import { baseEquivalence, quantityText } from '@core/utils/unidad-opcion';
@@ -32,13 +32,15 @@ import { OrdenRecepcionesComponent } from '../recepciones/orden-recepciones.comp
 import { OrdenRechazarDialogComponent } from './orden-rechazar-dialog.component';
 import { UiError, actionFailure, isReceivable, isService, pendingText, summarizePending } from './orden-utils';
 import { OrdenEvaluacionComponent } from './orden-evaluacion.component';
+import { ConformidadesListaComponent } from '../conformidades/conformidades-lista.component';
+import { ConformidadRegistrarDialogComponent } from '../conformidades/conformidad-registrar-dialog.component';
 import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-error';
 
 @Component({
   selector: 'app-orden-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService, EquivalenciaCacheService],
-  imports: [OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
+  imports: [ConformidadesListaComponent, ConformidadRegistrarDialogComponent, OrdenEvaluacionComponent, TagModule, OrdenCancelarDialogComponent, OrdenHistorialComponent, OrdenRecepcionesComponent, UsuarioNombreComponent, OrdenCerrarDialogComponent, OrdenDestinoComponent, OrdenRepartoComponent, OrdenFirmasComponent, OrdenRechazarDialogComponent, TerceroLabelComponent,
     ButtonModule, ConfirmDialogModule, MessageModule,
     ProgressSpinnerModule, TableModule, ToastModule, CurrencyPipe, DatePipe, IsoDatePipe, OrdenEstadoTagComponent,
     ProductoLabelComponent, RecepcionFormDialogComponent, RequiereDeshabilitarDirective, RequiereDirective, RouterLink,
@@ -111,6 +113,9 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
               <p-button [label]="receipt.RECEIVE_IN_WAREHOUSE" icon="pi pi-download" [ariaLabel]="receipt.RECEIVE_ARIA"
                 (onClick)="receiptVisible.set(true)" />
             }
+            @if (canConform()) {
+              <p-button [label]="conformity.REGISTER" icon="pi pi-verified" (onClick)="conformVisible.set(true)" />
+            }
             @if (canClose()) {
               <p-button [label]="ui.CLOSE_ORDER" icon="pi pi-lock" severity="secondary" (onClick)="closeVisible.set(true)"
                 appRequiereDeshabilitar="compras.orden.cerrar" [requiereBloqueo]="closeBlock()" />
@@ -175,7 +180,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
           <section aria-labelledby="oc-det-lines">
             <h2 id="oc-det-lines">{{ ui.LINES }}</h2>
             @if (findingsFor('lineas').length) { <app-orden-evaluacion [findings]="findingsFor('lineas')" /> }
-            @if (hasServices()) { <p-message class="services" severity="info" [text]="lineUi.SERVICES_PENDING" role="status" /> }
+            @if (hasServices()) { <p-message class="services" severity="info" [text]="lineUi.SERVICES_HELP" role="status" /> }
             <p-table [value]="lines()" styleClass="p-datatable-sm" [scrollable]="true">
               <ng-template #header>
                 <tr>
@@ -205,7 +210,7 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
                     @if (line.orderedBase) { <small class="muted base">{{ line.orderedBase }}</small> }
                   </td>
                   <td class="num">
-                    @if (line.service) { <small class="muted">{{ lineUi.NOT_RECEIVABLE }}</small> } @else {{{ line.received }}}
+                    {{ line.received }}
                     @if (line.receivedBase) { <small class="muted base">{{ line.receivedBase }}</small> }
                   </td>
                   <td class="num"><strong>{{ line.balance }}</strong>
@@ -237,7 +242,14 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
             </section>
           }
 
-          @if (o.estado !== 'BORRADOR' && o.estado !== 'PENDIENTE_APROBACION') {
+          @if (showConformities()) {
+            <section aria-labelledby="oc-det-conf">
+              <h2 id="oc-det-conf">{{ conformity.TITLE }}</h2>
+              <app-conformidades-lista [ordenId]="orderId" [version]="conformitiesVersion()" (resolved)="onConformityResolved()" />
+            </section>
+          }
+
+          @if (o.estado !== 'BORRADOR' && o.estado !== 'PENDIENTE_APROBACION' && hasGoods()) {
             <app-orden-recepciones [order]="o" />
           }
 
@@ -247,6 +259,10 @@ import { OUT_OF_SCOPE_CODE, readApiError, forbiddenText } from '@core/utils/api-
         @if (cancelVisible()) {
           <app-orden-cancelar-dialog [order]="o" [(visible)]="cancelVisible" (cancelled)="onCancelled($event)"
             (rejected)="onActionFailed($event)" />
+        }
+
+        @if (conformVisible()) {
+          <app-conformidad-registrar-dialog [order]="o" [(visible)]="conformVisible" (registered)="onConformityRegistered()" />
         }
 
         @if (closeVisible()) {
@@ -305,6 +321,9 @@ export class OrdenDetailPageComponent {
   readonly originLabel = SOLICITUD_UI.ORIGIN;
   readonly lineUi = LINEA_UI;
   readonly policyUi = POLITICA_UI;
+  readonly conformity = CONFORMIDAD_UI;
+  readonly conformVisible = signal(false);
+  readonly conformitiesVersion = signal(0);
   // Resolved only when a line has a cost center to name.
   private readonly injector = inject(Injector);
   private readonly findings = signal<HallazgoPolitica[]>([]);
@@ -369,11 +388,20 @@ export class OrdenDetailPageComponent {
     const summary = this.pendingSummary();
     return pendingText(summary, summary.productoId === null ? null : this.units.baseName(summary.productoId));
   });
+  // Services are fulfilled by conformities: only goods go back to a supplier or wait for a warehouse.
   readonly hasReceipts = computed(() => (this.order()?.lineas ?? []).some(line => line.cantidadRecibida > 0));
+  readonly hasGoods = computed(() => (this.order()?.lineas ?? []).some(line => !isService(line)));
+  readonly hasGoodsReceived = computed(() =>
+    (this.order()?.lineas ?? []).some(line => !isService(line) && line.cantidadRecibida > 0));
+  readonly showConformities = computed(() => this.hasServices() && this.session.can('compras.conformidad.consultar')
+    && !['BORRADOR', 'PENDIENTE_APROBACION'].includes(this.order()!.estado));
+  readonly canConform = computed(() => ['APROBADA', 'PARCIAL'].includes(this.order()?.estado ?? '')
+    && (this.order()?.lineas ?? []).some(line => isService(line) && line.saldo > 0)
+    && this.session.can('compras.conformidad.registrar'));
   readonly canEdit = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.editar'));
   readonly canInvoice = computed(() => ['APROBADA', 'PARCIAL', 'RECIBIDA', 'CERRADA'].includes(this.order()?.estado ?? '')
     && this.session.can('compras.factura.registrar'));
-  readonly canReturn = computed(() => this.hasReceipts() && this.session.can('compras.devolucion.crear'));
+  readonly canReturn = computed(() => this.hasGoodsReceived() && this.session.can('compras.devolucion.crear'));
   readonly canSend = computed(() => this.order()?.estado === 'BORRADOR' && this.session.can('compras.orden.crear'));
   // With several signatures a draft has to be sent first.
   readonly canApprove = computed(() => {
@@ -548,6 +576,15 @@ export class OrdenDetailPageComponent {
     }
   }
 
+  onConformityRegistered(): void {
+    this.toast.add({ severity: 'success', summary: this.conformity.REGISTERED });
+    this.conformitiesVersion.update(v => v + 1);
+  }
+
+  onConformityResolved(): void {
+    this.refresh();
+  }
+
   onRejected(order: OrdenCompra | null): void {
     this.actionError.set(null);
     if (!order) {
@@ -609,7 +646,7 @@ export class OrdenDetailPageComponent {
 
   private loadPendingReceipts(order: OrdenCompra): void {
     // Only an order that received something can have one.
-    if (!(order.lineas ?? []).some(line => line.cantidadRecibida > 0)) {
+    if (!(order.lineas ?? []).some(line => !isService(line) && line.cantidadRecibida > 0)) {
       this.pendingReceipts.set(0);
       return;
     }

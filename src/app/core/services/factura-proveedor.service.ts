@@ -28,6 +28,10 @@ export class FacturaProveedorService extends BaseApiService {
     return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/rechazar`, { version, motivo });
   }
 
+  reintentarEmision(id: number): Observable<Factura> {
+    return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/emision-dte/reintentar`, {});
+  }
+
   reintentarAjuste(id: number): Observable<Factura> {
     return this.post<Factura>(`${API.FACTURAS_PROVEEDOR}/${id}/ajuste-costo/reintentar`, {});
   }
