@@ -36,6 +36,9 @@
         </div>
       }
 
+      @if (f.estado === 'EN_ESPERA_RECEPCION') { <p-message severity="info" [text]="pay.WAITING" /> }
+      @if (f.grupoId) { <p-message severity="secondary" [text]="pay.GROUPED" /> }
+
       @if (f.estado === 'CON_DIFERENCIAS' && !acceptable()) {
         <p-message severity="warn" [text]="acceptUi.CANNOT_ACCEPT" />
       }
@@ -194,6 +197,21 @@
         </section>
       }
 
+      <app-factura-documentos [invoiceId]="f.id" />
+
+      @if (!expense()) {
+        <section aria-labelledby="fp-notas">
+          <h2 id="fp-notas">{{ noteUi.SECTION }}</h2>
+          @if (takesNotes()) {
+            <div class="buttons">
+              <p-button *appRequiere="'compras.factura.registrar'" [label]="noteUi.ADD" icon="pi pi-plus" severity="secondary"
+                [outlined]="true" (onClick)="openNote()" />
+            </div>
+          }
+          <app-notas-lista [facturaId]="f.id" [version]="notesVersion()" />
+        </section>
+      }
+
       <section aria-labelledby="fp-rules">
         <h2 id="fp-rules">{{ ui.DETAIL.RULES }}</h2>
         <ul class="rules">
@@ -245,6 +263,10 @@
       }
     </div>
 
+    @if (noteVisible()) {
+      <app-nota-registrar-dialog [(visible)]="noteVisible" [invoiceId]="f.id" [invoiceNumber]="f.numero" [lines]="noteLines()"
+        (registered)="onNoteRegistered()" />
+    }
     <app-motivo-dialog [(visible)]="voidVisible" [heading]="ui.DETAIL.VOID_TITLE(f.numero)" [help]="voidHelp()"
       [confirmLabel]="ui.DETAIL.VOID" [busy]="acting()" (confirmed)="voidInvoice($event)" />
     <app-factura-aceptar-dialog [(visible)]="acceptVisible" [heading]="ui.DETAIL.ACCEPT_TITLE(f.numero)" [help]="acceptHelp()"

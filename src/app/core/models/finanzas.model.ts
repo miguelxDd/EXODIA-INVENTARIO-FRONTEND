@@ -102,6 +102,8 @@ export interface PagoRequest {
   proveedorId?: number;
   importe?: number;
   cuentaFinancieraId?: number | null;
+  /** Purchase order an advance is paid against. */
+  ordenNumero?: string;
 }
 
 export interface EstadoCuentaProveedor {
