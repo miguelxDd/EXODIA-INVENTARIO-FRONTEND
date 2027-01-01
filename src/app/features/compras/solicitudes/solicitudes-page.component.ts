@@ -10,7 +10,7 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { Subscription } from 'rxjs';
 import { COMPRAS_UI, SOLICITUD_UI } from '@core/constants';
-import { EstadoSolicitud, SolicitudCompraResumen } from '@core/models';
+import { EstadoSolicitud, SolicitudCompraResumen, PrioridadSolicitud } from '@core/models';
 import { SolicitudCompraService } from '@core/services';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
 import { RequiereDirective } from '@shared/directives/requiere.directive';
@@ -42,7 +42,7 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
           <ng-template #header>
             <tr>
               <th>{{ ui.FIELDS.NUMBER }}</th><th>{{ ui.FIELDS.BRANCH }}</th><th>{{ ui.FIELDS.REASON }}</th>
-              <th>{{ ui.FIELDS.NEEDED }}</th><th>{{ ui.FIELDS.REQUESTED_BY }}</th><th class="num">{{ ui.FIELDS.ESTIMATED_TOTAL }}</th><th>{{ ui.FIELDS.STATE }}</th>
+              <th>{{ ui.FIELDS.NEEDED }}</th><th>{{ ui.FIELDS.REQUESTED_BY }}</th><th class="num">{{ ui.FIELDS.ESTIMATED_TOTAL }}</th><th>{{ ui.PRIORITY }}</th><th>{{ ui.FIELDS.STATE }}</th>
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -53,10 +53,13 @@ import { UiError, serverDetail } from '../ordenes/orden-utils';
               <td>{{ row.fechaRequerida | isoDate }}</td>
               <td><app-usuario-nombre [id]="row.creadoPor" /></td>
               <td class="num">{{ (row.montoEstimado | currency: 'USD' : 'symbol' : '1.2-2') ?? '—' }}</td>
+              <td>
+                @if (row.prioridad) { <p-tag [value]="ui.PRIORITIES[asPriority(row.prioridad)]" [severity]="ui.PRIORITY_SEVERITY[asPriority(row.prioridad)]" /> }
+              </td>
               <td><p-tag [value]="ui.STATES[asState(row.estado)]" [severity]="ui.SEVERITY[asState(row.estado)]" /></td>
             </tr>
           </ng-template>
-          <ng-template #emptymessage><tr><td colspan="7" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
+          <ng-template #emptymessage><tr><td colspan="8" class="empty-msg">{{ ui.EMPTY }}</td></tr></ng-template>
         </p-table>
       }
     </section>
@@ -86,6 +89,8 @@ export class SolicitudesPageComponent {
     });
     this.load();
   }
+
+  asPriority(value: PrioridadSolicitud): PrioridadSolicitud { return value; }
 
   asState(value: unknown): EstadoSolicitud { return value as EstadoSolicitud; }
 
