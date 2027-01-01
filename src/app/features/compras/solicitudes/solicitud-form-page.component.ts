@@ -12,7 +12,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { InputTextModule } from 'primeng/inputtext';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { COMPRAS_UI, SOLICITUD_UI } from '@core/constants';
-import { BodegaResponse, OpcionUnidad, SolicitudCompra, SolicitudCompraRequest, Sucursal, TipoDimension, UnidadSeleccion } from '@core/models';
+import { BodegaResponse, OpcionUnidad, SolicitudCompra, SolicitudCompraRequest, Sucursal, TipoDimension, UnidadSeleccion, PrioridadSolicitud } from '@core/models';
 import { ContabilidadService, ScopeOptionsService, SessionService, SolicitudCompraService } from '@core/services';
 import { proposedBranch } from '@core/utils/scope-options';
 import { optionBody } from '@core/utils/unidad-opcion';
@@ -80,6 +80,9 @@ const newLine = (): LineForm => new FormGroup({
             </app-form-field>
           </div>
           <div class="grid">
+            <app-form-field class="field" [label]="ui.PRIORITY" for="sc-prioridad" [error]="fieldErrors.of('prioridad')">
+              <p-select inputId="sc-prioridad" formControlName="prioridad" [options]="priorities" optionLabel="label" optionValue="value" appendTo="body" />
+            </app-form-field>
             <app-form-field class="field" [label]="ui.FIELDS.DEPARTMENT" for="sc-depto" [hint]="ui.DEPARTMENT_HINT"
               [error]="fieldErrors.of('departamento')">
               <input pInputText id="sc-depto" formControlName="departamento" maxlength="100" />
@@ -176,12 +179,15 @@ export class SolicitudFormPageComponent {
   readonly error = signal<string | null>(null);
   readonly invalid = signal<string | null>(null);
 
+  readonly priorities = (['BAJA', 'NORMAL', 'ALTA', 'URGENTE'] as const)
+    .map(value => ({ value, label: SOLICITUD_UI.PRIORITIES[value] }));
   readonly form = new FormGroup({
     sucursalId: new FormControl<number | null>(null),
     bodegaId: new FormControl<number | null>(null),
     fechaRequerida: new FormControl<Date | null>(null),
     motivo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)] }),
     lineas: new FormArray<LineForm>([]),
+    prioridad: new FormControl<PrioridadSolicitud>('NORMAL', { nonNullable: true }),
     departamento: new FormControl('', { nonNullable: true }),
     centroCostoId: new FormControl<number | null>(null),
     proyectoId: new FormControl<number | null>(null),
@@ -286,6 +292,7 @@ export class SolicitudFormPageComponent {
       bodegaId: v.bodegaId,
       fechaRequerida: v.fechaRequerida ? toIsoDate(v.fechaRequerida) : null,
       motivo: v.motivo.trim(),
+      prioridad: v.prioridad,
       lineas: v.lineas.map(l => ({
         productoId: l.productoId!, ...optionBody(l), cantidad: l.cantidad!,
         ...(l.proveedorSugeridoId === null ? {} : { proveedorSugeridoId: l.proveedorSugeridoId }),
@@ -315,6 +322,7 @@ export class SolicitudFormPageComponent {
       bodegaId: request.bodegaId,
       fechaRequerida: request.fechaRequerida ? fromIsoDate(request.fechaRequerida) : null,
       motivo: request.motivo,
+      prioridad: request.prioridad ?? 'NORMAL',
       departamento: request.departamento ?? '',
       centroCostoId: request.centroCostoId ?? null,
       proyectoId: request.proyectoId ?? null,

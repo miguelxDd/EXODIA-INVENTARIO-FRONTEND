@@ -156,6 +156,10 @@ export class FacturaDetailPageComponent {
     this.noteVisible.set(true);
   }
 
+  onNotesChanged(): void {
+    this.notesVersion.update(v => v + 1);
+  }
+
   onNoteRegistered(): void {
     this.toast.add({ severity: 'success', summary: this.noteUi.SAVED });
     this.notesVersion.update(v => v + 1);

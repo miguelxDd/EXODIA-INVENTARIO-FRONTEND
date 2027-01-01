@@ -46,6 +46,7 @@ import { businessNow, dayStart } from '@core/utils/business-date';
 import { notBlank } from '@shared/forms/form-validators';
 import { DayStartPipe } from '@shared/pipes/day-start.pipe';
 import { OrdenLineaCatalogos } from './orden-linea-catalogos';
+import { PrecioSugeridoComponent } from '../proveedores/precio-sugerido.component';
 import { OrdenLineaExtrasComponent } from './orden-linea-extras.component';
 
 type LineForm = FormGroup<{
@@ -135,7 +136,7 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
     ReactiveFormsModule, ButtonModule, DatePickerModule, FechaInicialDirective, InputNumberModule, InputTextModule, MessageModule, ProgressSpinnerModule,
     SelectModule, TextareaModule, TooltipModule, CurrencyPipe, ProductoPickerComponent, TerceroPickerComponent,
     ScanScopeBarComponent, ScanInputDirective, UnidadPickerComponent, CheckboxModule, OrdenCargosComponent,
-    OrdenRepartoComponent, OrdenLineaExtrasComponent,
+    OrdenRepartoComponent, OrdenLineaExtrasComponent, PrecioSugeridoComponent,
   ],
   providers: [OrdenLineaCatalogos],
   template: `
@@ -253,6 +254,12 @@ const datesInOrder = (group: AbstractControl): ValidationErrors | null => {
                 <app-form-field [error]="errors.of('lineas.' + i + '.precioUnitario')" [label]="view.priceLabel" [for]="'oc-precio-' + i" [control]="line.controls.precioUnitario" [messages]="{ required: ui.PRICE_NON_NEGATIVE, min: ui.PRICE_NON_NEGATIVE }">
                   <p-inputNumber [inputId]="'oc-precio-' + i" formControlName="precioUnitario" [min]="0"
                     mode="currency" currency="USD" locale="en-US" [maxFractionDigits]="6" [minFractionDigits]="2" />
+                  @if (view.productId !== null) {
+                    <app-precio-sugerido [supplierId]="form.controls.proveedorId.value" [productId]="view.productId"
+                      [unitId]="line.controls.unidadId.value" [presentationId]="line.controls.presentacionId.value"
+                      [quantity]="line.controls.cantidad.value" [date]="issueDate()" [current]="line.controls.precioUnitario.value"
+                      (use)="line.controls.precioUnitario.setValue($event)" />
+                  }
                 </app-form-field>
                 <div class="form-field subtotal">
                   <span class="label">{{ ui.SUBTOTAL }}</span>
@@ -529,6 +536,11 @@ export class OrdenFormPageComponent {
 
   addLine(): void { this.lines.push(this.watched(newLine())); }
   addCharge(): void { this.chargeForms.push(newCharge()); }
+
+  issueDate(): string | null {
+    const date = this.form.controls.fechaEmision.value;
+    return date ? toIsoDate(date) : null;
+  }
 
   onUnit(line: LineForm, selection: UnidadSeleccion | null): void {
     this.selections.update(current => new Map(current).set(line, selection));

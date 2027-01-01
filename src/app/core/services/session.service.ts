@@ -187,7 +187,8 @@ export class SessionService {
         return 'mfa';
       }
       token = validToken(data);
-      await this.open(token, username);
+      // The server already closed the previous session when it opened this one.
+      await this.open(token, username, false);
       return 'done';
     } catch (error) {
       if (token) await this.revoke(token);
@@ -238,7 +239,7 @@ export class SessionService {
     return result.datos;
   }
 
-  private async open(token: string, username: string): Promise<boolean> {
+  private async open(token: string, username: string, revokePrevious = true): Promise<boolean> {
     const previous = this.current()?.token;
     const response = await firstValueFrom(this.http.get<ApiResponse<SessionInfo>>(
       `${API.ACCESS}/sesion`, this.options(token),
@@ -261,7 +262,7 @@ export class SessionService {
       companyState: info.estadoEmpresa ?? 'ACTIVA', readOnly: info.soloLectura === true,
     });
     this.timer = setTimeout(() => this.expire(token), expiresAt - Date.now());
-    if (previous && previous !== token) void this.revoke(previous);
+    if (revokePrevious && previous && previous !== token) void this.revoke(previous);
     return true;
   }
 

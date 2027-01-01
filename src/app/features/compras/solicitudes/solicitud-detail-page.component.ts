@@ -103,6 +103,7 @@ import { businessNow } from '@core/utils/business-date';
             @if (r.resueltaPor !== null) {
               <div><dt>{{ ui.FIELDS.RESOLVED_BY }}</dt><dd><app-usuario-nombre [id]="r.resueltaPor" /></dd></div>
             }
+            @if (r.prioridad) { <div><dt>{{ ui.PRIORITY }}</dt><dd>{{ ui.PRIORITIES[r.prioridad] }}</dd></div> }
             @if (r.departamento) { <div><dt>{{ ui.FIELDS.DEPARTMENT }}</dt><dd>{{ r.departamento }}</dd></div> }
             @if (r.centroCostoId) { <div><dt>{{ ui.FIELDS.COST_CENTER }}</dt><dd>{{ dimensionName(r.centroCostoId) }}</dd></div> }
             @if (r.proyectoId) { <div><dt>{{ ui.FIELDS.PROJECT }}</dt><dd>{{ dimensionName(r.proyectoId) }}</dd></div> }

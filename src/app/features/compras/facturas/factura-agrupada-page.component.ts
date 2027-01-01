@@ -93,14 +93,6 @@ export class FacturaAgrupadaPageComponent {
     this.errors.clear();
   }
 
-  suggestVat(index: number): void {
-    // After the typed value reaches the form.
-    queueMicrotask(() => {
-      const part = this.form.controls.partes.at(index);
-      part.controls.iva.setValue(cents(this.subtotalOf(part) * VAT_RATE));
-    });
-  }
-
   save(): void {
     if (this.saving()) return;
     this.error.set(null);
@@ -171,8 +163,10 @@ export class FacturaAgrupadaPageComponent {
           percepcion: new FormControl<number | null>(null),
           lineas: new FormArray<LineForm>(lineas),
         });
+        const suggest = () => part.controls.iva.setValue(cents(this.subtotalOf(part) * VAT_RATE));
+        part.controls.lineas.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(suggest);
         this.form.controls.partes.push(part);
-        this.suggestVat(this.form.controls.partes.length - 1);
+        suggest();
       },
       error: (err: UiError) => {
         this.loading.set(false);

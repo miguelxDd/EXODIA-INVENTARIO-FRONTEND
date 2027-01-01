@@ -87,7 +87,7 @@ const typeOf = (file: File): string | undefined => TYPES[file.name.split('.').po
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 1rem; }
-    h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
+    h2 { margin: 0 0 0.35rem; }
     h3 { font-size: 1rem; margin: 0.5rem 0 0.25rem; }
     .facts { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin: 0; }
     .facts dt { color: var(--p-text-muted-color); font-size: 0.85rem; }
@@ -110,6 +110,8 @@ export class FacturaDocumentosComponent {
   readonly ui = DOCUMENTO_FACTURA_UI;
   readonly pay = PAGO_ESTADO_UI;
   readonly invoiceId = input.required<number>();
+  /** A new value asks Finance again. */
+  readonly paymentVersion = input(0);
 
   readonly payment = signal<EstadoDePago | null>(null);
   readonly payError = signal<string | null>(null);
@@ -131,6 +133,9 @@ export class FacturaDocumentosComponent {
           error: (err: UiError) => this.error.set(serverDetail(err) || this.ui.LOAD_ERROR),
         });
       });
+    });
+    effect(() => {
+      if (this.paymentVersion()) untracked(() => this.queryPayment());
     });
   }
 
