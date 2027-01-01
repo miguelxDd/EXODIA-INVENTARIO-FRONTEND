@@ -15,6 +15,9 @@ export interface CuentaFinanciera {
   version: number;
 }
 
+/** An account that can be picked in a shift or a collection; it carries no balance. */
+export type CuentaDisponible = Pick<CuentaFinanciera, 'id' | 'codigo' | 'nombre' | 'tipo'>;
+
 export interface SaldoCuenta {
   cuentaId: number;
   moneda: string;

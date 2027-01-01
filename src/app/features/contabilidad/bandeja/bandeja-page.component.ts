@@ -14,8 +14,9 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { debounceTime } from 'rxjs';
 import { BANDEJA_UI, CONTA_UI } from '@core/constants';
-import { ContaPagina, EstadoHecho, HechoContable, MotivoBloqueo, UsuarioResponse } from '@core/models';
-import { ContabilidadService, SessionService, UsuarioService } from '@core/services';
+import { ContaPagina, EstadoHecho, HechoContable, MotivoBloqueo } from '@core/models';
+import { ContabilidadService, SessionService } from '@core/services';
+import { UserName, UsuarioNombreService } from '@core/services/usuario-nombre.service';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { MotivoDialogComponent } from '@shared/components/motivo-dialog/motivo-dialog.component';
 import { UsuarioNombreComponent } from '@shared/components/usuario-nombre/usuario-nombre.component';
@@ -105,7 +106,7 @@ import { readFactData } from './hecho-datos';
             <div class="page-toolbar">
               <p-button [label]="ui.ASSIGN_ME" icon="pi pi-user" severity="secondary" [outlined]="true" (onClick)="assign(me())" />
               @if (users.data(); as list) {
-                <p-select [options]="list" optionLabel="usuario" optionValue="usuarioId" [formControl]="assignee" [filter]="true"
+                <p-select [options]="list" optionLabel="nombre" optionValue="id" [formControl]="assignee" [filter]="true"
                   [placeholder]="ui.ASSIGN_TO" [ariaLabel]="ui.ASSIGN_TO" appendTo="body" />
                 <p-button [label]="ui.ASSIGN" severity="secondary" [outlined]="true" (onClick)="assign(assignee.value)" />
               }
@@ -123,7 +124,7 @@ import { readFactData } from './hecho-datos';
 export class BandejaPageComponent {
   private readonly api = inject(ContabilidadService);
   private readonly session = inject(SessionService);
-  private readonly accounts = inject(UsuarioService);
+  private readonly accounts = inject(UsuarioNombreService);
   private readonly toast = inject(MessageService);
 
   readonly ui = BANDEJA_UI;
@@ -133,7 +134,7 @@ export class BandejaPageComponent {
   readonly reasonOptions = Object.entries(BANDEJA_UI.REASONS).map(([value, label]) => ({ value, label }));
   readonly first = signal(0);
   readonly facts = resource<ContaPagina<HechoContable>>();
-  readonly users = resource<UsuarioResponse[]>();
+  readonly users = resource<UserName[]>();
   readonly acting = command();
   readonly selected = signal<HechoContable | null>(null);
   readonly discarding = signal(false);
@@ -152,7 +153,7 @@ export class BandejaPageComponent {
       this.first.set(0);
       this.load();
     });
-    if (this.session.can('accesos.usuario.consultar')) this.users.load(this.accounts.list(0, 100));
+    if (this.session.canAny('finanzas.gasto.consultar', 'finanzas.gasto.solicitar')) this.users.load(this.accounts.activos());
     this.load();
   }
 

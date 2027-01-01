@@ -40,8 +40,8 @@ import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.direc
           <ng-template #body let-row>
             <tr>
               <td>{{ row.codigo }} · {{ row.nombre }}<span class="muted">{{ providerName(row.proveedor) }}</span></td>
-              <td>{{ funds.accountName(row.cuentaAdquirenteId) }}</td>
-              <td>{{ funds.accountName(row.cuentaBancoId) }}</td>
+              <td>{{ row.cuentaAdquirenteNombre ?? '—' }}</td>
+              <td>{{ row.cuentaBancoNombre ?? '—' }}</td>
               <td><p-tag [value]="row.activa ? ui.ACCOUNTS.ACTIVE : ui.ACCOUNTS.INACTIVE" [severity]="row.activa ? 'success' : 'secondary'" /></td>
               <td><div class="cell-actions">
                 <p-button appRequiereDeshabilitar="pagos.cuenta.gestionar" icon="pi pi-pencil" severity="secondary" [text]="true"
@@ -86,13 +86,10 @@ export class CuentasProveedorPageComponent {
     ];
   });
 
-  constructor() {
-    this.funds.loadAccounts();
-  }
-
   open(account: CuentaProveedor | null): void {
     this.editing.set(account);
     this.command.clear();
+    this.funds.loadAccounts();
     this.visible.set(true);
   }
 

@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
-import { ContabilidadService, SessionService, UsuarioService } from '@core/services';
+import { ContabilidadService, SessionService } from '@core/services';
+import { UsuarioNombreService } from '@core/services/usuario-nombre.service';
 import { BandejaPageComponent } from './bandeja-page.component';
 
 describe('BandejaPageComponent', () => {
   function create(api: object) {
-    TestBed.configureTestingModule({ providers: [{ provide: ContabilidadService, useValue: api }, { provide: SessionService, useValue: { can: () => false, userId: () => 1 } }, { provide: UsuarioService, useValue: {} }] });
+    TestBed.configureTestingModule({ providers: [{ provide: ContabilidadService, useValue: api }, { provide: SessionService, useValue: { can: () => false, canAny: () => false, userId: () => 1 } }, { provide: UsuarioNombreService, useValue: {} }] });
     TestBed.overrideComponent(BandejaPageComponent, { set: { template: '', providers: [{ provide: MessageService, useValue: { add: () => undefined } }] } });
     return TestBed.createComponent(BandejaPageComponent).componentInstance;
   }

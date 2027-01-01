@@ -16,7 +16,7 @@ const rendicion = {
 
 describe('Gastos y viáticos', () => {
   it('lists advances by employee name', async () => {
-    const page = await mountPage(GastosPageComponent, { '/gastos/anticipos': pageOf([anticipo]), '/usuarios': [] });
+    const page = await mountPage(GastosPageComponent, { '/gastos/anticipos': pageOf([anticipo]), '/usuarios/nombres': [] });
 
     expect(page.text()).toContain('ANE-000001');
     expect(page.text()).toContain('Ana');

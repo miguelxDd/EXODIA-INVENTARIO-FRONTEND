@@ -63,7 +63,7 @@ type Dialog = 'apply' | 'refund' | 'reverse';
         <div><dt>{{ ui.DATE }}</dt><dd>{{ p.fecha | isoDay }}</dd></div>
         <div><dt>{{ ui.METHOD }}</dt><dd>{{ methods[p.formaPago] }}</dd></div>
         @if (p.referenciaBancaria) { <div><dt>{{ ui.REFERENCE }}</dt><dd>{{ p.referenciaBancaria }}</dd></div> }
-        @if (p.cuentaFinancieraId) { <div><dt>{{ ui.ACCOUNT }}</dt><dd>{{ funds.accountName(p.cuentaFinancieraId) }}</dd></div> }
+        @if (p.cuentaFinancieraId) { <div><dt>{{ ui.ACCOUNT }}</dt><dd>{{ p.cuentaFinancieraNombre ?? '—' }}</dd></div> }
         @if (p.puntoVentaId) { <div><dt>{{ ui.REGISTER }}</dt><dd>{{ funds.registerName(p.puntoVentaId) }}</dd></div> }
         <div><dt>{{ ui.AMOUNT }}</dt><dd>{{ p.importe | usd }}</dd></div>
         <div><dt>{{ ui.APPLIED }}</dt><dd>{{ p.aplicado | usd }}</dd></div>
@@ -156,7 +156,6 @@ export class CobroPageComponent {
     effect(() => {
       const payment = this.payment();
       untracked(() => {
-        if (payment?.cuentaFinancieraId) this.funds.loadAccounts();
         if (payment?.puntoVentaId) this.funds.loadRegisters();
       });
     });

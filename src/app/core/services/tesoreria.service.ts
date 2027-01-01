@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API } from '@core/constants';
 import type {
-  CuentaFinanciera, DiferenciasExtracto, EstadoMovimiento, EstadoTransferencia, Extracto, MovimientoTesoreria, PaginaDinero,
+  CuentaDisponible, CuentaFinanciera, DiferenciasExtracto, EstadoMovimiento, EstadoTransferencia, Extracto, MovimientoTesoreria,
+  PaginaDinero,
   PoliticaTesoreria, SaldoCuenta, Transferencia,
 } from '@core/models';
 import { BaseApiService } from './base-api.service';
@@ -15,6 +16,10 @@ export type CuentaCambios = Pick<CuentaFinanciera,
 @Injectable({ providedIn: 'root' })
 export class TesoreriaService extends BaseApiService {
   private readonly base = API.TESORERIA;
+
+  cuentasDisponibles(): Observable<CuentaDisponible[]> {
+    return this.get(`${this.base}/cuentas-disponibles`);
+  }
 
   cuentas(): Observable<CuentaFinanciera[]> {
     return this.get(`${this.base}/cuentas`);

@@ -18,6 +18,7 @@ import { DataDialogComponent, DataField, DataValues } from '@shared/components/d
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { RequiereDeshabilitarDirective } from '@shared/directives/requiere.directive';
 import { UsdPipe } from '@shared/pipes/usd.pipe';
+import { accountOptions, cashOutFields, only } from './cash-fields';
 
 type Action = 'open' | 'entry' | 'withdraw' | 'deposit' | 'count';
 
@@ -91,16 +92,18 @@ export class MiTurnoPageComponent {
     deposit: this.ui.SHIFT.DEPOSIT, count: this.ui.SHIFT.COUNT })[this.action()]);
   readonly fields = computed<DataField[]>(() => {
     const ui = this.ui.SHIFT;
-    const accounts = (type: 'BANCO' | 'CAJA_GENERAL') => this.funds.accounts().filter(a => a.activa && a.tipo === type)
-      .map(a => ({ value: a.id, label: `${a.codigo} · ${a.nombre}` }));
     const amount: DataField = { key: 'importe', label: this.ui.AMOUNT, type: 'money', required: true, min: 0.01 };
     const concept: DataField = { key: 'concepto', label: this.ui.CONCEPT, type: 'text', required: true, maxLength: 250 };
     switch (this.action()) {
-      case 'open': return [
-        { key: 'puntoVentaId', label: ui.REGISTER, type: 'select', required: true, options: this.funds.registers() },
-        { key: 'fondoInicial', label: ui.FUND, type: 'money', required: true, min: 0 },
-        { key: 'cuentaCajaId', label: ui.CASH_ACCOUNT, type: 'select', options: accounts('CAJA_GENERAL') },
-      ];
+      case 'open': {
+        const registers = this.funds.registers();
+        const boxes = accountOptions(this.funds, 'CAJA_GENERAL');
+        return [
+          { key: 'puntoVentaId', label: ui.REGISTER, type: 'select', required: true, options: registers, value: only(registers) },
+          { key: 'fondoInicial', label: ui.FUND, type: 'money', required: true, min: 0 },
+          { key: 'cuentaCajaId', label: ui.CASH_ACCOUNT, type: 'select', options: boxes, value: only(boxes) },
+        ];
+      }
       case 'entry': return [
         { key: 'tipo', label: this.ui.CONCEPT, type: 'select', required: true, value: 'VENTA_CONTADO',
           options: Object.entries(ui.ENTRY_TYPES).map(([value, label]) => ({ value, label })) },
@@ -108,11 +111,8 @@ export class MiTurnoPageComponent {
           options: Object.entries(ui.METHODS).map(([value, label]) => ({ value, label })) },
         amount, concept, { key: 'documento', label: ui.DOCUMENT, type: 'text', maxLength: 60 },
       ];
-      case 'withdraw': return [
-        { key: 'cuentaCajaId', label: ui.CASH_TARGET, type: 'select', required: true, options: accounts('CAJA_GENERAL') }, amount, concept];
-      case 'deposit': return [
-        { key: 'cuentaBancoId', label: ui.BANK_TARGET, type: 'select', required: true, options: accounts('BANCO') }, amount,
-        { key: 'referencia', label: ui.REFERENCE, type: 'text', maxLength: 60 }, concept];
+      case 'withdraw':
+      case 'deposit': return cashOutFields(this.action() as 'withdraw' | 'deposit', this.funds);
       default: return DENOMINATIONS.map((value, i) => ({ key: `d${i}`, label: ui.DENOMINATION(value.toFixed(2)),
         type: 'integer' as const, min: 0 }));
     }
@@ -126,7 +126,7 @@ export class MiTurnoPageComponent {
     this.action.set(action);
     this.command.clear();
     if (action === 'open') this.funds.loadRegisters();
-    if (action === 'open' || action === 'withdraw' || action === 'deposit') this.funds.loadAccounts();
+    if (action === 'open' || action === 'withdraw' || action === 'deposit') this.funds.loadAvailableAccounts();
     this.visible.set(true);
   }
 

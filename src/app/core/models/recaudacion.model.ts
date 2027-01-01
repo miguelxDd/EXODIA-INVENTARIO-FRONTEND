@@ -10,6 +10,8 @@ export interface CuentaProveedor {
   identificador: string;
   cuentaAdquirenteId: number;
   cuentaBancoId: number;
+  cuentaAdquirenteNombre?: string | null;
+  cuentaBancoNombre?: string | null;
   activa: boolean;
 }
 
